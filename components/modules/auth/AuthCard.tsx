@@ -3,8 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import ReuseableAuthButton from "./ReuseableAuthButton";
-import bg from "@/public/assets/auth/atuthcardBG.png";
-
+import bg from "@/public/assets/auth/authcardBG.png";
 interface AuthCardProps {
   buttonText: string;
   linkText: string;
@@ -58,7 +57,7 @@ const AuthCard: React.FC<AuthCardProps> = ({
 
         <div className="space-y-6">
           <p className="text-gray-500 text-[16px] text-center leading-relaxed">
-            By sign in, you agree to our{" "}
+            By signing in, you agree to our{" "}
             <a href="#" className="text-blue-600 hover:underline">
               Terms of Service
             </a>{" "}
@@ -68,7 +67,6 @@ const AuthCard: React.FC<AuthCardProps> = ({
             </a>
             .
           </p>
-
           <p className="text-[16px] text-gray-500 text-center">
             {linkLabel}{" "}
             <Link

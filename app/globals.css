@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root {
+/* :root {
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -10,6 +10,80 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+} */
+
+/* Class-based dark mode, instead of system based */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Color palette - defined in :root and .dark */
+:root {
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-gray-950);
+  --color-primary: var(--color-blue-600);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary: oklch(55.102% 0.02343 264.389);
+  --color-secondary-foreground: var(--color-white);
+  --color-muted: oklch(55.102% 0.02343 264.389);
+  --color-muted-foreground: var(--color-gray-500);
+  --color-accent: oklch(96.696% 0.00298 264.792);
+  --color-accent-foreground: var(--color-gray-950);
+  --color-destructive: oklch(57.707% 0.21516 27.312);
+  --color-destructive-foreground: var(--color-white);
+  --color-border: oklch(92.758% 0.00592 264.656);
+  --color-input: var(--color-white);
+  --color-ring: var(--color-blue-600);
+  --color-card: var(--color-white);
+  --color-card-foreground: var(--color-gray-950);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-gray-950);
+}
+
+/* Dark mode theme */
+.dark {
+  --color-background: var(--color-neutral-900);
+  --color-foreground: var(--color-gray-100);
+  --color-primary: oklch(62.31% 0.1881 259.83);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary: oklch(44.611% 0.02636 256.837);
+  --color-secondary-foreground: var(--color-white);
+  --color-muted: oklch(44.611% 0.02636 256.837);
+  --color-muted-foreground: oklch(71.366% 0.01926 261.373);
+  --color-accent: oklch(37.293% 0.03067 259.757);
+  --color-accent-foreground: var(--color-gray-100);
+  --color-destructive: oklch(63.681% 0.20784 25.315);
+  --color-destructive-foreground: var(--color-white);
+  --color-border: var(--color-neutral-700);
+  --color-input: oklch(27.808% 0.02963 256.871);
+  --color-ring: oklch(62.31% 0.1881 259.83);
+  --color-card: var(--color-neutral-800);
+  --color-card-foreground: var(--color-gray-100);
+  --color-popover: oklch(27.808% 0.02963 256.871);
+  --color-popover-foreground: var(--color-gray-100);
+}
+
+/* Extend Tailwind theme with custom colors and fonts */
+@theme inline {
+  /* Color tokens - extending Tailwind defaults */
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-foreground: var(--color-secondary-foreground);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-accent: var(--color-accent);
+  --color-accent-foreground: var(--color-accent-foreground);
+  --color-destructive: var(--color-destructive);
+  --color-destructive-foreground: var(--color-destructive-foreground);
+  --color-border: var(--color-border);
+  --color-input: var(--color-input);
+  --color-ring: var(--color-ring);
+  --color-card: var(--color-card);
+  --color-card-foreground: var(--color-card-foreground);
+  --color-popover: var(--color-popover);
+  --color-popover-foreground: var(--color-popover-foreground);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,4 +97,9 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Custom Utility Class */
+.onboard-btn {
+  @apply w-[300px] h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors;
 }

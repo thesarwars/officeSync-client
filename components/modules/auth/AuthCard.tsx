@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import ReuseableAuthButton from "./ReuseableAuthButton";
-import bg from "@/public/assets/auth/authcardBG.png";
+
 interface AuthCardProps {
   buttonText: string;
   linkText: string;
@@ -18,18 +18,8 @@ const AuthCard: React.FC<AuthCardProps> = ({
   linkLabel,
 }) => {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative bg-gray-50">
-      <div
-        className="absolute inset-0 opacity-80"
-        style={{
-          backgroundImage: `url(${bg.src})`,
-          backgroundSize: "90%",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-
-      <div className="relative z-10 w-full max-w-[500px] bg-white rounded-2xl shadow-lg border border-gray-200 p-14">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-white">
+      <div className="w-full max-w-[500px] min-w-[500px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
         <div className="flex flex-col gap-6">
           <div className="flex justify-center">
             <Image

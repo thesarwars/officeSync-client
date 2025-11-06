@@ -10,7 +10,7 @@ export const inviteTeamSchema = z.object({
   emails: z
     .array(
       z.object({
-        email: z.email("Invalid email").optional(),
+        email: z.email({ message: "Invalid email" }).optional(),
         role: z.string().optional(),
       })
     )

@@ -9,7 +9,7 @@ import {
   companyInfoSchema,
   createTeamSchema,
   inviteTeamSchema,
-} from "@/schemas/onboardinSchema";
+} from "@/schemas/onboardingSchema";
 import CompanyInfoPage from "@/components/modules/onboarding/CompanyInfoPage";
 import InviteTeamPage from "@/components/modules/onboarding/InviteTeamPage";
 import CreateTeamPage from "@/components/modules/onboarding/CreateTeamPage";
@@ -21,7 +21,6 @@ type CreateTeamData = z.infer<typeof createTeamSchema>;
 
 const OnBoarding = () => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<any>({});
 
   const companyForm = useForm<CompanyInfoData>({
     resolver: zodResolver(companyInfoSchema),
@@ -41,10 +40,7 @@ const OnBoarding = () => {
     resolver: zodResolver(createTeamSchema),
   });
 
-  const handleNext = async (data?: any) => {
-    if (data) {
-      setFormData({ ...formData, ...data });
-    }
+  const handleNext = async () => {
     setCurrentStep((prev) => Math.min(prev + 1, 3));
   };
 
@@ -90,7 +86,12 @@ const OnBoarding = () => {
           />
         );
       case 3:
-        return <WelcomePage onStart={() => console.log("Start")} onBack={handleBack} />;
+        return (
+          <WelcomePage
+            onStart={() => console.log("Start")}
+            onBack={handleBack}
+          />
+        );
       default:
         return null;
     }

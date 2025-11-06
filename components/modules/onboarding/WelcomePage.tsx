@@ -57,7 +57,7 @@ const features = [
 const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
   return (
     <div className="flex gap-0 max-w-[1200px] mx-auto">
-      <div className="w-[462px] bg-white rounded-l-2xl border border-gray-200 p-14 flex flex-col justify-between min-h-[600px]">
+      <div className="w-full md:w-[462px] bg-white rounded-l-2xl border border-gray-200 p-14 flex flex-col justify-between min-h-[600px]">
         <div>
           <button
             onClick={onBack}
@@ -66,7 +66,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
             <Image src={backIcon} alt="Back" width={20} height={20} />
           </button>
 
-          <div className=" flex flex-col items-center text-center">
+          <div className="flex flex-col items-center text-center">
             <Image src={logo} alt="OfficeSync" width={145} height={52} />
             <div className="space-y-4">
               <h1 className="text-[32px] font-medium text-gray-950 leading-tight">
@@ -96,7 +96,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
         </div>
       </div>
 
-      <div className="w-[462px] bg-gray-50 rounded-r-2xl border border-l-0 border-gray-200 p-14 overflow-y-auto">
+      <div className="w-full md:w-[462px] bg-gray-50 rounded-r-2xl border border-l-0 border-gray-200 p-14 overflow-y-auto">
         <div className="space-y-0">
           {features.map((feature, index) => (
             <div

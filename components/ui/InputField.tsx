@@ -16,9 +16,9 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
         )}
         <input
           ref={ref}
-          className={`w-full h-12 px-3.5 py-3.5 border border-gray-200 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
-            error ? "border-red-500" : ""
-          } ${className || "w-full h-12 px-3.5 py-3.5"}`}
+          className={`w-full h-12 px-3.5 py-3.5 border rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent ${
+            error ? "border-red-500" : "border-gray-200"
+          } ${className}`}
           {...props}
         />
         {error && <p className="text-sm text-red-600">{error}</p>}

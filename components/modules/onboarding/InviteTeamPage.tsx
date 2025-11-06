@@ -31,6 +31,10 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
     { email: "", role: "User" },
   ]);
 
+  React.useEffect(() => {
+    form.setValue("invites", invites);
+  }, [invites, form]);
+
   const roleOptions = [
     { value: "User", label: "User" },
     { value: "Admin", label: "Admin" },

@@ -52,7 +52,6 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
               error={errors.companyName?.message as string}
               {...register("companyName")}
             />
-
             <Controller
               name="companyType"
               control={control}
@@ -66,7 +65,6 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
                 />
               )}
             />
-
             <div className="space-y-2">
               <label className="block text-base font-normal text-gray-950">
                 How many teammates will use folk?
@@ -80,7 +78,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
                       {...register("teamSize")}
                       className="peer sr-only"
                     />
-                    <div className="px-5 py-2.5 border border-gray-200 rounded-full text-sm text-gray-950 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 hover:border-gray-300 transition-colors">
+                    <div className="px-5 py-2.5 border border-gray-200 rounded-full text-sm text-gray-950 peer-checked:bg-blue-50 peer-checked:border-blue-600 peer-checked:text-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2 hover:border-gray-300 transition-colors">
                       {size}
                     </div>
                   </label>
@@ -91,7 +89,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
                   {errors.teamSize.message as string}
                 </p>
               )}
-            </div>
+            </div>{" "}
           </div>
         </div>
 

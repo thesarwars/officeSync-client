@@ -29,7 +29,6 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
         <input
           {...register("fullName")}
           className="w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          defaultValue="Elegant IT Limited"
         />
         {errors.fullName && (
           <p className="text-sm text-red-600">{errors.fullName.message}</p>
@@ -45,7 +44,6 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
           {...register("email")}
           type="email"
           className="w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          defaultValue="elegantit1@gmail.com"
         />
         {errors.email && (
           <p className="text-sm text-red-600">{errors.email.message}</p>
@@ -60,7 +58,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
             value={selectedTimezone}
             onChange={(tz) => {
               setSelectedTimezone(tz);
-              setValue("timezone", tz.value);
+              setValue("timezone", tz.value, { shouldValidate: true });
             }}
             styles={{
               control: (base) => ({
@@ -81,6 +79,9 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
             <ArrowSVGComponent className="w-5 h-5" />
           </div>
         </div>
+        {errors.timezone && (
+          <p className="text-sm text-red-600">{errors.timezone.message}</p>
+        )}
       </div>
     </>
   );

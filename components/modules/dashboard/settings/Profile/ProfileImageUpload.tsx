@@ -47,7 +47,7 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
           <button
             type="button"
             onClick={onRemove}
-            className="w-[81px] h-10 px-3.5 py-2.5 bg-gray-20 rounded-lg text-[14px] text-gray-600 bg-gray-100 hover:bg-gray-200"
+            className="w-[81px] h-10 px-3.5 py-2.5 rounded-lg text-[14px] text-gray-600 bg-gray-100 hover:bg-gray-200"
           >
             Remove
           </button>

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, Suspense } from "react";
+import React, { useState, Suspense, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEditor } from "@tiptap/react";
@@ -61,6 +61,11 @@ const ProfilePage = () => {
       emailSignature: "",
     },
   });
+
+  // Synchronize timezone state with form value
+  useEffect(() => {
+    setValue("timezone", selectedTimezone.value, { shouldValidate: true });
+  }, [setValue, selectedTimezone.value]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -12,7 +12,7 @@ const GraphAssignSVGComponent = (
   >
     <path
       d="M7.24481 14.7815L10.2379 10.8914L13.6521 13.5733L16.5812 9.79297"
-      stroke="#71717A"
+      stroke={props.color || "#71717A"}
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -21,14 +21,14 @@ const GraphAssignSVGComponent = (
       cx={19.9954}
       cy={4.20052}
       r={1.9222}
-      stroke="#71717A"
+      stroke={props.color || "#71717A"}
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <path
       d="M14.9245 3.12012H7.65673C4.64529 3.12012 2.77802 5.25284 2.77802 8.26428V16.3467C2.77802 19.3581 4.60868 21.4817 7.65673 21.4817H16.2609C19.2723 21.4817 21.1396 19.3581 21.1396 16.3467V9.30776"
-      stroke="#71717A"
+      stroke={props.color || "#71717A"}
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"

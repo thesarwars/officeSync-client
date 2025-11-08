@@ -85,7 +85,9 @@ const Sidebar = () => {
       } pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transition-all duration-300`}
     >
       {/* Toggle button at middle of right corner */}
-      <div
+      <button
+        type="button"
+        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         className={`absolute top-8 -translate-y-1/2 -right-3 w-6  bg-blue-600 rounded-2xl flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors z-10 ${
           isCollapsed ? "h-9" : "h-10"
         }`}
@@ -96,11 +98,11 @@ const Sidebar = () => {
         ) : (
           <IoChevronBackOutline className="text-white" size={16} />
         )}
-      </div>
+      </button>
 
       <div
         className={`${
-          isCollapsed ? "w-[88px]" : "w-[280px]"
+          isCollapsed ? "w-[88px]" : "w-[250px]"
         } h-16 px-5 pb-2 flex items-center ${
           isCollapsed ? "justify-center" : ""
         }`}
@@ -119,7 +121,7 @@ const Sidebar = () => {
       </div>
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
-        <div className={`${isCollapsed ? "w-[88px]" : "w-60"} px-5 pb-4 `}>
+        <div className={`${isCollapsed ? "w-[88px]" : "w-[250px]"} px-5 pb-4 `}>
           <div className={`flex flex-col gap-3 pb-4 border-b border-gray-200 `}>
             <MenuItem
               IconComponent={GraphAssignSVGComponent}
@@ -145,7 +147,7 @@ const Sidebar = () => {
           </div>
         </div>
 
-        <div className={`${isCollapsed ? "w-[88px]" : "w-60"} px-5 pb-4 `}>
+        <div className={`${isCollapsed ? "w-[88px]" : "w-[250px]"} px-5 pb-4 `}>
           {!isCollapsed && (
             <div className="flex items-center gap-3 h-12 py-2 mb-3">
               <span className="text-gray-600 text-sm font-medium">
@@ -182,7 +184,7 @@ const Sidebar = () => {
           </div>
         </div>
 
-        <div className={`${isCollapsed ? "w-[88px]" : "w-60"} px-5 pt-0`}>
+        <div className={`${isCollapsed ? "w-[88px]" : "w-[250px]"} px-5 pt-0`}>
           <div className={`flex flex-col gap-3 pb-4 ${!isCollapsed ? "" : ""}`}>
             <MenuItem
               IconComponent={NewProjectSVGComponent}
@@ -212,7 +214,7 @@ const Sidebar = () => {
                   }`}
                 >
                   {isCollapsed ? (
-                    <span className="text-base font-medium">0{index + 1}</span>
+                    <span className="text-base font-medium">{String(index + 1).padStart(2, '0')}</span>
                   ) : (
                     <>
                       <span className="text-base">{project.name}</span>

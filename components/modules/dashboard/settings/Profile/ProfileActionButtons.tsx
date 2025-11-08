@@ -10,7 +10,7 @@ export const ProfileActionButtons: React.FC<ProfileActionButtonsProps> = ({
   onCancel,
 }) => {
   return (
-    <div className="flex items-center justify-between w-[600px] h-10">
+    <div className="flex items-center justify-between max-w-[600px] h-10">
       <button
         type="button"
         onClick={onCancel}
@@ -21,9 +21,11 @@ export const ProfileActionButtons: React.FC<ProfileActionButtonsProps> = ({
       <button
         type="submit"
         disabled={isUpdating}
+        aria-busy={isUpdating}
+        aria-label={isUpdating ? "Saving changes" : "Save changes"}
         className="w-[65px] h-10 px-[15px] py-2.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 text-sm"
       >
-        {isUpdating ? "..." : "Save"}
+        {isUpdating ? "Saving..." : "Save"}
       </button>
     </div>
   );

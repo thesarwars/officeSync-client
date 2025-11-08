@@ -1,7 +1,5 @@
 import * as React from "react";
-const AvatarSVGComponent = (
-  props: React.SVGProps<SVGSVGElement> & { color?: string }
-) => (
+const AvatarSVGComponent = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
     width={80}
     height={80}

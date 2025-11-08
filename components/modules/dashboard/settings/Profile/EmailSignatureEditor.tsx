@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Editor, EditorContent } from "@tiptap/react";
 import ArrowSVGComponent from "@/public/assets/settings/ArrowDown";
 import BoldSVGComponent from "@/public/assets/settings/profilesvg/Bold";
@@ -36,6 +36,23 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
   editor,
 }) => {
   const [isBlockTypeOpen, setIsBlockTypeOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsBlockTypeOpen(false);
+      }
+    };
+
+    if (isBlockTypeOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isBlockTypeOpen]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -94,7 +111,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
           </div>
 
           {/* Block Type Dropdown */}
-          <div className="relative">
+          <div className="relative" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setIsBlockTypeOpen(!isBlockTypeOpen)}

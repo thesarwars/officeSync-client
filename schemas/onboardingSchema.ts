@@ -1,11 +1,19 @@
 import * as z from "zod";
 
 export const companyInfoSchema = z.object({
-  companyName: z.string().min(1, { message: "Company name is required" }),
-  companyType: z.string().min(1, { message: "Please select a company type" }),
-  teamSize: z.string().min(1, { message: "Please select your team size" }),
+  companyName: z
+    .string()
+    .trim()
+    .min(1, { message: "Company name is required" }),
+  companyType: z
+    .string()
+    .trim()
+    .min(1, { message: "Please select a company type" }),
+  teamSize: z
+    .string()
+    .trim()
+    .min(1, { message: "Please select your team size" }),
 });
-
 export const inviteTeamSchema = z.object({
   emails: z
     .array(

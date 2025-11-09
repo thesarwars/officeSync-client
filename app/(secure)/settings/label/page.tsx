@@ -37,6 +37,14 @@ const LabelPage = () => {
 
   const handleSaveNewLabel = () => {
     if (newLabelName.trim()) {
+      const isDuplicate = labels.some(
+        (label) =>
+          label.name.toLowerCase() === newLabelName.trim().toLowerCase()
+      );
+      if (isDuplicate) {
+        // Show error message or prevent creation
+        return;
+      }
       const newLabel = {
         icon: labelBag,
         name: newLabelName,

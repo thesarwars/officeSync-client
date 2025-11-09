@@ -11,9 +11,13 @@ const BillingPage = () => {
           <button className="w-[125px] h-10 px-2.5 py-3.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors">
             <span>Upgrade Plan</span>
           </button>
-          <span className="p-1 hover:bg-gray-200 rounded transition-colors cursor-pointer">
+          <button
+            type="button"
+            className="p-1 hover:bg-gray-200 rounded transition-colors cursor-pointer"
+            aria-label="More options"
+          >
             <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
-          </span>
+          </button>{" "}
         </div>
       </div>
 

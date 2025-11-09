@@ -22,8 +22,12 @@ const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
 }) => {
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState("User");
-  const { register, handleSubmit, setValue, reset } = useForm<MemberFormData>();
-
+  const { register, handleSubmit, setValue, reset } = useForm<MemberFormData>({
+    defaultValues: {
+      email: "",
+      role: "User",
+    },
+  });
   const onSubmit = async (data: MemberFormData) => {
     console.log("Inviting member with data:", data);
 

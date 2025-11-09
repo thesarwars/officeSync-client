@@ -102,7 +102,7 @@ const UpdatePage = () => {
               placeholder="Enter Updates Name"
               value={newUpdateName}
               onChange={(e) => setNewUpdateName(e.target.value)}
-              onKeyPress={(e) => {
+              onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   handleAddUpdate();
                 }

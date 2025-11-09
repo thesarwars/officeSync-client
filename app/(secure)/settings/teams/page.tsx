@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { GoArrowDown } from "react-icons/go";
 import { BsThreeDotsVertical } from "react-icons/bs";
@@ -40,6 +40,20 @@ const TeamPage = () => {
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active"]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest("[data-dropdown-container]")) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isDropdownOpen]);
+
   const toggleGroup = (status: string) => {
     if (expandedGroups.includes(status)) {
       setExpandedGroups(expandedGroups.filter((s) => s !== status));
@@ -63,7 +77,7 @@ const TeamPage = () => {
     }
     acc[team.status].push(team);
     return acc;
-  }, {} as Record<string, typeof demoTeamsData>);
+  }, {} as Record<string, Array<(typeof demoTeamsData)[number]>>);
 
   return (
     <>
@@ -91,7 +105,7 @@ const TeamPage = () => {
             </div>
 
             {/* Status Filter Dropdown */}
-            <div className="relative">
+            <div className="relative" data-dropdown-container>
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="w-[98px] h-10 px-3.5 py-2.5 bg-gray-100 rounded-lg text-gray-950 text-sm font-medium flex items-center justify-between hover:bg-gray-200 transition-colors"

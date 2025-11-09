@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { IoDownloadOutline } from "react-icons/io5";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { GoArrowDown } from "react-icons/go";
@@ -44,6 +44,20 @@ const MembersPage = () => {
     "Invited",
   ]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Add this effect to close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isDropdownOpen &&
+        !(event.target as Element).closest(".dropdown-container")
+      ) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isDropdownOpen]);
 
   const toggleGroup = (status: string) => {
     if (expandedGroups.includes(status)) {
@@ -117,17 +131,17 @@ const MembersPage = () => {
             </div>
 
             {/* Status Filter Dropdown */}
-            <div className="relative">
+            <div className="relative dropdown-container">
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="w-[73px] h-10 px-3.5 py-2.5 bg-gray-100 rounded-lg text-gray-950 text-sm font-medium flex items-center justify-between hover:bg-gray-200 transition-colors"
+                className="min-w-[73px] h-10 px-3.5 py-2.5 bg-gray-100 rounded-lg text-gray-950 text-sm font-medium flex items-center justify-between hover:bg-gray-200 transition-colors"
               >
                 <span>{filterStatus}</span>
                 <TiArrowSortedDown className="w-4 h-4" />
               </button>
 
               {isDropdownOpen && (
-                <div className="absolute top-12 left-0 w-[98px] bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                <div className="absolute top-12 left-0 min-w-[98px] bg-white border border-gray-200 rounded-lg shadow-lg z-10">
                   {(
                     ["All", "Active", "Inactive", "Invited"] as FilterStatus[]
                   ).map((status) => (
@@ -183,74 +197,91 @@ const MembersPage = () => {
           </div>
 
           {/* Table Body */}
-          {Object.entries(groupedMembers).map(([status, members]) => (
-            <div key={status}>
-              {/* Group Header */}
-              <button
-                onClick={() => toggleGroup(status)}
-                className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
-              >
-                <TiArrowSortedDown
-                  className={`w-4 h-4 text-gray-500 transition-transform ${
-                    expandedGroups.includes(status) ? "" : "-rotate-90"
-                  }`}
-                />
-                <span className="text-sm font-medium text-gray-950">
-                  {status} {members.length}
-                </span>
-              </button>
-
-              {/* Member Rows */}
-              {expandedGroups.includes(status) &&
-                members.map((member, index) => (
-                  <div
-                    key={index}
-                    className={`grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
-                      index % 2 === 1 ? "bg-black/5" : ""
+          {Object.keys(groupedMembers).length === 0 ? (
+            <div className="px-6 py-12 text-center text-gray-500 border-b border-gray-200">
+              <p className="text-sm">No members found</p>
+              {searchQuery && (
+                <p className="text-sm mt-2">
+                  Try adjusting your search or filter
+                </p>
+              )}
+            </div>
+          ) : (
+            Object.entries(groupedMembers).map(([status, members]) => (
+              <div key={status}>
+                {/* Group Header */}
+                <button
+                  onClick={() => toggleGroup(status)}
+                  className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
+                >
+                  <TiArrowSortedDown
+                    className={`w-4 h-4 text-gray-500 transition-transform ${
+                      expandedGroups.includes(status) ? "" : "-rotate-90"
                     }`}
-                  >
-                    {/* Name Column - Aligned with group header text */}
-                    <div className="flex items-center gap-2 pl-6">
-                      <Image
-                        src={member.avatar}
-                        alt={member.name}
-                        width={32}
-                        height={32}
-                        className="rounded-full"
-                      />
-                      <span className="text-sm text-gray-950">
-                        {member.name}
-                      </span>
-                    </div>
+                  />
+                  <span className="text-sm font-medium text-gray-950">
+                    {status} {members.length}
+                  </span>
+                </button>
 
-                    {/* Email Column */}
-                    <div className="text-sm text-gray-950">{member.email}</div>
+                {/* Member Rows */}
+                {expandedGroups.includes(status) &&
+                  members.map((member, index) => (
+                    <div
+                      key={index}
+                      className={`grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
+                        index % 2 === 1 ? "bg-black/5" : ""
+                      }`}
+                    >
+                      {/* Name Column - Aligned with group header text */}
+                      <div className="flex items-center gap-2 pl-6">
+                        <Image
+                          src={member.avatar}
+                          alt={member.name}
+                          width={32}
+                          height={32}
+                          className="rounded-full"
+                        />
+                        <span className="text-sm text-gray-950">
+                          {member.name}
+                        </span>
+                      </div>
 
-                    {/* Role Column */}
-                    <div className="text-sm text-gray-950">{member.role}</div>
+                      {/* Email Column */}
+                      <div className="text-sm text-gray-950">
+                        {member.email}
+                      </div>
 
-                    {/* Joined Column */}
-                    <div className="text-sm text-gray-950">{member.joined}</div>
+                      {/* Role Column */}
+                      <div className="text-sm text-gray-950">{member.role}</div>
 
-                    {/* Last Seen Column */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {member.lastSeen === "Online" ? (
-                          <>
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="text-sm text-green-600 font-medium">
-                              Online
+                      {/* Joined Column */}
+                      <div className="text-sm text-gray-950">
+                        {member.joined}
+                      </div>
+
+                      {/* Last Seen Column */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {member.lastSeen === "Online" ? (
+                            <>
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-sm text-green-600 font-medium">
+                                Online
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-sm text-gray-500">
+                              Offline
                             </span>
-                          </>
-                        ) : (
-                          <span className="text-sm text-gray-500">Offline</span>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-            </div>
-          ))}
+                  ))}
+              </div>
+            ))
+          )}
         </div>
       </div>
 

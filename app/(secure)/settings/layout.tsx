@@ -12,7 +12,7 @@ const SettingsLayout = ({ children }: { children: React.ReactNode }) => {
         <SettingsSidebar />
 
         {/* Settings Content */}
-        <div className="flex-1 overflow-y-auto  w-[850px] bg-white rounded-lg p-6 ">
+        <div className="flex-1 overflow-y-auto  w-[850px] bg-white rounded-lg ">
           {children}
         </div>
       </div>

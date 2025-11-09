@@ -31,37 +31,37 @@ const SettingsSidebar = () => {
 
   const workspaceLinks = [
     {
-      href: "/dashboard/settings/general",
+      href: "/settings/general",
       label: "General",
       icon: ProfileSVGComponent,
     },
     {
-      href: "/dashboard/settings/teams",
+      href: "/settings/teams",
       label: "Teams",
       icon: TeamsSVGComponent,
     },
     {
-      href: "/dashboard/settings/members",
+      href: "/settings/members",
       label: "Members",
       icon: MembersSVGComponent,
     },
     {
-      href: "/dashboard/settings/status",
+      href: "/settings/status",
       label: "Status",
       icon: StatusSVGComponent,
     },
     {
-      href: "/dashboard/settings/updates",
+      href: "/settings/updates",
       label: "Updates",
       icon: StatusSVGComponent,
     },
     {
-      href: "/dashboard/settings/label",
+      href: "/settings/label",
       label: "Label",
       icon: LabelSVGComponent,
     },
     {
-      href: "/dashboard/settings/billing",
+      href: "/settings/billing",
       label: "Billing & Plans",
       icon: BillingSVGComponent,
     },

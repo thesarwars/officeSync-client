@@ -107,7 +107,7 @@ const MembersPage = () => {
 
   return (
     <>
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex flex-col ">
         <h1 className="text-[20px] font-medium text-gray-950 mb-6 pt-6 px-6">
           Members
         </h1>

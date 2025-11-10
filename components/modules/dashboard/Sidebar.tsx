@@ -126,22 +126,22 @@ const Sidebar = () => {
             <MenuItem
               IconComponent={GraphAssignSVGComponent}
               label="Assigned to me"
-              href="/dashboard/assigned"
-              isActive={pathname === "/dashboard/assigned"}
+              href="/assigned"
+              isActive={pathname === "/assigned"}
               isCollapsed={isCollapsed}
             />
             <MenuItem
               IconComponent={InboxSVGComponent}
               label="Inbox"
-              href="/dashboard/inbox"
-              isActive={pathname === "/dashboard/inbox"}
+              href="/inbox"
+              isActive={pathname === "/inbox"}
               isCollapsed={isCollapsed}
             />
             <MenuItem
               IconComponent={CalenderSVGComponent}
               label="Calendar"
-              href="/dashboard/calendar"
-              isActive={pathname === "/dashboard/calendar"}
+              href="/calendar"
+              isActive={pathname === "/calendar"}
               isCollapsed={isCollapsed}
             />
           </div>
@@ -161,24 +161,24 @@ const Sidebar = () => {
               IconComponent={TasksSVGComponent}
               label="Tasks"
               hasPlus
-              href="/dashboard/tasks"
-              isActive={pathname === "/dashboard/tasks"}
+              href="/tasks"
+              isActive={pathname === "/tasks"}
               isCollapsed={isCollapsed}
             />
             <MenuItem
               IconComponent={TeamsSVGComponent}
               label="Teams"
               hasPlus
-              href="/dashboard/teams"
-              isActive={pathname === "/dashboard/teams"}
+              href="/teams"
+              isActive={pathname === "/teams"}
               isCollapsed={isCollapsed}
             />
             <MenuItem
               IconComponent={MembersSVGComponent}
               label="Members"
               hasPlus
-              href="/dashboard/members"
-              isActive={pathname === "/dashboard/members"}
+              href="/members"
+              isActive={pathname === "/members"}
               isCollapsed={isCollapsed}
             />
           </div>
@@ -189,15 +189,15 @@ const Sidebar = () => {
             <MenuItem
               IconComponent={NewProjectSVGComponent}
               label="New Project"
-              href="/dashboard/new-project"
-              isActive={pathname === "/dashboard/new-project"}
+              href="/new-project"
+              isActive={pathname === "/new-project"}
               isCollapsed={isCollapsed}
             />
             <MenuItem
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
-              href="/dashboard/all-projects"
-              isActive={pathname === "/dashboard/all-projects"}
+              href="/all-projects"
+              isActive={pathname === "/all-projects"}
               isCollapsed={isCollapsed}
             />
             {projects.map((project, index) => (
@@ -214,7 +214,9 @@ const Sidebar = () => {
                   }`}
                 >
                   {isCollapsed ? (
-                    <span className="text-base font-medium">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="text-base font-medium">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
                   ) : (
                     <>
                       <span className="text-base">{project.name}</span>

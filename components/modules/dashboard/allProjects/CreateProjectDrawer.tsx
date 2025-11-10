@@ -1,0 +1,236 @@
+import { useForm } from "react-hook-form";
+import Image from "next/image";
+import msIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ms-icon.png";
+import teamIcon from "@/public/assets/dashboard-svg/ProjectsIcon/team-icon.png";
+import { FaUser } from "react-icons/fa";
+import { IoClose } from "react-icons/io5";
+import ReusableInput from "@/components/ui/ReusableInput";
+import ReusableSelect from "@/components/ui/ReusableSelect";
+import DatePicker from "@/components/ui/DatePicker";
+import { FormData } from "@/types/projects/Projects";
+
+interface CreateProjectDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>();
+
+  const statusOptions = [
+    { value: "brainstorm", label: "🟣 Brainstorm" },
+    { value: "in-progress", label: "🟡 In Progress" },
+    { value: "completed", label: "🟢 Completed" },
+  ];
+
+  const teamOptions = [
+    { value: "team1", label: "Team Name 1" },
+    { value: "team2", label: "Team Name 2" },
+  ];
+
+  const priorityOptions = [
+    { value: "none", label: "No Priority" },
+    { value: "low", label: "Low" },
+    { value: "medium", label: "Medium" },
+    { value: "high", label: "High" },
+  ];
+
+  const labelOptions = [
+    { value: "label1", label: "Select label" },
+    { value: "label2", label: "Label 2" },
+  ];
+
+  const onSubmit = (data: FormData) => {
+    console.log("Form data:", data);
+    onClose();
+  };
+
+  return (
+    <>
+      <div className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${
+        isOpen ? 'translate-x-0' : 'translate-x-full'
+      }`}>
+        <div className="flex items-center justify-between py-6 px-4">
+          <p className="text-base text-gray-950 font-medium">
+            Create New Projects
+          </p>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <IoClose className="w-6 h-6" />
+          </button>
+        </div>
+
+        <hr className="border border-gray-200" />
+
+        <div className="px-4 py-6">
+          <div className="flex  items-start gap-4  mb-6">
+            <p className="text-base text-gray-950 w-[126px]">Project Name</p>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-1">
+                <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center">
+                  <Image src={msIcon} alt="MS Icon" width={20} height={20} />
+                </div>
+                <div className="w-[304px]">
+                  <input
+                    {...register("projectName", {
+                      required: "Project name is required",
+                    })}
+                    placeholder="Enter Project Name"
+                    className="w-[304px] h-12 p-3.5 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-gray-500">Write a short summary</p>
+            </div>
+            {errors.projectName && (
+              <p className="text-sm text-red-600 mt-1">
+                {errors.projectName.message}
+              </p>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center justify-between">
+              <p>Status</p>
+              <ReusableSelect
+                options={statusOptions}
+                register={register}
+                name="status"
+                error={errors.status}
+                placeholder="🟣 Select"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Team</p>
+              <ReusableSelect
+                options={teamOptions}
+                register={register}
+                name="team"
+                error={errors.team}
+                leftIcon={teamIcon}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Leads</p>
+              <ReusableSelect
+                options={[]}
+                register={register}
+                name="leads"
+                error={errors.leads}
+                leftIcon={FaUser}
+                placeholder="Lead"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Assignees</p>
+              <ReusableSelect
+                options={[]}
+                register={register}
+                name="assignees"
+                error={errors.assignees}
+                leftIcon={FaUser}
+                placeholder="Select members"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Start Date</p>
+              <DatePicker
+                register={register}
+                name="startDate"
+                error={errors.startDate}
+                placeholder="Select"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>End Date</p>
+              <DatePicker
+                register={register}
+                name="endDate"
+                error={errors.endDate}
+                placeholder="Select"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Priority</p>
+              <ReusableSelect
+                options={priorityOptions}
+                register={register}
+                name="priority"
+                error={errors.priority}
+                placeholder="Select"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Label</p>
+              <ReusableSelect
+                options={labelOptions}
+                register={register}
+                name="label"
+                error={errors.label}
+                placeholder="Select"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <p>Budget</p>
+              <ReusableInput
+                placeholder="Enter a budget"
+                register={register}
+                name="budget"
+                error={errors.budget}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <p>Add Description</p>
+              <textarea
+                {...register("description")}
+                placeholder="Write description"
+                className="w-full h-12 rounded-lg border border-gray-200 p-3.5 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 resize-none"
+              />
+              {errors.description && (
+                <p className="text-sm text-red-600 mt-1">
+                  {errors.description.message}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between mt-8">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-[140px] h-10 py-3.5 px-2.5 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium transition-colors flex items-center justify-center"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="w-[140px] h-10 py-3.5 px-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm flex items-center justify-center transition-colors"
+              >
+                Create
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default CreateProjectDrawer;

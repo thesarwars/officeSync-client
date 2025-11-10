@@ -3,7 +3,7 @@ import { BsThreeDotsVertical } from "react-icons/bs";
 
 const BillingPage = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-white p-6 gap-6">
+    <div className="flex flex-col  p-6 gap-6">
       {/* Current Plan Section */}
       <div className="flex items-center justify-between">
         <h1 className="text-[20px] font-medium text-gray-950">Current Plan</h1>

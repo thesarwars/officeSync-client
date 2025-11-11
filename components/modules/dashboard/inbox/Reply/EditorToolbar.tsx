@@ -1,0 +1,188 @@
+import React from "react";
+import { Editor } from "@tiptap/react";
+import {
+  VscBold,
+  VscItalic,
+  VscListOrdered,
+  VscListUnordered,
+  VscChecklist,
+  VscLink,
+  VscArrowLeft,
+  VscArrowRight,
+} from "react-icons/vsc";
+import {
+  MdFormatAlignLeft,
+  MdFormatAlignCenter,
+  MdFormatAlignRight,
+  MdFormatAlignJustify,
+  MdFormatUnderlined,
+  MdTitle,
+} from "react-icons/md";
+import { ToolbarButton } from "./ToolbarButton";
+import { ToolbarDivider } from "./ToolbarDivider";
+import { ColorPicker } from "./ColorPicker";
+
+interface EditorToolbarProps {
+  editor: Editor;
+}
+
+export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
+  const addLink = () => {
+    const url = window.prompt("Enter URL:");
+    if (url) {
+      editor.chain().focus().setLink({ href: url }).run();
+    }
+  };
+
+  const removeLink = () => {
+    editor.chain().focus().unsetLink().run();
+  };
+
+  const setHeading = (level: 1 | 2 | 3) => {
+    editor.chain().focus().toggleHeading({ level }).run();
+  };
+
+  const setTextAlign = (alignment: "left" | "center" | "right" | "justify") => {
+    editor.chain().focus().setTextAlign(alignment).run();
+  };
+
+  const setColor = (color: string) => {
+    editor.chain().focus().setColor(color).run();
+  };
+
+  return (
+    <div className="border-b border-gray-200 p-2 bg-gray-50">
+      <div className="flex flex-wrap items-center gap-0.5">
+        {/* Text Formatting */}
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleBold().run()}
+          isActive={editor.isActive("bold")}
+          title="Bold (Ctrl+B)"
+        >
+          <VscBold className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleItalic().run()}
+          isActive={editor.isActive("italic")}
+          title="Italic (Ctrl+I)"
+        >
+          <VscItalic className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleUnderline().run()}
+          isActive={editor.isActive("underline")}
+          title="Underline (Ctrl+U)"
+        >
+          <MdFormatUnderlined className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        {/* Headings */}
+        <ToolbarButton
+          onClick={() => setHeading(1)}
+          isActive={editor.isActive("heading", { level: 1 })}
+          title="Heading 1"
+        >
+          <MdTitle className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        {/* Lists */}
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+          isActive={editor.isActive("bulletList")}
+          title="Bullet List"
+        >
+          <VscListUnordered className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          isActive={editor.isActive("orderedList")}
+          title="Numbered List"
+        >
+          <VscListOrdered className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => editor.chain().focus().toggleTaskList().run()}
+          isActive={editor.isActive("taskList")}
+          title="Task List"
+        >
+          <VscChecklist className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        {/* Alignment */}
+        <ToolbarButton
+          onClick={() => setTextAlign("left")}
+          isActive={editor.isActive({ textAlign: "left" })}
+          title="Align Left"
+        >
+          <MdFormatAlignLeft className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => setTextAlign("center")}
+          isActive={editor.isActive({ textAlign: "center" })}
+          title="Align Center"
+        >
+          <MdFormatAlignCenter className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => setTextAlign("right")}
+          isActive={editor.isActive({ textAlign: "right" })}
+          title="Align Right"
+        >
+          <MdFormatAlignRight className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => setTextAlign("justify")}
+          isActive={editor.isActive({ textAlign: "justify" })}
+          title="Align Justify"
+        >
+          <MdFormatAlignJustify className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        {/* Link & Color */}
+        <ToolbarButton
+          onClick={editor.isActive("link") ? removeLink : addLink}
+          isActive={editor.isActive("link")}
+          title={editor.isActive("link") ? "Remove Link" : "Add Link"}
+        >
+          <VscLink className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ColorPicker onColorSelect={setColor} />
+
+        <ToolbarDivider />
+
+        {/* Undo/Redo */}
+        <ToolbarButton
+          onClick={() => editor.chain().focus().undo().run()}
+          disabled={!editor.can().undo()}
+          title="Undo (Ctrl+Z)"
+        >
+          <VscArrowLeft className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => editor.chain().focus().redo().run()}
+          disabled={!editor.can().redo()}
+          title="Redo (Ctrl+Shift+Z)"
+        >
+          <VscArrowRight className="w-4 h-4" />
+        </ToolbarButton>
+      </div>
+    </div>
+  );
+};

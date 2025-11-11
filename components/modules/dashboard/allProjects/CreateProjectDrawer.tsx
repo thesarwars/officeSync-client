@@ -69,36 +69,35 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
         <hr className="border border-gray-200" />
 
         <div className="px-4 py-6">
-          <div className="flex  items-start gap-4  mb-6">
-            <p className="text-base text-gray-950 w-[126px]">Project Name</p>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-1">
-                <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center">
-                  <Image src={msIcon} alt="MS Icon" width={20} height={20} />
-                </div>
-                <div className="w-[304px]">
-                  <input
-                    {...register("projectName", {
-                      required: "Project name is required",
-                    })}
-                    placeholder="Enter Project Name"
-                    className="w-[304px] h-12 p-3.5 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-gray-500">Write a short summary</p>
-            </div>
-            {errors.projectName && (
-              <p className="text-sm text-red-600 mt-1">
-                {errors.projectName.message}
-              </p>
-            )}
-          </div>
-
           <form
             onSubmit={handleSubmit(onSubmit)}
             className="flex flex-col gap-2"
           >
+            <div className="flex items-start gap-4 mb-6">
+              <p className="text-base text-gray-950 w-[126px]">Project Name</p>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-1">
+                  <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center">
+                    <Image src={msIcon} alt="MS Icon" width={20} height={20} />
+                  </div>
+                  <div className="w-[304px]">
+                    <input
+                      {...register("projectName", {
+                        required: "Project name is required",
+                      })}
+                      placeholder="Enter Project Name"
+                      className="w-[304px] h-12 p-3.5 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">Write a short summary</p>
+                {errors.projectName && (
+                  <p className="text-sm text-red-600 mt-1">
+                    {errors.projectName.message}
+                  </p>
+                )}
+              </div>
+            </div>
             <div className="flex items-center justify-between">
               <p>Status</p>
               <ReusableSelect

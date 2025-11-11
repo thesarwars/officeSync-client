@@ -1,0 +1,172 @@
+"use client";
+import React, { useState } from "react";
+import { VscReply } from "react-icons/vsc";
+import { HiOutlineDotsHorizontal } from "react-icons/hi";
+import { MdOutlineDeleteOutline } from "react-icons/md";
+
+import Image from "next/image";
+import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
+import arfazProfilePic from "@/public/assets/dashboard-svg/userIcon.jpg";
+import ReplyCard from "./ReplyCard";
+
+const EmailDetailsComponent = () => {
+  const [replyToMessageId, setReplyToMessageId] = useState<number | null>(null);
+  const [showDropdown, setShowDropdown] = useState<number | null>(null);
+
+  // Static demo data
+  const emailThread = {
+    subject: "Welcome to OfficeSync!",
+    messages: [
+      {
+        id: 1,
+        senderName: "OfficeSync",
+        senderImage: officesyncLogo,
+        senderEmail: "officesync@outlook.com",
+        toEmail: "arfazahamed1@outlook.com",
+        dateTime: "2024-01-01T10:00:00Z",
+        body: "Hi Arfaz,\n\nThank you for signing up for OfficeSync! We're thrilled to have you on board.\n\nBest regards,\nOfficeSync Team",
+      },
+      {
+        id: 2,
+        senderName: "Arfaz Ahamed",
+        senderImage: arfazProfilePic,
+        senderEmail: "arfazahamed1@outlook.com",
+        toEmail: "support@officesync.com",
+        dateTime: "2024-01-01T11:30:00Z",
+        body: "Hello OfficeSync Team,\n\nThank you for the warm welcome! I'm looking forward to using your platform.\n\nBest regards,\nArfaz",
+      },
+    ],
+  };
+
+  const formatDateTime = (dateTime: string) => {
+    const date = new Date(dateTime);
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const handleDelete = (messageId: number) => {
+    console.log("Delete message:", messageId);
+    setShowDropdown(null);
+  };
+
+  const handleSendReply = (content: string) => {
+    console.log("Send reply:", content);
+    setReplyToMessageId(null);
+  };
+
+  const handleDiscardReply = () => {
+    setReplyToMessageId(null);
+  };
+
+  return (
+    <div className="p-6">
+      {/* Subject Header */}
+      <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
+        <h1 className="text-xl font-semibold text-gray-900">
+          {emailThread.subject}
+        </h1>
+      </div>
+
+      {/* Messages */}
+      <div className="space-y-4">
+        {emailThread.messages.map((message) => (
+          <div
+            key={message.id}
+            className="bg-white border border-gray-200 rounded-lg"
+          >
+            {/* Message Header */}
+            <div className="flex items-start justify-between p-4 border-b border-gray-100">
+              <div className="flex items-start gap-3">
+                <Image
+                  src={message.senderImage}
+                  alt={message.senderName}
+                  width={40}
+                  height={40}
+                  className="rounded-full"
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-gray-900">
+                      {message.senderName}
+                    </span>
+                    <span className="text-sm text-gray-500">
+                      &lt;{message.senderEmail}&gt;
+                    </span>
+                  </div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    <span className="font-medium">To:</span> {message.toEmail}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setReplyToMessageId(message.id)}
+                  className="p-2 hover:bg-gray-100 rounded-md"
+                  title="Reply"
+                >
+                  <VscReply className="w-4 h-4 text-gray-600" />
+                </button>
+
+                <div className="relative">
+                  <button
+                    onClick={() =>
+                      setShowDropdown(
+                        showDropdown === message.id ? null : message.id
+                      )
+                    }
+                    className="p-2 hover:bg-gray-100 rounded-md"
+                  >
+                    <HiOutlineDotsHorizontal className="w-4 h-4 text-gray-600" />
+                  </button>
+
+                  {showDropdown === message.id && (
+                    <div className="absolute right-0 top-10 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-32">
+                      <button
+                        onClick={() => handleDelete(message.id)}
+                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <MdOutlineDeleteOutline className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-xs text-gray-500 ml-2">
+                  {formatDateTime(message.dateTime)}
+                </div>
+              </div>
+            </div>
+
+            {/* Message Body */}
+            <div className="p-4">
+              <div className="whitespace-pre-wrap text-gray-800">
+                {message.body}
+              </div>
+            </div>
+
+            {/* Reply Card for this specific message */}
+            {replyToMessageId === message.id && (
+              <div className="mx-4 mb-4">
+                <ReplyCard
+                  toEmail={message.senderEmail}
+                  onSend={handleSendReply}
+                  onDiscard={handleDiscardReply}
+                />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default EmailDetailsComponent;

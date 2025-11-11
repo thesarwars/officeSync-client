@@ -25,10 +25,10 @@ const colorOptions = [
 
 const StatusPage = () => {
   const initialStatuses: Status[] = [
-    { id: 1, name: "Brainstorm", color: "bg-purple-600", order: 1 },
+    { id: 1, name: "Brainstorm", color: "bg-purple-500", order: 1 },
     { id: 2, name: "To-do", color: "bg-lime-500", order: 2 },
     { id: 3, name: "In Progress", color: "bg-yellow-500", order: 3 },
-    { id: 4, name: "In-check", color: "bg-fuchsia-600", order: 4 },
+    { id: 4, name: "In-check", color: "bg-fuchsia-500", order: 4 },
     { id: 5, name: "Done", color: "bg-green-500", order: 5 },
     { id: 6, name: "On-hold", color: "bg-red-500", order: 6 },
   ];
@@ -43,7 +43,7 @@ const StatusPage = () => {
   const [hasChanges, setHasChanges] = useState(false);
 
   const handleAddStatus = () => {
-    if (newStatusName.trim()) {
+    if (newStatusName.trim() && selectedColor) {
       const newStatus: Status = {
         id: Date.now(),
         name: newStatusName,

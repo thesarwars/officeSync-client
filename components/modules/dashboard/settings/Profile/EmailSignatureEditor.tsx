@@ -139,7 +139,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 1 }).run();
+                    editor?.chain().focus().setHeading({ level: 1 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
@@ -149,7 +149,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 2 }).run();
+                    editor?.chain().focus().setHeading({ level: 2 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
@@ -159,7 +159,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 3 }).run();
+                    editor?.chain().focus().setHeading({ level: 3 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"

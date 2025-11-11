@@ -7,7 +7,7 @@ import { useState } from "react";
 
 const AllProjectsPage = () => {
   const [activeView, setActiveView] = useState("list");
-  const [projects] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const handleCreateProject = () => {

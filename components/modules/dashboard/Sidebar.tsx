@@ -185,7 +185,7 @@ const Sidebar = () => {
         </div>
 
         <div className={`${isCollapsed ? "w-[88px]" : "w-[250px]"} px-5 pt-0`}>
-          <div className={`flex flex-col gap-3 pb-4 ${!isCollapsed ? "" : ""}`}>
+          <div className={`flex flex-col gap-3 pb-4`}>
             <MenuItem
               IconComponent={NewProjectSVGComponent}
               label="New Project"

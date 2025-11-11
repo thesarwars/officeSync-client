@@ -5,6 +5,9 @@ import { UseFormRegister, FieldErrors } from "react-hook-form";
 import { FormData } from "@/types/projects/Projects";
 import "react-calendar/dist/Calendar.css";
 
+type ValuePiece = Date | null;
+type Value = ValuePiece | [ValuePiece, ValuePiece];
+
 interface DatePickerProps {
   label?: string;
   register: UseFormRegister<FormData>;
@@ -23,22 +26,41 @@ const DatePicker: React.FC<DatePickerProps> = ({
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Value>(null);
 
-  const handleDateChange = (date: Date | Date[] | null) => {
-    if (date && !Array.isArray(date)) {
-      setSelectedDate(date);
+  const handleDateChange = (value: Value) => {
+    if (value && !Array.isArray(value)) {
+      // Single date selection
+      setSelectedDate(value);
       setIsOpen(false);
+
       // Update the form value
       const event = {
         target: {
           name,
-          value: date.toISOString().split('T')[0],
+          value: value.toISOString().split("T")[0],
+        },
+      };
+      register(name).onChange(event);
+    } else if (Array.isArray(value) && value[0]) {
+      // Date range - take the first date
+      setSelectedDate(value[0]);
+      setIsOpen(false);
+
+      const event = {
+        target: {
+          name,
+          value: value[0].toISOString().split("T")[0],
         },
       };
       register(name).onChange(event);
     }
   };
+
+  const displayValue =
+    selectedDate && !Array.isArray(selectedDate)
+      ? selectedDate.toLocaleDateString()
+      : "";
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
@@ -48,24 +70,25 @@ const DatePicker: React.FC<DatePickerProps> = ({
           {...register(name)}
           type="text"
           placeholder={placeholder}
-          value={selectedDate ? selectedDate.toLocaleDateString() : ""}
+          value={displayValue}
           readOnly
           onClick={() => setIsOpen(!isOpen)}
           className="w-[360px] h-12 px-3 pr-10 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-blue-500 cursor-pointer"
         />
-        <div 
+        <div
           className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
           onClick={() => setIsOpen(!isOpen)}
         >
           <FaCalendarAlt className="w-4 h-4 text-gray-500" />
         </div>
-        
+
         {isOpen && (
           <div className="absolute top-full left-0 z-50 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
             <Calendar
               onChange={handleDateChange}
               value={selectedDate}
               className="border-0"
+              selectRange={false}
             />
           </div>
         )}

@@ -220,8 +220,8 @@ const MembersPage = () => {
                     }`}
                   />
                   <span className="text-sm font-medium text-gray-950">
-                    {status} {members.length}
-                  </span>
+                    {status} ({members.length})
+                  </span>{" "}
                 </button>
 
                 {/* Member Rows */}

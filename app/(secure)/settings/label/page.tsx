@@ -42,7 +42,7 @@ const LabelPage = () => {
           label.name.toLowerCase() === newLabelName.trim().toLowerCase()
       );
       if (isDuplicate) {
-        // Show error message or prevent creation
+        alert("A label with this name already exists");
         return;
       }
       const newLabel = {
@@ -60,7 +60,6 @@ const LabelPage = () => {
       setIsAddingNew(false);
     }
   };
-
   const handleCancelNewLabel = () => {
     setNewLabelName("");
     setIsAddingNew(false);

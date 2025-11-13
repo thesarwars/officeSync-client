@@ -1,15 +1,26 @@
 "use client";
 import React, { useState } from "react";
 import { BiSortAlt2 } from "react-icons/bi";
-import { MdOutlineDeleteOutline } from "react-icons/md";
+import {
+  MdOutlineDeleteOutline,
+  MdOutlineMarkEmailUnread,
+} from "react-icons/md";
+import { IoFilterOutline, IoCheckmark } from "react-icons/io5";
+import { AiOutlineMail } from "react-icons/ai";
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import arfazProfilePic from "@/public/assets/dashboard-svg/userIcon.jpg";
 import { useRouter } from "next/navigation";
 
-const EmailSidebar = () => {
+interface EmailSidebarProps {
+  searchQuery: string;
+}
+
+const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [sortOrder, setSortOrder] = useState("newest");
+  const [selectedFilter, setSelectedFilter] = useState("All");
   const [hoveredEmail, setHoveredEmail] = useState<number | null>(null);
 
   const emailThreads = [
@@ -20,6 +31,7 @@ const EmailSidebar = () => {
       senderImage: officesyncLogo,
       body: "Hi Arfaz, Thank you for signing up for OfficeSync! We're thrilled to have you on board.",
       dateTime: "2024-01-01T10:00:00Z",
+      isRead: true,
     },
     {
       threadId: 2,
@@ -28,6 +40,7 @@ const EmailSidebar = () => {
       senderImage: arfazProfilePic,
       body: "Dear Arfaz, We are pleased to offer you the position of Frontend Developer at Elegant IT Limited.",
       dateTime: "2024-02-15T09:00:00Z",
+      isRead: false,
     },
     {
       threadId: 3,
@@ -36,7 +49,13 @@ const EmailSidebar = () => {
       senderImage: arfazProfilePic,
       body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
       dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
     },
+  ];
+
+  const filterOptions = [
+    { label: "All", icon: AiOutlineMail },
+    { label: "Unread", icon: MdOutlineMarkEmailUnread },
   ];
 
   const router = useRouter();
@@ -58,7 +77,22 @@ const EmailSidebar = () => {
     });
   };
 
-  const sortedEmails = [...emailThreads].sort((a, b) => {
+  // Filter emails based on search query and selected filter
+  const filteredEmails = emailThreads.filter((email) => {
+    const matchesSearch =
+      searchQuery === "" ||
+      email.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      email.senderName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      email.body.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesFilter =
+      selectedFilter === "All" ||
+      (selectedFilter === "Unread" && !email.isRead);
+
+    return matchesSearch && matchesFilter;
+  });
+
+  const sortedEmails = [...filteredEmails].sort((a, b) => {
     const dateA = new Date(a.dateTime).getTime();
     const dateB = new Date(b.dateTime).getTime();
     return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
@@ -66,37 +100,92 @@ const EmailSidebar = () => {
 
   return (
     <div className="w-80 bg-white rounded-lg">
-      {/* Header with sort */}
-      <div className="flex items-center justify-end p-4 border-b border-gray-200 relative">
-        <div
-          className="cursor-pointer hover:bg-gray-100 p-2 rounded-md"
-          onClick={() => setShowSortDropdown(!showSortDropdown)}
-        >
-          <BiSortAlt2 className="w-5 h-5" />
-        </div>
+      {/* Header with filter and sort */}
+      <div className="flex items-center justify-between p-4 border-b border-gray-200 relative">
+        <h2 className="text-lg font-semibold text-gray-900">Inbox</h2>
 
-        {showSortDropdown && (
-          <div className="absolute top-12 right-4 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+        <div className="flex items-center gap-2">
+          {/* Filter Dropdown */}
+          <div className="relative">
             <div
-              className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
-              onClick={() => {
-                setSortOrder("oldest");
-                setShowSortDropdown(false);
-              }}
+              className="cursor-pointer hover:bg-gray-100 p-2 rounded-md"
+              onClick={() => setShowFilterDropdown(!showFilterDropdown)}
             >
-              Oldest on top
+              <IoFilterOutline className="w-5 h-5" />
             </div>
-            <div
-              className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
-              onClick={() => {
-                setSortOrder("newest");
-                setShowSortDropdown(false);
-              }}
-            >
-              Newest on top
-            </div>
+
+            {showFilterDropdown && (
+              <div className="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+                {filterOptions.map((option) => {
+                  const IconComponent = option.icon;
+                  return (
+                    <div
+                      key={option.label}
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                      onClick={() => {
+                        setSelectedFilter(option.label);
+                        setShowFilterDropdown(false);
+                      }}
+                    >
+                      {selectedFilter === option.label && (
+                        <IoCheckmark className="w-4 h-4 text-blue-600" />
+                      )}
+                      <IconComponent
+                        className={
+                          selectedFilter === option.label
+                            ? "text-blue-600"
+                            : "text-gray-700"
+                        }
+                      />
+                      <span
+                        className={
+                          selectedFilter === option.label
+                            ? "text-blue-600"
+                            : "text-gray-700"
+                        }
+                      >
+                        {option.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Sort Dropdown */}
+          <div className="relative">
+            <div
+              className="cursor-pointer hover:bg-gray-100 p-2 rounded-md"
+              onClick={() => setShowSortDropdown(!showSortDropdown)}
+            >
+              <BiSortAlt2 className="w-5 h-5" />
+            </div>
+
+            {showSortDropdown && (
+              <div className="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+                <div
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                  onClick={() => {
+                    setSortOrder("oldest");
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  Oldest on top
+                </div>
+                <div
+                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                  onClick={() => {
+                    setSortOrder("newest");
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  Newest on top
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Email list */}
@@ -119,14 +208,26 @@ const EmailSidebar = () => {
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-sm font-medium text-gray-900 truncate">
+                  <p
+                    className={`text-sm truncate ${
+                      !email.isRead
+                        ? "font-bold text-gray-900"
+                        : "font-medium text-gray-900"
+                    }`}
+                  >
                     {email.senderName}
                   </p>
                   <span className="text-xs text-gray-500">
                     {formatTime(email.dateTime)}
                   </span>
                 </div>
-                <p className="text-sm text-gray-900 font-medium mb-1 truncate">
+                <p
+                  className={`text-sm mb-1 truncate ${
+                    !email.isRead
+                      ? "font-bold text-gray-900"
+                      : "font-medium text-gray-900"
+                  }`}
+                >
                   {email.subject}
                 </p>
                 <p className="text-xs text-gray-600 truncate">
@@ -151,6 +252,12 @@ const EmailSidebar = () => {
             )}
           </div>
         ))}
+
+        {sortedEmails.length === 0 && (
+          <div className="p-8 text-center text-gray-500">
+            <p>No emails found</p>
+          </div>
+        )}
       </div>
     </div>
   );

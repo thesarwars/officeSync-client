@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Editor } from "@tiptap/react";
 import {
   VscBold,
@@ -21,12 +21,23 @@ import {
 import { ToolbarButton } from "./ToolbarButton";
 import { ToolbarDivider } from "./ToolbarDivider";
 import { ColorPicker } from "./ColorPicker";
+import FileUpload from "../FileAttachment/FileUpload";
 
 interface EditorToolbarProps {
   editor: Editor;
+  onFileSelect?: (files: File[]) => void;
 }
 
-export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
+export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, onFileSelect }) => {
+  const [, forceUpdate] = useState({});
+
+  useEffect(() => {
+    const handleUpdate = () => forceUpdate({});
+    editor.on('transaction', handleUpdate);
+    return () => {
+      editor.off('transaction', handleUpdate);
+    };
+  }, [editor]);
   const addLink = () => {
     const url = window.prompt("Enter URL:");
     if (url) {
@@ -163,6 +174,8 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
         </ToolbarButton>
 
         <ColorPicker onColorSelect={setColor} />
+
+        {onFileSelect && <FileUpload onFileSelect={onFileSelect} />}
 
         <ToolbarDivider />
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React from "react";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
@@ -7,8 +8,18 @@ interface NewEmailCardProps {
 }
 
 const NewEmailCard = ({ onClose }: NewEmailCardProps) => {
-  const handleSend = (content: string) => {
-    console.log("Sending email:", content);
+  const handleSend = (
+    content: string,
+    emailData: {
+      to: string[];
+      cc: string[];
+      bcc: string[];
+      subject?: string;
+      reminder: number | null;
+    },
+    attachments: any[]
+  ) => {
+    console.log("Sending email:", { content, emailData, attachments });
     onClose();
   };
 

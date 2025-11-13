@@ -4,9 +4,16 @@ import { FaXmark } from "react-icons/fa6";
 import { LuAlarmClockCheck } from "react-icons/lu";
 interface ActionsProps {
   onDiscard: () => void;
-  onSend: () => void;
+  onSend: (emailData: {
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject?: string;
+    reminder: number | null;
+  }) => void;
   from?: string;
   to?: string;
+  initialCc?: string;
   editorType: "reply" | "forward" | "new";
   className?: string;
 }
@@ -16,11 +23,12 @@ const EmailTextEditorHeader = ({
   onSend,
   from,
   to,
+  initialCc,
   editorType,
   className,
 }: ActionsProps) => {
-  const [toEmails, setToEmails] = useState<string[]>(to ? [to] : []);
-  const [ccEmails, setCcEmails] = useState<string[]>([]);
+  const [toEmails, setToEmails] = useState<string[]>([]);
+  const [ccEmails, setCcEmails] = useState<string[]>(initialCc ? initialCc.split(", ").filter(Boolean) : []);
   const [bccEmails, setBccEmails] = useState<string[]>([]);
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
@@ -31,24 +39,37 @@ const EmailTextEditorHeader = ({
   const [showReminderDropdown, setShowReminderDropdown] = useState(false);
   const [selectedReminder, setSelectedReminder] = useState<number | null>(null);
 
+  // Initialize toEmails with prop value if not already set
+  const initializedToEmails = toEmails.length === 0 && to ? [to] : toEmails;
+
   const addEmail = (email: string, type: "to" | "cc" | "bcc") => {
-    if (!email.trim()) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) return;
+
+    // Prevent duplicates
+    const allEmails = [...initializedToEmails, ...ccEmails, ...bccEmails];
+    if (allEmails.includes(trimmedEmail)) return;
 
     if (type === "to") {
-      setToEmails([...toEmails, email]);
+      setToEmails([...initializedToEmails, trimmedEmail]);
+      setToEmails([...toEmails, trimmedEmail]);
       setToInput("");
     } else if (type === "cc") {
-      setCcEmails([...ccEmails, email]);
+      setCcEmails([...ccEmails, trimmedEmail]);
       setCcInput("");
     } else {
-      setBccEmails([...bccEmails, email]);
+      setBccEmails([...bccEmails, trimmedEmail]);
       setBccInput("");
     }
   };
 
   const removeEmail = (index: number, type: "to" | "cc" | "bcc") => {
     if (type === "to") {
-      setToEmails(toEmails.filter((_, i) => i !== index));
+      setToEmails(initializedToEmails.filter((_, i) => i !== index));
     } else if (type === "cc") {
       setCcEmails(ccEmails.filter((_, i) => i !== index));
     } else {
@@ -72,7 +93,13 @@ const EmailTextEditorHeader = ({
   };
 
   const handleSendClick = () => {
-    onSend(); // Call the onSend prop function
+    onSend({
+      to: initializedToEmails,
+      cc: ccEmails,
+      bcc: bccEmails,
+      subject: editorType === "new" ? subject : undefined,
+      reminder: selectedReminder,
+    });
   };
 
   return (
@@ -155,7 +182,7 @@ const EmailTextEditorHeader = ({
         </p>
         <div className="flex-1 min-w-0 border-2 border-gray-200 rounded-md p-2 focus-within:border-blue-600">
           <div className="flex flex-wrap items-center gap-2 max-w-full overflow-x-auto">
-            {toEmails.map((email, index) => (
+            {initializedToEmails.map((email, index) => (
               <div
                 key={index}
                 className="flex items-center gap-2 bg-gray-100 border border-gray-200 p-1 rounded-md shrink-0"

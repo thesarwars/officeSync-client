@@ -21,8 +21,14 @@ const ForwardEmailCard = ({
   onClose,
   originalMessage,
 }: ForwardEmailCardProps) => {
-  const handleSend = (content: string) => {
-    console.log("Forwarding email:", content);
+  const handleSend = (content: string, emailData: {
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject?: string;
+    reminder: number | null;
+  }, attachments: any[]) => {
+    console.log("Forwarding email:", { content, emailData, attachments });
     onClose();
   };
 

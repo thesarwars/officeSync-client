@@ -36,7 +36,7 @@ const EmailTextEditorBody = ({
   }
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden max-w-full h-[250px]">
+    <div className="border border-gray-200 rounded-lg overflow-hidden max-w-full">
       <EditorToolbar editor={editor} onFileSelect={onFileSelect} />
       <div className="max-w-full overflow-hidden">
         <EditorContent editor={editor} />

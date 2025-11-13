@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import { LuReply } from "react-icons/lu";
@@ -14,6 +15,9 @@ import ForwardEmailCard from "./ForwardEmailCard";
 
 const EmailDetailsComponent = () => {
   const [replyToMessageId, setReplyToMessageId] = useState<number | null>(null);
+  const [replyType, setReplyType] = useState<"reply" | "reply-all" | null>(
+    null
+  );
   const [forwardMessageId, setForwardMessageId] = useState<number | null>(null);
   const [showDropdown, setShowDropdown] = useState<number | null>(null);
 
@@ -68,6 +72,27 @@ const EmailDetailsComponent = () => {
 
   const handleDiscardReply = () => {
     setReplyToMessageId(null);
+    setReplyType(null);
+  };
+
+  const getReplyRecipients = (message: any, type: "reply" | "reply-all") => {
+    if (type === "reply") {
+      return { to: message.senderEmail };
+    }
+
+    // Reply All: Include all original recipients except current user
+    const allRecipients = emailThread.messages
+      .filter((m) => m.id <= message.id)
+      .flatMap((m) => [m.senderEmail, m.toEmail])
+      .filter((email, index, arr) => arr.indexOf(email) === index) // Remove duplicates
+      .filter((email) => email !== "user@example.com"); // Exclude current user
+
+    return {
+      to: message.senderEmail,
+      cc: allRecipients
+        .filter((email) => email !== message.senderEmail)
+        .join(", "),
+    };
   };
 
   const handleForwardClose = () => {
@@ -76,7 +101,9 @@ const EmailDetailsComponent = () => {
 
   // Show forward card if any message is being forwarded
   if (forwardMessageId) {
-    const messageToForward = emailThread.messages.find(m => m.id === forwardMessageId);
+    const messageToForward = emailThread.messages.find(
+      (m) => m.id === forwardMessageId
+    );
     if (messageToForward) {
       return (
         <ForwardEmailCard
@@ -101,10 +128,11 @@ const EmailDetailsComponent = () => {
         {emailThread.messages.map((message) => (
           <div key={message.id}>
             {/* Reply Card appears ABOVE the message being replied to */}
-            {replyToMessageId === message.id && (
+            {replyToMessageId === message.id && replyType && (
               <div className="bg-white border border-gray-200 rounded-lg mb-3">
                 <ReplyCard
-                  toEmail={message.senderEmail}
+                  toEmail={getReplyRecipients(message, replyType).to}
+                  ccEmail={getReplyRecipients(message, replyType).cc}
                   onSend={handleSendReply}
                   onDiscard={handleDiscardReply}
                 />
@@ -139,11 +167,10 @@ const EmailDetailsComponent = () => {
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() =>
-                      setReplyToMessageId(
-                        replyToMessageId === message.id ? null : message.id
-                      )
-                    }
+                    onClick={() => {
+                      setReplyToMessageId(message.id);
+                      setReplyType("reply");
+                    }}
                     className="p-2 hover:bg-gray-100 rounded-md"
                     title="Reply"
                   >
@@ -151,11 +178,10 @@ const EmailDetailsComponent = () => {
                   </button>
 
                   <button
-                    onClick={() =>
-                      setReplyToMessageId(
-                        replyToMessageId === message.id ? null : message.id
-                      )
-                    }
+                    onClick={() => {
+                      setReplyToMessageId(message.id);
+                      setReplyType("reply-all");
+                    }}
                     className="p-2 hover:bg-gray-100 rounded-md"
                     title="Reply All"
                   >

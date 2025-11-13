@@ -7,9 +7,16 @@ import { useRef, useState } from "react";
 
 interface ActionsProps {
   onDiscard: () => void;
-  onSend: (content: string) => void;
+  onSend: (content: string, emailData: {
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject?: string;
+    reminder: number | null;
+  }, attachments: AttachedFile[]) => void;
   from?: string;
   to?: string;
+  initialCc?: string;
   editorType: "reply" | "forward" | "new";
   className?: string;
   initialContent?: string;
@@ -20,6 +27,7 @@ const ReuseableTextEditorForEmail = ({
   onSend,
   from,
   to,
+  initialCc,
   editorType,
   className,
   initialContent,
@@ -27,9 +35,16 @@ const ReuseableTextEditorForEmail = ({
   const editorContentRef = useRef("");
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
 
-  const handleSend = () => {
+  const handleSend = (emailData: {
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject?: string;
+    reminder: number | null;
+  }) => {
     console.log("Sending with attachments:", attachments);
-    onSend(editorContentRef.current);
+    console.log("Email data:", emailData);
+    onSend(editorContentRef.current, emailData, attachments);
   };
 
   const handleContentUpdate = (content: string) => {
@@ -58,6 +73,7 @@ const ReuseableTextEditorForEmail = ({
         onSend={handleSend}
         from={from}
         to={to}
+        initialCc={initialCc}
         editorType={editorType}
         className={className}
       />

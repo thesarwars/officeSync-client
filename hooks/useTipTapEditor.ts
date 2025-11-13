@@ -84,13 +84,16 @@ export const useTipTapEditor = ({
     content: initialContent,
     editorProps: {
       attributes: {
-        class: `prose prose-sm focus:outline-none min-h-[${minHeight}] max-h-[${maxHeight}] overflow-y-auto p-4 w-full break-words`,
+        class:
+          "prose prose-sm focus:outline-none overflow-y-auto p-4 w-full break-words",
         style: `
-      word-break: break-word;
-      overflow-wrap: break-word;
-      white-space: pre-wrap;
-      max-width: 100%;
-    `,
+          min-height: ${minHeight};
+          max-height: ${maxHeight};
+          word-break: break-word;
+          overflow-wrap: break-word;
+          white-space: pre-wrap;
+          max-width: 100%;
+        `,
       },
     },
 

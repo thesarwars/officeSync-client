@@ -19,7 +19,8 @@ const AuthCard: React.FC<AuthCardProps> = ({
 }) => {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-white">
-      <div className="w-full max-w-[500px] min-w-[500px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+      <div className="w-full max-w-[500px] bg-white rounded-2xl border border-gray-200 p-8 sm:p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+        {" "}
         <div className="flex flex-col gap-6">
           <div className="flex justify-center">
             <Image
@@ -40,11 +41,9 @@ const AuthCard: React.FC<AuthCardProps> = ({
             </p>
           </div>
         </div>
-
         <div className="my-12">
           <ReuseableAuthButton buttonName={buttonText} />
         </div>
-
         <div className="space-y-6">
           <p className="text-gray-500 text-[16px] text-center leading-relaxed">
             By signing in, you agree to our{" "}

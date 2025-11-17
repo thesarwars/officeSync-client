@@ -196,7 +196,7 @@ const Sidebar = () => {
             <MenuItem
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
-              href="/all-projects"
+              href="/projects"
               isActive={pathname === "/all-projects"}
               isCollapsed={isCollapsed}
             />

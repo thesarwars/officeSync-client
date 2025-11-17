@@ -6,7 +6,7 @@ import { FaUser } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
-import DatePicker from "@/components/ui/DatePicker";
+import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { FormData } from "@/types/projects/Projects";
 
 interface CreateProjectDrawerProps {
@@ -22,9 +22,12 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
   } = useForm<FormData>();
 
   const statusOptions = [
-    { value: "brainstorm", label: "🟣 Brainstorm" },
-    { value: "in-progress", label: "🟡 In Progress" },
-    { value: "completed", label: "🟢 Completed" },
+    { value: "brainstorm", label: "Brainstorm", color: "bg-purple-500" },
+    { value: "todo", label: "To-do", color: "bg-lime-500" },
+    { value: "inprogress", label: "In Progress", color: "bg-yellow-500" },
+    { value: "incheck", label: "In-check", color: "bg-fuchsia-500" },
+    { value: "done", label: "Done", color: "bg-green-500" },
+    { value: "onhold", label: "On-hold", color: "bg-red-500" },
   ];
 
   const teamOptions = [
@@ -51,10 +54,12 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
 
   return (
     <>
-      <div className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${
-        isOpen ? 'translate-x-0' : 'translate-x-full'
-      }`}>
-        <div className="flex items-center justify-between py-6 px-4">
+      <div
+        className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${
+          isOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between py-6.5 px-4">
           <p className="text-base text-gray-950 font-medium">
             Create New Projects
           </p>
@@ -105,7 +110,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 register={register}
                 name="status"
                 error={errors.status}
-                placeholder="🟣 Select"
+                placeholder="Select status"
               />
             </div>
 
@@ -146,7 +151,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
 
             <div className="flex items-center justify-between">
               <p>Start Date</p>
-              <DatePicker
+              <ReusableDatePicker
                 register={register}
                 name="startDate"
                 error={errors.startDate}
@@ -156,7 +161,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
 
             <div className="flex items-center justify-between">
               <p>End Date</p>
-              <DatePicker
+              <ReusableDatePicker
                 register={register}
                 name="endDate"
                 error={errors.endDate}

@@ -1,0 +1,27 @@
+import React, { useState } from "react";
+import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
+import AssigneesComponent from "./AssigneesComponent";
+
+const AssigneesSection = () => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="border-b border-gray-200">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full p-4 flex items-center gap-3 hover:bg-gray-50"
+      >
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-gray-900">Assignees</span>
+          <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
+            3
+          </span>
+        </div>
+        {isOpen ? <FaCaretDown /> : <FaCaretRight />}
+      </button>
+      {isOpen && <AssigneesComponent />}
+    </div>
+  );
+};
+
+export default AssigneesSection;

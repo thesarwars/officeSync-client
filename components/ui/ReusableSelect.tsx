@@ -1,7 +1,30 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ReusableSelectProps } from "@/types/projects/Projects";
 import Image, { StaticImageData } from "next/image";
-import { IoCaretDownOutline } from "react-icons/io5";
+import { FaCaretDown } from "react-icons/fa6";
+import { useState } from "react";
+import {
+  UseFormRegister,
+  FieldError,
+  FieldErrorsImpl,
+  Merge,
+} from "react-hook-form";
+
+interface SelectOption {
+  value: string;
+  label: string;
+  color?: string;
+}
+
+interface ReusableSelectProps {
+  label?: string;
+  options: SelectOption[];
+  register: UseFormRegister<any>;
+  name: string;
+  error?: FieldError | Merge<FieldError, FieldErrorsImpl<any>>;
+  leftIcon?: any;
+  className?: string;
+  placeholder?: string;
+}
 
 const ReusableSelect: React.FC<ReusableSelectProps> = ({
   label,
@@ -10,69 +33,100 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
   name,
   error,
   leftIcon: LeftIcon,
-  rightIcon: RightIcon,
   className = "",
-  selectClassName = "",
   placeholder = "Select",
-  ...props
 }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedValue, setSelectedValue] = useState("");
+
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
+  };
+
+  const selectedOption = options.find((opt) => opt.value === selectedValue);
+
+  const handleOptionSelect = (value: string) => {
+    setSelectedValue(value);
+    setIsOpen(false);
+
+    // Create a synthetic event to trigger react-hook-form's onChange
+    const syntheticEvent = {
+      target: {
+        name,
+        value,
+      },
+    } as any;
+
+    // Get the registered field and call its onChange
+    const field = register(name);
+    if (field.onChange) {
+      field.onChange(syntheticEvent);
+    }
   };
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {label && <p className="text-sm text-gray-950">{label}</p>}
-      <div className="relative">
-        {LeftIcon && (
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10">
-            {isImageIcon(LeftIcon) ? (
-              <Image
-                src={LeftIcon}
-                alt="icon"
-                width={20}
-                height={20}
-                className="w-5 h-5"
-              />
-            ) : typeof LeftIcon === "function" ? (
-              <LeftIcon className="w-4 h-4 text-gray-500" />
-            ) : null}
+      <div
+        className={`relative ${className.includes("w-") ? "" : "w-[360px]"}`}
+      >
+        <input type="hidden" {...register(name)} value={selectedValue} />
+        <div
+          onClick={() => setIsOpen(!isOpen)}
+          className={`w-full h-12 px-3  rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-blue-500 cursor-pointer flex items-center justify-between bg-white ${
+            error ? "border-red-500" : "border-gray-200"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {LeftIcon && (
+              <div className="flex items-center">
+                {isImageIcon(LeftIcon) ? (
+                  <Image
+                    src={LeftIcon}
+                    alt="icon"
+                    width={20}
+                    height={20}
+                    className="w-5 h-5"
+                  />
+                ) : typeof LeftIcon === "function" ? (
+                  <LeftIcon className="w-4 h-4 text-gray-500" />
+                ) : null}
+              </div>
+            )}
+            {selectedOption?.color && (
+              <div
+                className={`w-3 h-3 rounded-full ${selectedOption.color}`}
+              ></div>
+            )}
+            <span className="text-gray-700">
+              {selectedOption?.label || placeholder}
+            </span>
+          </div>
+          <FaCaretDown className="w-4 h-4 text-gray-500" />
+        </div>
+
+        {isOpen && (
+          <div className="absolute top-full left-0 w-full mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50">
+            {options.map((option, index) => (
+              <div
+                key={index}
+                onClick={() => handleOptionSelect(option.value)}
+                className="flex items-center gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer first:rounded-t-lg last:rounded-b-lg"
+              >
+                {option.color && (
+                  <div className={`w-3 h-3 rounded-full ${option.color}`}></div>
+                )}
+                <span className="text-sm">{option.label}</span>
+              </div>
+            ))}
           </div>
         )}
-        <select
-          {...register(name)}
-          className={`w-[360px] h-12 px-3 rounded-lg border border-gray-200 text-sm appearance-none focus:outline-none focus:border-blue-500 ${
-            LeftIcon ? "pl-10" : ""
-          } pr-10 ${selectClassName}`}
-          {...props}
-        >
-          <option value="">{placeholder}</option>
-          {options.map((option, index) => (
-            <option key={index} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-          {RightIcon ? (
-            isImageIcon(RightIcon) ? (
-              <Image
-                src={RightIcon}
-                alt="icon"
-                width={20}
-                height={20}
-                className="w-5 h-5"
-              />
-            ) : typeof RightIcon === "function" ? (
-              <RightIcon className="w-4 h-4 text-gray-500" />
-            ) : null
-          ) : (
-            <IoCaretDownOutline className="w-4 h-4 text-gray-500" />
-          )}
-        </div>
       </div>
-      {error && <span className="text-xs text-red-500">{error.message}</span>}
+      {error && (
+        <span className="text-xs text-red-500">{String(error.message)}</span>
+      )}
     </div>
   );
 };
+
 export default ReusableSelect;

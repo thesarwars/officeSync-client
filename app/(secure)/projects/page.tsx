@@ -42,7 +42,7 @@ const AllProjectsPage = () => {
         onShare={handleShare}
       />
 
-      <div className=" w-full h-full rounded-lg bg-white shadow-sm ">
+      <div className=" w-full h-full ">
         <ProjectContent
           // projects={projects}
           activeView={activeView}

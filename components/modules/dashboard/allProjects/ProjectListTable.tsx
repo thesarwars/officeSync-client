@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
@@ -73,11 +74,17 @@ const demoProjectsData = [
 ];
 
 const ProjectListTable = () => {
+  const router = useRouter();
   const [expandedGroups, setExpandedGroups] = useState<string[]>([
     "Brainstorm",
     "To-do",
     "On-hold",
   ]);
+
+  const handleProjectClick = (projectName: string, index: number) => {
+    // Navigate to project page with a simple ID (you can make this dynamic later)
+    router.push(`/project/${index + 1}`);
+  };
 
   const toggleGroup = (status: string) => {
     if (expandedGroups.includes(status)) {
@@ -88,7 +95,7 @@ const ProjectListTable = () => {
   };
 
   return (
-    <div className="w-full bg-white rounded-lg">
+    <div className="w-full ">
       {/* Table Header */}
       <div className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-4 border-b border-gray-200">
         <div className="flex items-center gap-1 text-sm font-medium text-gray-950 pl-6">
@@ -128,7 +135,8 @@ const ProjectListTable = () => {
             group.projects.map((project, index) => (
               <div
                 key={index}
-                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
+                onClick={() => handleProjectClick(project.name, index)}
+                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
                   index % 2 === 1 ? "bg-black/5" : ""
                 }`}
               >

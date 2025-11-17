@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import * as z from "zod";
 
 import {
@@ -20,6 +21,7 @@ type CreateTeamData = z.infer<typeof createTeamSchema>;
 
 const OnBoarding = () => {
   const [currentStep, setCurrentStep] = useState(0);
+  const router = useRouter();
 
   const companyForm = useForm<CompanyInfoData>({
     resolver: zodResolver(companyInfoSchema),
@@ -49,6 +51,10 @@ const OnBoarding = () => {
 
   const handleSkip = () => {
     setCurrentStep((prev) => Math.min(prev + 1, 3));
+  };
+
+  const handleStart = () => {
+    router.push("/");
   };
 
   const renderStep = () => {
@@ -85,12 +91,7 @@ const OnBoarding = () => {
           />
         );
       case 3:
-        return (
-          <WelcomePage
-            onStart={() => console.log("Start")}
-            onBack={handleBack}
-          />
-        );
+        return <WelcomePage onStart={handleStart} onBack={handleBack} />;
       default:
         return null;
     }

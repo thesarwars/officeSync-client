@@ -28,14 +28,17 @@ interface EditorToolbarProps {
   onFileSelect?: (files: File[]) => void;
 }
 
-export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, onFileSelect }) => {
+export const EditorToolbar: React.FC<EditorToolbarProps> = ({
+  editor,
+  onFileSelect,
+}) => {
   const [, forceUpdate] = useState({});
 
   useEffect(() => {
     const handleUpdate = () => forceUpdate({});
-    editor.on('transaction', handleUpdate);
+    editor.on("transaction", handleUpdate);
     return () => {
-      editor.off('transaction', handleUpdate);
+      editor.off("transaction", handleUpdate);
     };
   }, [editor]);
   const addLink = () => {

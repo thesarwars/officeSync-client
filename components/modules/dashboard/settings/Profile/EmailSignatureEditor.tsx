@@ -40,17 +40,20 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsBlockTypeOpen(false);
       }
     };
 
     if (isBlockTypeOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isBlockTypeOpen]);
 
@@ -59,7 +62,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
       <label className="text-base text-gray-950 h-6">Email Signature</label>
       <div className="w-[600px] min-h-[219px] rounded-lg bg-white border border-gray-200">
         {/* Toolbar */}
-        <div className="w-[572px] h-20 flex items-center gap-4 px-3.5 ">
+        <div className="h-16 flex items-center gap-4 px-3.5 border-b border-gray-200">
           <div className="flex items-center gap-3">
             {/* Bold */}
             <ToolbarButton
@@ -136,7 +139,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 1 }).run();
+                    editor?.chain().focus().setHeading({ level: 1 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
@@ -146,7 +149,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 2 }).run();
+                    editor?.chain().focus().setHeading({ level: 2 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
@@ -156,32 +159,12 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    editor?.chain().focus().toggleHeading({ level: 3 }).run();
+                    editor?.chain().focus().setHeading({ level: 3 }).run();
                     setIsBlockTypeOpen(false);
                   }}
                   className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
                 >
                   Heading 3
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    editor?.chain().focus().toggleBlockquote().run();
-                    setIsBlockTypeOpen(false);
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
-                >
-                  Blockquote
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    editor?.chain().focus().toggleCodeBlock().run();
-                    setIsBlockTypeOpen(false);
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 rounded-b-lg"
-                >
-                  Code Block
                 </button>
               </div>
             )}
@@ -189,8 +172,36 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
         </div>
 
         {/* Editor Content Area */}
-        <div className="p-3.5">
-          <EditorContent editor={editor} />
+        <div className="px-3.5 pb-3.5 pt-2">
+          <div
+            className="
+            [&_ul]:list-disc 
+            [&_ul]:ml-6 
+            [&_ol]:list-decimal 
+            [&_ol]:ml-6 
+            [&_ul[data-type='taskList']]:list-none 
+            [&_ul[data-type='taskList']]:ml-0 
+            [&_li[data-type='taskItem']]:flex 
+            [&_li[data-type='taskItem']]:items-start 
+            [&_li[data-type='taskItem']]:gap-2
+            [&_li[data-type='taskItem']>label]:flex
+            [&_li[data-type='taskItem']>label]:items-start
+            [&_li[data-type='taskItem']>label]:gap-2
+            [&_li[data-type='taskItem']>label]:cursor-pointer
+            [&_li[data-type='taskItem']>label>input[type='checkbox']]:mt-1
+            [&_li[data-type='taskItem']>label>input[type='checkbox']]:cursor-pointer
+            [&_li[data-type='taskItem']>label>div]:flex-1
+            [&_h1]:text-2xl 
+            [&_h1]:font-bold 
+            [&_h2]:text-xl 
+            [&_h2]:font-bold 
+            [&_h3]:text-lg 
+            [&_h3]:font-bold 
+            [&_p]:mb-2
+          "
+          >
+            <EditorContent editor={editor} />
+          </div>
         </div>
       </div>
     </div>

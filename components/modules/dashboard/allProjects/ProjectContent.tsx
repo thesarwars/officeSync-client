@@ -1,28 +1,34 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import EmptyProjectState from "./EmptyProjectState";
+// import EmptyProjectState from "./EmptyProjectState";
+import ProjectListTable from "./ProjectListTable";
 
 interface ProjectContentProps {
-  projects: any[];
+  // projects: any[];
   activeView: string;
-  onCreateProject: () => void;
+  // onCreateProject: () => void;
 }
 
 const ProjectContent = ({
-  projects,
+  // projects,
   activeView,
-  onCreateProject,
-}: ProjectContentProps) => {
-  if (projects.length === 0) {
-    return <EmptyProjectState onCreateProject={onCreateProject} />;
+}: // onCreateProject,
+ProjectContentProps) => {
+  // if (projects.length === 0) {
+  //   return <EmptyProjectState onCreateProject={onCreateProject} />;
+  // }
+
+  // Show ProjectListTable when activeView is "list"
+  if (activeView === "list") {
+    return <ProjectListTable />;
   }
 
+  // Other views (grid, gantt) will be implemented later
   return (
     <div className="p-4">
-      {/* Projects will be displayed here based on activeView */}
       <p className="text-gray-600">
         Projects will be shown in {activeView} view
       </p>
     </div>
   );
 };
+
 export default ProjectContent;

@@ -43,7 +43,7 @@ const UpdatePage = () => {
   const handleAddUpdate = () => {
     if (newUpdateName.trim()) {
       const newUpdate: Update = {
-        id: Date.now(),
+        id: Date.now() + Math.random(),
         name: newUpdateName,
         color: selectedColor,
         order: updates.length + 1,

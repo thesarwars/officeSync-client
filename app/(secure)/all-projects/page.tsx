@@ -7,7 +7,7 @@ import { useState } from "react";
 
 const AllProjectsPage = () => {
   const [activeView, setActiveView] = useState("list");
-  const [projects] = useState([]);
+  // const [projects, setProjects] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const handleCreateProject = () => {
@@ -31,7 +31,7 @@ const AllProjectsPage = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen p-6 bg-gray-50">
+    <div className="flex flex-col h-full p-6 bg-gray-50">
       <ProjectHeader onCreateProject={handleCreateProject} />
 
       <ProjectToolbar
@@ -42,11 +42,11 @@ const AllProjectsPage = () => {
         onShare={handleShare}
       />
 
-      <div className=" w-full rounded-lg bg-white shadow-sm border border-gray-100">
+      <div className=" w-full h-full rounded-lg bg-white shadow-sm ">
         <ProjectContent
-          projects={projects}
+          // projects={projects}
           activeView={activeView}
-          onCreateProject={handleCreateProject}
+          // onCreateProject={handleCreateProject}
         />
       </div>
 

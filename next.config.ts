@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackFileSystemCacheForDev: true,
   },
-  cacheComponents: true,
+  // cacheComponents: true,
   // logging: {
   //   fetches: {
   //     fullUrl: true,

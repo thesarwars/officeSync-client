@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useRef, useEffect, forwardRef } from "react";
-import Image from "next/image";
-import selectIcon from "@/public/assets/onboarding/select.png";
+// import Image from "next/image";
+// import selectIcon from "@/public/assets/onboarding/select.png";
+import { IoCaretDownOutline } from "react-icons/io5";
 
 interface SelectOption {
   value: string;
@@ -77,13 +78,14 @@ const SelectField = forwardRef<HTMLDivElement, SelectFieldProps>(
             {selectedLabel}
           </span>
 
-          <Image
+          <IoCaretDownOutline className="w-4 h-4 pointer-events-none" />
+          {/* <Image
             src={selectIcon}
             alt="Select icon"
             width={16}
             height={16}
             className="pointer-events-none "
-          />
+          /> */}
         </div>
 
         {isOpen && (

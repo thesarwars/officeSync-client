@@ -1,13 +1,13 @@
 import React from "react";
 
-const Home = () => {
+const DashboardHome = () => {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-center">
+    <div className="flex items-center justify-center h-full">
+      <h1 className="text-2xl font-semibold text-gray-800">
         Welcome To OfficeSync
       </h1>
     </div>
   );
 };
 
-export default Home;
+export default DashboardHome;

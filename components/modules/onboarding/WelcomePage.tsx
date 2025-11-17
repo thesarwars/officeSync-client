@@ -61,6 +61,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
         <div>
           <button
             onClick={onBack}
+            aria-label="Go back"
             className="mb-6 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
           >
             <Image src={backIcon} alt="Back" width={20} height={20} />

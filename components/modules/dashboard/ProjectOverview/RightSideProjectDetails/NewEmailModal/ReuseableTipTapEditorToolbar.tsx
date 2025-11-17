@@ -52,7 +52,13 @@ const ReuseableTipTapEditorToolbar: React.FC<
   const addLink = () => {
     const url = window.prompt("Enter URL:");
     if (url) {
-      editor.chain().focus().setLink({ href: url }).run();
+      // Validate URL and prevent dangerous protocols
+      const trimmedUrl = url.trim();
+      if (!/^(https?|mailto):/.test(trimmedUrl)) {
+        alert("Please enter a valid HTTP, HTTPS, or mailto URL");
+        return;
+      }
+      editor.chain().focus().setLink({ href: trimmedUrl }).run();
     }
   };
 

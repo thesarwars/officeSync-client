@@ -197,7 +197,7 @@ const Sidebar = () => {
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
               href="/projects"
-              isActive={pathname === "/all-projects"}
+              isActive={pathname === "/projects"}
               isCollapsed={isCollapsed}
             />
             {projects.map((project, index) => (

@@ -17,6 +17,7 @@ interface CreateProjectDrawerProps {
 const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<FormData>();
@@ -107,7 +108,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Status</p>
               <ReusableSelect
                 options={statusOptions}
-                register={register}
+                control={control}
                 name="status"
                 error={errors.status}
                 placeholder="Select status"
@@ -118,7 +119,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Team</p>
               <ReusableSelect
                 options={teamOptions}
-                register={register}
+                control={control}
                 name="team"
                 error={errors.team}
                 leftIcon={teamIcon}
@@ -129,7 +130,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Leads</p>
               <ReusableSelect
                 options={[]}
-                register={register}
+                control={control}
                 name="leads"
                 error={errors.leads}
                 leftIcon={FaUser}
@@ -141,7 +142,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Assignees</p>
               <ReusableSelect
                 options={[]}
-                register={register}
+                control={control}
                 name="assignees"
                 error={errors.assignees}
                 leftIcon={FaUser}
@@ -173,7 +174,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Priority</p>
               <ReusableSelect
                 options={priorityOptions}
-                register={register}
+                control={control}
                 name="priority"
                 error={errors.priority}
                 placeholder="Select"
@@ -184,7 +185,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p>Label</p>
               <ReusableSelect
                 options={labelOptions}
-                register={register}
+                control={control}
                 name="label"
                 error={errors.label}
                 placeholder="Select"

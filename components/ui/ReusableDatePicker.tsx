@@ -5,8 +5,7 @@ import { FaCalendarAlt } from "react-icons/fa";
 import { UseFormRegister, FieldError } from "react-hook-form";
 import "react-calendar/dist/Calendar.css";
 
-type ValuePiece = Date | null;
-type Value = ValuePiece | [ValuePiece, ValuePiece];
+type CalendarValue = Date | null;
 
 interface ReusableDatePickerProps {
   label?: string;
@@ -26,14 +25,16 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Value>(null);
+  const [selectedDate, setSelectedDate] = useState<CalendarValue>(null);
 
-  const handleDateChange = (value: Value) => {
-    setSelectedDate(value);
-    setIsOpen(false);
+  const handleDateChange = (value: any) => {
+    if (value instanceof Date) {
+      setSelectedDate(value);
+      setIsOpen(false);
+    }
   };
 
-  const formatDate = (date: Value): string => {
+  const formatDate = (date: CalendarValue): string => {
     if (date instanceof Date) {
       return date.toLocaleDateString();
     }
@@ -66,6 +67,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
           <Calendar
             onChange={handleDateChange}
             value={selectedDate}
+            selectRange={false}
             className="border-0"
           />
         </div>

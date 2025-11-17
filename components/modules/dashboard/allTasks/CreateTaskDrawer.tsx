@@ -8,7 +8,7 @@ import { MdClose } from "react-icons/md";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { TaskFormData } from "@/types/tasks/Tasks";
 
 interface CreateTaskDrawerProps {
@@ -18,9 +18,11 @@ interface CreateTaskDrawerProps {
 
 const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<TaskFormData>({
@@ -69,10 +71,8 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
 
   const handleRemoveFile = () => {
     setUploadedFile(null);
-    // Reset the file input
-    const fileInput = document.getElementById("file-upload") as HTMLInputElement;
-    if (fileInput) {
-      fileInput.value = "";
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -135,7 +135,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Status</p>
               <ReusableSelect
                 options={statusOptions}
-                register={register}
+                control={control}
                 name="status"
                 error={errors.status}
                 placeholder="Select status"
@@ -146,7 +146,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Team</p>
               <ReusableSelect
                 options={teamOptions}
-                register={register}
+                control={control}
                 name="team"
                 error={errors.team}
                 leftIcon={teamIcon}
@@ -157,7 +157,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Assignees</p>
               <ReusableSelect
                 options={[]}
-                register={register}
+                control={control}
                 name="assignees"
                 error={errors.assignees}
                 leftIcon={FaUser}
@@ -169,7 +169,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Project</p>
               <ReusableSelect
                 options={projectOptions}
-                register={register}
+                control={control}
                 name="project"
                 error={errors.project}
                 placeholder="Select project"
@@ -200,7 +200,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Priority</p>
               <ReusableSelect
                 options={priorityOptions}
-                register={register}
+                control={control}
                 name="priority"
                 error={errors.priority}
                 placeholder="Select"
@@ -211,7 +211,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
               <p>Label</p>
               <ReusableSelect
                 options={labelOptions}
-                register={register}
+                control={control}
                 name="label"
                 error={errors.label}
                 placeholder="Select"
@@ -242,6 +242,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
 
                 <div className="border border-dashed border-gray-300 rounded-lg p-4 hover:bg-gray-50 transition-colors">
                   <input
+                    ref={fileInputRef}
                     type="file"
                     id="file-upload"
                     className="hidden"

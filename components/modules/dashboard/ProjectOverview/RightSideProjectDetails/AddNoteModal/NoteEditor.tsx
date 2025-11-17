@@ -38,7 +38,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
       <ReuseableTipTapEditorToolbar editor={editor} />
 
       {/* Editor Body */}
-      <div className="h-[280px] overflow-hidden">
+      <div className="h-[280px] overflow-y-auto">
         <EditorContent editor={editor} />
       </div>
 

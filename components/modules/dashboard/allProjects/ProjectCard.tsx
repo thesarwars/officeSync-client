@@ -90,8 +90,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
             <Image
               src="/assets/dashboard-svg/ProjectsIcon/priority.png"
               alt="Priority"
-              width={16}
-              height={16}
+              width={20}
+              height={20}
               className="w-5 h-5 "
             />
             <Image
@@ -99,14 +99,14 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
               alt="Stage"
               width={16}
               height={16}
-              className="w-5 h-5 "
+              className="w-4 h-4 "
             />
             <Image
               src="/assets/dashboard-svg/ProjectsIcon/Heading.png"
               alt="Heading"
               width={16}
               height={16}
-              className="w-full h-full "
+              className="w-4 h-4 "
             />
           </div>
           <div className="flex -space-x-3">

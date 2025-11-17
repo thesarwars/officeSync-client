@@ -20,8 +20,8 @@ const RightSideProjectDetails = () => {
       <div className="bg-white rounded-lg shadow-sm">
         {/* Quick Actions */}
         <div className="p-4 border-b border-gray-200">
-          <div className="flex items-center gap-3\2">
-            <button 
+          <div className="flex items-center gap-3.5">
+            <button
               onClick={() => setIsEmailModalOpen(true)}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
             >
@@ -42,7 +42,7 @@ const RightSideProjectDetails = () => {
               </span>
               <span className="text-sm text-gray-900">Event</span>
             </button>
-            <button 
+            <button
               onClick={() => setIsNoteModalOpen(true)}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
             >
@@ -63,14 +63,14 @@ const RightSideProjectDetails = () => {
         </div>
       </div>
 
-      <NewEmailModal 
-        isOpen={isEmailModalOpen} 
-        onClose={() => setIsEmailModalOpen(false)} 
+      <NewEmailModal
+        isOpen={isEmailModalOpen}
+        onClose={() => setIsEmailModalOpen(false)}
       />
 
-      <AddNoteModal 
-        isOpen={isNoteModalOpen} 
-        onClose={() => setIsNoteModalOpen(false)} 
+      <AddNoteModal
+        isOpen={isNoteModalOpen}
+        onClose={() => setIsNoteModalOpen(false)}
       />
     </>
   );

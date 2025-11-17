@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState, useRef } from "react";
 import { FaPlus } from "react-icons/fa6";
-import { HiOutlineDotsVertical } from "react-icons/hi";
+import { HiOutlineDotsVertical, HiX } from "react-icons/hi";
 import Image from "next/image";
 import atRiskIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/atRiskIcon.png";
 import member1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
@@ -8,6 +8,30 @@ import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
 
 const AllActivitiesComponent = () => {
+  const [updateText, setUpdateText] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePostUpdate = () => {
+    const data = {
+      text: updateText,
+      files: attachedFiles,
+      timestamp: new Date().toISOString(),
+      status: "At Risk"
+    };
+    console.log("Post Update Data:", data);
+    setUpdateText("");
+    setAttachedFiles([]);
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setAttachedFiles(prev => [...prev, ...files]);
+  };
+
+  const removeFile = (index: number) => {
+    setAttachedFiles(prev => prev.filter((_, i) => i !== index));
+  };
   return (
     <div className="flex flex-col h-full w-full">
       {/* Scrollable Content Area */}
@@ -32,7 +56,7 @@ const AllActivitiesComponent = () => {
           {/* Latest Updates */}
           <div className="border border-gray-200 bg-[#f6f6f6] rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-Medium text-gray-900">Latest Updates</h3>
+              <h3 className="font-medium text-gray-900">Latest Updates</h3>
               <button className="p-1 hover:bg-gray-100 rounded">
                 <HiOutlineDotsVertical className="text-gray-600" />
               </button>
@@ -71,11 +95,32 @@ const AllActivitiesComponent = () => {
         <div className="overflow-hidden bg-white border border-gray-200 rounded-xl shadow-sm">
           <div className="px-4 pt-4 border-b border-gray-200">
             <textarea
-              placeholder="Write a project updates..."
+              placeholder="Write a project update..."
               className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:outline-none resize-none"
               rows={2}
+              value={updateText}
+              onChange={(e) => setUpdateText(e.target.value)}
             />
           </div>
+
+          {/* File Preview */}
+          {attachedFiles.length > 0 && (
+            <div className="px-4 py-2 border-b border-gray-200">
+              <div className="flex flex-wrap gap-2">
+                {attachedFiles.map((file, index) => (
+                  <div key={index} className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md">
+                    <span className="text-sm text-gray-700">{file.name}</span>
+                    <button
+                      onClick={() => removeFile(index)}
+                      className="text-gray-500 hover:text-red-500"
+                    >
+                      <HiX size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between p-3">
             <div className="flex items-center gap-2">
@@ -85,12 +130,25 @@ const AllActivitiesComponent = () => {
                   At Risk
                 </span>
               </div>
-              <button className="p-2 text-gray-600 rounded-md hover:bg-gray-100">
+              <button 
+                className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <AttachmentSVGComponent />
               </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleFileUpload}
+              />
             </div>
 
-            <button className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">
+            <button 
+              className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+              onClick={handlePostUpdate}
+            >
               Post Update
             </button>
           </div>

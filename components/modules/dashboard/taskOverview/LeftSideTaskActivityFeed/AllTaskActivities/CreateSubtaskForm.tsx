@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png";
 import member from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
@@ -20,7 +20,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const { register, handleSubmit, setValue } = useForm({
+  const { register, handleSubmit, setValue, control } = useForm({
     defaultValues: {
       title: "",
       summary: "",
@@ -33,11 +33,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   });
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  // Replace watch() with local state for status
-  const [currentStatus, setCurrentStatus] = useState({
-    name: "To-do",
-    color: "#a3e634",
-  });
+  const currentStatus = useWatch({ control, name: "status" });
 
   const getCurrentDate = () => {
     const date = new Date();
@@ -125,7 +121,6 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   ];
 
   const handleStatusChange = (value: any) => {
-    setCurrentStatus(value);
     setValue("status", value);
   };
 

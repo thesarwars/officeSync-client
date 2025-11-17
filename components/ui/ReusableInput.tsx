@@ -60,7 +60,7 @@ const ReusableInput: React.FC<ReusableInputProps> = ({
           {...register(name)}
           placeholder={placeholder}
           className={`h-12 px-3 rounded-lg border  text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500  ${
-            inputClassName.includes("w-") ? "" : "w-[360px]"
+            /\bw-/.test(inputClassName) ? "" : "w-[360px]"
           } ${LeftIcon ? "pl-10" : ""} ${
             RightIcon ? "pr-10" : ""
           } ${inputClassName} ${error ? "border-red-500" : "border-gray-200"}`}

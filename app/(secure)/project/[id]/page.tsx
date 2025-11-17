@@ -16,7 +16,7 @@ const ProjectOverviewPage = () => {
           Projects <FaAngleRight />
         </p>
         <div className="flex text-gray-950 items-center gap-1 font-medium">
-          <Image src={project1} alt="" width={16} height={16} />
+          <Image src={project1} alt="Project icon" width={16} height={16} />{" "}
           <p>Project name 1</p>
         </div>
         <div className="flex text-gray-950 bg-gray-100 rounded-lg px-2 py-1 items-center gap-1 ">

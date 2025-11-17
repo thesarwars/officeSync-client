@@ -54,7 +54,7 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="w-full p-[14px] rounded-lg border border-gray-200 h-[400px]">
+      <div className="w-full p-3.5 rounded-lg border border-gray-200 h-[400px]">
         <div className="animate-pulse bg-gray-200 h-full rounded"></div>
       </div>
     );
@@ -66,7 +66,7 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
       <ReuseableTipTapEditorToolbar editor={editor} />
 
       {/* Editor Body */}
-      <div className="h-[280px] p-14px overflow-hidden">
+      <div className="h-[280px] p-3.5 overflow-hidden">
         <EditorContent editor={editor} />
       </div>
 
@@ -74,7 +74,7 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
       <hr className="border-gray-200 w-full" />
 
       {/* Bottom Section */}
-      <div className="w-full  pt-[14px] px-[14px] flex items-center justify-between">
+      <div className="w-full  pt-3.5  flex items-center justify-between">
         <div className="flex items-center gap-4">
           <label className="cursor-pointer">
             <input

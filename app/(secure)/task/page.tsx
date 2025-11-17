@@ -4,6 +4,7 @@ import { FaAngleRight } from "react-icons/fa6";
 import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 import LeftSideTaskActivityFeed from "@/components/modules/dashboard/taskOverview/LeftSideTaskActivityFeed/LeftSideTaskActivityFeed";
+import RightSideTaskDetails from "@/components/modules/dashboard/taskOverview/RightSideTaskDetails/RightSideTaskDetails";
 // import RightSideProjectDetails from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/RightSideProjectDetails";
 // import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 
@@ -35,7 +36,7 @@ const TaskOverviewPage = () => {
 
         {/* Right Side - Project Details (4 columns) */}
         <div className="col-span-4 h-full overflow-y-auto">
-          {/* <RightSideProjectDetails /> */}
+          <RightSideTaskDetails />
         </div>
       </div>
     </div>

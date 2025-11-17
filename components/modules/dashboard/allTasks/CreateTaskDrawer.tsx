@@ -179,7 +179,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
             <div className="flex items-center justify-between">
               <p>Start Date</p>
               <ReusableDatePicker
-                register={register}
+                control={control}
                 name="startDate"
                 error={errors.startDate}
                 placeholder="Select"
@@ -189,7 +189,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
             <div className="flex items-center justify-between">
               <p>End Date</p>
               <ReusableDatePicker
-                register={register}
+                control={control}
                 name="endDate"
                 error={errors.endDate}
                 placeholder="Select"

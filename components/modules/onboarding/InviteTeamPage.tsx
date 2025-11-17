@@ -24,7 +24,7 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
   currentStep,
   totalSteps,
 }) => {
-  const { handleSubmit, register } = form;
+  const { handleSubmit, control } = form;
   const [invites, setInvites] = useState([
     { email: "", role: "User" },
     { email: "", role: "User" },
@@ -75,7 +75,7 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
               <div className="w-[118px]">
                 <ReusableSelect
                   options={roleOptions}
-                  register={register}
+                  control={control}
                   name={`invites.${index}.role`}
                   className="w-[118px]"
                 />

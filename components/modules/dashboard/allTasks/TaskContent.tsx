@@ -1,30 +1,38 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import EmptyTaskState from "./EmptyTaskState";
+// import EmptyTaskState from "./EmptyTaskState";
+import TaskBoard from "./TasksGrid/TaskBoard";
+import TaskTableList from "./TaskTableList";
 
 interface TaskContentProps {
   activeView: string;
   onCreateTask: () => void;
 }
 
-const TaskContent = ({ activeView, onCreateTask }: TaskContentProps) => {
-  const tasks: any[] = [];
+const TaskContent = ({ activeView }: TaskContentProps) => {
+  // const tasks: any[] = [];
 
-  if (tasks.length === 0) {
-    return <EmptyTaskState onCreateTask={onCreateTask} />;
-  }
+  // if (activeView === "list") {
+  //   if (tasks.length === 0) {
+  //     return <EmptyTaskState onCreateTask={onCreateTask} />;
+  //   }
+  //   return (
+  //     <div>
+  //       <p className="text-gray-600">Task list view will be implemented here</p>
+  //     </div>
+  //   );
+  // }
 
   if (activeView === "list") {
     return (
-      <div className="p-4">
-        <p className="text-gray-600">Task list view will be implemented here</p>
+      <div className="bg-white rounded-lg w-full h-full ">
+        <TaskTableList />
       </div>
     );
   }
 
   if (activeView === "grid") {
     return (
-      <div className="p-4">
-        <p className="text-gray-600">Task grid view will be implemented here</p>
+      <div className="py-4">
+        <TaskBoard />
       </div>
     );
   }

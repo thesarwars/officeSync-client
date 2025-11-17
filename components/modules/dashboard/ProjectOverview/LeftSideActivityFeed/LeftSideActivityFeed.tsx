@@ -29,7 +29,7 @@ const LeftSideActivityFeed = () => {
   return (
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
       {/* Header */}
-      <div className="p-6 border-b border-gray-200 shrink-0">
+      <div className="p-6 shrink-0">
         <div className="flex items-center gap-4 mb-4">
           <h2 className="text-xl font-semibold">Activity Feed (2)</h2>
           <div className="flex items-center gap-2">

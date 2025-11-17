@@ -20,7 +20,7 @@ ProjectContentProps) => {
   // Show ProjectListTable when activeView is "list"
   if (activeView === "list") {
     return (
-      <div className="bg-white rounded-lg w-full h-full">
+      <div className="bg-white rounded-lg w-full h-full py-4">
         <ProjectListTable />
       </div>
     );
@@ -29,7 +29,7 @@ ProjectContentProps) => {
   // Show ProjectBoard when activeView is "grid"
   if (activeView === "grid") {
     return (
-      <div>
+      <div className="py-4">
         <ProjectBoard />
       </div>
     );

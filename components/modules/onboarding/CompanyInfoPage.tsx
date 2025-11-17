@@ -22,6 +22,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = form;
@@ -56,7 +57,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
             <ReusableSelect
               label="What type of company do you work for?"
               options={companyTypes}
-              register={register}
+              control={control}
               name="companyType"
               className="w-full "
               error={errors.companyType}

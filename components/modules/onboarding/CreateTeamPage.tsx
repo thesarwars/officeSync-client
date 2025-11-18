@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React from "react";
+import React, { useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 import Image from "next/image";
+import EmojiPicker from "emoji-picker-react";
+import { toast } from "sonner";
 import backIcon from "@/public/assets/onboarding/back.png";
 import teamIcon from "@/public/assets/onboarding/team.png";
 import ReusableInput from "@/components/ui/ReusableInput";
@@ -24,7 +26,25 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
   currentStep,
   totalSteps,
 }) => {
-  const { register, handleSubmit, formState: { errors } } = form;
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = form;
+  const [selectedEmoji, setSelectedEmoji] = useState<string>("");
+  const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+
+  const handleEmojiClick = (emojiData: any) => {
+    setSelectedEmoji(emojiData.emoji);
+    setShowEmojiPicker(false);
+  };
+
+  const handleFormSubmit = (data: any) => {
+    const formData = { ...data, teamIcon: selectedEmoji };
+    console.log(formData);
+    toast.success("Team created successfully!");
+    onNext(formData);
+  };
 
   return (
     <div className="w-[624px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
@@ -36,7 +56,7 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
       >
         <Image src={backIcon} alt="Back" width={20} height={20} />
       </button>
-      <form onSubmit={handleSubmit(onNext)} className="space-y-10">
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-10">
         <div className="space-y-2 text-center">
           <h1 className="text-[32px] font-medium text-gray-950">
             Create a new team
@@ -52,8 +72,25 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
             <label className="block text-base font-normal text-gray-950">
               Team Icon
             </label>
-            <div>
-              <Image src={teamIcon} alt="Team" width={46} height={46} />
+            <div className="relative pr-1">
+              <button
+                type="button"
+                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                className="w-[46px] h-[46px] flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                {selectedEmoji ? (
+                  <span className="text-3xl border border-gray-200 bg-gray-50 rounded-lg p-1">
+                    {selectedEmoji}
+                  </span>
+                ) : (
+                  <Image src={teamIcon} alt="Team" width={46} height={46} />
+                )}
+              </button>
+              {showEmojiPicker && (
+                <div className="absolute top-12 right-0 z-10">
+                  <EmojiPicker onEmojiClick={handleEmojiClick} />
+                </div>
+              )}
             </div>
           </div>
           <div className="flex items-center justify-between">

@@ -27,6 +27,7 @@
     "@tiptap/pm": "^3.10.5",
     "@tiptap/react": "^3.10.5",
     "@tiptap/starter-kit": "^3.10.5",
+    "emoji-picker-react": "^4.15.1",
     "export-to-csv": "^1.4.0",
     "html-react-parser": "^5.2.8",
     "lucide-react": "^0.552.0",

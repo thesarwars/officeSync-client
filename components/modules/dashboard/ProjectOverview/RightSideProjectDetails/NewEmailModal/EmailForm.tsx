@@ -20,7 +20,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
   onToChange,
   onCcChange,
   onBccChange,
-  onSubjectChange
+  onSubjectChange,
 }) => {
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
@@ -30,7 +30,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
 
   const handleAddEmail = (type: "to" | "cc" | "bcc", email: string) => {
     if (!email.trim()) return;
-    
+
     switch (type) {
       case "to":
         onToChange([...to, email.trim()]);
@@ -47,7 +47,11 @@ const EmailForm: React.FC<EmailFormProps> = ({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent, type: "to" | "cc" | "bcc", email: string) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent,
+    type: "to" | "cc" | "bcc",
+    email: string
+  ) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       handleAddEmail(type, email);
@@ -72,7 +76,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
     <div className="space-y-4">
       {/* To Field */}
       <div className="relative">
-        <div className="w-full min-h-[48px] p-[14px] rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
+        <div className="w-full min-h-12 p-3.5 rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
           {to.map((email, index) => (
             <span
               key={index}
@@ -115,7 +119,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
 
       {/* Cc Field */}
       {showCc && (
-        <div className="w-full min-h-[48px] p-[14px] rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
+        <div className="w-full min-h-12 p-3.5 rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
           {cc.map((email, index) => (
             <span
               key={index}
@@ -144,7 +148,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
 
       {/* Bcc Field */}
       {showBcc && (
-        <div className="w-full min-h-[48px] p-[14px] rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
+        <div className="w-full min-h-12 p-3.5 rounded-lg border border-gray-200 flex items-center flex-wrap gap-2">
           {bcc.map((email, index) => (
             <span
               key={index}
@@ -177,7 +181,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
         value={subject}
         onChange={(e) => onSubjectChange(e.target.value)}
         placeholder="Subject"
-        className="w-full p-[14px] rounded-lg border border-gray-200 outline-none focus:border-blue-500"
+        className="w-full p-3.5 rounded-lg border border-gray-200 outline-none focus:border-blue-500"
       />
     </div>
   );

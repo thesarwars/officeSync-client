@@ -6,12 +6,14 @@ import Underline from "@tiptap/extension-underline";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
+import { Placeholder } from "@tiptap/extensions"
 
 interface UseTipTapEditorProps {
   initialContent?: string;
   onUpdate?: (content: string) => void;
   minHeight?: string;
   maxHeight?: string;
+  placeholder?: string;
 }
 
 export const useTipTapEditor = ({
@@ -19,6 +21,7 @@ export const useTipTapEditor = ({
   onUpdate,
   minHeight = "200px",
   maxHeight = "400px",
+  placeholder = "",
 }: UseTipTapEditorProps = {}) => {
   const handleUpdate = useCallback(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -79,6 +82,10 @@ export const useTipTapEditor = ({
         HTMLAttributes: {
           class: "text-blue-600 underline hover:text-blue-800",
         },
+      }),
+      Placeholder.configure({
+        placeholder: placeholder,
+        emptyEditorClass: "is-editor-empty",
       }),
     ],
     content: initialContent,

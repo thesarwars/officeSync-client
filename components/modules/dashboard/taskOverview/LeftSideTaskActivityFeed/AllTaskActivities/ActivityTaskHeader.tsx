@@ -2,6 +2,9 @@ import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Proje
 import React, { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { FiX } from "react-icons/fi";
+import { EditorContent } from "@tiptap/react";
+import { useTipTapEditor } from "@/hooks/useTipTapEditor";
+import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
 
 interface TaskHeaderProps {
   onNewSubtask: () => void;
@@ -20,6 +23,16 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [showActions, setShowActions] = useState(false);
 
+  const editor = useTipTapEditor({
+    initialContent: existingSummary,
+    onUpdate: (content) => {
+      setSummaryText(content);
+      setShowActions(true);
+    },
+    minHeight: "120px",
+    maxHeight: "200px",
+  });
+
   const handleSummaryClick = () => {
     setIsEditingSummary(true);
     setShowActions(true);
@@ -29,11 +42,14 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
     const files = Array.from(e.target.files || []);
     setAttachedFiles((prev) => [...prev, ...files]);
     setShowActions(true);
+    e.target.value = "";
   };
 
   const removeFile = (index: number) => {
-    setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
-    if (attachedFiles.length === 1 && !summaryText.trim()) {
+    const newFiles = attachedFiles.filter((_, i) => i !== index);
+    setAttachedFiles(newFiles);
+    // Keep Save/Cancel buttons visible if we're in editing mode or have editor content
+    if (newFiles.length === 0 && !isEditingSummary && (!editor || editor.isEmpty)) {
       setShowActions(false);
     }
   };
@@ -50,6 +66,9 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
     setAttachedFiles([]);
     setIsEditingSummary(false);
     setShowActions(false);
+    if (editor) {
+      editor.commands.setContent(existingSummary);
+    }
   };
 
   return (
@@ -75,37 +94,42 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
       </div>
 
       <div className="px-6 mt-4 space-y-3">
-        <div className="flex items-start gap-4">
-          {isEditingSummary ? (
-            <textarea
-              value={summaryText}
-              onChange={(e) => setSummaryText(e.target.value)}
-              placeholder="Add a short Summary"
-              className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2 resize-none"
-              rows={2}
-              autoFocus
-            />
-          ) : (
-            <div
-              onClick={handleSummaryClick}
-              className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2 cursor-pointer min-h-6"
-            >
-              {existingSummary || (
-                <span className="text-gray-500">Add a short Summary</span>
-              )}
-            </div>
-          )}
+        {isEditingSummary ? (
+          <div className="w-full rounded-lg border border-gray-200 flex flex-col">
+            {/* Toolbar */}
+            {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
 
-          <label className="bg-gray-100 p-1 rounded-lg hover:bg-gray-200 cursor-pointer">
-            <AttachSVGComponent />
-            <input
-              type="file"
-              onChange={handleFileChange}
-              className="hidden"
-              multiple
-            />
-          </label>
-        </div>
+            {/* Editor Body */}
+            <div className="min-h-[120px] max-h-[200px] p-3.5 overflow-hidden">
+              {editor && <EditorContent editor={editor} />}
+            </div>
+
+            {/* Separator */}
+            <hr className="border-gray-200 w-full" />
+
+            {/* Bottom Section with Attach Button */}
+            <div className="w-full py-2 px-3.5 flex items-center justify-between">
+              <label className="bg-gray-100 p-1.5 rounded-lg hover:bg-gray-200 cursor-pointer">
+                <AttachSVGComponent />
+                <input
+                  type="file"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  multiple
+                />
+              </label>
+            </div>
+          </div>
+        ) : (
+          <div
+            onClick={handleSummaryClick}
+            className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
+          >
+            {existingSummary || (
+              <span className="text-gray-500">Add a short Summary</span>
+            )}
+          </div>
+        )}
 
         {attachedFiles.length > 0 && (
           <div className="space-y-1">

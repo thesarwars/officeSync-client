@@ -34,7 +34,11 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
       {/* Glassmorphism Background */}
       <div
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            onClose();
+          }
+        }}
       />
 
       {/* Modal */}

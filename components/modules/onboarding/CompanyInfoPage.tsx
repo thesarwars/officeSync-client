@@ -51,7 +51,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
               placeholder="Acme"
               register={register}
               name="companyName"
-              inputClassName="w-full "
+              inputClassName="w-full"
               error={errors.companyName}
             />
             <ReusableSelect

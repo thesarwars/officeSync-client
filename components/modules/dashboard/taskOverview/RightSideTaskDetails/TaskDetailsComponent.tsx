@@ -26,6 +26,20 @@ const TaskDetailsComponent = () => {
   const [task, setTask] = useState(mockTaskData);
 
   const handleFieldUpdate = (field: string, value: any) => {
+    // Validate dates
+    if (field === "endDate" && task.startDate && value) {
+      if (new Date(value) < new Date(task.startDate)) {
+        alert("End date cannot be before start date");
+        return;
+      }
+    }
+    if (field === "startDate" && task.endDate && value) {
+      if (new Date(value) > new Date(task.endDate)) {
+        alert("Start date cannot be after end date");
+        return;
+      }
+    }
+
     setTask((prev) => ({ ...prev, [field]: value }));
     // Here you would call your updateTask API
     // updateTask({ [field]: value });
@@ -139,13 +153,13 @@ const TaskDetailsComponent = () => {
           <SimpleDatePicker
             value={task.startDate}
             onDateChange={(date) => handleFieldUpdate("startDate", date)}
-            placeholder="Add Start Date"
+            placeholder="Start Date"
           />
           <IoMdArrowForward />
           <SimpleDatePicker
             value={task.endDate}
             onDateChange={(date) => handleFieldUpdate("endDate", date)}
-            placeholder="Add End Date"
+            placeholder="End Date"
           />
         </div>
 

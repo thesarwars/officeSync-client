@@ -168,10 +168,9 @@ const TaskBoard: React.FC = () => {
     setActiveTask(null);
   };
 
-  const geTaskByStatus = (status: string) => {
+  const getTaskByStatus = (status: string) => {
     return tasks.filter((task) => task.status === status);
   };
-
   const getBorderColor = (color: string) => {
     const colorMap: { [key: string]: string } = {
       "bg-purple-500": "border-t-purple-500",
@@ -195,7 +194,7 @@ const TaskBoard: React.FC = () => {
           <TaskColumn
             key={status.id}
             status={status}
-            tasks={geTaskByStatus(status.name)}
+            tasks={getTaskByStatus(status.name)}
             borderColor={getBorderColor(status.color)}
           />
         ))}

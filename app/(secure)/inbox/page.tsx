@@ -16,8 +16,7 @@ const InboxPage = () => {
                 Welcome to your Inbox
               </h1>
               <p className="text-gray-600 max-w-md">
-                Select an email from the sidebar to view its content and start
-                managing your conversations.
+                Your inbox is ready. Start managing your conversations.
               </p>
             </div>
           </div>

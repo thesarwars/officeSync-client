@@ -74,7 +74,7 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
       <hr className="border-gray-200 w-full" />
 
       {/* Bottom Section */}
-      <div className="w-full  pt-3.5  flex items-center justify-between">
+      <div className="w-full  pt-3.5  flex items-center justify-between px-4">
         <div className="flex items-center gap-4">
           <label className="cursor-pointer">
             <input

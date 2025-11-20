@@ -15,6 +15,9 @@ import {
   DropdownOption,
 } from "@/types/subtask/Subtask";
 import ReusableSubtaskCreationDropdown from "./ReusableSubTaskCreationDropdown";
+import { EditorContent } from "@tiptap/react";
+import { useTipTapEditor } from "@/hooks/useTipTapEditor";
+import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -37,10 +40,21 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const currentStatus = useWatch({ control, name: "status" });
   const currentEndDate = useWatch({ control, name: "endDate" });
 
+  const editor = useTipTapEditor({
+    initialContent: "",
+    onUpdate: (content) => {
+      setValue("summary", content);
+    },
+    minHeight: "100px",
+    maxHeight: "150px",
+    placeholder: "Add a short summary",
+  });
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    setAttachedFiles([...attachedFiles, ...files]);
-    setValue("files", [...attachedFiles, ...files] as any);
+    const newFiles = [...attachedFiles, ...files];
+    setAttachedFiles(newFiles);
+    setValue("files", newFiles as any);
   };
 
   const removeFile = (index: number) => {
@@ -168,12 +182,17 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           {...register("title", { required: true })}
           className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2"
         />
-        <input
-          type="text"
-          placeholder="Add a short summary..."
-          {...register("summary")}
-          className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2"
-        />
+
+        {/* TipTap Editor for Summary */}
+        <div className="w-full rounded-lg border border-gray-200 flex flex-col">
+          {/* Toolbar */}
+          {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
+
+          {/* Editor Body */}
+          <div className="min-h-[100px] max-h-[150px] p-3.5 overflow-hidden">
+            {editor && <EditorContent editor={editor} />}
+          </div>
+        </div>
       </div>
 
       <hr className="text-gray-200" />

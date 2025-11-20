@@ -124,13 +124,13 @@ const ProjectDetailsComponent = () => {
           <SimpleDatePicker
             value={project.startDate}
             onDateChange={(date) => handleFieldUpdate("startDate", date)}
-            placeholder="Add Start-Date"
+            placeholder="Start-Date"
           />
           <RightSVGComponent />
           <SimpleDatePicker
             value={project.endDate}
             onDateChange={(date) => handleFieldUpdate("endDate", date)}
-            placeholder="Add End-Date"
+            placeholder="End-Date"
           />
         </div>
 

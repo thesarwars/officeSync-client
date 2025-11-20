@@ -17,7 +17,8 @@ const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
 
-  const handleButtonClick = () => {
+  const handleButtonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     setIsOpen(true);
     setTimeout(() => {
       dateInputRef.current?.showPicker?.();

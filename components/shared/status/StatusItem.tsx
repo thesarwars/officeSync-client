@@ -21,7 +21,7 @@ interface StatusItemProps {
   onColorChange?: (color: string) => void;
   onIconChange?: (icon: string) => void;
   onToggleDropdown: () => void;
-  type?: 'color' | 'icon';
+  type?: "color" | "icon";
   iconOptions?: IconOption[];
 }
 
@@ -40,12 +40,12 @@ const StatusItem: React.FC<StatusItemProps> = ({
   onColorChange,
   onIconChange,
   onToggleDropdown,
-  type = 'color',
+  type = "color",
   iconOptions = [],
 }) => {
   const renderStatusIndicator = () => {
-    if (type === 'icon' && status.icon) {
-      const iconOption = iconOptions.find(opt => opt.value === status.icon);
+    if (type === "icon" && status.icon) {
+      const iconOption = iconOptions.find((opt) => opt.value === status.icon);
       if (iconOption) {
         const IconComponent = iconOption.component;
         return (
@@ -55,12 +55,16 @@ const StatusItem: React.FC<StatusItemProps> = ({
         );
       }
     }
-    return <div className={`w-6 h-6 rounded-full ${status.color || 'bg-gray-300'}`}></div>;
+    return (
+      <div
+        className={`w-6 h-6 rounded-full ${status.color || "bg-gray-300"}`}
+      ></div>
+    );
   };
 
   const renderEditingIndicator = () => {
-    if (type === 'icon' && editingIcon) {
-      const iconOption = iconOptions.find(opt => opt.value === editingIcon);
+    if (type === "icon" && editingIcon) {
+      const iconOption = iconOptions.find((opt) => opt.value === editingIcon);
       if (iconOption) {
         const IconComponent = iconOption.component;
         return (
@@ -76,7 +80,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
     return (
       <button
         onClick={onToggleDropdown}
-        className={`w-6 h-6 rounded-full ${editingColor || 'bg-gray-300'}`}
+        className={`w-6 h-6 rounded-full ${editingColor || "bg-gray-300"}`}
       ></button>
     );
   };
@@ -86,17 +90,17 @@ const StatusItem: React.FC<StatusItemProps> = ({
       {isEditing ? (
         <div className="relative flex items-center">
           {renderEditingIndicator()}
-          {type === 'color' ? (
+          {type === "color" ? (
             <ColorDropdown
               isOpen={editDropdownOpen}
-              onColorSelect={onColorChange!}
+              onColorSelect={onColorChange || (() => {})}
               onClose={onToggleDropdown}
             />
           ) : (
             <IconDropdown
               isOpen={editDropdownOpen}
               iconOptions={iconOptions}
-              onIconSelect={onIconChange!}
+              onIconSelect={onIconChange || (() => {})}
               onClose={onToggleDropdown}
             />
           )}

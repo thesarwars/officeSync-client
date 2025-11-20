@@ -215,6 +215,14 @@ const TaskTableList = () => {
                     </span>
                   </div>
 
+                  {/* From Date */}
+                  <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
+                    <DateSVGComponent className="w-4 h-4" />
+                    <span className="text-sm text-gray-700">
+                      {formatDate(task.fromDate)}
+                    </span>
+                  </div>
+
                   {/* To Date */}
                   <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
                     <DateSVGComponent className="w-4 h-4" />
@@ -222,14 +230,6 @@ const TaskTableList = () => {
                       {formatDate(task.toDate)}
                     </span>
                   </div>
-
-                  {/* From Date */}
-                  <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                    <span className="text-sm text-gray-700">
-                      {formatDate(task.fromDate)}
-                    </span>
-                  </div>
-
                   {/* Member */}
                   <Image
                     src={task.member}

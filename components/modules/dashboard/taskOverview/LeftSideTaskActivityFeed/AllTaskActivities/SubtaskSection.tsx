@@ -11,7 +11,8 @@ const SubtaskSection: React.FC<SubtaskSectionProps> = ({
 }) => {
   return (
     <div>
-      <div className="px-5 pt-4 pb-3 flex items-center justify-between cursor-pointer">
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between">
+        {" "}
         <div className="flex items-center gap-2" onClick={onToggle}>
           {isOpen ? (
             <FaCaretDown className="text-gray-600" />

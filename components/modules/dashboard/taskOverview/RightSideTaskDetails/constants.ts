@@ -42,7 +42,7 @@ export const labelOptions = [
 
 export const mockTaskData = {
   id: 1,
-  status: "brainstorm",
+  status: "Brainstorm",
   team: "team1",
   member: { id: 1, name: "Skylar Vaccaro", avatar: member },
   project: { id: 1, name: "Project 1", avatar: project },

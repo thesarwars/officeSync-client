@@ -1,83 +1,171 @@
-import React from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useState } from "react";
 import Image from "next/image";
+import { AiOutlineDash } from "react-icons/ai";
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
-import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
-import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/OfficeBag";
-import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png";
+
+// Components
+import ProjectHeader from "./ProjectDetails/components/ProjectHeader";
+import DropdownField from "../../../../shared/DetailsOverview/DropdownField";
+import EditableField from "./ProjectDetails/components/EditableField";
+import MembersSelector from "./ProjectDetails/components/MembersSelector";
+import SimpleDatePicker from "../../../../shared/DetailsOverview/SimpleDatePicker";
+
+// Constants
+import {
+  statusOptions,
+  priorityOptions,
+  teamOptions,
+  leadOptions,
+  memberOptions,
+  mockProjectData,
+} from "./constants";
 
 const ProjectDetailsComponent = () => {
+  const [project, setProject] = useState(mockProjectData);
+
+  const handleFieldUpdate = (field: string, value: any) => {
+    setProject((prev) => ({ ...prev, [field]: value }));
+    // Here you would call your updateProject API
+    // updateProject({ [field]: value });
+  };
+
+  const getStatusIcon = (statusValue: string) => {
+    const option = statusOptions.find((opt) => opt.value === statusValue);
+    return option ? React.createElement(option.component) : null;
+  };
+
   return (
     <div className="px-4 pb-4 space-y-4">
-      {/* Project Name */}
-      <div className="flex items-start gap-3">
-        <div className="w-12 h-12 flex items-center justify-center border border-gray-200 rounded-lg p-2">
-          <Image src={project1} alt="" width={22} height={22} />
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-gray-900">Nest UXUI</h3>
-          <p className="text-sm text-gray-500">Add a short Summary</p>
-        </div>
-      </div>
+      {/* Project Header */}
+      <ProjectHeader
+        name={project.name}
+        shortDescription={project.shortDescription}
+        onUpdate={handleFieldUpdate}
+      />
 
       {/* Grid Layout for aligned fields */}
       <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-4">
         {/* Status */}
         <span className="text-sm text-gray-600">Status</span>
-        <span className=" py-1  text-sm font-medium flex items-center gap-2 w-fit">
-          <span className="w-3 h-3 bg-purple-600 rounded-full"></span>
-          Brainstorm
-        </span>
+        <DropdownField
+          value={project.status}
+          options={statusOptions.map((opt) => ({
+            value: opt.value,
+            label: opt.label,
+            component: opt.component,
+          }))}
+          onSelect={(value) => handleFieldUpdate("status", value)}
+          renderButton={(value) => (
+            <button className="text-sm font-medium flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
+              {getStatusIcon(value)}
+              {statusOptions.find((opt) => opt.value === value)?.label ||
+                "On Track"}
+            </button>
+          )}
+        />
 
         {/* Priority */}
         <span className="text-sm text-gray-600">Priority</span>
-        <span className="text-sm text-gray-900">---</span>
+        <DropdownField
+          value={project.priority}
+          options={priorityOptions}
+          onSelect={(value) => handleFieldUpdate("priority", value)}
+          renderButton={(value) => (
+            <button className="text-sm text-gray-900 flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
+              {value ? (
+                priorityOptions.find((opt) => opt.value === value)?.label
+              ) : (
+                <AiOutlineDash className="text-gray-400" />
+              )}
+            </button>
+          )}
+        />
 
         {/* Lead */}
         <span className="text-sm text-gray-600">Lead</span>
-        <button className="flex items-center gap-1 text-sm hover:underline w-fit">
-          <LeadSVGComponent color="#2563eb" />
-          Add Leads
-        </button>
+        <DropdownField
+          value={project.lead}
+          options={leadOptions.map((lead) => ({
+            value: lead,
+            label: lead.name,
+            icon: (
+              <Image
+                src={lead.avatar}
+                alt={lead.name}
+                width={20}
+                height={20}
+                className="rounded-full"
+              />
+            ),
+          }))}
+          onSelect={(value) => handleFieldUpdate("lead", value)}
+          renderButton={(value) => (
+            <button className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1">
+              <LeadSVGComponent color="#2563eb" />
+              {value ? value.name : "Add Leads"}
+            </button>
+          )}
+        />
 
         {/* Members */}
         <span className="text-sm text-gray-600">Members</span>
-        <button className="flex items-center gap-1  text-sm hover:underline w-fit">
-          <MembersSVGComponent color="#2563eb" />
-          Add Members
-        </button>
+        <MembersSelector
+          selectedMembers={project.members}
+          availableMembers={memberOptions}
+          onMembersChange={(members) => handleFieldUpdate("members", members)}
+        />
 
         {/* Dates */}
         <span className="text-sm text-gray-600">Dates</span>
         <div className="flex items-center gap-2 text-sm">
-          <CalenderDateSVGComponent />
-          <span>Jul 20</span>
+          <SimpleDatePicker
+            value={project.startDate}
+            onDateChange={(date) => handleFieldUpdate("startDate", date)}
+            placeholder="Add Start-Date"
+          />
           <RightSVGComponent />
-          <div className="text-blue-600">
-            <CalenderDateSVGComponent color="#2563eb" />
-          </div>
-          <span>Jul 20</span>
+          <SimpleDatePicker
+            value={project.endDate}
+            onDateChange={(date) => handleFieldUpdate("endDate", date)}
+            placeholder="Add End-Date"
+          />
         </div>
 
-        {/* Budgets */}
+        {/* Budget */}
         <span className="text-sm text-gray-600">Budgets</span>
-        <button className="text-sm text-gray-500 hover:text-gray-700 w-fit">
-          Add Budgets
-        </button>
+        <EditableField
+          value={project.budget}
+          onUpdate={(value) => handleFieldUpdate("budget", value)}
+          placeholder="Add Budget"
+        />
 
-        {/* Teams */}
+        {/* Team */}
         <span className="text-sm text-gray-600">Teams</span>
-        <span className=" py-1  text-sm flex items-center gap-2 w-fit">
-          <OfficeBagSVGComponent color="#2563eb" />
-          TEM1
-        </span>
+        <DropdownField
+          value={project.team}
+          options={teamOptions}
+          onSelect={(value) => handleFieldUpdate("team", value)}
+          renderButton={(value) => (
+            <button className="text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
+              <OfficeBagSVGComponent color="#2563eb" />
+              {value
+                ? teamOptions.find((opt) => opt.value === value)?.label
+                : "Add Team"}
+            </button>
+          )}
+        />
 
         {/* Description */}
         <span className="text-sm text-gray-600">Description</span>
-        <button className="text-sm text-gray-500 hover:text-gray-700 w-fit">
-          Add Description
-        </button>
+        <EditableField
+          value={project.description}
+          onUpdate={(value) => handleFieldUpdate("description", value)}
+          placeholder="Add Description"
+          multiline
+        />
       </div>
     </div>
   );

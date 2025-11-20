@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import { FaCheck } from "react-icons/fa6";
@@ -6,9 +7,18 @@ import { GoArrowDown } from "react-icons/go";
 import labelBag from "@/public/assets/settings/labelIcon/bag.png";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { LuSearch, LuPlus } from "react-icons/lu";
-import Image from "next/image";
+import Image, { StaticImageData } from "next/image";
+import EmojiPicker from "emoji-picker-react";
 
-const demoLabelsData = [
+interface LabelData {
+  icon: string | StaticImageData;
+  name: string;
+  usage: string;
+  lastApplied: string;
+  created: string;
+}
+
+const demoLabelsData: LabelData[] = [
   {
     icon: labelBag,
     name: "Bug",
@@ -27,12 +37,16 @@ const demoLabelsData = [
 
 const LabelPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [labels, setLabels] = useState(demoLabelsData);
+  const [labels, setLabels] = useState<LabelData[]>(demoLabelsData);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newLabelName, setNewLabelName] = useState("");
+  const [selectedEmoji, setSelectedEmoji] = useState("");
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const handleAddNewLabel = () => {
     setIsAddingNew(true);
+    setSelectedEmoji("");
+    setShowEmojiPicker(false);
   };
 
   const handleSaveNewLabel = () => {
@@ -45,8 +59,8 @@ const LabelPage = () => {
         alert("A label with this name already exists");
         return;
       }
-      const newLabel = {
-        icon: labelBag,
+      const newLabel: LabelData = {
+        icon: selectedEmoji || labelBag,
         name: newLabelName,
         usage: "00",
         lastApplied: "Never",
@@ -57,11 +71,20 @@ const LabelPage = () => {
       };
       setLabels([newLabel, ...labels]);
       setNewLabelName("");
+      setSelectedEmoji("");
       setIsAddingNew(false);
     }
   };
+
+  const handleEmojiClick = (emojiData: any) => {
+    setSelectedEmoji(emojiData.emoji);
+    setShowEmojiPicker(false);
+  };
+
   const handleCancelNewLabel = () => {
     setNewLabelName("");
+    setSelectedEmoji("");
+    setShowEmojiPicker(false);
     setIsAddingNew(false);
   };
 
@@ -120,13 +143,30 @@ const LabelPage = () => {
           <div className="grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 bg-black/5 items-center">
             {/* Name Column */}
             <div className="flex items-center gap-2">
-              <Image
-                src={labelBag}
-                alt="Label icon"
-                width={36}
-                height={36}
-                className="w-8 h-8 rounded-full"
-              />
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  {selectedEmoji ? (
+                    <span className="text-lg">{selectedEmoji}</span>
+                  ) : (
+                    <Image
+                      src={labelBag}
+                      alt="Label icon"
+                      width={32}
+                      height={32}
+                      className="w-8 h-8 rounded-full"
+                    />
+                  )}
+                </button>
+                {showEmojiPicker && (
+                  <div className="absolute top-10 left-0 z-50">
+                    <EmojiPicker onEmojiClick={handleEmojiClick} />
+                  </div>
+                )}
+              </div>
               <input
                 type="text"
                 placeholder="Enter Label Name"
@@ -169,13 +209,19 @@ const LabelPage = () => {
           >
             {/* Name Column */}
             <div className="flex items-center gap-2">
-              <Image
-                src={label.icon}
-                alt={label.name}
-                width={36}
-                height={36}
-                className="w-8 h-8 rounded-full"
-              />
+              {typeof label.icon === "string" ? (
+                <span className="text-lg w-8 h-8 flex items-center justify-center">
+                  {label.icon}
+                </span>
+              ) : (
+                <Image
+                  src={label.icon}
+                  alt={label.name}
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full"
+                />
+              )}
               <span className="text-sm text-gray-950">{label.name}</span>
             </div>
 

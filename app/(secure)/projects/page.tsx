@@ -26,9 +26,9 @@ const AllProjectsPage = () => {
     console.log("Sort clicked");
   };
 
-  const handleShare = () => {
-    console.log("Share clicked");
-  };
+  // const handleShare = () => {
+  //   console.log("Share clicked");
+  // };
 
   return (
     <div className="flex flex-col h-full p-6 bg-gray-50">
@@ -39,7 +39,6 @@ const AllProjectsPage = () => {
         onViewChange={setActiveView}
         onFilter={handleFilter}
         onSort={handleSort}
-        onShare={handleShare}
       />
 
       <div className=" w-full h-full ">

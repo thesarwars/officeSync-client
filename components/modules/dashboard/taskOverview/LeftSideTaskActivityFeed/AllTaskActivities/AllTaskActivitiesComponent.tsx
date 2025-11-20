@@ -52,7 +52,7 @@ const AllTaskActivitiesComponent = () => {
 
   const handleUpdateCurrentTask = (data: {
     summary: string;
-    files: FileList | null;
+    files: File[];
   }) => {
     console.log("Update Current Task:", data);
   };

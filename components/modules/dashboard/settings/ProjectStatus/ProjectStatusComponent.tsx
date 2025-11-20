@@ -1,14 +1,21 @@
 "use client";
 import React from "react";
-import StatusReusableComponent, { Status } from "@/components/shared/StatusReusableComponent";
+import StatusReusableComponent from "@/components/shared/StatusReusableComponent";
+import { Status, IconOption } from "@/components/shared/status/types";
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
+import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 
 const initialProjectStatuses: Status[] = [
-  { id: 1, name: "Planning", color: "bg-blue-500", order: 1 },
-  { id: 2, name: "Active", color: "bg-green-500", order: 2 },
-  { id: 3, name: "On Hold", color: "bg-yellow-500", order: 3 },
-  { id: 4, name: "Review", color: "bg-purple-500", order: 4 },
-  { id: 5, name: "Completed", color: "bg-gray-500", order: 5 },
-  { id: 6, name: "Cancelled", color: "bg-red-500", order: 6 },
+  { id: 1, name: "On Track", icon: "on-track", order: 1 },
+  { id: 2, name: "At Risk", icon: "at-risk", order: 2 },
+  { id: 3, name: "Off Track", icon: "off-track", order: 3 },
+];
+
+const iconOptions: IconOption[] = [
+  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
+  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
+  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
 ];
 
 const ProjectStatusComponent: React.FC = () => {
@@ -24,6 +31,8 @@ const ProjectStatusComponent: React.FC = () => {
       title="Project Status"
       initialStatuses={initialProjectStatuses}
       onSave={handleSave}
+      type="icon"
+      iconOptions={iconOptions}
     />
   );
 };

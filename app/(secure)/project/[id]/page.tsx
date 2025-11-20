@@ -9,7 +9,7 @@ import RightSideProjectDetails from "@/components/modules/dashboard/ProjectOverv
 
 const ProjectOverviewPage = () => {
   return (
-    <div className="bg-gray-50 h-screen flex flex-col">
+    <div className="bg-gray-50  flex flex-col">
       {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-2 pb-5">
         <p className="text-gray-500 flex items-center gap-2">
@@ -30,14 +30,14 @@ const ProjectOverviewPage = () => {
       </div>
 
       {/* Main Grid Layout */}
-      <div className="grid grid-cols-12 gap-4 flex-1 overflow-hidden">
+      <div className="grid grid-cols-12 gap-4 flex-1 ">
         {/* Left Side - Activity Feed (8 columns) */}
-        <div className="col-span-8 h-full">
+        <div className="col-span-8 ">
           <LeftSideActivityFeed />
         </div>
 
         {/* Right Side - Project Details (4 columns) */}
-        <div className="col-span-4 h-full overflow-y-auto">
+        <div className="col-span-4 ">
           <RightSideProjectDetails />
         </div>
       </div>

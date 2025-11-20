@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
-import StatusReusableComponent, { Status } from "@/components/shared/StatusReusableComponent";
-
+import StatusReusableComponent from "@/components/shared/StatusReusableComponent";
+import { Status } from "@/components/shared/status/types";
 const initialTaskStatuses: Status[] = [
   { id: 1, name: "Brainstorm", color: "bg-purple-500", order: 1 },
   { id: 2, name: "To-do", color: "bg-lime-500", order: 2 },

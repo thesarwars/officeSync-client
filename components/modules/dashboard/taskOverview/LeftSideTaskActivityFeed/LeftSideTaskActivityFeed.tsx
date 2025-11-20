@@ -1,11 +1,6 @@
 "use client";
 import React, { useState } from "react";
 
-// import AllEmailsComponent from "./AllEmailsComponent";
-// import AllNotesComponent from "./AllNotesComponent";
-// import AllMediaComponent from "./AllMediaComponent";
-// import AllMeetingsComponent from "./AllMeetingsComponent";
-// import AllExternalComponent from "./AllExternalComponent";
 import DollarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Dollar";
 import MessageSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Message";
 import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/OfficeBag";

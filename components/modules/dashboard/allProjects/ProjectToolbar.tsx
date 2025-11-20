@@ -3,14 +3,13 @@ import { BsGrid } from "react-icons/bs";
 import { LuChartGantt } from "react-icons/lu";
 import { LuFilter } from "react-icons/lu";
 import { FaSort } from "react-icons/fa";
-import { IoPersonAddOutline } from "react-icons/io5";
+// import { IoPersonAddOutline } from "react-icons/io5";
 
 interface ProjectToolbarProps {
   activeView: string;
   onViewChange: (view: string) => void;
   onFilter: () => void;
   onSort: () => void;
-  onShare: () => void;
 }
 
 const ProjectToolbar = ({
@@ -18,7 +17,6 @@ const ProjectToolbar = ({
   onViewChange,
   onFilter,
   onSort,
-  onShare,
 }: ProjectToolbarProps) => {
   const views = [
     { id: "list", icon: CiCircleList, label: "List" },
@@ -64,13 +62,13 @@ const ProjectToolbar = ({
           <span>Sort</span>
         </button>
 
-        <button
+        {/* <button
           onClick={onShare}
           className="flex items-center gap-1 px-2 py-2   rounded-lg text-sm font-medium text-gray-700 hover:bg-white transition-colors"
         >
           <IoPersonAddOutline className="w-5 h-5" />
           <span>Share</span>
-        </button>
+        </button> */}
       </div>
     </div>
   );

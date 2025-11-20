@@ -8,7 +8,7 @@ import DefaultAssignSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/D
 import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
 import LabelSelectSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/LabelSelect";
 import TeamsSVGComponent from "@/public/assets/dashboard-svg/Teams";
-import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
+import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 import { AiOutlineDash } from "react-icons/ai";
 import {
   CreateSubtaskFormProps,
@@ -28,17 +28,14 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       priority: "---",
       assignee: null,
       label: "",
+      endDate: null as string | null,
       files: [] as File[],
     },
   });
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const currentStatus = useWatch({ control, name: "status" });
-
-  const getCurrentDate = () => {
-    const date = new Date();
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  };
+  const currentEndDate = useWatch({ control, name: "endDate" });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -90,7 +87,6 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   ];
 
   const priorityOptions: DropdownOption[] = [
-    { label: "---", value: "---" },
     { label: "Low", value: "Low" },
     { label: "Medium", value: "Medium" },
     { label: "High", value: "High" },
@@ -244,10 +240,12 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             dropdownClassName="w-40"
           />
 
-          <div className="flex items-center gap-2 text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-3 py-2">
-            <DateSVGComponent color="#2563eb" />
-            <span>{getCurrentDate()}</span>
-          </div>
+          <SimpleDatePicker
+            value={currentEndDate}
+            onDateChange={(date) => setValue("endDate", date)}
+            placeholder="End Date"
+            className="text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-3 py-[5px]"
+          />
         </div>
 
         <div className="flex items-center gap-2">

@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import InputField from "@/components/ui/InputField";
-import SelectField from "@/components/ui/SelectField";
+import ReusableInput from "@/components/ui/ReusableInput";
+import ReusableSelect from "@/components/ui/ReusableSelect";
 import React from "react";
-import { UseFormReturn, Controller } from "react-hook-form";
+import { UseFormReturn } from "react-hook-form";
 import StepIndicator from "./StepIndicator";
 
 interface CompanyInfoPageProps {
@@ -22,9 +22,9 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
-    control,
   } = form;
 
   const companyTypes = [
@@ -46,24 +46,21 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
           </h1>
 
           <div className="space-y-6">
-            <InputField
+            <ReusableInput
               label="What's your company name?"
               placeholder="Acme"
-              error={errors.companyName?.message as string}
-              {...register("companyName")}
+              register={register}
+              name="companyName"
+              inputClassName="w-full"
+              error={errors.companyName}
             />
-            <Controller
-              name="companyType"
+            <ReusableSelect
+              label="What type of company do you work for?"
+              options={companyTypes}
               control={control}
-              render={({ field, fieldState }) => (
-                <SelectField
-                  label="What type of company do you work for?"
-                  options={companyTypes}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={fieldState.error?.message}
-                />
-              )}
+              name="companyType"
+              className="w-full "
+              error={errors.companyType}
             />
             <div className="space-y-2">
               <label className="block text-base font-normal text-gray-950">
@@ -89,7 +86,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
                   {errors.teamSize.message as string}
                 </p>
               )}
-            </div>{" "}
+            </div>
           </div>
         </div>
 

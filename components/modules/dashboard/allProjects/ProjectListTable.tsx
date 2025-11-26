@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
@@ -11,6 +12,8 @@ import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
 import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
 import { FaCaretDown } from "react-icons/fa6";
 import { GoArrowDown } from "react-icons/go";
+
+
 
 const demoProjectsData = [
   {
@@ -73,11 +76,17 @@ const demoProjectsData = [
 ];
 
 const ProjectListTable = () => {
+  const router = useRouter();
   const [expandedGroups, setExpandedGroups] = useState<string[]>([
     "Brainstorm",
     "To-do",
     "On-hold",
   ]);
+
+  const handleProjectClick = (projectName: string, index: number) => {
+    // Navigate to project page with a simple ID (you can make this dynamic later)
+    router.push(`/project/${index + 1}`);
+  };
 
   const toggleGroup = (status: string) => {
     if (expandedGroups.includes(status)) {
@@ -88,12 +97,13 @@ const ProjectListTable = () => {
   };
 
   return (
-    <div className="w-full bg-white rounded-lg">
+    <div className="w-full ">
       {/* Table Header */}
       <div className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-4 border-b border-gray-200">
         <div className="flex items-center gap-1 text-sm font-medium text-gray-950 pl-6">
           Name
           <GoArrowDown className="w-4 h-4" />
+
         </div>
         <div className="text-sm font-medium text-gray-950">Team</div>
         <div className="text-sm font-medium text-gray-950">Priority</div>
@@ -113,9 +123,8 @@ const ProjectListTable = () => {
             className={`w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 ${group.statusBgColor} hover:opacity-80 transition-all text-left`}
           >
             <FaCaretDown
-              className={`w-4 h-4 text-gray-500 transition-transform ${
-                expandedGroups.includes(group.status) ? "" : "-rotate-90"
-              }`}
+              className={`w-4 h-4 text-gray-500 transition-transform ${expandedGroups.includes(group.status) ? "" : "-rotate-90"
+                }`}
             />
             <div className={`w-3 h-3 rounded-full ${group.statusColor}`}></div>
             <span className="text-sm font-medium text-gray-950">
@@ -128,9 +137,9 @@ const ProjectListTable = () => {
             group.projects.map((project, index) => (
               <div
                 key={index}
-                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
-                  index % 2 === 1 ? "bg-black/5" : ""
-                }`}
+                onClick={() => handleProjectClick(project.name, index)}
+                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${index % 2 === 1 ? "bg-black/5" : ""
+                  }`}
               >
                 {/* Name Column */}
                 <div className="flex items-center gap-2 pl-6">

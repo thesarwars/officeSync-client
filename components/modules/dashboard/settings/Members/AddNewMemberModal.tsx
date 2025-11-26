@@ -12,9 +12,11 @@ interface AddNewMemberModalProps {
 interface MemberFormData {
   email: string;
   role: string;
+  team?: string;
 }
 
 const roles = ["User", "Admin", "Guest", "Developer"];
+const teams = ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5"];
 
 const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
   isOpen,
@@ -22,33 +24,20 @@ const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
 }) => {
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState("User");
+  const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
+  const [selectedTeam, setSelectedTeam] = useState<string>("");
   const { register, handleSubmit, setValue, reset } = useForm<MemberFormData>({
     defaultValues: {
       email: "",
       role: "User",
     },
   });
-  const onSubmit = async (data: MemberFormData) => {
-    console.log("Inviting member with data:", data);
-
-    const formData = new FormData();
-    formData.append("email", data.email);
-    formData.append("role", selectedRole);
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    alert(`Invitation sent to "${data.email}" as ${selectedRole}!`);
-
-    // Reset form and close modal
-    reset();
-    setSelectedRole("User");
-    onClose();
-  };
+  const onSubmit = async (data: MemberFormData) => { };
 
   const handleClose = () => {
     reset();
     setSelectedRole("User");
+    setSelectedTeam("");
     onClose();
   };
 
@@ -119,6 +108,55 @@ const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
                       className="w-full px-3.5 py-2.5 text-left text-sm text-gray-950 hover:bg-gray-50 transition-colors"
                     >
                       {role}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Team Dropdown (Optional) */}
+          <div className="space-y-2">
+            <label className="block text-sm font-normal text-gray-950">
+              Team <span className="text-gray-400">(Optional)</span>
+            </label>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
+                className="w-full h-10 px-3.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-950 flex items-center justify-between hover:border-gray-300 transition-colors"
+              >
+                <span className={selectedTeam ? "text-gray-950" : "text-gray-500"}>
+                  {selectedTeam || "Select a team"}
+                </span>
+                <TiArrowSortedDown className="w-4 h-4 text-gray-500" />
+              </button>
+
+              {isTeamDropdownOpen && (
+                <div className="absolute top-12 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 h-[200px] overflow-y-auto">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTeam("");
+                      setValue("team", "");
+                      setIsTeamDropdownOpen(false);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-sm text-gray-500 hover:bg-gray-50 transition-colors"
+                  >
+                    None
+                  </button>
+                  {teams.map((team) => (
+                    <button
+                      key={team}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTeam(team);
+                        setValue("team", team);
+                        setIsTeamDropdownOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm text-gray-950 hover:bg-gray-50 transition-colors"
+                    >
+                      {team}
                     </button>
                   ))}
                 </div>

@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import ChevronDown from "@/public/assets/onboarding/select.png";
 import logo from "@/public/assets/auth/brandLogo.png";
 import smallLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
+import CreateProjectDrawer from "./allProjects/CreateProjectDrawer";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -25,9 +26,10 @@ interface MenuItemProps {
   >;
   label: string;
   hasPlus?: boolean;
-  href: string;
+  href?: string;
   isActive: boolean;
   isCollapsed?: boolean;
+  onClick?: () => void;
 }
 
 const MenuItem = ({
@@ -37,8 +39,9 @@ const MenuItem = ({
   href,
   isActive,
   isCollapsed = false,
-}: MenuItemProps) => (
-  <Link href={href}>
+  onClick,
+}: MenuItemProps) => {
+  const content = (
     <div
       className={`flex items-center ${
         isCollapsed ? "justify-center" : "justify-between"
@@ -47,6 +50,7 @@ const MenuItem = ({
           ? "bg-blue-50 text-blue-600"
           : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
       }`}
+      onClick={onClick}
     >
       <div
         className={`flex items-center ${
@@ -64,12 +68,15 @@ const MenuItem = ({
         </div>
       )}
     </div>
-  </Link>
-);
+  );
+
+  return href ? <Link href={href}>{content}</Link> : content;
+};
 
 const Sidebar = () => {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
   // Mock projects data - will be replaced with API data
   const projects = [
@@ -189,15 +196,15 @@ const Sidebar = () => {
             <MenuItem
               IconComponent={NewProjectSVGComponent}
               label="New Project"
-              href="/new-project"
-              isActive={pathname === "/new-project"}
+              isActive={false}
               isCollapsed={isCollapsed}
+              onClick={() => setIsCreateProjectOpen(true)}
             />
             <MenuItem
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
-              href="/all-projects"
-              isActive={pathname === "/all-projects"}
+              href="/projects"
+              isActive={pathname === "/projects"}
               isCollapsed={isCollapsed}
             />
             {projects.map((project, index) => (
@@ -231,6 +238,11 @@ const Sidebar = () => {
           </div>
         </div>
       </div>
+
+      <CreateProjectDrawer
+        isOpen={isCreateProjectOpen}
+        onClose={() => setIsCreateProjectOpen(false)}
+      />
     </aside>
   );
 };

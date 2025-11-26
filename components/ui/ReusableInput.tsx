@@ -1,10 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ReusableInputProps } from "@/types/projects/Projects";
 import Image, { StaticImageData } from "next/image";
+import {
+  UseFormRegister,
+  FieldError,
+  FieldErrorsImpl,
+  Merge,
+} from "react-hook-form";
+
+interface ReusableInputProps {
+  label?: string;
+  placeholder?: string;
+  register: UseFormRegister<any>;
+  name: string;
+  error?: FieldError | Merge<FieldError, FieldErrorsImpl<any>>;
+  leftIcon?: any;
+  rightIcon?: any;
+  className?: string;
+  inputClassName?: string;
+  type?: string;
+}
 
 const ReusableInput: React.FC<ReusableInputProps> = ({
   label,
-  placeholder,
+  placeholder = "",
   register,
   name,
   error,
@@ -13,7 +31,6 @@ const ReusableInput: React.FC<ReusableInputProps> = ({
   className = "",
   inputClassName = "",
   type = "text",
-  ...props
 }) => {
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
@@ -39,13 +56,14 @@ const ReusableInput: React.FC<ReusableInputProps> = ({
           </div>
         )}
         <input
-          {...register(name)}
           type={type}
+          {...register(name)}
           placeholder={placeholder}
-          className={`w-[360px] h-12 px-3 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-blue-500 ${
-            LeftIcon ? "pl-10" : ""
-          } ${RightIcon ? "pr-10" : ""} ${inputClassName}`}
-          {...props}
+          className={`h-12 px-3 rounded-lg border  text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500  ${
+            /\bw-/.test(inputClassName) ? "" : "w-[360px]"
+          } ${LeftIcon ? "pl-10" : ""} ${
+            RightIcon ? "pr-10" : ""
+          } ${inputClassName} ${error ? "border-red-500" : "border-gray-200"}`}
         />
         {RightIcon && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -63,8 +81,11 @@ const ReusableInput: React.FC<ReusableInputProps> = ({
           </div>
         )}
       </div>
-      {error && <span className="text-xs text-red-500">{error.message}</span>}
+      {error && (
+        <span className="text-xs text-red-500">{String(error.message)}</span>
+      )}
     </div>
   );
 };
+
 export default ReusableInput;

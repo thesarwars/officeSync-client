@@ -46,13 +46,13 @@ const SettingsSidebar = () => {
       icon: MembersSVGComponent,
     },
     {
-      href: "/settings/status",
-      label: "Status",
+      href: "/settings/task-status",
+      label: "Task Status",
       icon: StatusSVGComponent,
     },
     {
-      href: "/settings/updates",
-      label: "Updates",
+      href: "/settings/project-status",
+      label: "Project Status",
       icon: StatusSVGComponent,
     },
     {

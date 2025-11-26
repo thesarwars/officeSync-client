@@ -6,7 +6,7 @@ import { LuPlus } from "react-icons/lu";
 
 const EmptyProjectState = ({ onCreateProject }: any) => {
   return (
-    <div className="flex flex-col items-center justify-center py-20">
+    <div className="flex flex-col items-center justify-center py-20  bg-white rounded-lg w-full h-full">
       <div className="w-[215px] h-[142px] mb-6">
         <Image
           src={illustrator}

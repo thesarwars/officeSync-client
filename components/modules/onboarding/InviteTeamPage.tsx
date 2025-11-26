@@ -5,7 +5,7 @@ import { UseFormReturn } from "react-hook-form";
 import Image from "next/image";
 import backIcon from "@/public/assets/onboarding/back.png";
 import StepIndicator from "./StepIndicator";
-import SelectField from "@/components/ui/SelectField";
+import ReusableSelect from "@/components/ui/ReusableSelect";
 
 interface InviteTeamPageProps {
   form: UseFormReturn<any>;
@@ -24,7 +24,7 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
   currentStep,
   totalSteps,
 }) => {
-  const { handleSubmit } = form;
+  const { handleSubmit, control } = form;
   const [invites, setInvites] = useState([
     { email: "", role: "User" },
     { email: "", role: "User" },
@@ -72,16 +72,14 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
                   setInvites(newInvites);
                 }}
               />
-              <SelectField
-                className="w-[118px] h-12 py-3.5 px-3.5 rounded-lg border border-gray-200 text-sm text-gray-500 bg-blue-50 relative flex items-center justify-between cursor-pointer"
-                options={roleOptions}
-                value={invite.role}
-                onChange={(value) => {
-                  const newInvites = [...invites];
-                  newInvites[index].role = value;
-                  setInvites(newInvites);
-                }}
-              />
+              <div className="w-[118px]">
+                <ReusableSelect
+                  options={roleOptions}
+                  control={control}
+                  name={`invites.${index}.role`}
+                  className="w-[118px]"
+                />
+              </div>
             </div>
           ))}
         </div>

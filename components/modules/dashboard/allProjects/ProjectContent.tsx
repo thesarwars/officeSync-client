@@ -1,23 +1,49 @@
-// import EmptyProjectState from "./EmptyProjectState";
+import { useState } from "react";
+import GanttTaskList from "./gantt/GanttTaskList";
+import GanttView from "./gantt/GanttView";
+
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
+import { projectsData } from "./gantt/ganttData";
 
 interface ProjectContentProps {
-  // projects: any[];
   activeView: string;
-  // onCreateProject: () => void;
+  ganttScrollToToday?: boolean;
+  ganttViewMode?: "daily" | "monthly";
+}
+
+interface SelectedTask {
+  projectId: number;
+  taskIndex: number;
 }
 
 const ProjectContent = ({
-  // projects,
   activeView,
-}: // onCreateProject,
-ProjectContentProps) => {
-  // if (projects.length === 0) {
-  //   return <EmptyProjectState onCreateProject={onCreateProject} />;
-  // }
+  ganttScrollToToday = false,
+  ganttViewMode = "daily",
+}: ProjectContentProps) => {
+  const [expandedProjects, setExpandedProjects] = useState<number[]>([]);
+  const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
 
-  // Show ProjectListTable when activeView is "list"
+  // Sync expanded state between task list and view
+  const handleProjectExpand = (projectIds: number[]) => {
+    setExpandedProjects(projectIds);
+  };
+
+  // Handle task selection
+  const handleTaskSelect = (projectId: number, taskIndex: number) => {
+    if (
+      selectedTask?.projectId === projectId &&
+      selectedTask?.taskIndex === taskIndex
+    ) {
+      // Deselect if clicking the same task
+      setSelectedTask(null);
+    } else {
+      // Select new task
+      setSelectedTask({ projectId, taskIndex });
+    }
+  };
+
   if (activeView === "list") {
     return (
       <div className="bg-white rounded-lg w-full h-full py-4">
@@ -35,14 +61,28 @@ ProjectContentProps) => {
     );
   }
 
-  // Other views (gantt) will be implemented later
-  return (
-    <div className="p-4">
-      <p className="text-gray-600">
-        Projects will be shown in {activeView} view
-      </p>
-    </div>
-  );
+  if (activeView === "gantt") {
+    return (
+      <div className="grid grid-cols-[340px_1fr] h-[650px] bg-white rounded-lg shadow-sm ">
+        <GanttTaskList
+          projects={projectsData}
+          onExpandChange={handleProjectExpand}
+          expandedProjects={expandedProjects}
+          selectedTask={selectedTask}
+          onTaskSelect={handleTaskSelect}
+        />
+        <GanttView
+          projects={projectsData}
+          expandedProjects={expandedProjects}
+          scrollToToday={ganttScrollToToday}
+          viewMode={ganttViewMode}
+          selectedTask={selectedTask}
+        />
+      </div>
+    );
+  }
+
+  return null;
 };
 
 export default ProjectContent;

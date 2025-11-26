@@ -7,8 +7,11 @@ import { useState } from "react";
 
 const AllProjectsPage = () => {
   const [activeView, setActiveView] = useState("list");
-  // const [projects, setProjects] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [ganttScrollToToday, setGanttScrollToToday] = useState(false);
+  const [ganttViewMode, setGanttViewMode] = useState<"daily" | "monthly">(
+    "daily"
+  );
 
   const handleCreateProject = () => {
     setIsDrawerOpen(true);
@@ -26,9 +29,17 @@ const AllProjectsPage = () => {
     console.log("Sort clicked");
   };
 
-  // const handleShare = () => {
-  //   console.log("Share clicked");
-  // };
+  const handleTodayClick = () => {
+    // Switch to daily view and scroll to today
+    setGanttViewMode("daily");
+    setGanttScrollToToday(true);
+    setTimeout(() => setGanttScrollToToday(false), 100);
+  };
+
+  const handleMonthlyClick = () => {
+    // Toggle between daily and monthly view
+    setGanttViewMode((prev) => (prev === "daily" ? "monthly" : "daily"));
+  };
 
   return (
     <div className="flex flex-col h-full p-6 bg-gray-50">
@@ -39,13 +50,16 @@ const AllProjectsPage = () => {
         onViewChange={setActiveView}
         onFilter={handleFilter}
         onSort={handleSort}
+        onTodayClick={handleTodayClick}
+        onMonthlyClick={handleMonthlyClick}
+        ganttViewMode={ganttViewMode}
       />
 
-      <div className=" w-full h-full ">
+      <div className="w-full h-full">
         <ProjectContent
-          // projects={projects}
           activeView={activeView}
-          // onCreateProject={handleCreateProject}
+          ganttScrollToToday={ganttScrollToToday}
+          ganttViewMode={ganttViewMode}
         />
       </div>
 

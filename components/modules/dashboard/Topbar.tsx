@@ -13,6 +13,13 @@ import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
 
+// Chat components
+import { ChatDropdown } from "./chat/ChatDropdown";
+import { ChatWindow } from "./chat/ChatWindow";
+import { MinimizedChat } from "./chat/MinimizedChat";
+import { demoMembers, demoChats } from "./chat/demoData";
+import { ChatWindow as ChatWindowType } from "./chat/types";
+
 interface IconButtonProps {
   IconComponent?: React.ComponentType<React.SVGProps<SVGSVGElement> & { color?: string }>;
   isProfile?: boolean;
@@ -33,11 +40,10 @@ const IconButton = ({
       className={`
       w-12 h-12 flex items-center justify-center rounded-full cursor-pointer
       transition-colors
-      ${
-        isProfile
+      ${isProfile
           ? "bg-gray-50 border-2 border-white"
           : "bg-white border border-gray-200 hover:bg-gray-50"
-      }
+        }
     `}
       onClick={onClick}
     >
@@ -59,81 +65,187 @@ const IconButton = ({
 };
 
 const Topbar = () => {
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
+  const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
+
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const chatDropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setIsProfileDropdownOpen(false);
+      }
+      if (chatDropdownRef.current && !chatDropdownRef.current.contains(event.target as Node)) {
+        setIsChatDropdownOpen(false);
       }
     };
 
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsDropdownOpen(false);
+        setIsProfileDropdownOpen(false);
+        setIsChatDropdownOpen(false);
       }
     };
 
-    if (isDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleEscapeKey);
-    }
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscapeKey);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscapeKey);
     };
-  }, [isDropdownOpen]);
+  }, []);
 
   const handleLogout = () => {
     console.log("logout");
     router.push("/login");
   };
 
+  const openChat = (memberId: string) => {
+    // Close the dropdown
+    setIsChatDropdownOpen(false);
+
+    // Check if chat window already exists
+    const existingIndex = chatWindows.findIndex((w) => w.memberId === memberId);
+
+    if (existingIndex !== -1) {
+      // If minimized, restore it
+      if (chatWindows[existingIndex].isMinimized) {
+        setChatWindows((prev) =>
+          prev.map((w, i) =>
+            i === existingIndex ? { ...w, isMinimized: false } : w
+          )
+        );
+      }
+    } else {
+      // Open new chat window
+      setChatWindows((prev) => [...prev, { memberId, isMinimized: false }]);
+    }
+  };
+
+  const minimizeChat = (memberId: string) => {
+    setChatWindows((prev) =>
+      prev.map((w) =>
+        w.memberId === memberId ? { ...w, isMinimized: true } : w
+      )
+    );
+  };
+
+  const closeChat = (memberId: string) => {
+    setChatWindows((prev) => prev.filter((w) => w.memberId !== memberId));
+  };
+
+  const restoreChat = (memberId: string) => {
+    setChatWindows((prev) =>
+      prev.map((w) =>
+        w.memberId === memberId ? { ...w, isMinimized: false } : w
+      )
+    );
+  };
+
   return (
-    <header className="h-20 px-6 sm:pl-6 sm:pr-8 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-      <div className="w-80 h-12 flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-lg">
-        <Search size={20} className="text-gray-500" />
-        <input
-          type="text"
-          placeholder="Search here...."
-          className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-500 bg-transparent"
-        />
-      </div>
-
-      <div className="flex items-center gap-1 relative">
-        <IconButton IconComponent={ClockSVGComponent} href="/dashboard/clock" />
-        <IconButton IconComponent={BellSVGComponent} href="/dashboard/notifications" />
-        <IconButton IconComponent={ChatSVGComponent} href="/dashboard/chat" />
-        <IconButton IconComponent={SettingsSVGComponent} href="/settings/profile" />
-
-        <div className="relative" ref={dropdownRef}>
-          <IconButton
-            isProfile
-            IconComponent={AvatarSVGComponent}
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+    <>
+      <header className="h-20 px-6 sm:pl-6 sm:pr-8 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <div className="w-80 h-12 flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-lg">
+          <Search size={20} className="text-gray-500" />
+          <input
+            type="text"
+            placeholder="Search here...."
+            className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-500 bg-transparent"
           />
-
-          {isDropdownOpen && (
-            <div className="absolute right-0 top-14 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-              <Link href="/settings/profile">
-                <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
-                  Profile
-                </div>
-              </Link>
-              <div
-                className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-red-600"
-                onClick={handleLogout}
-              >
-                Logout
-              </div>
-            </div>
-          )}
         </div>
-      </div>
-    </header>
+
+        <div className="flex items-center gap-1 relative">
+          <IconButton IconComponent={ClockSVGComponent} href="/dashboard/clock" />
+          <IconButton IconComponent={BellSVGComponent} href="/dashboard/notifications" />
+
+          {/* Chat Icon with Dropdown */}
+          <div className="relative" ref={chatDropdownRef}>
+            <IconButton
+              IconComponent={ChatSVGComponent}
+              onClick={() => setIsChatDropdownOpen(!isChatDropdownOpen)}
+            />
+            {isChatDropdownOpen && (
+              <ChatDropdown
+                chats={demoChats}
+                members={demoMembers}
+                onChatSelect={openChat}
+                onMemberSelect={openChat}
+              />
+            )}
+          </div>
+
+          <IconButton IconComponent={SettingsSVGComponent} href="/settings/profile" />
+
+          {/* Profile Dropdown */}
+          <div className="relative" ref={profileDropdownRef}>
+            <IconButton
+              isProfile
+              IconComponent={AvatarSVGComponent}
+              onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+            />
+
+            {isProfileDropdownOpen && (
+              <div className="absolute right-0 top-14 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+                <Link href="/settings/profile">
+                  <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                    Profile
+                  </div>
+                </Link>
+                <div
+                  className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-red-600"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Active Chat Windows */}
+      {chatWindows
+        .filter((w) => !w.isMinimized)
+        .map((chatWindow, index) => {
+          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
+          const chat = demoChats.find((c) => c.memberId === chatWindow.memberId);
+          const messages = chat?.messages || [];
+
+          if (!member) return null;
+
+          return (
+            <ChatWindow
+              key={chatWindow.memberId}
+              member={member}
+              messages={messages}
+              onMinimize={() => minimizeChat(chatWindow.memberId)}
+              onClose={() => closeChat(chatWindow.memberId)}
+              position={index}
+            />
+          );
+        })}
+
+      {/* Minimized Chats */}
+      {chatWindows
+        .filter((w) => w.isMinimized)
+        .map((chatWindow, index) => {
+          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
+          if (!member) return null;
+
+          return (
+            <MinimizedChat
+              key={chatWindow.memberId}
+              member={member}
+              onClick={() => restoreChat(chatWindow.memberId)}
+              position={index}
+            />
+          );
+        })}
+    </>
   );
 };
 

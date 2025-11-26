@@ -13,6 +13,8 @@ import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
 import { FaCaretDown } from "react-icons/fa6";
 import { GoArrowDown } from "react-icons/go";
 
+
+
 const demoProjectsData = [
   {
     status: "Brainstorm",
@@ -101,6 +103,7 @@ const ProjectListTable = () => {
         <div className="flex items-center gap-1 text-sm font-medium text-gray-950 pl-6">
           Name
           <GoArrowDown className="w-4 h-4" />
+
         </div>
         <div className="text-sm font-medium text-gray-950">Team</div>
         <div className="text-sm font-medium text-gray-950">Priority</div>
@@ -120,9 +123,8 @@ const ProjectListTable = () => {
             className={`w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 ${group.statusBgColor} hover:opacity-80 transition-all text-left`}
           >
             <FaCaretDown
-              className={`w-4 h-4 text-gray-500 transition-transform ${
-                expandedGroups.includes(group.status) ? "" : "-rotate-90"
-              }`}
+              className={`w-4 h-4 text-gray-500 transition-transform ${expandedGroups.includes(group.status) ? "" : "-rotate-90"
+                }`}
             />
             <div className={`w-3 h-3 rounded-full ${group.statusColor}`}></div>
             <span className="text-sm font-medium text-gray-950">
@@ -136,9 +138,8 @@ const ProjectListTable = () => {
               <div
                 key={index}
                 onClick={() => handleProjectClick(project.name, index)}
-                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
-                  index % 2 === 1 ? "bg-black/5" : ""
-                }`}
+                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${index % 2 === 1 ? "bg-black/5" : ""
+                  }`}
               >
                 {/* Name Column */}
                 <div className="flex items-center gap-2 pl-6">

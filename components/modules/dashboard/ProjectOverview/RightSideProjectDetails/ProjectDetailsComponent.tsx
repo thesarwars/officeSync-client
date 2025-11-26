@@ -12,6 +12,7 @@ import DropdownField from "../../../../shared/DetailsOverview/DropdownField";
 import EditableField from "./ProjectDetails/components/EditableField";
 import MembersSelector from "./ProjectDetails/components/MembersSelector";
 import SimpleDatePicker from "../../../../shared/DetailsOverview/SimpleDatePicker";
+import RichTextEditorModal from "./ProjectDetails/components/RichTextEditorModal";
 
 // Constants
 import {
@@ -25,6 +26,7 @@ import {
 
 const ProjectDetailsComponent = () => {
   const [project, setProject] = useState(mockProjectData);
+  const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
 
   const handleFieldUpdate = (field: string, value: any) => {
     setProject((prev) => ({ ...prev, [field]: value }));
@@ -160,13 +162,22 @@ const ProjectDetailsComponent = () => {
 
         {/* Description */}
         <span className="text-sm text-gray-600">Description</span>
-        <EditableField
-          value={project.description}
-          onUpdate={(value) => handleFieldUpdate("description", value)}
-          placeholder="Add Description"
-          multiline
-        />
+        <button
+          onClick={() => setIsDescriptionModalOpen(true)}
+          className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-fit text-left cursor-pointer"
+        >
+          {project.description || "Add Description"}
+        </button>
       </div>
+
+      <RichTextEditorModal
+        isOpen={isDescriptionModalOpen}
+        onClose={() => setIsDescriptionModalOpen(false)}
+        onSave={(content) => handleFieldUpdate("description", content)}
+        initialContent={project.description}
+        title="Edit Description"
+        placeholder="Add Description"
+      />
     </div>
   );
 };

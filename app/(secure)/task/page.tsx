@@ -30,12 +30,12 @@ const TaskOverviewPage = () => {
       {/* Main Grid Layout */}
       <div className="grid grid-cols-12 gap-4 flex-1 ">
         {/* Left Side - Activity Feed (8 columns) */}
-        <div className="col-span-8 ">
+        <div className="col-span-7 ">
           <LeftSideTaskActivityFeed />
         </div>
 
         {/* Right Side - Project Details (4 columns) */}
-        <div className="col-span-4 ">
+        <div className="col-span-5 ">
           <RightSideTaskDetails />
         </div>
       </div>

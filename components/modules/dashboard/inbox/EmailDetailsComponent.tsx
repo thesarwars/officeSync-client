@@ -141,7 +141,7 @@ const EmailDetailsComponent = () => {
 
             <div className="bg-white border border-gray-200 rounded-lg">
               {/* Message Header */}
-              <div className="flex items-start justify-between p-4 border-b border-gray-100">
+              <div className="flex flex-col xl:flex-row items-start justify-between p-4 border-b border-gray-100 gap-4 xl:gap-0">
                 <div className="flex items-start gap-3">
                   <Image
                     src={message.senderImage}

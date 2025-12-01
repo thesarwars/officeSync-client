@@ -30,9 +30,9 @@ const LeftSideActivityFeed = () => {
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
       {/* Header */}
       <div className="p-6 shrink-0">
-        <div className="flex items-center gap-4 mb-4">
+        <div className="flex items-center gap-4 mb-4 flex-wrap">
           <h2 className="text-xl font-semibold">Activity Feed (2)</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
               <OfficeBagSVGComponent />
             </button>
@@ -55,16 +55,15 @@ const LeftSideActivityFeed = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 overflow-x-auto flex-nowrap">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-1 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? "bg-gray-900 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }`}
+              className={`lg:px-2 xl:px-4 py-1 rounded-lg text-sm font-medium transition-colors ${activeTab === tab.id
+                ? "bg-gray-900 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
             >
               {tab.label}
             </button>

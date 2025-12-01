@@ -1,4 +1,4 @@
-import Sidebar from "@/components/modules/dashboard/Sidebar";
+import Sidebar from "@/components/modules/dashboard/sidebar/Sidebar";
 import Topbar from "@/components/modules/dashboard/Topbar";
 import React from "react";
 

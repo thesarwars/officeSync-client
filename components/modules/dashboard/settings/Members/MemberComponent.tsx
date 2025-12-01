@@ -113,7 +113,7 @@ const MemberComponent = () => {
         </h1>
 
         {/* Search and Filter Section */}
-        <div className="w-full h-10 flex justify-between mb-6 px-6">
+        <div className="w-full h-24 xl:h-10 flex lg:flex-col xl:flex-row lg:items-start xl:items-center lg:justify-start xl:justify-between mb-6 px-6 gap-5">
           <div className="flex gap-2">
             {/* Search Input */}
             <div className="relative w-[320px] h-10">
@@ -161,7 +161,7 @@ const MemberComponent = () => {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center  gap-2">
             {/* Export CSV Button */}
             <button
               onClick={handleExportCSV}
@@ -215,9 +215,8 @@ const MemberComponent = () => {
                   className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
                 >
                   <TiArrowSortedDown
-                    className={`w-4 h-4 text-gray-500 transition-transform ${
-                      expandedGroups.includes(status) ? "" : "-rotate-90"
-                    }`}
+                    className={`w-4 h-4 text-gray-500 transition-transform ${expandedGroups.includes(status) ? "" : "-rotate-90"
+                      }`}
                   />
                   <span className="text-sm font-medium text-gray-950">
                     {status} ({members.length})
@@ -229,9 +228,8 @@ const MemberComponent = () => {
                   members.map((member, index) => (
                     <div
                       key={index}
-                      className={`grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
-                        index % 2 === 1 ? "bg-black/5" : ""
-                      }`}
+                      className={`grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${index % 2 === 1 ? "bg-black/5" : ""
+                        }`}
                     >
                       {/* Name Column - Aligned with group header text */}
                       <div className="flex items-center gap-2 pl-6">

@@ -55,7 +55,7 @@ const AllProjectsPage = () => {
         ganttViewMode={ganttViewMode}
       />
 
-      <div className="w-full h-full">
+      <div className=" w-full h-full ">
         <ProjectContent
           activeView={activeView}
           ganttScrollToToday={ganttScrollToToday}

@@ -158,12 +158,12 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-6 pb-24">
+    <div className="flex flex-col gap-6 px-6 pt-6 pb-24  ">
       <h1 className="text-[20px] font-medium text-gray-950">Profile</h1>
 
       <form
         onSubmit={handleFormSubmit(handleSubmit)}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-4  "
       >
         <ProfileImageUpload
           profileImage={profileImage}

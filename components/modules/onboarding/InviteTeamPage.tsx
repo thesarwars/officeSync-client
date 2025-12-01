@@ -41,63 +41,63 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
   ];
 
   return (
-    <div className="w-[624px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
-      <button
-        onClick={onBack}
-        className="mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
-      >
-        <Image src={backIcon} alt="Back" width={20} height={20} />
-      </button>
+    <div className="w-full max-w-[624px] mx-auto px-4 sm:px-6">
+      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-8 md:p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+        <button
+          onClick={onBack}
+          className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+        >
+          <Image src={backIcon} alt="Back" width={20} height={20} />
+        </button>
 
-      <form onSubmit={handleSubmit(onNext)} className="space-y-10">
-        <div className="w-full text-center">
-          <h1 className="text-[32px] font-medium text-gray-950 text-center">
-            Invite Team Members to
-            <br />
-            Sell Together
-          </h1>
-        </div>
+        <form onSubmit={handleSubmit(onNext)} className="space-y-8 sm:space-y-10">
+          <div className="w-full text-center">
+            <h1 className="text-2xl sm:text-3xl md:text-[32px] font-medium text-gray-950 text-center">
+              Invite Team Members to Sell Together
+            </h1>
+          </div>
 
-        <div className="w-lg h-[168px] space-y-3">
-          {invites.map((invite, index) => (
-            <div key={index} className="flex gap-3">
-              <input
-                type="email"
-                placeholder="teammate@folk.app"
-                className="w-[382px] h-12 px-3.5 py-3.5 border border-gray-200 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
-                value={invite.email}
-                onChange={(e) => {
-                  const newInvites = [...invites];
-                  newInvites[index].email = e.target.value;
-                  setInvites(newInvites);
-                }}
-              />
-              <div className="w-[118px]">
-                <ReusableSelect
-                  options={roleOptions}
-                  control={control}
-                  name={`invites.${index}.role`}
-                  className="w-[118px]"
+          <div className="space-y-3 min-h-[150px] sm:min-h-[168px]">
+            {invites.map((invite, index) => (
+              <div key={index} className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <input
+                  type="email"
+                  placeholder="teammate@folk.app"
+                  className="w-full sm:w-[382px] h-11 sm:h-12 px-3 sm:px-3.5 py-3 sm:py-3.5 border border-gray-200 rounded-lg text-xs sm:text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  value={invite.email}
+                  onChange={(e) => {
+                    const newInvites = [...invites];
+                    newInvites[index].email = e.target.value;
+                    setInvites(newInvites);
+                  }}
                 />
+                <div className="w-full sm:w-[118px]">
+                  <ReusableSelect
+                    options={roleOptions}
+                    control={control}
+                    name={`invites.${index}.role`}
+                    className="w-full sm:w-[118px]"
+                  />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        <div className="flex flex-col items-center gap-6">
-          <button type="submit" className="onboard-btn">
-            Invite Members
-          </button>
-          <button
-            type="button"
-            onClick={onSkip}
-            className="text-sm text-gray-500 hover:text-gray-700"
-          >
-            I&lsquo;ll do this later
-          </button>
-          <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
-        </div>
-      </form>
+          <div className="flex flex-col items-center gap-4 sm:gap-6">
+            <button type="submit" className="onboard-btn">
+              Invite Members
+            </button>
+            <button
+              type="button"
+              onClick={onSkip}
+              className="text-xs sm:text-sm text-gray-500 hover:text-gray-700"
+            >
+              I&lsquo;ll do this later
+            </button>
+            <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
+          </div>
+        </form>
+      </div>
     </div>
   );
 };

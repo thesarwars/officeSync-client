@@ -201,11 +201,11 @@ const GanttView = ({
     const selectedTaskData = selectedTask ? getSelectedTaskData() : null;
 
     return (
-        <div className="flex-1 h-full overflow-y-auto flex flex-col">
+        <div className="flex-1 h-full overflow-y-auto flex flex-col xl:w-full w-[850px]">
             {/* Timeline Header */}
             <div className="border-b border-gray-200">
                 {/* Month/Year Display */}
-                <div className="h-[60px] flex items-center justify-center border-b border-gray-100">
+                <div className="h-[60px] flex lg:ps-20 xl:ps-0 items-center xl:justify-center   border-b border-gray-100">
                     <span className="text-[16px] font-semibold text-gray-900">
                         {currentMonth}
                     </span>
@@ -237,15 +237,15 @@ const GanttView = ({
                 <div className="px-4 h-full" style={{ minWidth: "max-content" }}>
                     {/* Show selected task details ONLY when a task is selected */}
                     {selectedTask && selectedTaskData ? (
-                        <div className="relative min-h-full border-b-2 border-gray-300">
+                        <div className="relative min-h-full border-b-2 border-gray-300" style={{ width: `${timeline.length * 44}px` }}>
                             {/* Grid Background */}
                             <div className="absolute inset-0 flex">
                                 {timeline.map((_, index) => (
                                     <div
                                         key={index}
                                         className={`w-[44px] h-full border-r border-gray-100 ${index % 2 === 0
-                                                ? "bg-white"
-                                                : "bg-[#f6f6f6]"
+                                            ? "bg-white"
+                                            : "bg-[#f6f6f6]"
                                             }`}
                                     />
                                 ))}

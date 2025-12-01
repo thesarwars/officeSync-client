@@ -17,7 +17,7 @@ const RightSideProjectDetails = () => {
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-sm h-full">
+      <div className="bg-white rounded-lg shadow-sm h-full overflow-auto">
         {/* Quick Actions */}
         <div className="p-4 border-b border-gray-200">
           <div className="flex items-center gap-3.5">

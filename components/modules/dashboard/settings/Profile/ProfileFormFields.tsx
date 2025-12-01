@@ -28,7 +28,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
         </label>
         <input
           {...register("fullName")}
-          className="w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
         {errors.fullName && (
           <p className="text-sm text-red-600">{errors.fullName.message}</p>
@@ -43,7 +43,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
         <input
           {...register("email")}
           type="email"
-          className="w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
         {errors.email && (
           <p className="text-sm text-red-600">{errors.email.message}</p>
@@ -53,7 +53,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
       {/* Timezone Field */}
       <div className="flex flex-col gap-2">
         <label className="text-base text-gray-950 h-6">Timezone</label>
-        <div className="relative w-[600px]">
+        <div className="relative w-[560px] xl:w-[600px]">
           <TimezoneSelect
             value={selectedTimezone}
             onChange={(tz) => {
@@ -63,7 +63,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
             styles={{
               control: (base) => ({
                 ...base,
-                width: "600px",
+                width: "100%",
                 height: "48px",
                 padding: "0 7px",
                 borderRadius: "8px",

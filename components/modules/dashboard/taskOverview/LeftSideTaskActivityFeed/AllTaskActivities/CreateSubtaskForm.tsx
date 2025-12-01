@@ -279,6 +279,13 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           </label>
           <button
             type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
             onClick={handleCreateClick}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
           >

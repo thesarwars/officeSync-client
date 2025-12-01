@@ -22,10 +22,10 @@ const LeftSideTaskActivityFeed = () => {
   ];
 
   return (
-    <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
+    <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col overflow-auto">
       {/* Header */}
-      <div className="p-6  shrink-0">
-        <div className="flex items-center gap-4 mb-4">
+      <div className="p-6  shrink-0 lg:w-[800px]  2xl:w-full overflow-x-auto">
+        <div className="flex items-center gap-4 mb-4 ">
           <h2 className="text-xl font-semibold">Activity Feed (2)</h2>
           <div className="flex items-center gap-2">
             <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
@@ -50,16 +50,15 @@ const LeftSideTaskActivityFeed = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 ">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-1 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? "bg-gray-900 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }`}
+              className={`px-4 py-1 rounded-lg text-sm font-medium transition-colors ${activeTab === tab.id
+                ? "bg-gray-900 text-white"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
             >
               {tab.label}
             </button>
@@ -68,7 +67,7 @@ const LeftSideTaskActivityFeed = () => {
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1  ">
         {activeTab === "all" && <AllTaskActivitiesComponent />}
         {/* {activeTab === "emails" && <AllEmailsComponent />}
         {activeTab === "notes" && <AllNotesComponent />}

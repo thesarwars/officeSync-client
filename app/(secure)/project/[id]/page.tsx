@@ -30,14 +30,14 @@ const ProjectOverviewPage = () => {
       </div>
 
       {/* Main Grid Layout */}
-      <div className="grid grid-cols-12 gap-4 flex-1 ">
-        {/* Left Side - Activity Feed (8 columns) */}
-        <div className="col-span-8 ">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 overflow-hidden">
+        {/* Left Side - Activity Feed */}
+        <div className="lg:col-span-7 overflow-auto">
           <LeftSideActivityFeed />
         </div>
 
-        {/* Right Side - Project Details (4 columns) */}
-        <div className="col-span-4 ">
+        {/* Right Side - Project Details */}
+        <div className="lg:col-span-5 ">
           <RightSideProjectDetails />
         </div>
       </div>

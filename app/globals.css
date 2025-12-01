@@ -94,7 +94,7 @@ body {
 
 /* Custom Utility Class */
 .onboard-btn {
-  @apply w-[300px] h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors;
+  @apply w-full sm:w-[300px] h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base;
 }
 
 .editor-content {
@@ -107,4 +107,30 @@ body {
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+/* Custom Thin Scrollbar Styles */
+.scrollbar-thin::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Firefox scrollbar */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
 }

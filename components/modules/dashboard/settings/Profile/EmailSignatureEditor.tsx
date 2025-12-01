@@ -24,9 +24,8 @@ const ToolbarButton = ({
   <button
     type="button"
     onClick={onClick}
-    className={`w-8 h-8 flex items-center justify-center rounded hover:bg-gray-100 ${
-      isActive ? "bg-gray-100" : ""
-    }`}
+    className={`w-8 h-8 flex items-center justify-center rounded hover:bg-gray-100 ${isActive ? "bg-gray-100" : ""
+      }`}
   >
     {children}
   </button>
@@ -60,7 +59,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-base text-gray-950 h-6">Email Signature</label>
-      <div className="w-[600px] min-h-[219px] rounded-lg bg-white border border-gray-200">
+      <div className="xl:w-[600px] w-[560px] min-h-[219px] rounded-lg bg-white border border-gray-200">
         {/* Toolbar */}
         <div className="h-16 flex items-center gap-4 px-3.5 border-b border-gray-200">
           <div className="flex items-center gap-3">

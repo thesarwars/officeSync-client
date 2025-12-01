@@ -46,7 +46,7 @@ const ProjectContent = ({
 
   if (activeView === "list") {
     return (
-      <div className="bg-white rounded-lg w-full h-full py-4">
+      <div className="bg-white rounded-lg xl:w-full w-[850px] overflow-auto h-full py-4">
         <ProjectListTable />
       </div>
     );
@@ -63,7 +63,7 @@ const ProjectContent = ({
 
   if (activeView === "gantt") {
     return (
-      <div className="grid grid-cols-[340px_1fr] h-[650px] bg-white rounded-lg shadow-sm ">
+      <div className="grid lg:grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-[650px] bg-white rounded-lg shadow-sm overflow-hidden">
         <GanttTaskList
           projects={projectsData}
           onExpandChange={handleProjectExpand}

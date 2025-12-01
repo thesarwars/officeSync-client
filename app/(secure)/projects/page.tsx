@@ -3,7 +3,7 @@ import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/Crea
 import ProjectContent from "@/components/modules/dashboard/allProjects/ProjectContent";
 import ProjectHeader from "@/components/modules/dashboard/allProjects/ProjectHeader";
 import ProjectToolbar from "@/components/modules/dashboard/allProjects/ProjectToolbar";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const AllProjectsPage = () => {
   const [activeView, setActiveView] = useState("list");
@@ -12,7 +12,15 @@ const AllProjectsPage = () => {
   const [ganttViewMode, setGanttViewMode] = useState<"daily" | "monthly">(
     "daily"
   );
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
   const handleCreateProject = () => {
     setIsDrawerOpen(true);
   };
@@ -33,7 +41,7 @@ const AllProjectsPage = () => {
     // Switch to daily view and scroll to today
     setGanttViewMode("daily");
     setGanttScrollToToday(true);
-    setTimeout(() => setGanttScrollToToday(false), 100);
+    timeoutRef.current = setTimeout(() => setGanttScrollToToday(false), 100);
   };
 
   const handleMonthlyClick = () => {

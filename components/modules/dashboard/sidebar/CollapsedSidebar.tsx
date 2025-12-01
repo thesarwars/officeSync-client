@@ -16,136 +16,137 @@ import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 
 const CollapsedSidebar = ({
-    onToggle,
-    showToggle = false,
-    onOpenCreateProject,
-    projects,
-    pathname,
-    className = "",
+  onToggle,
+  showToggle = false,
+  onOpenCreateProject,
+  projects,
+  pathname,
+  className = "",
 }: {
-    onToggle?: () => void;
-    showToggle?: boolean;
-    onOpenCreateProject: () => void;
-    projects: { id: number; name: string }[];
-    pathname: string;
-    className?: string;
+  onToggle?: () => void;
+  showToggle?: boolean;
+  onOpenCreateProject: () => void;
+  projects: { id: number; name: string }[];
+  pathname: string;
+  className?: string;
 }) => {
-    return (
-        <aside
-            className={`w-[88px] pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
+  return (
+    <aside
+      className={`w-[88px] pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
+    >
+      {showToggle && (
+        <button
+          type="button"
+          aria-label="Expand sidebar"
+          className="hidden xl:flex absolute top-8 -translate-y-1/2 -right-3 w-6 h-9 bg-blue-600 rounded-2xl items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors z-10"
+          onClick={onToggle}
         >
-            {showToggle && (
-                <button
-                    type="button"
-                    aria-label="Expand sidebar"
-                    className="hidden xl:flex absolute top-8 -translate-y-1/2 -right-3 w-6 h-9 bg-blue-600 rounded-2xl items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors z-10"
-                    onClick={onToggle}
+          <IoChevronForwardOutline className="text-white" size={16} />
+        </button>
+      )}
+
+      <div className="w-[88px] h-16 px-5 pb-2 flex items-center justify-center">
+        <Image
+          src={smallLogo}
+          alt="OfficeSync"
+          width={56}
+          height={56}
+          priority
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
+        <div className="w-[88px] px-5 pb-4">
+          <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
+            <MenuItem
+              IconComponent={GraphAssignSVGComponent}
+              label="Assigned to me"
+              href="/assigned"
+              isActive={pathname === "/assigned"}
+              isCollapsed={true}
+            />
+            <MenuItem
+              IconComponent={InboxSVGComponent}
+              label="Inbox"
+              href="/inbox"
+              isActive={pathname === "/inbox"}
+              isCollapsed={true}
+            />
+            <MenuItem
+              IconComponent={CalenderSVGComponent}
+              label="Calendar"
+              href="/calendar"
+              isActive={pathname === "/calendar"}
+              isCollapsed={true}
+            />
+          </div>
+        </div>
+
+        <div className="w-[88px] px-5 pb-4">
+          <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
+            <MenuItem
+              IconComponent={TasksSVGComponent}
+              label="Tasks"
+              hasPlus
+              href="/tasks"
+              isActive={pathname === "/tasks"}
+              isCollapsed={true}
+            />
+            <MenuItem
+              IconComponent={TeamsSVGComponent}
+              label="Teams"
+              hasPlus
+              href="/teams"
+              isActive={pathname === "/teams"}
+              isCollapsed={true}
+            />
+            <MenuItem
+              IconComponent={MembersSVGComponent}
+              label="Members"
+              hasPlus
+              href="/members"
+              isActive={pathname === "/members"}
+              isCollapsed={true}
+            />
+          </div>
+        </div>
+
+        <div className="w-[88px] px-5 pt-0">
+          <div className="flex flex-col gap-3 pb-4">
+            <MenuItem
+              IconComponent={NewProjectSVGComponent}
+              label="New Project"
+              isActive={false}
+              isCollapsed={true}
+              onClick={onOpenCreateProject}
+            />
+            <MenuItem
+              IconComponent={AllProjectSVGComponent}
+              label="All Projects"
+              href="/projects"
+              isActive={pathname === "/projects"}
+              isCollapsed={true}
+            />
+            {projects.map((project, index) => (
+              <Link key={project.id} href={`/projects/${project.id}`}>
+                <div
+                  className={`w-12 h-12 p-3 bg-blue-100 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                    pathname === `/projects/${project.id}`
+                      ? "bg-blue-600 text-white"
+                      : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
+                  }`}
                 >
-                    <IoChevronForwardOutline className="text-white" size={16} />
-                </button>
-            )}
-
-            <div className="w-[88px] h-16 px-5 pb-2 flex items-center justify-center">
-                <Image
-                    src={smallLogo}
-                    alt="OfficeSync"
-                    width={56}
-                    height={56}
-                    priority
-                />
-            </div>
-
-            <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
-                <div className="w-[88px] px-5 pb-4">
-                    <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
-                        <MenuItem
-                            IconComponent={GraphAssignSVGComponent}
-                            label="Assigned to me"
-                            href="/assigned"
-                            isActive={pathname === "/assigned"}
-                            isCollapsed={true}
-                        />
-                        <MenuItem
-                            IconComponent={InboxSVGComponent}
-                            label="Inbox"
-                            href="/inbox"
-                            isActive={pathname === "/inbox"}
-                            isCollapsed={true}
-                        />
-                        <MenuItem
-                            IconComponent={CalenderSVGComponent}
-                            label="Calendar"
-                            href="/calendar"
-                            isActive={pathname === "/calendar"}
-                            isCollapsed={true}
-                        />
-                    </div>
+                  <span className="text-base font-medium">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
-
-                <div className="w-[88px] px-5 pb-4">
-                    <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
-                        <MenuItem
-                            IconComponent={TasksSVGComponent}
-                            label="Tasks"
-                            hasPlus
-                            href="/tasks"
-                            isActive={pathname === "/tasks"}
-                            isCollapsed={true}
-                        />
-                        <MenuItem
-                            IconComponent={TeamsSVGComponent}
-                            label="Teams"
-                            hasPlus
-                            href="/teams"
-                            isActive={pathname === "/teams"}
-                            isCollapsed={true}
-                        />
-                        <MenuItem
-                            IconComponent={MembersSVGComponent}
-                            label="Members"
-                            hasPlus
-                            href="/members"
-                            isActive={pathname === "/members"}
-                            isCollapsed={true}
-                        />
-                    </div>
-                </div>
-
-                <div className="w-[88px] px-5 pt-0">
-                    <div className="flex flex-col gap-3 pb-4">
-                        <MenuItem
-                            IconComponent={NewProjectSVGComponent}
-                            label="New Project"
-                            isActive={false}
-                            isCollapsed={true}
-                            onClick={onOpenCreateProject}
-                        />
-                        <MenuItem
-                            IconComponent={AllProjectSVGComponent}
-                            label="All Projects"
-                            href="/projects"
-                            isActive={pathname === "/projects"}
-                            isCollapsed={true}
-                        />
-                        {projects.map((project, index) => (
-                            <Link key={project.id} href={`/projects/${project.id}`}>
-                                <div
-                                    className={`w-12 h-12 p-3 bg-blue-100 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${pathname === `/projects/${project.id}`
-                                        ? "bg-blue-50 text-blue-600"
-                                        : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
-                                        }`}
-                                >
-                                    <span className="text-base font-medium">
-                                        {String(index + 1).padStart(2, "0")}
-                                    </span>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </aside>
-    );
+              </Link>
+            ))}{" "}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
 };
 
 export default CollapsedSidebar;

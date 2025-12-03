@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import Calendar from "react-calendar";
-import { FaCalendarAlt } from "react-icons/fa";
 import { Control, Controller, FieldError } from "react-hook-form";
 import "react-calendar/dist/Calendar.css";
+import DateIconSVGComponent from "@/public/assets/dashboard-svg/DateIcon";
 
 type CalendarValue = Date | null;
 
@@ -60,12 +60,11 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
                 value={field.value ? formatDate(parseLocalDate(field.value)) : ""}
                 placeholder={placeholder}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-[360px] h-12 px-3 pr-10 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 cursor-pointer ${
-                  error ? "border-red-500" : "border border-gray-200"
-                }`}
+                className={`w-full h-12 px-3 pr-10 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 cursor-pointer ${error ? "border-red-500" : "border border-gray-200"
+                  }`}
               />
-              <FaCalendarAlt
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 cursor-pointer"
+              <DateIconSVGComponent
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 cursor-pointer "
                 onClick={() => setIsOpen(!isOpen)}
               />
 

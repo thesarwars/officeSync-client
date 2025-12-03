@@ -56,9 +56,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
   return (
     <>
       <div
-        className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "translate-x-full"
-        }`}
+        className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
+          }`}
       >
         <div className="flex items-center justify-between py-6.5 px-4">
           <p className="text-base text-gray-950 font-medium">
@@ -81,18 +80,18 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
           >
             <div className="flex items-start gap-4 mb-6">
               <p className="text-base text-gray-950 w-[126px]">Project Name</p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 flex-1">
                 <div className="flex items-center gap-1">
-                  <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center">
+                  <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center shrink-0">
                     <Image src={msIcon} alt="MS Icon" width={20} height={20} />
                   </div>
-                  <div className="w-[304px]">
+                  <div className="flex-1">
                     <input
                       {...register("projectName", {
                         required: "Project name is required",
                       })}
                       placeholder="Enter Project Name"
-                      className="w-[304px] h-12 p-3.5 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-12 p-3.5 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>
                 </div>
@@ -104,30 +103,32 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 )}
               </div>
             </div>
-            <div className="flex items-center justify-between">
-              <p>Status</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Status</p>
               <ReusableSelect
                 options={statusOptions}
                 control={control}
                 name="status"
                 error={errors.status}
                 placeholder="Select status"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Team</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Team</p>
               <ReusableSelect
                 options={teamOptions}
                 control={control}
                 name="team"
                 error={errors.team}
                 leftIcon={teamIcon}
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Leads</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Leads</p>
               <ReusableSelect
                 options={[]}
                 control={control}
@@ -135,11 +136,12 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 error={errors.leads}
                 leftIcon={FaUser}
                 placeholder="Lead"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Assignees</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Assignees</p>
               <ReusableSelect
                 options={[]}
                 control={control}
@@ -147,59 +149,64 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 error={errors.assignees}
                 leftIcon={FaUser}
                 placeholder="Select members"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Start Date</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Start Date</p>
               <ReusableDatePicker
                 control={control}
                 name="startDate"
                 error={errors.startDate}
                 placeholder="Select"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>End Date</p>
-
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">End Date</p>
               <ReusableDatePicker
                 control={control}
                 name="endDate"
                 error={errors.endDate}
                 placeholder="Select"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Priority</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Priority</p>
               <ReusableSelect
                 options={priorityOptions}
                 control={control}
                 name="priority"
                 error={errors.priority}
                 placeholder="Select"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Label</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Label</p>
               <ReusableSelect
                 options={labelOptions}
                 control={control}
                 name="label"
                 error={errors.label}
                 placeholder="Select"
+                className="flex-1"
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <p>Budget</p>
+            <div className="flex items-center gap-4">
+              <p className="w-[126px]">Budget</p>
               <ReusableInput
                 placeholder="Enter a budget"
                 register={register}
                 name="budget"
                 error={errors.budget}
+                className="flex-1"
               />
             </div>
 

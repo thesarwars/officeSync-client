@@ -56,8 +56,8 @@ const features = [
 
 const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
   return (
-    <div className="flex flex-col md:flex-row justify-center gap-0 w-full max-w-[1200px] mx-auto px-4 sm:px-6">
-      <div className="w-full md:w-[462px] bg-white rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none border border-gray-200 p-4 sm:p-8 md:p-14 flex flex-col justify-between min-h-[500px] md:min-h-[600px]">
+    <div className="flex flex-col md:flex-row justify-center gap-0 w-full max-w-[1200px] mx-auto px-0 md:px-6">
+      <div className="w-full md:w-[462px] bg-white rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none md:border md:border-gray-200 border-none p-4 sm:p-8 md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none flex flex-col justify-between min-h-[410px] md:min-h-[600px]">
         <div>
           <button
             onClick={onBack}
@@ -86,7 +86,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
           </div>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 mt-6 md:mt-0">
+        <div className="space-y-4 sm:space-y-6 mt-0">
           <button
             onClick={onStart}
             className="w-full h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"

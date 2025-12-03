@@ -47,8 +47,8 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[624px] mx-auto px-4 sm:px-6">
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-8 md:p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+    <div className="w-full max-w-[624px] mx-auto px-0 sm:px-6">
+      <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
         <button
           type="button"
           onClick={onBack}
@@ -87,7 +87,7 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
                   )}
                 </button>
                 {showEmojiPicker && (
-                  <div className="absolute top-12 right-0 z-10">
+                  <div className="absolute top-12 left-0 sm:left-auto sm:right-0 z-10 scale-90 sm:scale-100 origin-top-left sm:origin-top-right">
                     <EmojiPicker onEmojiClick={handleEmojiClick} />
                   </div>
                 )}

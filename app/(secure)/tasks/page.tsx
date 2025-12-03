@@ -1,5 +1,5 @@
 "use client";
-import CreateTaskDrawer from "@/components/modules/dashboard/allTasks/CreateTaskDrawer";
+import CreateTaskModal from "@/components/modules/dashboard/allTasks/CreateTaskModal";
 import TaskContent from "@/components/modules/dashboard/allTasks/TaskContent";
 import TaskHeader from "@/components/modules/dashboard/allTasks/TaskHeader";
 import TaskToolbar from "@/components/modules/dashboard/allTasks/TaskToolbar";
@@ -45,7 +45,7 @@ const TasksPage = () => {
         <TaskContent activeView={activeView} onCreateTask={handleCreateTask} />
       </div>
 
-      <CreateTaskDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+      <CreateTaskModal isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
     </div>
   );
 };

@@ -41,8 +41,8 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-[624px] mx-auto px-4 sm:px-6">
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-8 md:p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+    <div className="w-full max-w-[624px] mx-auto px-0 sm:px-6">
+      <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
         <button
           onClick={onBack}
           className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"

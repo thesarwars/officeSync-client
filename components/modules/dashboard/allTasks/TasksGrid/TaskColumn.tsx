@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import { Status, Task } from "./TaskBoard";
-import CreateTaskDrawer from "../CreateTaskDrawer";
+import CreateTaskModal from "../CreateTaskModal";
 import TaskCard from "./TaskCard";
 import { getColorClasses } from "@/components/shared/getColorUtilityClasses";
 
@@ -66,8 +66,8 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         ))}
       </div>
 
-      {/* CreatetaskDrawer */}
-      <CreateTaskDrawer
+      {/* CreateTaskModal */}
+      <CreateTaskModal
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
       />

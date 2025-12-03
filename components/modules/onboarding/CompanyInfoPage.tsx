@@ -38,8 +38,8 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
   const teammateSizes = ["50+", "10-49", "4-9", "2-3", "Only me"];
 
   return (
-    <div className="w-full max-w-[624px] mx-auto px-4 sm:px-6">
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-8 md:p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+    <div className="w-full max-w-[624px] mx-auto px-0 md:px-6">
+      <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
         <form onSubmit={handleSubmit(onNext)} className="space-y-8 sm:space-y-10">
           <div className="space-y-8 sm:space-y-10">
             <h1 className="text-2xl sm:text-3xl md:text-[32px] font-medium text-gray-950 text-center">

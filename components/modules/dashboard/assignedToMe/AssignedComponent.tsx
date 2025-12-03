@@ -4,8 +4,8 @@ import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 import CreateTaskModal from "../allTasks/CreateTaskModal";
 import AssignedToolbar from "./AssignedToolbar";
-import ProjectsTable from "../shared/ProjectsTable";
-import TasksTable from "../shared/TasksTable";
+import ProjectsTable from "../shared/ProjectsTableLists";
+import TasksTable from "../shared/TasksTableLists";
 import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
 import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
@@ -28,6 +28,24 @@ const demoProjectsData = [
                 created: "Jun 25",
                 progress: 13,
                 progressColor: "bg-purple-500",
+                tasks: [
+                    {
+                        name: "1st task created",
+                        status: {
+                            name: "To-do",
+                            color: "bg-lime-500",
+                        },
+                        assigned: "member1",
+                    },
+                    {
+                        name: "2nd task created",
+                        status: {
+                            name: "In Progress",
+                            color: "bg-yellow-500",
+                        },
+                        assigned: "member2",
+                    },
+                ],
             },
         ],
     },
@@ -47,6 +65,32 @@ const demoProjectsData = [
                 created: "Jun 25",
                 progress: 13,
                 progressColor: "bg-green-500",
+                tasks: [
+                    {
+                        name: "Design mockups",
+                        status: {
+                            name: "Done",
+                            color: "bg-green-500",
+                        },
+                        assigned: "member1",
+                    },
+                    {
+                        name: "API integration",
+                        status: {
+                            name: "In Progress",
+                            color: "bg-yellow-500",
+                        },
+                        assigned: "member3",
+                    },
+                    {
+                        name: "Testing phase",
+                        status: {
+                            name: "To-do",
+                            color: "bg-lime-500",
+                        },
+                        assigned: "member2",
+                    },
+                ],
             },
         ],
     },
@@ -66,6 +110,16 @@ const demoProjectsData = [
                 created: "Jun 25",
                 progress: 13,
                 progressColor: "bg-red-500",
+                tasks: [
+                    {
+                        name: "Research phase",
+                        status: {
+                            name: "On-hold",
+                            color: "bg-red-500",
+                        },
+                        assigned: "member1",
+                    },
+                ],
             },
         ],
     },
@@ -143,27 +197,34 @@ const AssignedComponent = () => {
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-6">
+            {/* Header Section - Responsive */}
+            <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6">
                 <h1 className="text-xl font-medium text-gray-950">Assigned to me</h1>
-                <button
-                    onClick={activeView === "projects" ? handleCreateProject : handleCreateTask}
-                    className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
-                >
-                    <LuPlus className="w-5 h-5" />
-                    <span>{activeView === "projects" ? "New Project" : "New Task"}</span>
-                </button>
+                <div>
+                    <button
+                        onClick={activeView === "projects" ? handleCreateProject : handleCreateTask}
+                        className="w-full sm:w-auto px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                    >
+                        <LuPlus className="w-5 h-5" />
+                        <span>{activeView === "projects" ? "New Project" : "New Task"}</span>
+                    </button>
+                </div>
             </div>
 
             <AssignedToolbar activeView={activeView} onViewChange={setActiveView} />
 
-            {/* Conditional rendering based on active view */}
+            {/* Conditional rendering based on active view - Horizontal Scroll Only */}
             {activeView === "projects" ? (
-                <div className="bg-white rounded-lg xl:w-full w-[850px] overflow-auto h-full py-4">
-                    <ProjectsTable data={demoProjectsData} />
+                <div className="bg-white rounded-lg w-full overflow-x-auto py-4">
+                    <div className="min-w-[850px]">
+                        <ProjectsTable data={demoProjectsData} />
+                    </div>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg w-full h-full ">
-                    <TasksTable data={demoTaskData} />
+                <div className="bg-white rounded-lg w-full overflow-x-auto">
+                    <div className="min-w-[850px]">
+                        <TasksTable data={demoTaskData} />
+                    </div>
                 </div>
             )}
 

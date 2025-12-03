@@ -2,7 +2,7 @@ import AssignedComponent from "@/components/modules/dashboard/assignedToMe/Assig
 
 const AssignedToMePage = () => {
     return (
-        <div className="flex flex-col h-full p-6 bg-gray-50">
+        <div className="flex flex-col h-full px-4 pt-24 md:p-6 bg-gray-50">
             <AssignedComponent />
         </div>
     );

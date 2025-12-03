@@ -1,5 +1,5 @@
 "use client";
-import TasksTable from "../shared/TasksTable";
+import TasksTable from "../shared/TasksTableLists";
 
 const demoTaskData = [
   {

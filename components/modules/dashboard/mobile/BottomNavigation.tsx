@@ -86,7 +86,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
                     </div>
 
                     {/* Settings */}
-                    <Link href="/settings/profile">
+                    <Link href="/settings">
                         <div className="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
                             <SettingsSVGComponent color="#6b7280" />
                         </div>

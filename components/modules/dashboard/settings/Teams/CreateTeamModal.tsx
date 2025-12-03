@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { IoClose } from "react-icons/io5";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
@@ -26,6 +26,13 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
 
   const [selectedEmoji, setSelectedEmoji] = useState<string>("");
   const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsAnimating(true);
+    }
+  }, [isOpen]);
 
   const handleEmojiClick = (emojiData: any) => {
     setSelectedEmoji(emojiData.emoji);
@@ -36,21 +43,30 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
     const formData = { ...data, teamIcon: selectedEmoji };
     console.log(formData);
     toast.success("Team created successfully!");
+    onClose();
+  };
+
+  const handleClose = () => {
+    setIsAnimating(false);
+    setTimeout(() => {
+      onClose();
+    }, 300);
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 lg:flex lg:items-center lg:justify-center lg:p-4">
       <div
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
-      <div className="relative w-[624px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)]">
+      {/* Desktop: Centered Modal */}
+      <div className="hidden lg:block relative w-full max-w-[624px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] max-h-[90vh] overflow-y-auto">
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close modal"
           className="absolute top-6 right-6 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
         >
@@ -141,6 +157,99 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
               Create Team
             </button>
           </div>
+        </form>
+      </div>
+
+      {/* Mobile: Bottom Sheet */}
+      <div
+        className={`lg:hidden fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl border-t border-gray-200 shadow-[0px_-4px_20px_0px_rgba(0,0,0,0.1)] max-h-[90vh] overflow-y-auto transition-transform duration-300 ease-out ${isAnimating ? "translate-y-0" : "translate-y-full"
+          }`}
+      >
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
+          <h1 className="text-lg font-semibold text-gray-950">
+            Create a new team
+          </h1>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close modal"
+            className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+          >
+            <IoClose className="w-6 h-6 text-gray-950" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="p-4 space-y-6 pb-8">
+          <p className="text-sm text-gray-600">
+            Create a new team to manage separate cycles, workflows and
+            notifications
+          </p>
+
+          <div className="space-y-4">
+            {/* Team Icon Upload */}
+            <div className="flex flex-col gap-2">
+              <label className="block text-base font-medium text-gray-950">
+                Team Icon
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className="w-[46px] h-[46px] flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
+                >
+                  {selectedEmoji ? (
+                    <span className="text-3xl">
+                      {selectedEmoji}
+                    </span>
+                  ) : (
+                    <Image src={teamIcon} alt="Team" width={46} height={46} />
+                  )}
+                </button>
+                {showEmojiPicker && (
+                  <div className="absolute top-12 left-0 z-10">
+                    <EmojiPicker onEmojiClick={handleEmojiClick} />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Team Name */}
+            <div className="flex flex-col gap-2">
+              <label className="block text-base font-medium text-gray-950">
+                Team Name
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Engineering"
+                {...register("teamName", { required: true })}
+                className="w-full h-12 px-4 text-base text-gray-950 placeholder:text-gray-400 border border-gray-200 rounded-lg outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            {/* Identifier */}
+            <div className="flex flex-col gap-2">
+              <label className="block text-base font-medium text-gray-950">
+                Identifier
+              </label>
+              <p className="text-sm text-gray-500">
+                Used to identify issues from this team (ENG-123)
+              </p>
+              <input
+                type="text"
+                placeholder="e.g. ENG"
+                {...register("teamIdentifier", { required: true })}
+                className="w-full h-12 px-4 text-base text-gray-950 placeholder:text-gray-400 border border-gray-200 rounded-lg outline-none focus:border-blue-600 transition-colors uppercase"
+                maxLength={5}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full h-12 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-base font-medium rounded-lg transition-colors"
+          >
+            Create Team
+          </button>
         </form>
       </div>
     </div>

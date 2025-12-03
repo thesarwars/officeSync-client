@@ -59,9 +59,9 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-base text-gray-950 h-6">Email Signature</label>
-      <div className="xl:w-[600px] w-[560px] min-h-[219px] rounded-lg bg-white border border-gray-200">
+      <div className="w-full lg:w-[560px] xl:w-[600px] min-h-[219px] rounded-lg bg-white border border-gray-200">
         {/* Toolbar */}
-        <div className="h-16 flex items-center gap-4 px-3.5 border-b border-gray-200">
+        <div className="h-16 flex items-center md:gap-4 gap-2 md:px-3.5 px-1 border-b border-gray-200">
           <div className="flex items-center gap-3">
             {/* Bold */}
             <ToolbarButton
@@ -124,7 +124,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             </button>
 
             {isBlockTypeOpen && (
-              <div className="absolute top-full left-0 mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+              <div className="absolute top-full md:left-0 left-[-40px] mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
                 <button
                   type="button"
                   onClick={() => {

@@ -62,7 +62,7 @@ export default function DashboardLayout({
         />
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-5 bg-gray-50 pt-20 lg:pt-5 pb-24 lg:pb-5">
+        <main className="flex-1 overflow-y-auto p-0 md:pt-16  lg:bg-gray-50 bg-white  lg:pt-5 pb-24 lg:pb-5">
           {children}
         </main>
 

@@ -1,11 +1,15 @@
 import MemberComponent from "@/components/modules/dashboard/settings/Members/MemberComponent";
+
 import React from "react";
 
 const MemberPage = () => {
   return (
-    <div>
-      <MemberComponent />
-    </div>
+    <>
+
+      <div>
+        <MemberComponent />
+      </div>
+    </>
   );
 };
 

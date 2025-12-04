@@ -62,7 +62,7 @@ const AllTaskActivitiesComponent = () => {
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-white lg:w-[800px]  2xl:w-full overflow-x-auto">
+    <div className="flex flex-col h-full w-full bg-white overflow-x-auto">
       <ActivityTaskHeader
         onNewSubtask={() => setShowCreateForm(true)}
         onUpdateTask={handleUpdateCurrentTask}

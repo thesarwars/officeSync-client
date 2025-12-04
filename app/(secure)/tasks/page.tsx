@@ -1,5 +1,5 @@
 "use client";
-import CreateTaskModal from "@/components/modules/dashboard/allTasks/CreateTaskModal";
+import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
 import TaskContent from "@/components/modules/dashboard/allTasks/TaskContent";
 import TaskHeader from "@/components/modules/dashboard/allTasks/TaskHeader";
 import TaskToolbar from "@/components/modules/dashboard/allTasks/TaskToolbar";
@@ -30,7 +30,7 @@ const TasksPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-full p-6 bg-gray-50">
+    <div className="flex flex-col h-full px-6 bg-gray-50">
       <TaskHeader onCreateTask={handleCreateTask} />
 
       <TaskToolbar

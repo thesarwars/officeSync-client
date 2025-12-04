@@ -55,31 +55,40 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
 
   return (
     <>
+      {/* Backdrop Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/15 z-40 transition-opacity duration-300"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Drawer */}
       <div
-        className={`fixed right-0 top-0 h-full w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed right-0 top-0 h-full w-full sm:w-full md:w-[65%] lg:w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
           }`}
       >
-        <div className="flex items-center justify-between py-6.5 px-4">
-          <p className="text-base text-gray-950 font-medium">
+        <div className="flex items-center justify-between py-4.5 lg:py-6.5 px-4">
+          <p className="text-sm sm:text-base text-gray-950 font-medium">
             Create New Projects
           </p>
           <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700 transition-colors"
           >
-            <IoClose className="w-6 h-6" />
+            <IoClose className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         </div>
 
         <hr className="border border-gray-200" />
 
-        <div className="px-4 py-6">
+        <div className="px-4 py-4 sm:py-6">
           <form
             onSubmit={handleSubmit(onSubmit)}
             className="flex flex-col gap-2"
           >
-            <div className="flex items-start gap-4 mb-6">
-              <p className="text-base text-gray-950 w-[126px]">Project Name</p>
+            <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 mb-6">
+              <p className="text-sm sm:text-base text-gray-950 sm:w-[126px]">Project Name</p>
               <div className="flex flex-col gap-2 flex-1">
                 <div className="flex items-center gap-1">
                   <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center shrink-0">
@@ -103,8 +112,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Status</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Status</p>
               <ReusableSelect
                 options={statusOptions}
                 control={control}
@@ -115,8 +124,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Team</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Team</p>
               <ReusableSelect
                 options={teamOptions}
                 control={control}
@@ -127,8 +136,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Leads</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Leads</p>
               <ReusableSelect
                 options={[]}
                 control={control}
@@ -140,8 +149,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Assignees</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Assignees</p>
               <ReusableSelect
                 options={[]}
                 control={control}
@@ -153,8 +162,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Start Date</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Start Date</p>
               <ReusableDatePicker
                 control={control}
                 name="startDate"
@@ -164,8 +173,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">End Date</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">End Date</p>
               <ReusableDatePicker
                 control={control}
                 name="endDate"
@@ -175,8 +184,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Priority</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Priority</p>
               <ReusableSelect
                 options={priorityOptions}
                 control={control}
@@ -187,8 +196,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Label</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Label</p>
               <ReusableSelect
                 options={labelOptions}
                 control={control}
@@ -199,8 +208,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               />
             </div>
 
-            <div className="flex items-center gap-4">
-              <p className="w-[126px]">Budget</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="text-sm sm:text-base sm:w-[126px]">Budget</p>
               <ReusableInput
                 placeholder="Enter a budget"
                 register={register}
@@ -211,11 +220,11 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
             </div>
 
             <div className="flex flex-col gap-1">
-              <p>Add Description</p>
+              <p className="text-sm sm:text-base">Add Description</p>
               <textarea
                 {...register("description")}
                 placeholder="Write description"
-                className="w-full h-12 rounded-lg border border-gray-200 p-3.5 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 resize-none"
+                className="w-full h-20 sm:h-12 rounded-lg border border-gray-200 p-3.5 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 resize-none"
               />
               {errors.description && (
                 <p className="text-sm text-red-600 mt-1">
@@ -224,17 +233,17 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               )}
             </div>
 
-            <div className="flex items-center justify-between mt-8">
+            <div className="flex flex-col sm:flex-row items-center gap-3 sm:justify-between mt-6 sm:mt-8">
               <button
                 type="button"
                 onClick={onClose}
-                className="w-[140px] h-10 py-3.5 px-2.5 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium transition-colors flex items-center justify-center"
+                className="w-full sm:w-[140px] h-10 py-3.5 px-2.5 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium transition-colors flex items-center justify-center order-2 sm:order-1"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="w-[140px] h-10 py-3.5 px-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm flex items-center justify-center transition-colors"
+                className="w-full sm:w-[140px] h-10 py-3.5 px-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm flex items-center justify-center transition-colors order-1 sm:order-2"
               >
                 Create
               </button>

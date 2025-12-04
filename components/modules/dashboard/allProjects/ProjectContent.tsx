@@ -46,8 +46,10 @@ const ProjectContent = ({
 
   if (activeView === "list") {
     return (
-      <div className="bg-white rounded-lg xl:w-full w-[850px] overflow-auto h-full py-4">
-        <ProjectListTable />
+      <div className="bg-white rounded-lg w-full overflow-x-auto h-full py-4">
+        <div className="min-w-[850px]">
+          <ProjectListTable />
+        </div>
       </div>
     );
   }
@@ -63,21 +65,33 @@ const ProjectContent = ({
 
   if (activeView === "gantt") {
     return (
-      <div className="grid lg:grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-[650px] bg-white rounded-lg shadow-sm overflow-hidden">
-        <GanttTaskList
-          projects={projectsData}
-          onExpandChange={handleProjectExpand}
-          expandedProjects={expandedProjects}
-          selectedTask={selectedTask}
-          onTaskSelect={handleTaskSelect}
-        />
-        <GanttView
-          projects={projectsData}
-          expandedProjects={expandedProjects}
-          scrollToToday={ganttScrollToToday}
-          viewMode={ganttViewMode}
-          selectedTask={selectedTask}
-        />
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        {/* Horizontal scroll container for entire Gantt chart */}
+        <div className="overflow-x-auto h-[650px]">
+          <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
+            {/* Task List - Always visible */}
+            <div className="overflow-hidden border-r border-gray-200">
+              <GanttTaskList
+                projects={projectsData}
+                onExpandChange={handleProjectExpand}
+                expandedProjects={expandedProjects}
+                selectedTask={selectedTask}
+                onTaskSelect={handleTaskSelect}
+              />
+            </div>
+
+            {/* Gantt View */}
+            <div className="overflow-hidden">
+              <GanttView
+                projects={projectsData}
+                expandedProjects={expandedProjects}
+                scrollToToday={ganttScrollToToday}
+                viewMode={ganttViewMode}
+                selectedTask={selectedTask}
+              />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

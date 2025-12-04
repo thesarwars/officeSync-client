@@ -50,7 +50,7 @@ const AllProjectsPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-full p-6 bg-gray-50">
+    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50">
       <ProjectHeader onCreateProject={handleCreateProject} />
 
       <ProjectToolbar
@@ -63,7 +63,7 @@ const AllProjectsPage = () => {
         ganttViewMode={ganttViewMode}
       />
 
-      <div className=" w-full h-full ">
+      <div className="w-full h-full overflow-x-auto">
         <ProjectContent
           activeView={activeView}
           ganttScrollToToday={ganttScrollToToday}

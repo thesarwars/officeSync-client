@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import { Status, Task } from "./TaskBoard";
-import CreateTaskModal from "../CreateTaskModal";
+import CreateTaskModal from "../../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
 import TaskCard from "./TaskCard";
 import { getColorClasses } from "@/components/shared/getColorUtilityClasses";
 

@@ -2,10 +2,10 @@
 
 import Sidebar from "@/components/modules/dashboard/sidebar/Sidebar";
 import Topbar from "@/components/modules/dashboard/Topbar";
-import TopNavigation from "@/components/modules/dashboard/mobile/TopNavigation";
-import BottomNavigation from "@/components/modules/dashboard/mobile/BottomNavigation";
-import MobileSidebar from "@/components/modules/dashboard/mobile/MobileSidebar";
-import SearchModal from "@/components/modules/dashboard/mobile/SearchModal";
+import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNavigation";
+import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/BottomNavigation";
+import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
+import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
@@ -62,7 +62,7 @@ export default function DashboardLayout({
         />
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-0 md:pt-16  lg:bg-gray-50 bg-white  lg:pt-5 pb-24 lg:pb-5">
+        <main className="flex-1 overflow-y-auto p-0 md:pt-16 lg:pt-6 pb-16 lg:pb-6">
           {children}
         </main>
 

@@ -201,11 +201,11 @@ const GanttView = ({
     const selectedTaskData = selectedTask ? getSelectedTaskData() : null;
 
     return (
-        <div className="flex-1 h-full overflow-y-auto flex flex-col xl:w-full w-[850px]">
+        <div className="h-full overflow-y-auto flex flex-col min-w-full">
             {/* Timeline Header */}
             <div className="border-b border-gray-200">
                 {/* Month/Year Display */}
-                <div className="h-[60px] flex lg:ps-20 xl:ps-0 items-center xl:justify-center   border-b border-gray-100">
+                <div className="h-[60px] flex items-center justify-center border-b border-gray-100">
                     <span className="text-[16px] font-semibold text-gray-900">
                         {currentMonth}
                     </span>

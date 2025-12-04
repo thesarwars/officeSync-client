@@ -95,7 +95,7 @@ const TeamComponent = () => {
           </button>
         }
       />
-      <div className="flex flex-col lg:pt-5">
+      <div className="flex flex-col ">
 
         <h1 className="hidden lg:block text-[20px] font-medium text-gray-950 mb-6 pt-6 px-4 lg:px-6">
           Teams

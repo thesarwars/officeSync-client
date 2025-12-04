@@ -135,162 +135,163 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   };
 
   return (
-    <div
-      className="w-full border border-gray-200 mx-4 my-5 rounded-lg"
-      style={{ width: "calc(100% - 32px)" }}
-    >
-      {/* Toolbar Header */}
-      <div className="flex items-center gap-4 mb-4 p-4">
-        {/* Status Dropdown */}
-        <ReusableSubtaskCreationDropdown
-          trigger={
-            <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 text-gray-950 text-sm">
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: currentStatus.color }}
-              ></span>
-              {currentStatus.name}
-            </button>
-          }
-          options={statusOptions}
-          onSelect={handleStatusChange}
-          dropdownClassName="w-40"
-        />
-
-        <div className="flex items-center gap-2 text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg">
-          <TeamsSVGComponent />
-          <span>Team 1</span>
-        </div>
-
-        <div className="flex items-center gap-2 text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg">
-          <Image
-            src={project2}
-            alt="project"
-            width={16}
-            height={16}
-            className="rounded"
+    <div className="w-full overflow-x-auto">
+      <div
+        className="border border-gray-200 mx-3 sm:mx-4 my-4 sm:my-5 rounded-lg min-w-[600px]"
+      >
+        {/* Toolbar Header */}
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 p-3 sm:p-4 overflow-x-auto scrollbar-hide">
+          {/* Status Dropdown */}
+          <ReusableSubtaskCreationDropdown
+            trigger={
+              <button className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-xs sm:text-sm whitespace-nowrap shrink-0">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: currentStatus.color }}
+                ></span>
+                {currentStatus.name}
+              </button>
+            }
+            options={statusOptions}
+            onSelect={handleStatusChange}
+            dropdownClassName="w-40"
           />
-          <span>Project 2</span>
-        </div>
-      </div>
 
-      {/* Body Content */}
-      <div className="px-4 space-y-3 pb-4">
-        <input
-          type="text"
-          placeholder="Enter task title"
-          {...register("title", { required: true })}
-          className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2"
-        />
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
+            <TeamsSVGComponent className="w-4 h-4" />
+            <span>Team 1</span>
+          </div>
 
-        {/* TipTap Editor for Summary */}
-        <div className="w-full rounded-lg border border-gray-200 flex flex-col">
-          {/* Toolbar */}
-          {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
-
-          {/* Editor Body */}
-          <div className="min-h-[100px] max-h-[150px] p-3.5 overflow-hidden">
-            {editor && <EditorContent editor={editor} />}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
+            <Image
+              src={project2}
+              alt="project"
+              width={14}
+              height={14}
+              className="rounded sm:w-4 sm:h-4"
+            />
+            <span>Project 2</span>
           </div>
         </div>
-      </div>
 
-      <hr className="text-gray-200" />
+        {/* Body Content */}
+        <div className="px-3 sm:px-4 space-y-3 pb-3 sm:pb-4">
+          <input
+            type="text"
+            placeholder="Enter task title"
+            {...register("title", { required: true })}
+            className="w-full text-sm sm:text-base text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2"
+          />
 
-      {/* File Attachments Preview */}
-      {attachedFiles.length > 0 && (
-        <div className="px-4 mt-3 flex flex-wrap gap-2">
-          {attachedFiles.map((file, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded text-sm"
-            >
-              <span className="text-gray-700 truncate max-w-[150px]">
-                {file.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => removeFile(idx)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                ×
-              </button>
+          {/* TipTap Editor for Summary */}
+          <div className="w-full rounded-lg border border-gray-200 flex flex-col">
+            {/* Toolbar */}
+            {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
+
+            {/* Editor Body */}
+            <div className="min-h-[100px] max-h-[150px] p-3.5 overflow-hidden">
+              {editor && <EditorContent editor={editor} />}
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Bottom Bar */}
-      <div className="px-4 py-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {/* Priority Dropdown */}
-          <ReusableSubtaskCreationDropdown
-            trigger={
-              <button className="p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center">
-                <AiOutlineDash className="w-5 h-5" />
-              </button>
-            }
-            options={priorityOptions}
-            onSelect={(value) => setValue("priority", value)}
-            dropdownClassName="w-32"
-          />
-
-          {/* Assign Dropdown */}
-          <ReusableSubtaskCreationDropdown
-            trigger={
-              <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg">
-                <DefaultAssignSVGComponent color="#18181a" />
-              </button>
-            }
-            options={assignOptions}
-            onSelect={(value) => setValue("assignee", value)}
-            dropdownClassName="w-40"
-          />
-
-          {/* Label Dropdown */}
-          <ReusableSubtaskCreationDropdown
-            trigger={
-              <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg">
-                <LabelSelectSVGComponent className="w-6 h-6" />
-              </button>
-            }
-            options={labelOptions}
-            onSelect={(value) => setValue("label", value)}
-            dropdownClassName="w-40"
-          />
-
-          <SimpleDatePicker
-            value={currentEndDate}
-            onDateChange={(date) => setValue("endDate", date)}
-            placeholder="End Date"
-            className="text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-3 py-[5px]"
-          />
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="p-1.5 hover:bg-gray-100 rounded cursor-pointer">
-            <AttachSVGComponent />
-            <input
-              type="file"
-              onChange={handleFileChange}
-              className="hidden"
-              multiple
+        <hr className="text-gray-200" />
+
+        {/* File Attachments Preview */}
+        {attachedFiles.length > 0 && (
+          <div className="px-3 sm:px-4 mt-3 flex flex-wrap gap-2">
+            {attachedFiles.map((file, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-2 bg-gray-100 px-2 sm:px-3 py-1 rounded text-xs sm:text-sm"
+              >
+                <span className="text-gray-700 truncate max-w-[100px] sm:max-w-[150px]">
+                  {file.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeFile(idx)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Bottom Bar */}
+        <div className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide">
+            {/* Priority Dropdown */}
+            <ReusableSubtaskCreationDropdown
+              trigger={
+                <button className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center shrink-0">
+                  <AiOutlineDash className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              }
+              options={priorityOptions}
+              onSelect={(value) => setValue("priority", value)}
+              dropdownClassName="w-32"
             />
-          </label>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleCreateClick}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
-          >
-            Create
-          </button>
+
+            {/* Assign Dropdown */}
+            <ReusableSubtaskCreationDropdown
+              trigger={
+                <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0">
+                  <DefaultAssignSVGComponent color="#18181a" className="w-5 h-5 sm:w-6 sm:h-6" />
+                </button>
+              }
+              options={assignOptions}
+              onSelect={(value) => setValue("assignee", value)}
+              dropdownClassName="w-40"
+            />
+
+            {/* Label Dropdown */}
+            <ReusableSubtaskCreationDropdown
+              trigger={
+                <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0">
+                  <LabelSelectSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
+                </button>
+              }
+              options={labelOptions}
+              onSelect={(value) => setValue("label", value)}
+              dropdownClassName="w-40"
+            />
+
+            <SimpleDatePicker
+              value={currentEndDate}
+              onDateChange={(date) => setValue("endDate", date)}
+              placeholder="End Date"
+              className="text-xs sm:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <label className="p-1.5 hover:bg-gray-100 rounded cursor-pointer shrink-0">
+              <AttachSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
+              <input
+                type="file"
+                onChange={handleFileChange}
+                className="hidden"
+                multiple
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateClick}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium whitespace-nowrap"
+            >
+              Create
+            </button>
+          </div>
         </div>
       </div>
     </div>

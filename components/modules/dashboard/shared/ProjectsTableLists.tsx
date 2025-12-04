@@ -10,6 +10,8 @@ import TeamsSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Teams"
 import { FaCaretDown } from "react-icons/fa6";
 import { GoArrowDown } from "react-icons/go";
 import { LuPlus } from "react-icons/lu";
+import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
+
 
 interface Task {
     name: string;
@@ -51,6 +53,8 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
         data.map((group) => group.status)
     );
     const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
+    const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+    const [selectedProjectForTask, setSelectedProjectForTask] = useState<number | null>(null);
 
     const handleProjectClick = (projectName: string, index: number, event: React.MouseEvent) => {
         // Prevent navigation if clicking on the caret icon
@@ -77,6 +81,12 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
         } else {
             setExpandedProjects([...expandedProjects, projectName]);
         }
+    };
+
+    const handleCreateTask = (projectId: number, event: React.MouseEvent) => {
+        event.stopPropagation();
+        setSelectedProjectForTask(projectId);
+        setIsTaskModalOpen(true);
     };
 
     return (
@@ -211,11 +221,8 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                                             <div></div>
                                             <div className="flex items-center justify-end">
                                                 <div
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        // Future: Open create task modal
-                                                    }}
-                                                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                                                    onClick={(e) => handleCreateTask(index + 1, e)}
+                                                    className="p-1 hover:bg-gray-100 rounded transition-colors cursor-pointer"
                                                 >
                                                     <LuPlus className="w-4 h-4 text-gray-500" />
                                                 </div>
@@ -251,6 +258,13 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                         ))}
                 </div>
             ))}
+
+            {/* Task Creation Modal */}
+            <CreateNewTaskModalWithFewFields
+                isOpen={isTaskModalOpen}
+                onClose={() => setIsTaskModalOpen(false)}
+                projectId={selectedProjectForTask || undefined}
+            />
         </div>
     );
 };

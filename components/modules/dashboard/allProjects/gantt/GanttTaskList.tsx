@@ -118,7 +118,7 @@ const GanttTaskList = ({
                             >
                                 <div className="flex items-center gap-2">
                                     {/* Expand/Collapse Icon */}
-                                    <button className="flex-shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
+                                    <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
                                         {isExpanded ? (
                                             <FaCaretDown className="w-4 h-4" />
                                         ) : (
@@ -127,7 +127,7 @@ const GanttTaskList = ({
                                     </button>
 
                                     {/* Project Image */}
-                                    <div className="flex-shrink-0 w-6 h-6 rounded overflow-hidden">
+                                    <div className="shrink-0 w-6 h-6 rounded overflow-hidden">
                                         <Image
                                             src={project.projectImage}
                                             alt={project.projectName}
@@ -138,19 +138,19 @@ const GanttTaskList = ({
                                     </div>
 
                                     {/* Project Name */}
-                                    <span className="text-sm text-gray-900 font-medium flex-shrink min-w-0">
+                                    <span className="text-sm text-gray-900 font-medium shrink-0 min-w-0">
                                         {truncateText(project.projectName)}
                                     </span>
                                 </div>
 
                                 <div className="flex items-center gap-2">
                                     {/* Status Icon */}
-                                    <div className="flex-shrink-0 w-5 h-5 flex items-center justify-center">
+                                    <div className="shrink-0 w-5 h-5 flex items-center justify-center">
                                         <StatusIcon className="w-5 h-5" />
                                     </div>
 
                                     {/* Priority */}
-                                    <div className="flex-shrink-0 relative group ">
+                                    <div className="shrink-0 relative group ">
                                         <AiOutlineDash className="w-5 h-5 text-gray-600" />
                                         {/* Tooltip */}
                                         <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
@@ -159,7 +159,7 @@ const GanttTaskList = ({
                                     </div>
 
                                     {/* Lead Profile */}
-                                    <div className="flex-shrink-0 relative group">
+                                    <div className="shrink-0 relative group">
                                         {project.lead.profileImage ? (
                                             <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
                                                 <Image
@@ -200,7 +200,7 @@ const GanttTaskList = ({
                                             >
                                                 {/* Toggle Check Icon */}
                                                 {isSelected ? (
-                                                    <div className="flex-shrink-0 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                                                    <div className="shrink-0 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
                                                         <svg
                                                             className="w-3 h-3 text-white"
                                                             fill="none"
@@ -216,7 +216,7 @@ const GanttTaskList = ({
                                                         </svg>
                                                     </div>
                                                 ) : (
-                                                    <div className="flex-shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 bg-white"></div>
+                                                    <div className="shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 bg-white"></div>
                                                 )}
 
                                                 {/* Task Name */}
@@ -225,7 +225,7 @@ const GanttTaskList = ({
                                                 </span>
 
                                                 {/* Action Icons */}
-                                                <div className="flex items-center gap-2 flex-shrink-0">
+                                                <div className="flex items-center gap-2 shrink-0">
                                                     <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
                                                         <EmailSVGComponent className="w-4 h-4" color={"#09090B"} />
                                                     </button>

@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import profile1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/profile1.png";
 import profile2 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/profile2.png";
 import profile3 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/profile3.png";
 import profile4 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/profile4.png";
 import Image from "next/image";
+import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 
 const AllEmailsComponent = () => {
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const tasks = [
     {
       id: 1,
@@ -75,7 +77,10 @@ const AllEmailsComponent = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-xs text-gray-500">{task.time}</span>
                     {task.showButton && (
-                      <button className="bg-blue-600  hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors">
+                      <button
+                        onClick={() => setIsTaskModalOpen(true)}
+                        className="bg-blue-600  hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
+                      >
                         <span className="text-sm">+</span>
                         Convert to task
                       </button>
@@ -93,6 +98,12 @@ const AllEmailsComponent = () => {
           </div>
         ))}
       </div>
+
+      {/* Task Modal */}
+      <CreateNewTaskModalWithFewFields
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+      />
     </div>
   );
 };

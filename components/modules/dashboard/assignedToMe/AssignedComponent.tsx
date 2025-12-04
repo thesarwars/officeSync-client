@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
-import CreateTaskModal from "../allTasks/CreateTaskModal";
+import CreateTaskModal from "../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
 import AssignedToolbar from "./AssignedToolbar";
 import ProjectsTable from "../shared/ProjectsTableLists";
 import TasksTable from "../shared/TasksTableLists";
@@ -198,7 +198,7 @@ const AssignedComponent = () => {
     return (
         <div>
             {/* Header Section - Responsive */}
-            <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6">
+            <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-16 md:pt-0">
                 <h1 className="text-xl font-medium text-gray-950">Assigned to me</h1>
                 <div>
                     <button
@@ -215,13 +215,13 @@ const AssignedComponent = () => {
 
             {/* Conditional rendering based on active view - Horizontal Scroll Only */}
             {activeView === "projects" ? (
-                <div className="bg-white rounded-lg w-full overflow-x-auto py-4">
+                <div className="bg-white rounded-lg w-full h-screen overflow-x-auto py-4">
                     <div className="min-w-[850px]">
                         <ProjectsTable data={demoProjectsData} />
                     </div>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg w-full overflow-x-auto">
+                <div className="bg-white rounded-lg w-full h-screen overflow-x-auto">
                     <div className="min-w-[850px]">
                         <TasksTable data={demoTaskData} />
                     </div>

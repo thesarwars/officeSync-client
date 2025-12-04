@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState } from "react";
-import Image from "next/image";
+import React, { useState, useRef } from "react";
 import { AiOutlineDash } from "react-icons/ai";
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
@@ -8,11 +7,15 @@ import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Pr
 
 // Components
 import ProjectHeader from "./ProjectDetails/components/ProjectHeader";
-import DropdownField from "../../../../shared/DetailsOverview/DropdownField";
 import EditableField from "./ProjectDetails/components/EditableField";
-import MembersSelector from "./ProjectDetails/components/MembersSelector";
 import SimpleDatePicker from "../../../../shared/DetailsOverview/SimpleDatePicker";
 import RichTextEditorModal from "./ProjectDetails/components/RichTextEditorModal";
+import ProjectStatusDropdown from "@/components/shared/Dropdown/ProjectStatusDropdown";
+import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
+import LeadDropdown from "@/components/shared/Dropdown/LeadDropdown";
+import TeamDropdown from "@/components/shared/Dropdown/TeamDropDown";
+import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
+import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 
 // Constants
 import {
@@ -28,6 +31,20 @@ const ProjectDetailsComponent = () => {
   const [project, setProject] = useState(mockProjectData);
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
 
+  // Dropdown states
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+  const [isPriorityDropdownOpen, setIsPriorityDropdownOpen] = useState(false);
+  const [isLeadDropdownOpen, setIsLeadDropdownOpen] = useState(false);
+  const [isMembersDropdownOpen, setIsMembersDropdownOpen] = useState(false);
+  const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
+
+  // Button refs
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
+  const priorityButtonRef = useRef<HTMLButtonElement>(null);
+  const leadButtonRef = useRef<HTMLButtonElement>(null);
+  const membersButtonRef = useRef<HTMLButtonElement>(null);
+  const teamButtonRef = useRef<HTMLButtonElement>(null);
+
   const handleFieldUpdate = (field: string, value: any) => {
     setProject((prev) => ({ ...prev, [field]: value }));
     // Here you would call your updateProject API
@@ -37,6 +54,11 @@ const ProjectDetailsComponent = () => {
   const getStatusIcon = (statusValue: string) => {
     const option = statusOptions.find((opt) => opt.value === statusValue);
     return option ? React.createElement(option.component) : null;
+  };
+
+  const getLeadById = (leadId: number | null) => {
+    if (!leadId) return null;
+    return leadOptions.find((lead) => lead.id === leadId) || null;
   };
 
   return (
@@ -49,76 +71,92 @@ const ProjectDetailsComponent = () => {
       />
 
       {/* Grid Layout for aligned fields */}
-      <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-4">
+      <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-2 md:gap-x-3 lg:gap-x-4 items-center">
         {/* Status */}
         <span className="text-sm text-gray-600">Status</span>
-        <DropdownField
-          value={project.status}
-          options={statusOptions.map((opt) => ({
-            value: opt.value,
-            label: opt.label,
-            component: opt.component,
-          }))}
-          onSelect={(value) => handleFieldUpdate("status", value)}
-          renderButton={(value) => (
-            <button className="text-sm font-medium flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
-              {getStatusIcon(value)}
-              {statusOptions.find((opt) => opt.value === value)?.label ||
-                "On Track"}
-            </button>
-          )}
-        />
+        <div className="relative">
+          <button
+            ref={statusButtonRef}
+            onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
+            className="text-sm font-medium flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+            {getStatusIcon(project.status)}
+            {statusOptions.find((opt) => opt.value === project.status)?.label ||
+              "On Track"}
+          </button>
+          <ProjectStatusDropdown
+            isOpen={isStatusDropdownOpen}
+            onClose={() => setIsStatusDropdownOpen(false)}
+            selectedStatus={project.status}
+            onSelectStatus={(status) => handleFieldUpdate("status", status)}
+            buttonRef={statusButtonRef}
+          />
+        </div>
 
         {/* Priority */}
         <span className="text-sm text-gray-600">Priority</span>
-        <DropdownField
-          value={project.priority}
-          options={priorityOptions}
-          onSelect={(value) => handleFieldUpdate("priority", value)}
-          renderButton={(value) => (
-            <button className="text-sm text-gray-900 flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
-              {value ? (
-                priorityOptions.find((opt) => opt.value === value)?.label
-              ) : (
-                <AiOutlineDash className="text-gray-400" />
-              )}
-            </button>
-          )}
-        />
+        <div className="relative">
+          <button
+            ref={priorityButtonRef}
+            onClick={() => setIsPriorityDropdownOpen(!isPriorityDropdownOpen)}
+            className="text-sm text-gray-900 flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+            {project.priority ? (
+              priorityOptions.find((opt) => opt.value === project.priority)?.label
+            ) : (
+              <AiOutlineDash className="text-gray-900 w-5 h-5" />
+            )}
+          </button>
+          <PriorityDropdown
+            isOpen={isPriorityDropdownOpen}
+            onClose={() => setIsPriorityDropdownOpen(false)}
+            selectedPriority={project.priority}
+            onSelectPriority={(priority) => handleFieldUpdate("priority", priority)}
+            buttonRef={priorityButtonRef}
+          />
+        </div>
 
         {/* Lead */}
         <span className="text-sm text-gray-600">Lead</span>
-        <DropdownField
-          value={project.lead}
-          options={leadOptions.map((lead) => ({
-            value: lead,
-            label: lead.name,
-            icon: (
-              <Image
-                src={lead.avatar}
-                alt={lead.name}
-                width={20}
-                height={20}
-                className="rounded-full"
-              />
-            ),
-          }))}
-          onSelect={(value) => handleFieldUpdate("lead", value)}
-          renderButton={(value) => (
-            <button className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1">
-              <LeadSVGComponent color="#2563eb" />
-              {value ? value.name : "Add Leads"}
-            </button>
-          )}
-        />
+        <div className="relative">
+          <button
+            ref={leadButtonRef}
+            onClick={() => setIsLeadDropdownOpen(!isLeadDropdownOpen)}
+            className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+            <LeadSVGComponent color="#2563eb" />
+            {project.lead ? getLeadById(project.lead)?.name : "Add Lead"}
+          </button>
+          <LeadDropdown
+            isOpen={isLeadDropdownOpen}
+            onClose={() => setIsLeadDropdownOpen(false)}
+            selectedLead={project.lead}
+            onSelectLead={(leadId) => handleFieldUpdate("lead", leadId)}
+            buttonRef={leadButtonRef}
+          />
+        </div>
 
         {/* Members */}
         <span className="text-sm text-gray-600">Members</span>
-        <MembersSelector
-          selectedMembers={project.members}
-          availableMembers={memberOptions}
-          onMembersChange={(members) => handleFieldUpdate("members", members)}
-        />
+        <div className="relative">
+          <button
+            ref={membersButtonRef}
+            onClick={() => setIsMembersDropdownOpen(!isMembersDropdownOpen)}
+            className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+            <MembersSVGComponent color="#2563eb" />
+            {project.members.length > 0
+              ? `${project.members.length} Member${project.members.length > 1 ? 's' : ''}`
+              : "Add Members"}
+          </button>
+          <MembersDropdown
+            isOpen={isMembersDropdownOpen}
+            onClose={() => setIsMembersDropdownOpen(false)}
+            selectedMembers={project.members}
+            onSelectMembers={(memberIds) => handleFieldUpdate("members", memberIds)}
+            buttonRef={membersButtonRef}
+          />
+        </div>
 
         {/* Dates */}
         <span className="text-sm text-gray-600">Dates</span>
@@ -146,19 +184,25 @@ const ProjectDetailsComponent = () => {
 
         {/* Team */}
         <span className="text-sm text-gray-600">Teams</span>
-        <DropdownField
-          value={project.team}
-          options={teamOptions}
-          onSelect={(value) => handleFieldUpdate("team", value)}
-          renderButton={(value) => (
-            <button className="text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1">
-              <OfficeBagSVGComponent color="#2563eb" />
-              {value
-                ? teamOptions.find((opt) => opt.value === value)?.label
-                : "Add Team"}
-            </button>
-          )}
-        />
+        <div className="relative">
+          <button
+            ref={teamButtonRef}
+            onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
+            className="text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+            <OfficeBagSVGComponent color="#2563eb" />
+            {project.team
+              ? teamOptions.find((opt) => opt.value === project.team)?.label
+              : "Add Team"}
+          </button>
+          <TeamDropdown
+            isOpen={isTeamDropdownOpen}
+            onClose={() => setIsTeamDropdownOpen(false)}
+            selectedTeam={project.team}
+            onSelectTeam={(team) => handleFieldUpdate("team", team)}
+            buttonRef={teamButtonRef}
+          />
+        </div>
 
         {/* Description */}
         <span className="text-sm text-gray-600">Description</span>

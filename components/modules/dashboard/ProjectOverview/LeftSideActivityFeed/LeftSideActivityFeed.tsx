@@ -29,7 +29,7 @@ const LeftSideActivityFeed = () => {
   return (
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
       {/* Header */}
-      <div className="p-6 shrink-0">
+      <div className="sm:p-6 p-3 shrink-0">
         <div className="flex items-center gap-4 mb-4 flex-wrap">
           <h2 className="text-xl font-semibold">Activity Feed (2)</h2>
           <div className="flex items-center gap-2 flex-wrap">
@@ -60,7 +60,7 @@ const LeftSideActivityFeed = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`lg:px-2 xl:px-4 py-1 rounded-lg text-sm font-medium transition-colors ${activeTab === tab.id
+              className={`px-3 sm:px-4 py-1 rounded-lg md:text-sm text-xs font-medium transition-colors whitespace-nowrap ${activeTab === tab.id
                 ? "bg-gray-900 text-white"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}

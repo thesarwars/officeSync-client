@@ -1,15 +1,23 @@
 "use client";
 import { useForm } from "react-hook-form";
-import teamIcon from "@/public/assets/dashboard-svg/ProjectsIcon/team-icon.png";
-import { FaUser } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
+import { FaUser } from "react-icons/fa";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { useState, useRef } from "react";
 import { TaskFormData } from "@/types/tasks/Tasks";
+import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
+import {
+    initialTaskStatuses,
+    teamOptions,
+    memberOptions,
+    projectOptions,
+    priorityOptions,
+    labelOptions,
+} from "@/components/shared/constants";
 // import Image from "next/image";
 // import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 
@@ -20,6 +28,8 @@ interface CreateTaskModalProps {
 
 const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+    const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
+    const [taskSummary, setTaskSummary] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const {
@@ -29,40 +39,14 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
         formState: { errors },
     } = useForm<TaskFormData>({
         defaultValues: {
-            status: "brainstorm",
+            status: "",
+            team: "",
+            assignees: "",
+            project: "",
+            priority: "",
+            label: "",
         },
     });
-
-    const statusOptions = [
-        { value: "brainstorm", label: "Brainstorm", color: "bg-purple-500" },
-        { value: "todo", label: "To-do", color: "bg-lime-500" },
-        { value: "inprogress", label: "In Progress", color: "bg-yellow-500" },
-        { value: "incheck", label: "In-check", color: "bg-fuchsia-500" },
-        { value: "done", label: "Done", color: "bg-green-500" },
-        { value: "onhold", label: "On-hold", color: "bg-red-500" },
-    ];
-
-    const teamOptions = [
-        { value: "team1", label: "Team Name 1" },
-        { value: "team2", label: "Team Name 2" },
-    ];
-
-    const projectOptions = [
-        { value: "project1", label: "Project 1" },
-        { value: "project2", label: "Project 2" },
-    ];
-
-    const priorityOptions = [
-        { value: "none", label: "No Priority" },
-        { value: "low", label: "Low" },
-        { value: "medium", label: "Medium" },
-        { value: "high", label: "High" },
-    ];
-
-    const labelOptions = [
-        { value: "label1", label: "Select label" },
-        { value: "label2", label: "Label 2" },
-    ];
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -78,8 +62,20 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
         }
     };
 
+    const handleOpenEditorModal = () => {
+        setIsEditorModalOpen(true);
+    };
+
+    const handleCloseEditorModal = () => {
+        setIsEditorModalOpen(false);
+    };
+
+    const handleSaveSummary = (content: string) => {
+        setTaskSummary(content);
+    };
+
     const onSubmit = (data: TaskFormData) => {
-        console.log("Task data:", data);
+        console.log("Task data:", { ...data, taskSummary });
         console.log("Uploaded file:", uploadedFile);
         onClose();
     };
@@ -130,7 +126,13 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                 placeholder="Enter Task Name"
                                 className="w-full h-11 px-3 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                             />
-                            <p className="text-xs text-gray-500">Write a task short summary</p>
+                            <button
+                                type="button"
+                                onClick={handleOpenEditorModal}
+                                className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
+                            >
+                                {taskSummary || "Write a task short summary"}
+                            </button>
                             {errors.taskName && (
                                 <p className="text-sm text-red-600">{errors.taskName.message}</p>
                             )}
@@ -144,7 +146,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Status
                                 </label>
                                 <ReusableSelect
-                                    options={statusOptions}
+                                    options={initialTaskStatuses.map(status => ({
+                                        ...status,
+                                        value: status.id,
+                                        label: status.name
+                                    }))}
                                     control={control}
                                     name="status"
                                     error={errors.status}
@@ -160,7 +166,8 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     control={control}
                                     name="team"
                                     error={errors.team}
-                                    leftIcon={teamIcon}
+                                    showIcons
+                                    placeholder="Select team"
                                 />
                             </div>
                         </div>
@@ -172,11 +179,18 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Assignees
                                 </label>
                                 <ReusableSelect
-                                    options={[]}
+                                    options={memberOptions.map(member => ({
+                                        ...member,
+                                        value: member.id,
+                                        label: member.name
+                                    }))}
                                     control={control}
                                     name="assignees"
                                     error={errors.assignees}
-                                    leftIcon={FaUser}
+                                    showAvatars
+                                    enableSearch
+                                    multiSelect
+                                    searchPlaceholder="Search members..."
                                     placeholder="Select members"
                                 />
                             </div>
@@ -187,10 +201,17 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Project
                                 </label>
                                 <ReusableSelect
-                                    options={projectOptions}
+                                    options={projectOptions.map(project => ({
+                                        ...project,
+                                        value: project.id,
+                                        label: project.name
+                                    }))}
                                     control={control}
                                     name="project"
                                     error={errors.project}
+                                    showAvatars
+                                    enableSearch
+                                    searchPlaceholder="Search projects..."
                                     placeholder="Select project"
                                 />
                             </div>
@@ -331,6 +352,15 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                     </form>
                 </div>
             </div>
+
+            <RichTextEditorModal
+                isOpen={isEditorModalOpen}
+                onClose={handleCloseEditorModal}
+                onSave={handleSaveSummary}
+                initialContent={taskSummary}
+                title="Edit Task Summary"
+                placeholder="Write a task short summary"
+            />
         </div>
     );
 };

@@ -11,6 +11,10 @@ interface TaskToolbarProps {
   onFilter: () => void;
   onSort: () => void;
   onShare: () => void;
+  // Gantt-specific props
+  onTodayClick?: () => void;
+  onMonthlyClick?: () => void;
+  ganttViewMode?: "daily" | "monthly";
 }
 
 const TaskToolbar = ({
@@ -19,6 +23,9 @@ const TaskToolbar = ({
   onFilter,
   onSort,
   onShare,
+  onTodayClick,
+  onMonthlyClick,
+  ganttViewMode = "daily",
 }: TaskToolbarProps) => {
   const views = [
     { id: "list", icon: CiCircleList, label: "List" },
@@ -30,14 +37,14 @@ const TaskToolbar = ({
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   return (
-    <div className="flex items-center justify-between mb-4">
-      {/* View Toggle */}
-      <div className="flex items-center gap-6">
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+      {/* View Toggle - Horizontal Scroll on Mobile */}
+      <div className="flex items-center gap-4 md:gap-6 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
         {views.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => onViewChange(id)}
-            className={`flex items-center gap-2 pb-3 border-b-2 text-sm font-medium transition-colors ${activeView === id
+            className={`flex items-center gap-2 pb-3 border-b-2 text-sm font-medium transition-colors whitespace-nowrap ${activeView === id
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-gray-600 hover:text-gray-900"
               }`}
@@ -48,8 +55,8 @@ const TaskToolbar = ({
         ))}
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex items-center gap-2">
+      {/* Action Buttons - Wrap on Mobile */}
+      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
         {/* Gantt-specific controls */}
         {activeView === "gantt" && (
           <>
@@ -82,6 +89,25 @@ const TaskToolbar = ({
                 </div>
               )}
             </div>
+
+            {/* Today Button */}
+            <button
+              onClick={onTodayClick}
+              className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors border border-gray-200"
+            >
+              Today
+            </button>
+
+            {/* Monthly Button */}
+            <button
+              onClick={onMonthlyClick}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${ganttViewMode === "monthly"
+                ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                : "text-gray-700 bg-white border-gray-200 hover:bg-gray-50"
+                }`}
+            >
+              Monthly
+            </button>
           </>
         )}
 

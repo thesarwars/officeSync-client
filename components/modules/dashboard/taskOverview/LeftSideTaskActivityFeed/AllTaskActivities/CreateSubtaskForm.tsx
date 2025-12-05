@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png";
-import member from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
 import DefaultAssignSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/DefaultAssignIcon";
 import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
 import LabelSelectSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/LabelSelect";
@@ -12,12 +11,15 @@ import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePick
 import { AiOutlineDash } from "react-icons/ai";
 import {
   CreateSubtaskFormProps,
-  DropdownOption,
 } from "@/types/subtask/Subtask";
-import ReusableSubtaskCreationDropdown from "./ReusableSubTaskCreationDropdown";
+import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
+import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
+import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
+import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
+import { priorityOptions, memberOptions, labelOptions } from "@/components/shared/constants";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -27,9 +29,9 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     defaultValues: {
       title: "",
       summary: "",
-      status: { name: "To-do", color: "#a3e634" },
-      priority: "---",
-      assignee: null,
+      status: "To-do",
+      priority: "",
+      assignee: null as number | null,
       label: "",
       endDate: null as string | null,
       files: [] as File[],
@@ -38,7 +40,22 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const currentStatus = useWatch({ control, name: "status" });
+  const currentPriority = useWatch({ control, name: "priority" });
+  const currentAssignee = useWatch({ control, name: "assignee" });
+  const currentLabel = useWatch({ control, name: "label" });
   const currentEndDate = useWatch({ control, name: "endDate" });
+
+  // Dropdown state management
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [isPriorityOpen, setIsPriorityOpen] = useState(false);
+  const [isAssigneeOpen, setIsAssigneeOpen] = useState(false);
+  const [isLabelOpen, setIsLabelOpen] = useState(false);
+
+  // Refs for dropdown buttons
+  const statusButtonRef = React.useRef<HTMLButtonElement>(null);
+  const priorityButtonRef = React.useRef<HTMLButtonElement>(null);
+  const assigneeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const labelButtonRef = React.useRef<HTMLButtonElement>(null);
 
   const editor = useTipTapEditor({
     initialContent: "",
@@ -76,62 +93,15 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     handleSubmit(onSubmitHandler)();
   };
 
-  // Dropdown Options
-  const statusOptions: DropdownOption[] = [
-    {
-      label: "To-do",
-      value: { name: "To-do", color: "#a3e634" },
-      color: "#a3e634",
-    },
-    {
-      label: "In Progress",
-      value: { name: "In Progress", color: "#3b82f6" },
-      color: "#3b82f6",
-    },
-    {
-      label: "Done",
-      value: { name: "Done", color: "#10b981" },
-      color: "#10b981",
-    },
-    {
-      label: "Blocked",
-      value: { name: "Blocked", color: "#ef4444" },
-      color: "#ef4444",
-    },
-  ];
-
-  const priorityOptions: DropdownOption[] = [
-    { label: "Low", value: "Low" },
-    { label: "Medium", value: "Medium" },
-    { label: "High", value: "High" },
-    { label: "Urgent", value: "Urgent" },
-  ];
-
-  const labelOptions: DropdownOption[] = [
-    { label: "Bug", value: "Bug" },
-    { label: "Feature", value: "Feature" },
-    { label: "Enhancement", value: "Enhancement" },
-    { label: "Documentation", value: "Documentation" },
-  ];
-
-  const assignOptions: DropdownOption[] = [
-    {
-      label: "Member 1",
-      value: { name: "Member 1", image: member },
-      icon: (
-        <Image
-          src={member}
-          alt="member"
-          width={20}
-          height={20}
-          className="rounded-full"
-        />
-      ),
-    },
-  ];
-
-  const handleStatusChange = (value: any) => {
-    setValue("status", value);
+  // Helper function to get status color
+  const getStatusColor = (statusName: string) => {
+    const statusColors: Record<string, string> = {
+      "To-do": "#a3e634",
+      "In Progress": "#3b82f6",
+      "Done": "#10b981",
+      "Blocked": "#ef4444",
+    };
+    return statusColors[statusName] || "#a3e634";
   };
 
   return (
@@ -142,19 +112,23 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
         {/* Toolbar Header */}
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 p-3 sm:p-4 overflow-x-auto scrollbar-hide">
           {/* Status Dropdown */}
-          <ReusableSubtaskCreationDropdown
-            trigger={
-              <button className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-xs sm:text-sm whitespace-nowrap shrink-0">
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: currentStatus.color }}
-                ></span>
-                {currentStatus.name}
-              </button>
-            }
-            options={statusOptions}
-            onSelect={handleStatusChange}
-            dropdownClassName="w-40"
+          <button
+            ref={statusButtonRef}
+            onClick={() => setIsStatusOpen(!isStatusOpen)}
+            className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-xs sm:text-sm whitespace-nowrap shrink-0"
+          >
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: getStatusColor(currentStatus) }}
+            ></span>
+            {currentStatus || "To-do"}
+          </button>
+          <TaskStatusDropdown
+            isOpen={isStatusOpen}
+            onClose={() => setIsStatusOpen(false)}
+            selectedStatus={currentStatus}
+            onSelectStatus={(status) => setValue("status", status)}
+            buttonRef={statusButtonRef}
           />
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
@@ -224,39 +198,91 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
         <div className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide">
             {/* Priority Dropdown */}
-            <ReusableSubtaskCreationDropdown
-              trigger={
-                <button className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center shrink-0">
-                  <AiOutlineDash className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              }
-              options={priorityOptions}
-              onSelect={(value) => setValue("priority", value)}
-              dropdownClassName="w-32"
+            <button
+              ref={priorityButtonRef}
+              onClick={() => setIsPriorityOpen(!isPriorityOpen)}
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center gap-1.5 shrink-0"
+            >
+              {currentPriority ? (
+                <span className="text-xs sm:text-sm text-gray-700">
+                  {priorityOptions.find((opt) => opt.value === currentPriority)?.label}
+                </span>
+              ) : (
+                <AiOutlineDash className="w-4 h-4 sm:w-5 sm:h-5" />
+              )}
+            </button>
+            <PriorityDropdown
+              isOpen={isPriorityOpen}
+              onClose={() => setIsPriorityOpen(false)}
+              selectedPriority={currentPriority}
+              onSelectPriority={(priority) => setValue("priority", priority)}
+              buttonRef={priorityButtonRef}
             />
 
             {/* Assign Dropdown */}
-            <ReusableSubtaskCreationDropdown
-              trigger={
-                <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0">
-                  <DefaultAssignSVGComponent color="#18181a" className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-              }
-              options={assignOptions}
-              onSelect={(value) => setValue("assignee", value)}
-              dropdownClassName="w-40"
+            <button
+              ref={assigneeButtonRef}
+              onClick={() => setIsAssigneeOpen(!isAssigneeOpen)}
+              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5"
+            >
+              {currentAssignee ? (
+                <>
+                  {memberOptions.find((m) => m.id === currentAssignee)?.avatar && (
+                    <Image
+                      src={memberOptions.find((m) => m.id === currentAssignee)!.avatar}
+                      alt="Assignee"
+                      width={20}
+                      height={20}
+                      className="rounded-full"
+                    />
+                  )}
+                  <span className="text-xs sm:text-sm text-gray-700">
+                    {memberOptions.find((m) => m.id === currentAssignee)?.name}
+                  </span>
+                </>
+              ) : (
+                <DefaultAssignSVGComponent color="#18181a" className="w-5 h-5 sm:w-6 sm:h-6" />
+              )}
+            </button>
+            <AssigneeDropdown
+              isOpen={isAssigneeOpen}
+              onClose={() => setIsAssigneeOpen(false)}
+              selectedAssignee={currentAssignee}
+              onSelectAssignee={(assigneeId) => setValue("assignee", assigneeId)}
+              buttonRef={assigneeButtonRef}
             />
 
             {/* Label Dropdown */}
-            <ReusableSubtaskCreationDropdown
-              trigger={
-                <button className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0">
-                  <LabelSelectSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-              }
-              options={labelOptions}
-              onSelect={(value) => setValue("label", value)}
-              dropdownClassName="w-40"
+            <button
+              ref={labelButtonRef}
+              onClick={() => setIsLabelOpen(!isLabelOpen)}
+              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5"
+            >
+              {currentLabel ? (
+                <>
+                  {labelOptions.find((l) => l.value === currentLabel)?.icon && (
+                    <Image
+                      src={labelOptions.find((l) => l.value === currentLabel)!.icon}
+                      alt="Label"
+                      width={20}
+                      height={20}
+                      className="rounded"
+                    />
+                  )}
+                  <span className="text-xs sm:text-sm text-gray-700">
+                    {labelOptions.find((l) => l.value === currentLabel)?.label}
+                  </span>
+                </>
+              ) : (
+                <LabelSelectSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
+              )}
+            </button>
+            <LabelDropdown
+              isOpen={isLabelOpen}
+              onClose={() => setIsLabelOpen(false)}
+              selectedLabel={currentLabel}
+              onSelectLabel={(label) => setValue("label", label)}
+              buttonRef={labelButtonRef}
             />
 
             <SimpleDatePicker

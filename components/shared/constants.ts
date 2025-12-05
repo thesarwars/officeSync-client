@@ -4,6 +4,12 @@ import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTr
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import lead from "@/public/assets/dashboard-svg/TasksIcon/member1.png";
+import team1 from "@/public/assets/dashboard-svg/team1.png";
+import team2 from "@/public/assets/dashboard-svg/team2.png";
+import team3 from "@/public/assets/dashboard-svg/team3.png";
+import label1 from "@/public/assets/dashboard-svg/bug-label.png";
+import label2 from "@/public/assets/dashboard-svg/feature-label.png";
+import label3 from "@/public/assets/dashboard-svg/improve-label.png";
 
 export const initialTaskStatuses = [
   { id: 1, name: "Brainstorm", color: "bg-purple-500", order: 1 },
@@ -36,9 +42,9 @@ export const priorityOptions = [
 ];
 
 export const teamOptions = [
-  { value: "team1", label: "TEM1" },
-  { value: "team2", label: "TEM2" },
-  { value: "team3", label: "TEM3" },
+  { value: "team1", label: "TEAM 1", icon: team1 },
+  { value: "team2", label: "TEAM 2", icon: team2 },
+  { value: "team3", label: "TEAM 3", icon: team3 },
 ];
 
 
@@ -61,9 +67,9 @@ export const projectOptions = [
 ];
 
 export const labelOptions = [
-  { value: "bug", label: "Bug" },
-  { value: "feature", label: "Feature" },
-  { value: "improvement", label: "Improvement" },
+  { value: "bug", label: "Bug", icon: label1 },
+  { value: "feature", label: "Feature", icon: label2 },
+  { value: "improvement", label: "Improvement", icon: label3 },
 ];
 
 export const mockTaskData = {

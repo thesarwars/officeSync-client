@@ -59,7 +59,7 @@ interface GanttTaskListProps {
     onTaskSelect?: (projectId: number, taskIndex: number) => void;
 }
 
-const GanttTaskList = ({
+const GanttProjectsTaskList = ({
     projects,
     onExpandChange,
     expandedProjects: controlledExpandedProjects,
@@ -249,4 +249,4 @@ const GanttTaskList = ({
     );
 };
 
-export default GanttTaskList;
+export default GanttProjectsTaskList;

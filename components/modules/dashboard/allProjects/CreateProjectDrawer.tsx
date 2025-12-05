@@ -2,12 +2,22 @@ import { useForm } from "react-hook-form";
 import Image from "next/image";
 import msIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ms-icon.png";
 import teamIcon from "@/public/assets/dashboard-svg/ProjectsIcon/team-icon.png";
-import { FaUser } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { FormData } from "@/types/projects/Projects";
+import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
+import { useState } from "react";
+import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import {
+  initialProjectStatuses,
+  teamOptions,
+  leadOptions,
+  memberOptions,
+  priorityOptions,
+  labelOptions,
+} from "@/components/shared/constants";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;
@@ -15,41 +25,39 @@ interface CreateProjectDrawerProps {
 }
 
 const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
+  const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
+  const [projectSummary, setProjectSummary] = useState("");
+
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormData>();
+  } = useForm<FormData>({
+    defaultValues: {
+      team: "",
+      priority: "",
+      label: "",
+      leads: "",
+      assignees: "",
+      status: "",
+    },
+  });
 
-  const statusOptions = [
-    { value: "brainstorm", label: "Brainstorm", color: "bg-purple-500" },
-    { value: "todo", label: "To-do", color: "bg-lime-500" },
-    { value: "inprogress", label: "In Progress", color: "bg-yellow-500" },
-    { value: "incheck", label: "In-check", color: "bg-fuchsia-500" },
-    { value: "done", label: "Done", color: "bg-green-500" },
-    { value: "onhold", label: "On-hold", color: "bg-red-500" },
-  ];
+  const handleOpenEditorModal = () => {
+    setIsEditorModalOpen(true);
+  };
 
-  const teamOptions = [
-    { value: "team1", label: "Team Name 1" },
-    { value: "team2", label: "Team Name 2" },
-  ];
+  const handleCloseEditorModal = () => {
+    setIsEditorModalOpen(false);
+  };
 
-  const priorityOptions = [
-    { value: "none", label: "No Priority" },
-    { value: "low", label: "Low" },
-    { value: "medium", label: "Medium" },
-    { value: "high", label: "High" },
-  ];
-
-  const labelOptions = [
-    { value: "label1", label: "Select label" },
-    { value: "label2", label: "Label 2" },
-  ];
+  const handleSaveSummary = (content: string) => {
+    setProjectSummary(content);
+  };
 
   const onSubmit = (data: FormData) => {
-    console.log("Form data:", data);
+    console.log("Form data:", { ...data, projectSummary });
     onClose();
   };
 
@@ -104,7 +112,13 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                     />
                   </div>
                 </div>
-                <p className="text-xs text-gray-500">Write a short summary</p>
+                <button
+                  type="button"
+                  onClick={handleOpenEditorModal}
+                  className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
+                >
+                  {projectSummary || "Write a short summary"}
+                </button>
                 {errors.projectName && (
                   <p className="text-sm text-red-600 mt-1">
                     {errors.projectName.message}
@@ -115,11 +129,16 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-sm sm:text-base sm:w-[126px]">Status</p>
               <ReusableSelect
-                options={statusOptions}
+                options={initialProjectStatuses.map(status => ({
+                  ...status,
+                  value: status.id,
+                  label: status.name
+                }))}
                 control={control}
                 name="status"
                 error={errors.status}
                 placeholder="Select status"
+                showIcons
                 className="flex-1"
               />
             </div>
@@ -132,6 +151,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 name="team"
                 error={errors.team}
                 leftIcon={teamIcon}
+                showIcons
+                placeholder="Select team"
                 className="flex-1"
               />
             </div>
@@ -139,24 +160,39 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-sm sm:text-base sm:w-[126px]">Leads</p>
               <ReusableSelect
-                options={[]}
+                options={leadOptions.map(lead => ({
+                  ...lead,
+                  value: lead.id,
+                  label: lead.name
+                }))}
                 control={control}
                 name="leads"
                 error={errors.leads}
-                leftIcon={FaUser}
+                leftIcon={UserIconSVGComponent}
+                showAvatars
+                enableSearch
+                searchPlaceholder="Search lead..."
                 placeholder="Lead"
                 className="flex-1"
               />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-              <p className="text-sm sm:text-base sm:w-[126px]">Assignees</p>
+              <p className="text-sm sm:text-base sm:w-[126px]">Members</p>
               <ReusableSelect
-                options={[]}
+                options={memberOptions.map(member => ({
+                  ...member,
+                  value: member.id,
+                  label: member.name
+                }))}
                 control={control}
                 name="assignees"
                 error={errors.assignees}
-                leftIcon={FaUser}
+                leftIcon={UserIconSVGComponent}
+                showAvatars
+                enableSearch
+                multiSelect
+                searchPlaceholder="Search members..."
                 placeholder="Select members"
                 className="flex-1"
               />
@@ -191,7 +227,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 control={control}
                 name="priority"
                 error={errors.priority}
-                placeholder="Select"
+                placeholder="No priority"
                 className="flex-1"
               />
             </div>
@@ -203,7 +239,8 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 control={control}
                 name="label"
                 error={errors.label}
-                placeholder="Select"
+                showIcons
+                placeholder="Select label"
                 className="flex-1"
               />
             </div>
@@ -251,6 +288,15 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
           </form>
         </div>
       </div>
+
+      <RichTextEditorModal
+        isOpen={isEditorModalOpen}
+        onClose={handleCloseEditorModal}
+        onSave={handleSaveSummary}
+        initialContent={projectSummary}
+        title="Edit Summary"
+        placeholder="Write a short summary"
+      />
     </>
   );
 };

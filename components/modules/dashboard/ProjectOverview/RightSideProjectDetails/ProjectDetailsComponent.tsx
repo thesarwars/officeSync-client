@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef } from "react";
+import Image from "next/image";
 import { AiOutlineDash } from "react-icons/ai";
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
@@ -19,13 +20,12 @@ import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 
 // Constants
 import {
-  statusOptions,
   priorityOptions,
-  teamOptions,
   leadOptions,
   memberOptions,
   mockProjectData,
 } from "./constants";
+import { initialProjectStatuses, teamOptions } from "@/components/shared/constants";
 
 const ProjectDetailsComponent = () => {
   const [project, setProject] = useState(mockProjectData);
@@ -51,9 +51,8 @@ const ProjectDetailsComponent = () => {
     // updateProject({ [field]: value });
   };
 
-  const getStatusIcon = (statusValue: string) => {
-    const option = statusOptions.find((opt) => opt.value === statusValue);
-    return option ? React.createElement(option.component) : null;
+  const getStatusByName = (statusName: string) => {
+    return initialProjectStatuses.find((status) => status.name === statusName);
   };
 
   const getLeadById = (leadId: number | null) => {
@@ -80,9 +79,14 @@ const ProjectDetailsComponent = () => {
             onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
             className="text-sm font-medium flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {getStatusIcon(project.status)}
-            {statusOptions.find((opt) => opt.value === project.status)?.label ||
-              "On Track"}
+            {project.status ? (
+              <>
+                <div className={`w-3 h-3 rounded-full ${getStatusByName(project.status)?.color || "bg-gray-400"}`} />
+                <span>{project.status}</span>
+              </>
+            ) : (
+              <span className="text-gray-500">Add Status</span>
+            )}
           </button>
           <ProjectStatusDropdown
             isOpen={isStatusDropdownOpen}
@@ -190,10 +194,25 @@ const ProjectDetailsComponent = () => {
             onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
             className="text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            <OfficeBagSVGComponent color="#2563eb" />
-            {project.team
-              ? teamOptions.find((opt) => opt.value === project.team)?.label
-              : "Add Team"}
+            {project.team ? (
+              <>
+                {teamOptions.find((opt) => opt.value === project.team)?.icon && (
+                  <Image
+                    src={teamOptions.find((opt) => opt.value === project.team)!.icon}
+                    alt="Team"
+                    width={20}
+                    height={20}
+                    className="rounded"
+                  />
+                )}
+                <span>{teamOptions.find((opt) => opt.value === project.team)?.label}</span>
+              </>
+            ) : (
+              <>
+                <OfficeBagSVGComponent color="#2563eb" />
+                <span>Add Team</span>
+              </>
+            )}
           </button>
           <TeamDropdown
             isOpen={isTeamDropdownOpen}

@@ -11,7 +11,6 @@ import BellSVGComponent from "@/public/assets/dashboard-svg/Bell";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 
-
 interface BottomNavigationProps {
     onChatClick?: () => void;
 }
@@ -95,15 +94,13 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
                         </div>
                     </Link>
 
-                    {/* Chat */}
-                    <button
-                        onClick={onChatClick}
-                        className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]"
-                        aria-label="Chat"
-                    >
-                        <ChatSVGComponent color="#6b7280" />
-                        <span className="text-[10px] text-gray-600 mt-0.5">Chat</span>
-                    </button>
+                    {/* Chat - Navigate to chat page */}
+                    <Link href="/chats">
+                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
+                            <ChatSVGComponent color={pathname?.startsWith('/chat') ? '#2563eb' : '#6b7280'} />
+                            <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/chat') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Chat</span>
+                        </div>
+                    </Link>
 
                     {/* Bell */}
                     <Link href="/dashboard/notifications">

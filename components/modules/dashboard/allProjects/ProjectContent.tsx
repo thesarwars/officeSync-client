@@ -1,6 +1,6 @@
 import { useState } from "react";
-import GanttTaskList from "./gantt/GanttTaskList";
-import GanttView from "./gantt/GanttView";
+import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
+import GanttView from "@/components/shared/gantt/GanttView";
 
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
@@ -71,7 +71,7 @@ const ProjectContent = ({
           <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
             {/* Task List - Always visible */}
             <div className="overflow-hidden border-r border-gray-200">
-              <GanttTaskList
+              <GanttProjectsTaskList
                 projects={projectsData}
                 onExpandChange={handleProjectExpand}
                 expandedProjects={expandedProjects}

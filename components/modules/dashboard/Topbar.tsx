@@ -17,7 +17,7 @@ import { Search } from "lucide-react";
 import { ChatDropdown } from "./chat/ChatDropdown";
 import { ChatWindow } from "./chat/ChatWindow";
 import { MinimizedChat } from "./chat/MinimizedChat";
-import { demoMembers, demoChats } from "./chat/demoData";
+import { demoUsers, demoChats, CURRENT_USER_ID, getOtherUserId, getUserById } from "./chat/demoData";
 import { ChatWindow as ChatWindowType } from "./chat/types";
 
 interface IconButtonProps {
@@ -104,12 +104,15 @@ const Topbar = () => {
     router.push("/login");
   };
 
-  const openChat = (memberId: string) => {
+  const openChat = (userId: number) => {
     // Close the dropdown
     setIsChatDropdownOpen(false);
 
+    // Convert userId to string for backward compatibility with ChatWindow component
+    const userIdStr = userId.toString();
+
     // Check if chat window already exists
-    const existingIndex = chatWindows.findIndex((w) => w.memberId === memberId);
+    const existingIndex = chatWindows.findIndex((w) => w.memberId === userIdStr);
 
     if (existingIndex !== -1) {
       // If minimized, restore it
@@ -122,7 +125,7 @@ const Topbar = () => {
       }
     } else {
       // Open new chat window
-      setChatWindows((prev) => [...prev, { memberId, isMinimized: false }]);
+      setChatWindows((prev) => [...prev, { memberId: userIdStr, isMinimized: false }]);
     }
   };
 
@@ -163,7 +166,7 @@ const Topbar = () => {
           <IconButton IconComponent={BellSVGComponent} href="/dashboard/notifications" />
 
           {/* Chat Icon with Dropdown */}
-          <div className="relative" ref={chatDropdownRef}>
+          <div className="hidden lg:block relative" ref={chatDropdownRef}>
             <IconButton
               IconComponent={ChatSVGComponent}
               onClick={() => setIsChatDropdownOpen(!isChatDropdownOpen)}
@@ -171,7 +174,7 @@ const Topbar = () => {
             {isChatDropdownOpen && (
               <ChatDropdown
                 chats={demoChats}
-                members={demoMembers}
+                users={demoUsers}
                 onChatSelect={openChat}
                 onMemberSelect={openChat}
               />
@@ -211,11 +214,30 @@ const Topbar = () => {
       {chatWindows
         .filter((w) => !w.isMinimized)
         .map((chatWindow, index) => {
-          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
-          const chat = demoChats.find((c) => c.memberId === chatWindow.memberId);
-          const messages = chat?.messages || [];
+          const userId = parseInt(chatWindow.memberId);
+          const user = getUserById(userId);
 
-          if (!member) return null;
+          // Find chat with this user
+          const chat = demoChats.find(c =>
+            getOtherUserId(c, CURRENT_USER_ID) === userId
+          );
+
+          if (!user) return null;
+
+          // Convert to old format for backward compatibility
+          const member = {
+            id: user.id.toString(),
+            name: user.name,
+            avatar: user.avatar,
+            isActive: user.isActive,
+          };
+
+          const messages = chat?.messages?.map(msg => ({
+            id: `${msg.chatId}-${msg.senderId}-${msg.createdAt?.getTime()}`,
+            senderId: msg.senderId.toString(),
+            text: msg.text,
+            timestamp: msg.createdAt || new Date(),
+          })) || [];
 
           return (
             <ChatWindow
@@ -233,8 +255,17 @@ const Topbar = () => {
       {chatWindows
         .filter((w) => w.isMinimized)
         .map((chatWindow, index) => {
-          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
-          if (!member) return null;
+          const userId = parseInt(chatWindow.memberId);
+          const user = getUserById(userId);
+          if (!user) return null;
+
+          // Convert to old format for backward compatibility
+          const member = {
+            id: user.id.toString(),
+            name: user.name,
+            avatar: user.avatar,
+            isActive: user.isActive,
+          };
 
           return (
             <MinimizedChat

@@ -1,6 +1,7 @@
 "use client";
 import React, { useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { teamOptions } from "@/components/shared/constants";
 import { IoCheckmark } from "react-icons/io5";
 
@@ -85,7 +86,18 @@ const TeamDropdown: React.FC<TeamDropdownProps> = ({
                         onClick={() => handleSelect(team.value)}
                         className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                     >
-                        <span className="text-sm text-gray-900">{team.label}</span>
+                        <div className="flex items-center gap-3">
+                            {team.icon && (
+                                <Image
+                                    src={team.icon}
+                                    alt={team.label}
+                                    width={20}
+                                    height={20}
+                                    className="rounded"
+                                />
+                            )}
+                            <span className="text-sm text-gray-900">{team.label}</span>
+                        </div>
                         {selectedTeam === team.value && (
                             <IoCheckmark className="w-4 h-4 text-blue-600" />
                         )}

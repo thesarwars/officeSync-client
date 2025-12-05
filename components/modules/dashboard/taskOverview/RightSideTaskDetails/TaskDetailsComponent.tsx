@@ -120,10 +120,25 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
             className="py-1 text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2"
           >
-            <OfficeBagSVGComponent color="#2563eb" />
-            {task.team
-              ? teamOptions.find((opt) => opt.value === task.team)?.label
-              : "Add Team"}
+            {task.team ? (
+              <>
+                {teamOptions.find((opt) => opt.value === task.team)?.icon && (
+                  <Image
+                    src={teamOptions.find((opt) => opt.value === task.team)!.icon}
+                    alt="Team"
+                    width={20}
+                    height={20}
+                    className="rounded"
+                  />
+                )}
+                <span>{teamOptions.find((opt) => opt.value === task.team)?.label}</span>
+              </>
+            ) : (
+              <>
+                <OfficeBagSVGComponent color="#2563eb" />
+                <span>Add Team</span>
+              </>
+            )}
           </button>
           <TeamDropDown
             isOpen={isTeamDropdownOpen}
@@ -244,10 +259,25 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsLabelDropdownOpen(!isLabelDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            <LabelSVGComponent color="#2563eb" />
-            {task.label
-              ? labelOptions.find((opt) => opt.value === task.label)?.label
-              : "Add Label"}
+            {task.label ? (
+              <>
+                {labelOptions.find((opt) => opt.value === task.label)?.icon && (
+                  <Image
+                    src={labelOptions.find((opt) => opt.value === task.label)!.icon}
+                    alt="Label"
+                    width={20}
+                    height={20}
+                    className="rounded"
+                  />
+                )}
+                <span>{labelOptions.find((opt) => opt.value === task.label)?.label}</span>
+              </>
+            ) : (
+              <>
+                <LabelSVGComponent color="#2563eb" />
+                <span>Add Label</span>
+              </>
+            )}
           </button>
           <LabelDropdown
             isOpen={isLabelDropdownOpen}

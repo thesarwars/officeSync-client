@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import SelectDropdown from "./SelectDropdown";
 import EmailForm from "./EmailForm";
@@ -29,7 +30,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Glassmorphism Background */}
       <div
@@ -42,7 +43,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-4xl mx-4 p-4 rounded-lg bg-white shadow-xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-4xl mx-4 p-4 sm:p-6 rounded-lg bg-white shadow-xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-gray-200">
           <h2 className="text-lg font-medium text-gray-900">New Email</h2>
@@ -57,21 +58,23 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
         {/* Form Section */}
         <div className="py-6 space-y-4">
           {/* Select Fields Row */}
-          <div className="flex gap-4">
-            <SelectDropdown
-              type="project"
-              value={formData.project}
-              onChange={(value) =>
-                setFormData((prev) => ({ ...prev, project: value }))
-              }
-            />
-            <SelectDropdown
-              type="task"
-              value={formData.task}
-              onChange={(value) =>
-                setFormData((prev) => ({ ...prev, task: value }))
-              }
-            />
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <SelectDropdown
+                type="project"
+                value={formData.project}
+                onChange={(value) =>
+                  setFormData((prev) => ({ ...prev, project: value }))
+                }
+              />
+              <SelectDropdown
+                type="task"
+                value={formData.task}
+                onChange={(value) =>
+                  setFormData((prev) => ({ ...prev, task: value }))
+                }
+              />
+            </div>
             <SelectDropdown
               type="reminder"
               value={formData.reminder}
@@ -108,7 +111,8 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

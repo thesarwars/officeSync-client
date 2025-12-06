@@ -6,43 +6,32 @@ import atRiskIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOvervi
 import member1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
-import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
-
-const projectStatuses = [
-  { id: 1, name: "On Track", icon: "on-track", component: OnTrackSVGComponent },
-  { id: 2, name: "At Risk", icon: "at-risk", component: AtRiskSVGComponent },
-  {
-    id: 3,
-    name: "Off Track",
-    icon: "off-track",
-    component: OffTrackSVGComponent,
-  },
-];
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
+import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
+import { ProjectUpdateOptions } from "@/components/shared/constants";
 
 const AllActivitiesComponent = () => {
   const [updateText, setUpdateText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState(projectStatuses[1]); // Default to "At Risk"
+  const [selectedUpdate, setSelectedUpdate] = useState("at-risk"); // Default to "at-risk"
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
 
   const handlePostUpdate = () => {
     const data = {
       text: updateText,
       files: attachedFiles,
       timestamp: new Date().toISOString(),
-      status: selectedStatus.name,
+      status: selectedUpdate,
     };
     console.log("Post Update Data:", data);
     setUpdateText("");
     setAttachedFiles([]);
-  };
-
-  const handleStatusSelect = (status: (typeof projectStatuses)[0]) => {
-    setSelectedStatus(status);
-    setShowStatusDropdown(false);
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,7 +45,7 @@ const AllActivitiesComponent = () => {
   return (
     <div className="flex flex-col h-full w-full">
       {/* Scrollable Content Area */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto sm:p-6 p-3">
         <div className="space-y-4">
           {/* No Tasks Card */}
           <div className="flex items-start gap-4">
@@ -69,50 +58,53 @@ const AllActivitiesComponent = () => {
                 All tasks are done - You&apos;ve earned a break!
               </p>
             </div>
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium flex items-center gap-2">
-              <FaPlus /> New Task
+            <button
+              onClick={() => setIsTaskModalOpen(true)}
+              className="sm:px-4 px-2 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium flex items-center gap-2"
+            >
+              <FaPlus /> <span className="hidden sm:inline">New Task</span>
             </button>
           </div>
 
           {/* Latest Updates */}
-          <div className="border border-gray-200 bg-[#f6f6f6] rounded-lg p-4">
+          <div className="border border-gray-200 bg-[#f6f6f6] rounded-lg sm:p-5 p-3">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-medium text-gray-900">Latest Updates</h3>
+              <h3 className="font-medium text-gray-900 text-sm sm:text-base">Latest Updates</h3>
               <button className="p-1 hover:bg-gray-100 rounded">
-                <HiOutlineDotsVertical className="text-gray-600" />
+                <HiOutlineDotsVertical className="text-gray-600 text-sm sm:text-base" />
               </button>
             </div>
-            <p className="text-sm text-gray-500 mb-4">
+            <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur
               sed faucibus tellus, eget elementum arcu. Praesent metus est.
             </p>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-yellow-50 px-3 py-1 rounded-full border border-yellow-200">
-                <Image src={atRiskIcon} alt="At Risk" width={16} height={16} />
-                <span className="text-sm font-medium text-yellow-700">
+            <div className="flex items-center gap-1.5 sm:gap-3 flex-wrap">
+              <div className="flex items-center gap-1 sm:gap-2 bg-yellow-50 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-yellow-200">
+                <Image src={atRiskIcon} alt="At Risk" width={12} height={12} className="sm:w-4 sm:h-4" />
+                <span className="text-xs sm:text-sm font-medium text-yellow-700 whitespace-nowrap">
                   At Risk
                 </span>
               </div>
-              <span className="text-gray-400">•</span>
-              <div className="flex items-center gap-2">
+              <span className="text-gray-400 hidden sm:inline">•</span>
+              <div className="flex items-center gap-1 sm:gap-2">
                 <Image
                   src={member1}
                   alt="Member 1"
-                  width={24}
-                  height={24}
-                  className="rounded-full"
+                  width={20}
+                  height={20}
+                  className="rounded-full sm:w-6 sm:h-6"
                 />
-                <span className="text-sm text-gray-600">Member 1</span>
+                <span className="text-xs sm:text-sm text-gray-600 whitespace-nowrap">Member 1</span>
               </div>
-              <span className="text-gray-400">•</span>
-              <span className="text-sm text-gray-500">Jul 25</span>
+              <span className="text-gray-400 hidden sm:inline">•</span>
+              <span className="text-xs sm:text-sm text-gray-500 whitespace-nowrap">Jul 25</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Update Input - Fixed at bottom */}
-      <div className="shrink-0 px-6 pb-6">
+      <div className="shrink-0 sm:px-6 px-3 pb-6">
         <div className=" bg-white border border-gray-200 rounded-xl shadow-sm">
           <div className="px-4 pt-4 border-b border-gray-200">
             <textarea
@@ -152,32 +144,33 @@ const AllActivitiesComponent = () => {
               {/* Project Status Dropdown */}
               <div className="relative">
                 <button
+                  ref={statusButtonRef}
                   onClick={() => setShowStatusDropdown(!showStatusDropdown)}
                   className="flex items-center gap-2 bg-yellow-50 px-3 py-1.5 rounded-md border border-yellow-200 hover:bg-yellow-100"
                 >
-                  <selectedStatus.component />
-                  <span className="text-sm font-medium text-yellow-800">
-                    {selectedStatus.name}
-                  </span>
+                  {(() => {
+                    const selectedOption = ProjectUpdateOptions.find(
+                      (option) => option.value === selectedUpdate
+                    );
+                    const IconComponent = selectedOption?.component || AtRiskSVGComponent;
+                    return (
+                      <>
+                        <IconComponent />
+                        <span className="text-sm font-medium text-yellow-800">
+                          {selectedOption?.label || "At Risk"}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </button>
 
-                {showStatusDropdown && (
-                  <div className="absolute bottom-full left-0 mb-2 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-40 z-50 ">
-                    {projectStatuses.map((status) => {
-                      const StatusIcon = status.component;
-                      return (
-                        <button
-                          key={status.id}
-                          onClick={() => handleStatusSelect(status)}
-                          className="w-full flex items-center gap-2 p-2 hover:bg-gray-100 rounded text-left"
-                        >
-                          <StatusIcon />
-                          <span className="text-sm">{status.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <ProjectUpdateDropdown
+                  isOpen={showStatusDropdown}
+                  onClose={() => setShowStatusDropdown(false)}
+                  selectedUpdate={selectedUpdate}
+                  onSelectUpdate={setSelectedUpdate}
+                  buttonRef={statusButtonRef}
+                />
               </div>
               <button
                 className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
@@ -203,6 +196,12 @@ const AllActivitiesComponent = () => {
           </div>
         </div>
       </div>
+
+      {/* Task Modal */}
+      <CreateNewTaskModalWithFewFields
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+      />
     </div>
   );
 };

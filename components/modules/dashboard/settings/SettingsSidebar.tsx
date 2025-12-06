@@ -51,10 +51,16 @@ const SettingsSidebar = () => {
       icon: StatusSVGComponent,
     },
     {
+      href: "/settings/project-update",
+      label: "Project Update",
+      icon: StatusSVGComponent,
+    },
+    {
       href: "/settings/project-status",
       label: "Project Status",
       icon: StatusSVGComponent,
     },
+
     {
       href: "/settings/label",
       label: "Label",
@@ -68,7 +74,7 @@ const SettingsSidebar = () => {
   ];
 
   return (
-    <div className="w-60  bg-white rounded-lg px-5 py-3 flex flex-col gap-3">
+    <div className="w-60 h-full bg-white rounded-lg px-5 py-3 flex flex-col gap-3">
       {/* Account Section */}
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-medium text-gray-800 h-6">Account</h2>
@@ -81,11 +87,10 @@ const SettingsSidebar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                }`}
+                className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${isActive
+                  ? "bg-blue-50 text-blue-600"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                  }`}
               >
                 <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
                 <span className="text-sm font-normal">{link.label}</span>
@@ -107,11 +112,10 @@ const SettingsSidebar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-                }`}
+                className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${isActive
+                  ? "bg-blue-50 text-blue-600"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                  }`}
               >
                 <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
                 <span className="text-sm font-normal">{link.label}</span>

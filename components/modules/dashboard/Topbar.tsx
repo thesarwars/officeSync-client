@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 // Dashboard SVG components
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
@@ -13,11 +13,14 @@ import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
 
+// Notification component
+import NotificationModal from "./notifications/NotificationModal";
+
 // Chat components
 import { ChatDropdown } from "./chat/ChatDropdown";
 import { ChatWindow } from "./chat/ChatWindow";
 import { MinimizedChat } from "./chat/MinimizedChat";
-import { demoMembers, demoChats } from "./chat/demoData";
+import { demoUsers, demoChats, CURRENT_USER_ID, getOtherUserId, getUserById } from "./chat/demoData";
 import { ChatWindow as ChatWindowType } from "./chat/types";
 
 interface IconButtonProps {
@@ -26,6 +29,7 @@ interface IconButtonProps {
   imageSrc?: string;
   href?: string;
   onClick?: () => void;
+  isActive?: boolean;
 }
 
 const IconButton = ({
@@ -34,6 +38,7 @@ const IconButton = ({
   imageSrc,
   href,
   onClick,
+  isActive = false,
 }: IconButtonProps) => {
   const content = (
     <div
@@ -42,7 +47,9 @@ const IconButton = ({
       transition-colors
       ${isProfile
           ? "bg-gray-50 border-2 border-white"
-          : "bg-white border border-gray-200 hover:bg-gray-50"
+          : isActive
+            ? "bg-blue-600 hover:bg-blue-700"
+            : "bg-white border border-gray-200 hover:bg-gray-50"
         }
     `}
       onClick={onClick}
@@ -56,7 +63,7 @@ const IconButton = ({
           className="w-8 h-8 rounded-full"
         />
       ) : IconComponent ? (
-        <IconComponent color="#6b7280" />
+        <IconComponent color={isActive ? "#ffffff" : "#6b7280"} />
       ) : null}
     </div>
   );
@@ -67,11 +74,14 @@ const IconButton = ({
 const Topbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
 
   const profileDropdownRef = useRef<HTMLDivElement>(null);
   const chatDropdownRef = useRef<HTMLDivElement>(null);
+  const notificationModalRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -81,12 +91,16 @@ const Topbar = () => {
       if (chatDropdownRef.current && !chatDropdownRef.current.contains(event.target as Node)) {
         setIsChatDropdownOpen(false);
       }
+      if (notificationModalRef.current && !notificationModalRef.current.contains(event.target as Node)) {
+        setIsNotificationModalOpen(false);
+      }
     };
 
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsProfileDropdownOpen(false);
         setIsChatDropdownOpen(false);
+        setIsNotificationModalOpen(false);
       }
     };
 
@@ -104,12 +118,15 @@ const Topbar = () => {
     router.push("/login");
   };
 
-  const openChat = (memberId: string) => {
+  const openChat = (userId: number) => {
     // Close the dropdown
     setIsChatDropdownOpen(false);
 
+    // Convert userId to string for backward compatibility with ChatWindow component
+    const userIdStr = userId.toString();
+
     // Check if chat window already exists
-    const existingIndex = chatWindows.findIndex((w) => w.memberId === memberId);
+    const existingIndex = chatWindows.findIndex((w) => w.memberId === userIdStr);
 
     if (existingIndex !== -1) {
       // If minimized, restore it
@@ -122,7 +139,7 @@ const Topbar = () => {
       }
     } else {
       // Open new chat window
-      setChatWindows((prev) => [...prev, { memberId, isMinimized: false }]);
+      setChatWindows((prev) => [...prev, { memberId: userIdStr, isMinimized: false }]);
     }
   };
 
@@ -159,11 +176,27 @@ const Topbar = () => {
         </div>
 
         <div className="flex items-center gap-1 relative">
-          <IconButton IconComponent={ClockSVGComponent} href="/dashboard/clock" />
-          <IconButton IconComponent={BellSVGComponent} href="/dashboard/notifications" />
+          <IconButton
+            IconComponent={ClockSVGComponent}
+            href="/clock"
+            isActive={pathname === "/clock"}
+          />
+
+          {/* Bell Icon with Notification Modal */}
+          <div className="relative" ref={notificationModalRef}>
+            <IconButton
+              IconComponent={BellSVGComponent}
+              onClick={() => setIsNotificationModalOpen(!isNotificationModalOpen)}
+              isActive={pathname === "/notifications"}
+            />
+            <NotificationModal
+              isOpen={isNotificationModalOpen}
+              onClose={() => setIsNotificationModalOpen(false)}
+            />
+          </div>
 
           {/* Chat Icon with Dropdown */}
-          <div className="relative" ref={chatDropdownRef}>
+          <div className="hidden lg:block relative" ref={chatDropdownRef}>
             <IconButton
               IconComponent={ChatSVGComponent}
               onClick={() => setIsChatDropdownOpen(!isChatDropdownOpen)}
@@ -171,7 +204,7 @@ const Topbar = () => {
             {isChatDropdownOpen && (
               <ChatDropdown
                 chats={demoChats}
-                members={demoMembers}
+                users={demoUsers}
                 onChatSelect={openChat}
                 onMemberSelect={openChat}
               />
@@ -211,11 +244,30 @@ const Topbar = () => {
       {chatWindows
         .filter((w) => !w.isMinimized)
         .map((chatWindow, index) => {
-          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
-          const chat = demoChats.find((c) => c.memberId === chatWindow.memberId);
-          const messages = chat?.messages || [];
+          const userId = parseInt(chatWindow.memberId);
+          const user = getUserById(userId);
 
-          if (!member) return null;
+          // Find chat with this user
+          const chat = demoChats.find(c =>
+            getOtherUserId(c, CURRENT_USER_ID) === userId
+          );
+
+          if (!user) return null;
+
+          // Convert to old format for backward compatibility
+          const member = {
+            id: user.id.toString(),
+            name: user.name,
+            avatar: user.avatar,
+            isActive: user.isActive,
+          };
+
+          const messages = chat?.messages?.map(msg => ({
+            id: `${msg.chatId}-${msg.senderId}-${msg.createdAt?.getTime()}`,
+            senderId: msg.senderId.toString(),
+            text: msg.text,
+            timestamp: msg.createdAt || new Date(),
+          })) || [];
 
           return (
             <ChatWindow
@@ -233,8 +285,17 @@ const Topbar = () => {
       {chatWindows
         .filter((w) => w.isMinimized)
         .map((chatWindow, index) => {
-          const member = demoMembers.find((m) => m.id === chatWindow.memberId);
-          if (!member) return null;
+          const userId = parseInt(chatWindow.memberId);
+          const user = getUserById(userId);
+          if (!user) return null;
+
+          // Convert to old format for backward compatibility
+          const member = {
+            id: user.id.toString(),
+            name: user.name,
+            avatar: user.avatar,
+            isActive: user.isActive,
+          };
 
           return (
             <MinimizedChat

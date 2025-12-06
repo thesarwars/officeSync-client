@@ -2,22 +2,23 @@
 
 import React, { useState, useMemo } from "react";
 import { Search } from "lucide-react";
-import { Member, Chat } from "./types";
+import { User, IChat } from "./types";
 import { ChatListItem } from "./ChatListItem";
 import { MemberListItem } from "./MemberListItem";
+import { CURRENT_USER_ID, getOtherUserId, getUserById } from "./demoData";
 
 interface ChatDropdownProps {
-    chats: Chat[];
-    members: Member[];
-    onChatSelect: (memberId: string) => void;
-    onMemberSelect: (memberId: string) => void;
+    chats: IChat[];
+    users: User[];
+    onChatSelect: (userId: number) => void;
+    onMemberSelect: (userId: number) => void;
 }
 
 type TabType = "chats" | "members";
 
 export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     chats,
-    members,
+    users,
     onChatSelect,
     onMemberSelect,
 }) => {
@@ -30,26 +31,27 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
         if (!searchQuery) return chats;
         const query = searchQuery.toLowerCase();
         return chats.filter((chat) => {
-            const member = members.find((m) => m.id === chat.memberId);
-            return member?.name.toLowerCase().includes(query);
+            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
+            const user = getUserById(otherUserId);
+            return user?.name.toLowerCase().includes(query);
         });
-    }, [chats, members, searchQuery]);
+    }, [chats, searchQuery]);
 
-    const filteredMembers = useMemo(() => {
-        if (!searchQuery) return members;
+    const filteredUsers = useMemo(() => {
+        if (!searchQuery) return users.filter(u => u.id !== CURRENT_USER_ID);
         const query = searchQuery.toLowerCase();
-        return members.filter((member) =>
-            member.name.toLowerCase().includes(query)
+        return users.filter((user) =>
+            user.id !== CURRENT_USER_ID && user.name.toLowerCase().includes(query)
         );
-    }, [members, searchQuery]);
+    }, [users, searchQuery]);
 
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
 
     return (
-        <div className="absolute right-0 top-14 w-96 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[600px] flex flex-col">
+        <div className="absolute right-0 top-16 w-[calc(100vw-2rem)] sm:w-96 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[70vh] sm:max-h-[600px] flex flex-col">
             {/* Search Bar */}
-            <div className="p-3 border-b border-gray-200">
+            <div className="p-2.5 sm:p-3 border-b border-gray-200">
                 <div className="relative">
                     <Search
                         size={18}
@@ -60,7 +62,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         placeholder={searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
+                        className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
                     />
                 </div>
             </div>
@@ -70,8 +72,8 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                 <button
                     onClick={() => setActiveTab("chats")}
                     className={`flex-1 py-3 text-sm font-semibold transition-colors relative ${activeTab === "chats"
-                            ? "text-blue-600"
-                            : "text-gray-600 hover:bg-gray-50"
+                        ? "text-blue-600"
+                        : "text-gray-600 hover:bg-gray-50"
                         }`}
                 >
                     Chats
@@ -82,8 +84,8 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                 <button
                     onClick={() => setActiveTab("members")}
                     className={`flex-1 py-3 text-sm font-semibold transition-colors relative ${activeTab === "members"
-                            ? "text-blue-600"
-                            : "text-gray-600 hover:bg-gray-50"
+                        ? "text-blue-600"
+                        : "text-gray-600 hover:bg-gray-50"
                         }`}
                 >
                     Members
@@ -98,14 +100,15 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                 {activeTab === "chats" ? (
                     filteredChats.length > 0 ? (
                         filteredChats.map((chat) => {
-                            const member = members.find((m) => m.id === chat.memberId);
-                            if (!member) return null;
+                            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
+                            const user = getUserById(otherUserId);
+                            if (!user) return null;
                             return (
                                 <ChatListItem
                                     key={chat.id}
                                     chat={chat}
-                                    member={member}
-                                    onClick={() => onChatSelect(chat.memberId)}
+                                    user={user}
+                                    onClick={() => onChatSelect(otherUserId)}
                                 />
                             );
                         })
@@ -121,12 +124,12 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         </div>
                     )
                 ) : (
-                    filteredMembers.length > 0 ? (
-                        filteredMembers.map((member) => (
+                    filteredUsers.length > 0 ? (
+                        filteredUsers.map((user) => (
                             <MemberListItem
-                                key={member.id}
-                                member={member}
-                                onClick={() => onMemberSelect(member.id)}
+                                key={user.id}
+                                user={user}
+                                onClick={() => onMemberSelect(user.id)}
                             />
                         ))
                     ) : (

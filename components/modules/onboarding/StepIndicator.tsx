@@ -11,7 +11,7 @@ const StepIndicator: React.FC<StepIndicatorProps> = ({
 }) => {
   return (
     <div
-      className="flex gap-2"
+      className="flex gap-1.5 sm:gap-2"
       role="group"
       aria-label={`Step ${currentStep + 1} of ${totalSteps}`}
     >
@@ -20,9 +20,8 @@ const StepIndicator: React.FC<StepIndicatorProps> = ({
           key={index}
           role="presentation"
           aria-hidden="true"
-          className={`w-2 h-2 rounded-full transition-colors ${
-            index === currentStep ? "bg-gray-800" : "bg-gray-200"
-          }`}
+          className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-colors ${index === currentStep ? "bg-gray-800" : "bg-gray-200"
+            }`}
         />
       ))}
     </div>

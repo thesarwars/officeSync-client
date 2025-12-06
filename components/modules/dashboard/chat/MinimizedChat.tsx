@@ -18,7 +18,7 @@ export const MinimizedChat: React.FC<MinimizedChatProps> = ({
     return (
         <div
             onClick={onClick}
-            className="fixed bottom-10 cursor-pointer hover:scale-105 transition-transform z-40 mr-5 "
+            className="hidden sm:block fixed bottom-10 cursor-pointer hover:scale-105 transition-transform z-40"
             style={{ right: `${rightPosition}px` }}
         >
             <div className="relative">
@@ -27,10 +27,10 @@ export const MinimizedChat: React.FC<MinimizedChatProps> = ({
                     alt={member.name}
                     width={52}
                     height={52}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-lg"
+                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-white shadow-lg"
                 />
                 {member.isActive && (
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full" />
                 )}
             </div>
         </div>

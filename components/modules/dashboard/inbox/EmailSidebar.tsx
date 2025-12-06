@@ -51,6 +51,61 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
       dateTime: "2024-03-10T14:30:00Z",
       isRead: true,
     },
+    {
+      threadId: 4,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+    {
+      threadId: 5,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+    {
+      threadId: 6,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+    {
+      threadId: 7,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+    {
+      threadId: 8,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+    {
+      threadId: 9,
+      subject: "Project Update Meeting",
+      senderName: "John Smith",
+      senderImage: arfazProfilePic,
+      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
+      dateTime: "2024-03-10T14:30:00Z",
+      isRead: true,
+    },
+
   ];
 
   const filterOptions = [
@@ -99,19 +154,19 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
   });
 
   return (
-    <div className="w-80 bg-white rounded-lg">
-      {/* Header with filter and sort */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 relative">
-        <h2 className="text-lg font-semibold text-gray-900">Inbox</h2>
+    <div className="w-full bg-white rounded-lg flex flex-col h-full overflow-hidden">
+      {/* Fixed Header with filter and sort */}
+      <div className="shrink-0 flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 relative">
+        <h2 className="text-base sm:text-lg font-semibold text-gray-900">Inbox</h2>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Filter Dropdown */}
           <div className="relative">
             <div
-              className="cursor-pointer hover:bg-gray-100 p-2 rounded-md"
+              className="cursor-pointer hover:bg-gray-100 p-1.5 sm:p-2 rounded-md"
               onClick={() => setShowFilterDropdown(!showFilterDropdown)}
             >
-              <IoFilterOutline className="w-5 h-5" />
+              <IoFilterOutline className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
 
             {showFilterDropdown && (
@@ -156,10 +211,10 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
           {/* Sort Dropdown */}
           <div className="relative">
             <div
-              className="cursor-pointer hover:bg-gray-100 p-2 rounded-md"
+              className="cursor-pointer hover:bg-gray-100 p-1.5 sm:p-2 rounded-md"
               onClick={() => setShowSortDropdown(!showSortDropdown)}
             >
-              <BiSortAlt2 className="w-5 h-5" />
+              <BiSortAlt2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
 
             {showSortDropdown && (
@@ -188,74 +243,74 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
         </div>
       </div>
 
-      {/* Email list */}
-      <div className="flex flex-col">
+      {/* Scrollable Email list with thin scrollbar */}
+      <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin">
         {sortedEmails.map((email) => (
           <div
             key={email.threadId}
-            className="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative"
+            className="p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0"
             onClick={() => handleEmailClick(email.threadId)}
             onMouseEnter={() => setHoveredEmail(email.threadId)}
             onMouseLeave={() => setHoveredEmail(null)}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-2 sm:gap-3">
               <Image
                 src={email.senderImage}
                 alt={email.senderName}
-                width={40}
-                height={40}
-                className="rounded-full"
+                width={36}
+                height={36}
+                className="rounded-full sm:w-10 sm:h-10"
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
                   <p
-                    className={`text-sm truncate ${
-                      !email.isRead
-                        ? "font-bold text-gray-900"
-                        : "font-medium text-gray-900"
-                    }`}
+                    className={`text-xs sm:text-sm truncate ${!email.isRead
+                      ? "font-bold text-gray-900"
+                      : "font-medium text-gray-900"
+                      }`}
                   >
                     {email.senderName}
                   </p>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-[10px] sm:text-xs text-gray-500 ml-2">
                     {formatTime(email.dateTime)}
                   </span>
                 </div>
                 <p
-                  className={`text-sm mb-1 truncate ${
-                    !email.isRead
-                      ? "font-bold text-gray-900"
-                      : "font-medium text-gray-900"
-                  }`}
+                  className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
+                    ? "font-bold text-gray-900"
+                    : "font-medium text-gray-900"
+                    }`}
                 >
                   {email.subject}
                 </p>
-                <p className="text-xs text-gray-600 truncate">
+                <p className="text-[10px] sm:text-xs text-gray-600 truncate">
                   {email.body.substring(0, 50)}...
                 </p>
               </div>
             </div>
 
-            {hoveredEmail === email.threadId && (
-              <div className="absolute top-10 right-4">
-                <div
-                  className="p-1 hover:bg-red-100 bg-gray-200 rounded group"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(email.threadId);
-                  }}
-                  title="Delete"
-                >
-                  <MdOutlineDeleteOutline className="w-4 h-4 text-gray-500 group-hover:text-red-500" />
-                </div>
+            {/* Delete icon - Always visible on mobile, hover on desktop */}
+            <div
+              className={`absolute top-10 right-4 ${hoveredEmail === email.threadId ? "lg:block" : "lg:hidden"
+                } block`}
+            >
+              <div
+                className="p-1 hover:bg-red-100 bg-gray-200 rounded group"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(email.threadId);
+                }}
+                title="Delete"
+              >
+                <MdOutlineDeleteOutline className="w-4 h-4 text-gray-500 group-hover:text-red-500" />
               </div>
-            )}
+            </div>
           </div>
         ))}
 
         {sortedEmails.length === 0 && (
           <div className="p-8 text-center text-gray-500">
-            <p>No emails found</p>
+            <p className="text-sm">No emails found</p>
           </div>
         )}
       </div>

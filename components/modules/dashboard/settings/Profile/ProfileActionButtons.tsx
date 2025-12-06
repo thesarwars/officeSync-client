@@ -10,7 +10,7 @@ export const ProfileActionButtons: React.FC<ProfileActionButtonsProps> = ({
   onCancel,
 }) => {
   return (
-    <div className="flex items-center justify-between max-w-[600px] h-10">
+    <div className="flex items-center justify-between w-full lg:max-w-[600px] h-10">
       <button
         type="button"
         onClick={onCancel}

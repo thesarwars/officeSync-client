@@ -17,7 +17,7 @@ const IconDropdown: React.FC<IconDropdownProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="absolute top-8 left-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-32">
+    <div className="absolute top-8 left-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-16">
       {iconOptions.map((option) => {
         const IconComponent = option.component;
         return (
@@ -29,10 +29,10 @@ const IconDropdown: React.FC<IconDropdownProps> = ({
             }}
             className="w-full flex items-center gap-2 p-2 hover:bg-gray-100 rounded text-left"
           >
-            <div className="w-4 h-4 flex items-center justify-center">
+            <div className="w-6 h-6 flex items-center justify-center">
               <IconComponent />
             </div>
-            <span className="text-sm">{option.label}</span>
+            {/* <span className="text-sm">{option.label}</span> */}
           </button>
         );
       })}

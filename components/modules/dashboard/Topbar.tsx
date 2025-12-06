@@ -13,8 +13,9 @@ import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
 
-// Notification component
+// Notification and Reminder components
 import NotificationModal from "./notifications/NotificationModal";
+import RemainderModal from "./reminders/RemainderModal";
 
 // Chat components
 import { ChatDropdown } from "./chat/ChatDropdown";
@@ -75,11 +76,13 @@ const Topbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
   const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
 
   const profileDropdownRef = useRef<HTMLDivElement>(null);
   const chatDropdownRef = useRef<HTMLDivElement>(null);
   const notificationModalRef = useRef<HTMLDivElement>(null);
+  const reminderModalRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -94,6 +97,9 @@ const Topbar = () => {
       if (notificationModalRef.current && !notificationModalRef.current.contains(event.target as Node)) {
         setIsNotificationModalOpen(false);
       }
+      if (reminderModalRef.current && !reminderModalRef.current.contains(event.target as Node)) {
+        setIsReminderModalOpen(false);
+      }
     };
 
     const handleEscapeKey = (event: KeyboardEvent) => {
@@ -101,6 +107,7 @@ const Topbar = () => {
         setIsProfileDropdownOpen(false);
         setIsChatDropdownOpen(false);
         setIsNotificationModalOpen(false);
+        setIsReminderModalOpen(false);
       }
     };
 
@@ -176,11 +183,18 @@ const Topbar = () => {
         </div>
 
         <div className="flex items-center gap-1 relative">
-          <IconButton
-            IconComponent={ClockSVGComponent}
-            href="/clock"
-            isActive={pathname === "/clock"}
-          />
+          {/* Clock Icon with Reminder Modal */}
+          <div className="relative" ref={reminderModalRef}>
+            <IconButton
+              IconComponent={ClockSVGComponent}
+              onClick={() => setIsReminderModalOpen(!isReminderModalOpen)}
+              isActive={pathname === "/reminders"}
+            />
+            <RemainderModal
+              isOpen={isReminderModalOpen}
+              onClose={() => setIsReminderModalOpen(false)}
+            />
+          </div>
 
           {/* Bell Icon with Notification Modal */}
           <div className="relative" ref={notificationModalRef}>

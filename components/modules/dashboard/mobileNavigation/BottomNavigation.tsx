@@ -111,7 +111,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
                     </Link>
 
                     {/* Clock */}
-                    <Link href="/clock">
+                    <Link href="/reminders">
                         <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
                             <ClockSVGComponent color={pathname?.startsWith('/clock') ? '#2563eb' : '#6b7280'} />
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/clock') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Remainder</span>

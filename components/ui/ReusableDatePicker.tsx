@@ -14,6 +14,7 @@ interface ReusableDatePickerProps {
   error?: FieldError;
   placeholder?: string;
   className?: string;
+  isUpward?: boolean;
 }
 
 const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
@@ -23,14 +24,15 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
   error,
   placeholder = "Select date",
   className = "",
+  isUpward = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const formatDate = (date: CalendarValue): string => {
-    if (date instanceof Date) {
-      return date.toLocaleDateString();
-    }
-    return "";
+  const formatDate = (dateString: string): string => {
+    if (!dateString) return "";
+    const [year, month, day] = dateString.split('-');
+    // Format as MM/DD/YYYY without timezone conversion
+    return `${month}/${day}/${year}`;
   };
 
   const parseLocalDate = (dateString: string): Date => {
@@ -47,7 +49,11 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
         render={({ field }) => {
           const handleDateChange = (value: any) => {
             if (value instanceof Date) {
-              field.onChange(value.toISOString().split('T')[0]); // Format as YYYY-MM-DD
+              // Format as YYYY-MM-DD using local date to avoid timezone issues
+              const year = value.getFullYear();
+              const month = String(value.getMonth() + 1).padStart(2, '0');
+              const day = String(value.getDate()).padStart(2, '0');
+              field.onChange(`${year}-${month}-${day}`);
               setIsOpen(false);
             }
           };
@@ -57,7 +63,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
               <input
                 type="text"
                 readOnly
-                value={field.value ? formatDate(parseLocalDate(field.value)) : ""}
+                value={field.value ? formatDate(field.value) : ""}
                 placeholder={placeholder}
                 onClick={() => setIsOpen(!isOpen)}
                 className={`w-full h-12 px-3 pr-10 rounded-lg text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 cursor-pointer ${error ? "border-red-500" : "border border-gray-200"
@@ -69,7 +75,8 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
               />
 
               {isOpen && (
-                <div className="absolute top-full left-0 z-50 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                <div className={`absolute left-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg ${isUpward ? "bottom-full mb-1" : "top-full mt-1"
+                  }`}>
                   <Calendar
                     onChange={handleDateChange}
                     value={field.value ? parseLocalDate(field.value) : null}

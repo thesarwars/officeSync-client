@@ -49,7 +49,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
         activeTab === "chats" ? "Search conversations..." : "Search members...";
 
     return (
-        <div className="absolute right-0 top-14 w-[calc(100vw-2rem)] sm:w-96 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[70vh] sm:max-h-[600px] flex flex-col">
+        <div className="absolute right-0 top-16 w-[calc(100vw-2rem)] sm:w-96 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[70vh] sm:max-h-[600px] flex flex-col">
             {/* Search Bar */}
             <div className="p-2.5 sm:p-3 border-b border-gray-200">
                 <div className="relative">

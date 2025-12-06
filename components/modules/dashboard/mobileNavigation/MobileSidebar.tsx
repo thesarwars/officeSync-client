@@ -65,14 +65,14 @@ const MobileSidebar = ({
         <>
             {/* Overlay */}
             <div
-                className={`fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+                className={`fixed inset-0 bg-black/50 z-50 lg:hidden transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
                     }`}
                 onClick={onClose}
             />
 
             {/* Sidebar */}
             <aside
-                className={`fixed top-0 left-0 h-full w-[280px] max-w-[80vw] bg-white z-50 lg:hidden transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"
+                className={`fixed top-0 left-0 h-full w-[280px] max-w-[80vw] bg-white z-60 lg:hidden transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"
                     }`}
             >
                 {/* Header */}
@@ -183,8 +183,8 @@ const MobileSidebar = ({
                                     >
                                         <div
                                             className={`flex items-center justify-between h-12 px-3 cursor-pointer rounded-lg transition-colors ${pathname === `/projects/${project.id}`
-                                                    ? "bg-blue-50 text-blue-600"
-                                                    : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
+                                                ? "bg-blue-50 text-blue-600"
+                                                : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
                                                 }`}
                                         >
                                             <span className="text-base">{project.name}</span>

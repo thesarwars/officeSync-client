@@ -51,24 +51,22 @@ const ForwardEmailCard = ({
   };
 
   return (
-    <div className="w-full bg-gray-50 rounded-lg">
-      <div className="p-6">
-        <ReuseableTextEditorForEmail
-          onDiscard={onClose}
-          onSend={handleSend}
-          editorType="forward"
-          from="user@example.com"
-          className="pt-3.5"
-        />
-      </div>
+    <div className="w-full bg-gray-50 rounded-lg p-6">
+      <ReuseableTextEditorForEmail
+        onDiscard={onClose}
+        onSend={handleSend}
+        editorType="forward"
+        from="user@example.com"
+        className="pt-3.5"
+      />
 
       {/* Divider */}
-      <div className="px-6">
+      <div className="mt-6">
         <div className="border-t-2 border-gray-300"></div>
       </div>
 
       {/* Original Message Section */}
-      <div className="p-6">
+      <div className="mt-6">
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
           {/* Header */}
           <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 rounded-t-lg">

@@ -6,6 +6,8 @@ import { LuReplyAll } from "react-icons/lu";
 import { IoReturnUpForward } from "react-icons/io5";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { MdOutlineDeleteOutline } from "react-icons/md";
+import { IoArrowBack } from "react-icons/io5";
+import { useRouter } from "next/navigation";
 
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
@@ -14,6 +16,7 @@ import ReplyCard from "./ReplyCard";
 import ForwardEmailCard from "./ForwardEmailCard";
 
 const EmailDetailsComponent = () => {
+  const router = useRouter();
   const [replyToMessageId, setReplyToMessageId] = useState<number | null>(null);
   const [replyType, setReplyType] = useState<"reply" | "reply-all" | null>(
     null
@@ -106,136 +109,153 @@ const EmailDetailsComponent = () => {
     );
     if (messageToForward) {
       return (
-        <ForwardEmailCard
-          onClose={handleForwardClose}
-          originalMessage={messageToForward}
-        />
+        <div className="h-full w-full flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto">
+            <ForwardEmailCard
+              onClose={handleForwardClose}
+              originalMessage={messageToForward}
+            />
+          </div>
+        </div>
       );
     }
   }
 
   return (
-    <div className="p-6">
-      {/* Subject Header */}
-      <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
-        <h1 className="text-xl font-semibold text-gray-900">
-          {emailThread.subject}
-        </h1>
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      {/* Mobile Back Button + Subject Header */}
+      <div className="shrink-0 p-3 sm:p-6 pb-2 sm:pb-4">
+        {/* Back button - Mobile only */}
+        <button
+          onClick={() => router.push("/inbox")}
+          className="lg:hidden flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-3 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <IoArrowBack className="w-5 h-5" />
+          <span className="text-sm font-medium">Back to Inbox</span>
+        </button>
+
+        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
+          <h1 className="text-lg sm:text-xl font-semibold text-gray-900">
+            {emailThread.subject}
+          </h1>
+        </div>
       </div>
 
-      {/* Messages */}
-      <div className="space-y-4">
-        {emailThread.messages.map((message) => (
-          <div key={message.id}>
-            {/* Reply Card appears ABOVE the message being replied to */}
-            {replyToMessageId === message.id && replyType && (
-              <div className="bg-white border border-gray-200 rounded-lg mb-3">
-                <ReplyCard
-                  toEmail={getReplyRecipients(message, replyType).to}
-                  ccEmail={getReplyRecipients(message, replyType).cc}
-                  onSend={handleSendReply}
-                  onDiscard={handleDiscardReply}
-                />
-              </div>
-            )}
-
-            <div className="bg-white border border-gray-200 rounded-lg">
-              {/* Message Header */}
-              <div className="flex flex-col xl:flex-row items-start justify-between p-4 border-b border-gray-100 gap-4 xl:gap-0">
-                <div className="flex items-start gap-3">
-                  <Image
-                    src={message.senderImage}
-                    alt={message.senderName}
-                    width={40}
-                    height={40}
-                    className="rounded-full"
+      {/* Scrollable Messages with thin scrollbar */}
+      <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
+        <div className="space-y-3 sm:space-y-4">
+          {emailThread.messages.map((message) => (
+            <div key={message.id}>
+              {/* Reply Card appears ABOVE the message being replied to */}
+              {replyToMessageId === message.id && replyType && (
+                <div className="bg-white border border-gray-200 rounded-lg mb-3">
+                  <ReplyCard
+                    toEmail={getReplyRecipients(message, replyType).to}
+                    ccEmail={getReplyRecipients(message, replyType).cc}
+                    onSend={handleSendReply}
+                    onDiscard={handleDiscardReply}
                   />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-gray-900">
-                        {message.senderName}
-                      </span>
-                      <span className="text-sm text-gray-500">
-                        &lt;{message.senderEmail}&gt;
-                      </span>
+                </div>
+              )}
+
+              <div className="bg-white border border-gray-200 rounded-lg">
+                {/* Message Header */}
+                <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-gray-100">
+                  <div className="flex items-start gap-2 sm:gap-3">
+                    <Image
+                      src={message.senderImage}
+                      alt={message.senderName}
+                      width={32}
+                      height={32}
+                      className="rounded-full sm:w-10 sm:h-10"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                        <span className="font-medium text-sm sm:text-base text-gray-900 truncate">
+                          {message.senderName}
+                        </span>
+                        <span className="text-xs sm:text-sm text-gray-500 truncate">
+                          &lt;{message.senderEmail}&gt;
+                        </span>
+                      </div>
+                      <div className="text-xs sm:text-sm text-gray-600 mt-1">
+                        <span className="font-medium">To:</span> {message.toEmail}
+                      </div>
                     </div>
-                    <div className="text-sm text-gray-600 mt-1">
-                      <span className="font-medium">To:</span> {message.toEmail}
+                    <div className="text-[10px] sm:text-xs text-gray-500">
+                      {formatDateTime(message.dateTime)}
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setReplyToMessageId(message.id);
-                      setReplyType("reply");
-                    }}
-                    className="p-2 hover:bg-gray-100 rounded-md"
-                    title="Reply"
-                  >
-                    <LuReply className="w-4 h-4 text-gray-600" />
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setReplyToMessageId(message.id);
-                      setReplyType("reply-all");
-                    }}
-                    className="p-2 hover:bg-gray-100 rounded-md"
-                    title="Reply All"
-                  >
-                    <LuReplyAll className="w-4 h-4 text-gray-600" />
-                  </button>
-
-                  <button
-                    onClick={() => setForwardMessageId(message.id)}
-                    className="p-2 hover:bg-gray-100 rounded-md"
-                    title="Forward"
-                  >
-                    <IoReturnUpForward className="w-4 h-4 text-gray-600" />
-                  </button>
-
-                  <div className="relative">
+                  {/* Action buttons - Horizontal on desktop, can scroll on mobile if needed */}
+                  <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
                     <button
-                      onClick={() =>
-                        setShowDropdown(
-                          showDropdown === message.id ? null : message.id
-                        )
-                      }
-                      className="p-2 hover:bg-gray-100 rounded-md"
+                      onClick={() => {
+                        setReplyToMessageId(message.id);
+                        setReplyType("reply");
+                      }}
+                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
+                      title="Reply"
                     >
-                      <HiOutlineDotsHorizontal className="w-4 h-4 text-gray-600" />
+                      <LuReply className="w-4 h-4 text-gray-600" />
                     </button>
 
-                    {showDropdown === message.id && (
-                      <div className="absolute right-0 top-10 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-32">
-                        <button
-                          onClick={() => handleDelete(message.id)}
-                          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                        >
-                          <MdOutlineDeleteOutline className="w-4 h-4" />
-                          Delete
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                    <button
+                      onClick={() => {
+                        setReplyToMessageId(message.id);
+                        setReplyType("reply-all");
+                      }}
+                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
+                      title="Reply All"
+                    >
+                      <LuReplyAll className="w-4 h-4 text-gray-600" />
+                    </button>
 
-                  <div className="text-xs text-gray-500 ml-2">
-                    {formatDateTime(message.dateTime)}
+                    <button
+                      onClick={() => setForwardMessageId(message.id)}
+                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
+                      title="Forward"
+                    >
+                      <IoReturnUpForward className="w-4 h-4 text-gray-600" />
+                    </button>
+
+                    <div className="relative">
+                      <button
+                        onClick={() =>
+                          setShowDropdown(
+                            showDropdown === message.id ? null : message.id
+                          )
+                        }
+                        className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md"
+                      >
+                        <HiOutlineDotsHorizontal className="w-4 h-4 text-gray-600" />
+                      </button>
+
+                      {showDropdown === message.id && (
+                        <div className="absolute right-0 top-10 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-32">
+                          <button
+                            onClick={() => handleDelete(message.id)}
+                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                          >
+                            <MdOutlineDeleteOutline className="w-4 h-4" />
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Message Body */}
-              <div className="p-4">
-                <div className="whitespace-pre-wrap text-gray-800">
-                  {message.body}
+                {/* Message Body */}
+                <div className="p-3 sm:p-4">
+                  <div className="whitespace-pre-wrap text-sm sm:text-base text-gray-800">
+                    {message.body}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

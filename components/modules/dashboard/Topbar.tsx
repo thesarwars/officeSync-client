@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 // Dashboard SVG components
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
@@ -12,6 +12,9 @@ import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
+
+// Notification component
+import NotificationModal from "./notifications/NotificationModal";
 
 // Chat components
 import { ChatDropdown } from "./chat/ChatDropdown";
@@ -26,6 +29,7 @@ interface IconButtonProps {
   imageSrc?: string;
   href?: string;
   onClick?: () => void;
+  isActive?: boolean;
 }
 
 const IconButton = ({
@@ -34,6 +38,7 @@ const IconButton = ({
   imageSrc,
   href,
   onClick,
+  isActive = false,
 }: IconButtonProps) => {
   const content = (
     <div
@@ -42,7 +47,9 @@ const IconButton = ({
       transition-colors
       ${isProfile
           ? "bg-gray-50 border-2 border-white"
-          : "bg-white border border-gray-200 hover:bg-gray-50"
+          : isActive
+            ? "bg-blue-600 hover:bg-blue-700"
+            : "bg-white border border-gray-200 hover:bg-gray-50"
         }
     `}
       onClick={onClick}
@@ -56,7 +63,7 @@ const IconButton = ({
           className="w-8 h-8 rounded-full"
         />
       ) : IconComponent ? (
-        <IconComponent color="#6b7280" />
+        <IconComponent color={isActive ? "#ffffff" : "#6b7280"} />
       ) : null}
     </div>
   );
@@ -67,11 +74,14 @@ const IconButton = ({
 const Topbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
 
   const profileDropdownRef = useRef<HTMLDivElement>(null);
   const chatDropdownRef = useRef<HTMLDivElement>(null);
+  const notificationModalRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -81,12 +91,16 @@ const Topbar = () => {
       if (chatDropdownRef.current && !chatDropdownRef.current.contains(event.target as Node)) {
         setIsChatDropdownOpen(false);
       }
+      if (notificationModalRef.current && !notificationModalRef.current.contains(event.target as Node)) {
+        setIsNotificationModalOpen(false);
+      }
     };
 
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsProfileDropdownOpen(false);
         setIsChatDropdownOpen(false);
+        setIsNotificationModalOpen(false);
       }
     };
 
@@ -162,8 +176,24 @@ const Topbar = () => {
         </div>
 
         <div className="flex items-center gap-1 relative">
-          <IconButton IconComponent={ClockSVGComponent} href="/dashboard/clock" />
-          <IconButton IconComponent={BellSVGComponent} href="/dashboard/notifications" />
+          <IconButton
+            IconComponent={ClockSVGComponent}
+            href="/clock"
+            isActive={pathname === "/clock"}
+          />
+
+          {/* Bell Icon with Notification Modal */}
+          <div className="relative" ref={notificationModalRef}>
+            <IconButton
+              IconComponent={BellSVGComponent}
+              onClick={() => setIsNotificationModalOpen(!isNotificationModalOpen)}
+              isActive={pathname === "/notifications"}
+            />
+            <NotificationModal
+              isOpen={isNotificationModalOpen}
+              onClose={() => setIsNotificationModalOpen(false)}
+            />
+          </div>
 
           {/* Chat Icon with Dropdown */}
           <div className="hidden lg:block relative" ref={chatDropdownRef}>

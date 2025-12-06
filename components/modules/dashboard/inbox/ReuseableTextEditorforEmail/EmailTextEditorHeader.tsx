@@ -105,44 +105,44 @@ const EmailTextEditorHeader = ({
   return (
     <div>
       <div
-        className={`flex items-center justify-between px-2 pb-4 ${
-          className ? className : ""
-        }`}
+        className={`flex flex-wrap items-center justify-between gap-2 px-2 pb-4 ${className ? className : ""
+          }`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <button
             type="button"
             onClick={handleSendClick}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <VscSend className="w-6 h-6" />
-            Send Reply
+            <VscSend className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden md:block">Send Reply</span>
           </button>
 
-          <p className="text-gray-600 hover:text-gray-900 bg-gray-100 p-2 rounded-lg">
-            From: {from}
+          <p className="text-xs sm:text-sm text-gray-600 hover:text-gray-900 bg-gray-100 px-2 py-1.5 sm:p-2 rounded-lg truncate max-w-[180px] sm:max-w-none">
+            <span className="hidden sm:inline">From: </span>
+            <span className="sm:hidden">From: </span>
+            {from}
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Reminder Dropdown - Hide for forward */}
           {editorType !== "forward" && (
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowReminderDropdown(!showReminderDropdown)}
-                className="flex items-center gap-2 p-2 text-gray-700 bg-white border rounded-md hover:bg-gray-100 transition-colors hover:text-blue-600"
+                className="flex items-center gap-2 p-1.5 sm:p-2 text-gray-700 bg-white border rounded-md hover:bg-gray-100 transition-colors hover:text-blue-600"
               >
-                <LuAlarmClockCheck className="w-6 h-6" />
+                <LuAlarmClockCheck className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
 
               {showReminderDropdown && (
-                <div className="absolute top-12 left-0  bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+                <div className="absolute top-12 right-0 sm:left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
                   {[1, 2, 3, 4, 5, 6].map((day) => (
                     <div
                       key={day}
-                      className={`flex items-center justify-between px-4 py-2 hover:bg-gray-50 cursor-pointer ${
-                        selectedReminder === day ? "bg-blue-100" : ""
-                      }`}
+                      className={`flex items-center justify-between px-4 py-2 hover:bg-gray-50 cursor-pointer ${selectedReminder === day ? "bg-blue-100" : ""
+                        }`}
                       onClick={() => {
                         setSelectedReminder(day);
                         setShowReminderDropdown(false);
@@ -152,11 +152,10 @@ const EmailTextEditorHeader = ({
                         {day} day{day > 1 ? "s" : ""}
                       </span>
                       <div
-                        className={`w-4 h-4 rounded-full border-2 ${
-                          selectedReminder === day
-                            ? "bg-blue-600 border-blue-600"
-                            : "border-gray-300"
-                        }`}
+                        className={`w-4 h-4 rounded-full border-2 ${selectedReminder === day
+                          ? "bg-blue-600 border-blue-600"
+                          : "border-gray-300"
+                          }`}
                       />
                     </div>
                   ))}
@@ -167,9 +166,9 @@ const EmailTextEditorHeader = ({
           <button
             type="button"
             onClick={onDiscard}
-            className="flex items-center gap-2 p-2 text-gray-700 bg-white border rounded-md hover:bg-gray-100 transition-colors hover:text-blue-600"
+            className="flex items-center gap-2 p-1.5 sm:p-2 text-gray-700 bg-white border rounded-md hover:bg-gray-100 transition-colors hover:text-blue-600"
           >
-            <VscTrash className="w-6 h-6" />
+            <VscTrash className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         </div>
       </div>
@@ -177,7 +176,7 @@ const EmailTextEditorHeader = ({
 
       {/* To Field */}
       <div className="flex items-center gap-2 p-2">
-        <p className="text-lg w-15 text-center text-gray-950 font-medium border rounded-lg border-gray-200 px-3 py-2 hover:bg-gray-300 shrink-0">
+        <p className="text-sm sm:text-lg w-12 sm:w-15 text-center text-gray-950 font-medium border rounded-lg border-gray-200 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-300 shrink-0">
           To
         </p>
         <div className="flex-1 min-w-0 border-2 border-gray-200 rounded-md p-2 focus-within:border-blue-600">
@@ -187,7 +186,7 @@ const EmailTextEditorHeader = ({
                 key={index}
                 className="flex items-center gap-2 bg-gray-100 border border-gray-200 p-1 rounded-md shrink-0"
               >
-                <span className="text-sm whitespace-nowrap">{email}</span>
+                <span className="text-xs sm:text-sm whitespace-nowrap">{email}</span>
                 <FaXmark
                   className="w-3 h-3 cursor-pointer hover:text-red-500 shrink-0"
                   onClick={() => removeEmail(index, "to")}
@@ -200,14 +199,14 @@ const EmailTextEditorHeader = ({
               onChange={(e) => setToInput(e.target.value)}
               onKeyDown={(e) => handleKeyDown(e, "to")}
               onBlur={() => handleBlur("to")}
-              className="flex-1 min-w-32 outline-none"
+              className="flex-1 min-w-32 outline-none text-sm"
               placeholder="Add email..."
             />
             <div className="flex gap-2 ml-auto shrink-0">
               {!showCc && (
                 <button
                   onClick={() => setShowCc(true)}
-                  className="text-sm text-blue-600 hover:underline"
+                  className="text-xs sm:text-sm text-blue-600 hover:underline"
                 >
                   Cc
                 </button>
@@ -215,7 +214,7 @@ const EmailTextEditorHeader = ({
               {!showBcc && (
                 <button
                   onClick={() => setShowBcc(true)}
-                  className="text-sm text-blue-600 hover:underline"
+                  className="text-xs sm:text-sm text-blue-600 hover:underline"
                 >
                   Bcc
                 </button>
@@ -228,7 +227,7 @@ const EmailTextEditorHeader = ({
       {/* Cc Field */}
       {showCc && (
         <div className="flex items-center gap-2 p-2">
-          <p className="text-lg w-15 text-center rounded-lg text-gray-950 font-medium border border-gray-200 px-3 py-2 hover:bg-gray-300 shrink-0">
+          <p className="text-sm sm:text-lg w-12 sm:w-15 text-center rounded-lg text-gray-950 font-medium border border-gray-200 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-300 shrink-0">
             Cc
           </p>
           <div className="flex-1 min-w-0 border-2 border-gray-200 rounded-md p-2 focus-within:border-blue-600">
@@ -238,7 +237,7 @@ const EmailTextEditorHeader = ({
                   key={index}
                   className="flex items-center gap-2 bg-gray-100 border border-gray-200 p-1 rounded-md shrink-0"
                 >
-                  <span className="text-sm whitespace-nowrap">{email}</span>
+                  <span className="text-xs sm:text-sm whitespace-nowrap">{email}</span>
                   <FaXmark
                     className="w-3 h-3 cursor-pointer hover:text-red-500 shrink-0"
                     onClick={() => removeEmail(index, "cc")}
@@ -251,7 +250,7 @@ const EmailTextEditorHeader = ({
                 onChange={(e) => setCcInput(e.target.value)}
                 onKeyDown={(e) => handleKeyDown(e, "cc")}
                 onBlur={() => handleBlur("cc")}
-                className="flex-1 min-w-32 outline-none"
+                className="flex-1 min-w-32 outline-none text-sm"
                 placeholder="Add Cc email..."
               />
             </div>
@@ -262,7 +261,7 @@ const EmailTextEditorHeader = ({
       {/* Bcc Field */}
       {showBcc && (
         <div className="flex items-center gap-2 p-2">
-          <p className="text-lg w-15 text-center text-gray-950 rounded-lg font-medium border border-gray-200 px-3 py-2 hover:bg-gray-300 shrink-0">
+          <p className="text-sm sm:text-lg w-12 sm:w-15 text-center text-gray-950 rounded-lg font-medium border border-gray-200 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-300 shrink-0">
             Bcc
           </p>
           <div className="flex-1 min-w-0 border-2 border-gray-200 rounded-md p-2 focus-within:border-blue-600">
@@ -272,7 +271,7 @@ const EmailTextEditorHeader = ({
                   key={index}
                   className="flex items-center gap-2 bg-gray-100 border border-gray-200 p-1 rounded-md shrink-0"
                 >
-                  <span className="text-sm whitespace-nowrap">{email}</span>
+                  <span className="text-xs sm:text-sm whitespace-nowrap">{email}</span>
                   <FaXmark
                     className="w-3 h-3 cursor-pointer hover:text-red-500 shrink-0"
                     onClick={() => removeEmail(index, "bcc")}
@@ -285,7 +284,7 @@ const EmailTextEditorHeader = ({
                 onChange={(e) => setBccInput(e.target.value)}
                 onKeyDown={(e) => handleKeyDown(e, "bcc")}
                 onBlur={() => handleBlur("bcc")}
-                className="flex-1 min-w-32 outline-none"
+                className="flex-1 min-w-32 outline-none text-sm"
                 placeholder="Add Bcc email..."
               />
             </div>

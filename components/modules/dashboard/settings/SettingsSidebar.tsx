@@ -51,10 +51,16 @@ const SettingsSidebar = () => {
       icon: StatusSVGComponent,
     },
     {
+      href: "/settings/project-update",
+      label: "Project Update",
+      icon: StatusSVGComponent,
+    },
+    {
       href: "/settings/project-status",
       label: "Project Status",
       icon: StatusSVGComponent,
     },
+
     {
       href: "/settings/label",
       label: "Label",
@@ -82,8 +88,8 @@ const SettingsSidebar = () => {
                 key={link.href}
                 href={link.href}
                 className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                  ? "bg-blue-50 text-blue-600"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   }`}
               >
                 <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
@@ -107,8 +113,8 @@ const SettingsSidebar = () => {
                 key={link.href}
                 href={link.href}
                 className={`w-[210px] h-12 flex items-center gap-2 px-3 py-3 rounded-lg transition-colors ${isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                  ? "bg-blue-50 text-blue-600"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   }`}
               >
                 <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />

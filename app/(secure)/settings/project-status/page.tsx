@@ -1,14 +1,13 @@
-import React from "react";
 import ProjectStatusComponent from "@/components/modules/dashboard/settings/ProjectStatus/ProjectStatusComponent";
 
 
 const ProjectStatusPage = () => {
-  return (
-    <>
+    return (
+        <>
 
-      <ProjectStatusComponent />
-    </>
-  );
+            <ProjectStatusComponent />
+        </>
+    );
 };
 
 export default ProjectStatusPage;

@@ -103,18 +103,18 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
                     </Link>
 
                     {/* Bell */}
-                    <Link href="/dashboard/notifications">
+                    <Link href="/notifications">
                         <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
-                            <BellSVGComponent color={pathname?.startsWith('/dashboard/notifications') ? '#2563eb' : '#6b7280'} />
-                            <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/dashboard/notifications') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Notifications</span>
+                            <BellSVGComponent color={pathname?.startsWith('/notifications') ? '#2563eb' : '#6b7280'} />
+                            <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/notifications') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Notifications</span>
                         </div>
                     </Link>
 
                     {/* Clock */}
-                    <Link href="/dashboard/clock">
+                    <Link href="/clock">
                         <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
-                            <ClockSVGComponent color={pathname?.startsWith('/dashboard/clock') ? '#2563eb' : '#6b7280'} />
-                            <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/dashboard/clock') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Remainder</span>
+                            <ClockSVGComponent color={pathname?.startsWith('/clock') ? '#2563eb' : '#6b7280'} />
+                            <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/clock') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Remainder</span>
                         </div>
                     </Link>
                 </div>

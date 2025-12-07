@@ -38,7 +38,7 @@ const TaskContent = ({ activeView, ganttScrollToToday = false, ganttViewMode = "
 
   if (activeView === "list") {
     return (
-      <div className="bg-white rounded-lg w-full overflow-x-auto h-full py-4">
+      <div className="bg-white rounded-lg w-full overflow-x-auto h-full py-4 ">
         <div className="min-w-[850px]">
           <TaskTableList />
         </div>

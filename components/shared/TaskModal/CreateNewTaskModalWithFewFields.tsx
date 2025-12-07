@@ -141,7 +141,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                         <input
                             {...register("taskName", { required: "Task name is required" })}
                             placeholder="Task Name"
-                            className="w-full text-lg font-medium placeholder:text-gray-400 focus:outline-none"
+                            className="w-full text-base font-medium placeholder:text-gray-400 focus:outline-none"
                         />
                         {errors.taskName && (
                             <p className="text-sm text-red-600 mt-1">{errors.taskName.message}</p>

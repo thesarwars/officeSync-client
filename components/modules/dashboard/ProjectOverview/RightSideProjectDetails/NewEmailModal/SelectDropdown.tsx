@@ -71,7 +71,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-[275px] h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white hover:bg-gray-50"
+        className="md:w-[275px] w-full h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white hover:bg-gray-50"
       >
         <div className="flex items-center gap-2">
           <span className="">{getIcon()}</span>
@@ -111,9 +111,8 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
                   onChange(option.id);
                   setIsOpen(false);
                 }}
-                className={`w-full flex items-center justify-between p-2 rounded hover:bg-gray-50 ${
-                  value === option.id ? "bg-blue-100" : ""
-                }`}
+                className={`w-full flex items-center justify-between p-2 rounded hover:bg-gray-50 ${value === option.id ? "bg-blue-100" : ""
+                  }`}
               >
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-2">
@@ -137,11 +136,10 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
 
                   {/* Radio Button */}
                   <div
-                    className={`w-4 h-4 rounded-full border-2 ${
-                      value === option.id
+                    className={`w-4 h-4 rounded-full border-2 ${value === option.id
                         ? "bg-blue-600 border-blue-600"
                         : "bg-white border-gray-200"
-                    }`}
+                      }`}
                   >
                     {value === option.id && (
                       <div className="w-full h-full rounded-full bg-blue-600"></div>

@@ -25,7 +25,7 @@ const RightSideTaskDetailsSidebar: React.FC<RightSideTaskDetailsSidebarProps> = 
 
             {/* Sidebar */}
             <div
-                className={`fixed right-0 top-0 h-full w-full sm:w-[400px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out lg:hidden ${isOpen ? "translate-x-0" : "translate-x-full"
+                className={`fixed right-0 top-0 h-full w-full sm:w-[400px] bg-white z-50 shadow-xl  overflow-y-auto  transform transition-transform duration-300 ease-in-out lg:hidden ${isOpen ? "translate-x-0" : "translate-x-full"
                     }`}
             >
                 {/* Header with Close Button */}

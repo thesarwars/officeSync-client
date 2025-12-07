@@ -57,17 +57,32 @@ const ProjectStatusDropdown: React.FC<ProjectStatusDropdownProps> = ({
     // Get button position and calculate dropdown placement
     const buttonRect = buttonRef.current.getBoundingClientRect();
     const dropdownHeight = 240; // max-h-60 = 240px
+    const dropdownWidth = 224; // w-56 = 14rem = 224px
     const spaceBelow = window.innerHeight - buttonRect.bottom;
     const spaceAbove = buttonRect.top;
+    const viewportWidth = window.innerWidth;
 
     // Open above if not enough space below
     const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
 
+    // Determine horizontal positioning
+    let leftPosition: string | number;
+    let transformValue: string;
+
+    // On small screens, center with fixed width
+    if (viewportWidth < 640) {
+        leftPosition = '50%';
+        transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+    } else {
+        leftPosition = `${buttonRect.left}px`;
+        transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
+    }
+
     const dropdownStyle: React.CSSProperties = {
         position: "fixed",
         top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
-        left: `${buttonRect.left}px`,
-        transform: shouldOpenAbove ? "translateY(-100%)" : "none",
+        left: leftPosition,
+        transform: transformValue,
         zIndex: 9999,
     };
 
@@ -75,7 +90,7 @@ const ProjectStatusDropdown: React.FC<ProjectStatusDropdownProps> = ({
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 w-56 max-h-60 overflow-y-auto"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 w-[240px] sm:w-56 max-h-60 overflow-y-auto"
         >
             <div className="py-2">
                 {initialProjectStatuses.map((status) => (

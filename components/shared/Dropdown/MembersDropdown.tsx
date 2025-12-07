@@ -68,17 +68,28 @@ const MembersDropdown: React.FC<MembersDropdownProps> = ({
     // Get button position and calculate dropdown placement
     const buttonRect = buttonRef.current.getBoundingClientRect();
     const dropdownHeight = 320; // Approximate height with search bar
+    const viewportWidth = window.innerWidth;
     const spaceBelow = window.innerHeight - buttonRect.bottom;
     const spaceAbove = buttonRect.top;
 
     // Open above if not enough space below
     const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
 
+    // Determine horizontal positioning
+    let leftPosition: string | number = `${buttonRect.left}px`;
+    let transformValue: string = shouldOpenAbove ? "translateY(-100%)" : "none";
+
+    // On small screens, center with fixed width
+    if (viewportWidth < 640) {
+        leftPosition = '50%';
+        transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+    }
+
     const dropdownStyle: React.CSSProperties = {
         position: "fixed",
         top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
-        left: `${buttonRect.left}px`,
-        transform: shouldOpenAbove ? "translateY(-100%)" : "none",
+        left: leftPosition,
+        transform: transformValue,
         zIndex: 9999,
     };
 
@@ -86,7 +97,7 @@ const MembersDropdown: React.FC<MembersDropdownProps> = ({
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 w-64"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 w-[280px] sm:w-64"
         >
             <div className="p-3 border-b border-gray-200">
                 <div className="relative">

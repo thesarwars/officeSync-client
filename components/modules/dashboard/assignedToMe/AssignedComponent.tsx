@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
-import CreateTaskModal from "../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
+
 import AssignedToolbar from "./AssignedToolbar";
 import ProjectsTable from "../shared/ProjectsTableLists";
 import TasksTable from "../shared/TasksTableLists";
 import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
 import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
+import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 
 // Demo data for projects (will be replaced with API call)
 const demoProjectsData = [
@@ -203,10 +204,10 @@ const AssignedComponent = () => {
                 <div>
                     <button
                         onClick={activeView === "projects" ? handleCreateProject : handleCreateTask}
-                        className="w-full sm:w-auto px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                        className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
                     >
                         <LuPlus className="w-5 h-5" />
-                        <span>{activeView === "projects" ? "New Project" : "New Task"}</span>
+                        <span className="hidden sm:inline">{activeView === "projects" ? "New Project" : "New Task"}</span>
                     </button>
                 </div>
             </div>
@@ -229,7 +230,7 @@ const AssignedComponent = () => {
             )}
 
             <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
-            <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
         </div>
     );
 };

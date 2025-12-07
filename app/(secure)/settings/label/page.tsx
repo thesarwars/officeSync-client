@@ -143,123 +143,135 @@ const LabelPage = () => {
         </div>
 
         {/* Labels Table with Horizontal Scroll */}
-        <div className="w-full bg-white overflow-x-auto">
-          <div className="min-w-[600px]">
-            {/* Table Header */}
-            <div className="grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-4 border-b border-gray-200">
-              <div className="flex items-center gap-1 text-sm font-medium text-gray-950">
-                Name
-                <GoArrowDown className="w-4 h-4" />
-              </div>
-              <div className="text-sm font-medium text-gray-950">Usage</div>
-              <div className="text-sm font-medium text-gray-950">Last Applied</div>
-              <div className="text-sm font-medium text-gray-950">Created</div>
-            </div>
-
-            {/* Add New Label Row */}
-            {isAddingNew && (
-              <div className="grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 bg-black/5 items-center">
-                {/* Name Column */}
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                      className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                      {selectedEmoji ? (
-                        <span className="text-lg">{selectedEmoji}</span>
-                      ) : (
-                        <Image
-                          src={labelBag}
-                          alt="Label icon"
-                          width={32}
-                          height={32}
-                          className="w-8 h-8 rounded-full"
-                        />
-                      )}
-                    </button>
-                    {showEmojiPicker && (
-                      <div className="absolute top-10 left-0 z-50">
-                        <EmojiPicker onEmojiClick={handleEmojiClick} />
-                      </div>
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Enter Label Name"
-                    value={newLabelName}
-                    onChange={(e) => setNewLabelName(e.target.value)}
-                    autoFocus
-                    className="flex-1 text-sm text-gray-400 bg-transparent border-none outline-none placeholder:text-gray-400"
-                  />
+        <div className="w-full bg-white">
+          <div className="overflow-x-auto">
+            <div className="min-w-[600px]">
+              {/* Table Header */}
+              <div className="grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center gap-1 text-sm font-medium text-gray-950">
+                  Name
+                  <GoArrowDown className="w-4 h-4" />
                 </div>
-
-                {/* Empty Columns */}
-                <div></div>
-                <div></div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    onClick={handleCancelNewLabel}
-                    className="p-1 hover:bg-gray-200 rounded transition-colors"
-                  >
-                    <FaXmark className="w-4 h-4 text-gray-500" />
-                  </button>
-                  <button
-                    onClick={handleSaveNewLabel}
-                    className="p-1 hover:bg-gray-200 rounded transition-colors"
-                  >
-                    <FaCheck className="w-4 h-4 text-gray-500" />
-                  </button>
-                </div>
+                <div className="text-sm font-medium text-gray-950">Usage</div>
+                <div className="text-sm font-medium text-gray-950">Last Applied</div>
+                <div className="text-sm font-medium text-gray-950">Created</div>
               </div>
-            )}
 
-            {/* Label Rows */}
-            {searchedLabels.map((label, index) => (
-              <div
-                key={index}
-                className={`grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${index % 2 === 1 ? "bg-black/5" : ""
-                  }`}
-              >
-                {/* Name Column */}
-                <div className="flex items-center gap-2">
-                  {typeof label.icon === "string" ? (
-                    <span className="text-lg w-8 h-8 flex items-center justify-center">
-                      {label.icon}
-                    </span>
-                  ) : (
-                    <Image
-                      src={label.icon}
-                      alt={label.name}
-                      width={32}
-                      height={32}
-                      className="w-8 h-8 rounded-full"
+              {/* Add New Label Row */}
+              {isAddingNew && (
+                <div className="grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 bg-black/5 items-center">
+                  {/* Name Column */}
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
+                      >
+                        {selectedEmoji ? (
+                          <span className="text-lg">{selectedEmoji}</span>
+                        ) : (
+                          <Image
+                            src={labelBag}
+                            alt="Label icon"
+                            width={32}
+                            height={32}
+                            className="w-8 h-8 rounded-full"
+                          />
+                        )}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Enter Label Name"
+                      value={newLabelName}
+                      onChange={(e) => setNewLabelName(e.target.value)}
+                      autoFocus
+                      className="flex-1 text-sm text-gray-400 bg-transparent border-none outline-none placeholder:text-gray-400"
                     />
-                  )}
-                  <span className="text-sm text-gray-950">{label.name}</span>
+                  </div>
+
+                  {/* Empty Columns */}
+                  <div></div>
+                  <div></div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={handleCancelNewLabel}
+                      className="p-1 hover:bg-gray-200 rounded transition-colors"
+                    >
+                      <FaXmark className="w-4 h-4 text-gray-500" />
+                    </button>
+                    <button
+                      onClick={handleSaveNewLabel}
+                      className="p-1 hover:bg-gray-200 rounded transition-colors"
+                    >
+                      <FaCheck className="w-4 h-4 text-gray-500" />
+                    </button>
+                  </div>
                 </div>
+              )}
 
-                {/* Usage Column */}
-                <div className="text-sm text-gray-950">{label.usage}</div>
+              {/* Label Rows */}
+              {searchedLabels.map((label, index) => (
+                <div
+                  key={index}
+                  className={`grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${index % 2 === 1 ? "bg-black/5" : ""
+                    }`}
+                >
+                  {/* Name Column */}
+                  <div className="flex items-center gap-2">
+                    {typeof label.icon === "string" ? (
+                      <span className="text-lg w-8 h-8 flex items-center justify-center">
+                        {label.icon}
+                      </span>
+                    ) : (
+                      <Image
+                        src={label.icon}
+                        alt={label.name}
+                        width={32}
+                        height={32}
+                        className="w-8 h-8 rounded-full"
+                      />
+                    )}
+                    <span className="text-sm text-gray-950">{label.name}</span>
+                  </div>
 
-                {/* Last Applied Column */}
-                <div className="text-sm text-gray-950">{label.lastApplied}</div>
+                  {/* Usage Column */}
+                  <div className="text-sm text-gray-950">{label.usage}</div>
 
-                {/* Created Column */}
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-950">{label.created}</span>
-                  <button className="p-1 hover:bg-gray-200 rounded transition-colors">
-                    <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
-                  </button>
+                  {/* Last Applied Column */}
+                  <div className="text-sm text-gray-950">{label.lastApplied}</div>
+
+                  {/* Created Column */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-950">{label.created}</span>
+                    <button className="p-1 hover:bg-gray-200 rounded transition-colors">
+                      <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Emoji Picker Modal - Positioned Outside Table */}
+      {showEmojiPicker && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/20 z-40"
+            onClick={() => setShowEmojiPicker(false)}
+          />
+          {/* Emoji Picker */}
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95vw] sm:w-auto  max-h-[80vh] overflow-auto">
+            <EmojiPicker onEmojiClick={handleEmojiClick} />
+          </div>
+        </>
+      )}
     </>
   );
 };

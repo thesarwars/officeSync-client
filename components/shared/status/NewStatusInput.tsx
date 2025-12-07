@@ -59,10 +59,10 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
 
   return (
     <div className="w-full h-[58px] rounded-lg border border-gray-200 bg-white px-4 flex items-center justify-between">
-      <div className="flex items-center gap-3 flex-1">
-        <RxDragHandleDots2 className="text-gray-400" size={20} />
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <RxDragHandleDots2 className="text-gray-400 shrink-0" size={20} />
 
-        <div className="relative flex items-center">
+        <div className="relative flex items-center shrink-0">
           {renderIndicator()}
 
           {type === 'color' ? (
@@ -90,12 +90,12 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
             if (e.key === "Enter") onSave();
             if (e.key === "Escape") onCancel();
           }}
-          className="flex-1 font-normal text-gray-900 placeholder:text-gray-400 bg-transparent border-none outline-none"
+          className="flex-1 min-w-0 font-normal text-gray-900 placeholder:text-gray-400 bg-transparent border-none outline-none"
           autoFocus
         />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={onSave}
           disabled={!newStatusName.trim()}

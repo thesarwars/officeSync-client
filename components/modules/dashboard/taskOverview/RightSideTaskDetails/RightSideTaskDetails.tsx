@@ -17,7 +17,7 @@ const RightSideTaskDetails = () => {
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-sm h-full">
+      <div className="bg-white rounded-lg shadow-sm h-full overflow-auto">
         {/* Quick Actions */}
         <div className="lg:p-4 p-2 border-b border-gray-200">
           <div className="flex items-center lg:gap-3.5 gap-2">

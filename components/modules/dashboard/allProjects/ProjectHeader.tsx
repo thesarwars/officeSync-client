@@ -14,10 +14,10 @@ const ProjectHeader = ({ onCreateProject }: any) => {
       <div>
         <button
           onClick={onCreateProject}
-          className="w-full sm:w-auto px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+          className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
         >
           <LuPlus className="w-5 h-5" />
-          <span>New Project</span>
+          <span className="hidden sm:inline">New Project</span>
         </button>
       </div>
     </div>

@@ -59,10 +59,10 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-base text-gray-950 h-6">Email Signature</label>
-      <div className="w-full lg:w-[560px] xl:w-[600px] min-h-[219px] rounded-lg bg-white border border-gray-200">
+      <div className="w-full lg:w-[560px] xl:w-[600px] min-h-[219px] rounded-lg bg-white border border-gray-200 overflow-x-auto">
         {/* Toolbar */}
-        <div className="h-16 flex items-center md:gap-4 gap-2 md:px-3.5 px-1 border-b border-gray-200">
-          <div className="flex items-center gap-3">
+        <div className="h-16 flex items-center md:gap-4 sm:gap-2 gap-1 md:px-3.5 px-3 border-b border-gray-200">
+          <div className="flex items-center sm:gap-3 gap-1">
             {/* Bold */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleBold().run()}
@@ -117,14 +117,14 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             <button
               type="button"
               onClick={() => setIsBlockTypeOpen(!isBlockTypeOpen)}
-              className="h-8 px-3 flex items-center gap-2 rounded hover:bg-gray-100 text-sm text-gray-700"
+              className="h-8 px-1 sm:px-2 flex items-center gap-2 rounded hover:bg-gray-100 text-sm text-gray-700 whitespace-nowrap"
             >
               <span>Block type</span>
               <ArrowSVGComponent className="w-4 h-4" />
             </button>
 
             {isBlockTypeOpen && (
-              <div className="absolute top-full md:left-0 left-[-40px] mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+              <div className="absolute top-full md:left-0 left-[-86px] mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
                 <button
                   type="button"
                   onClick={() => {

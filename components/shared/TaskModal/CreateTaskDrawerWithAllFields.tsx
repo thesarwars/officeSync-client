@@ -90,9 +90,10 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
 
             {/* Drawer */}
             <div
-                className={`fixed right-0 top-0 h-full w-full sm:w-full md:w-[65%] lg:w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
+                className={`fixed right-0 top-0  h-full w-full sm:w-full md:w-[65%] lg:w-[534px] bg-white z-50 shadow-xl overflow-y-auto transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"
                     }`}
             >
+                {/* Drawer header */}
                 <div className="flex items-center justify-between py-4.5 lg:py-6.5 px-4">
                     <p className="text-sm sm:text-base text-gray-950 font-medium">
                         Create New Task
@@ -108,7 +109,7 @@ const CreateTaskDrawer = ({ isOpen, onClose }: CreateTaskDrawerProps) => {
 
                 <hr className="border border-gray-200" />
 
-                <div className="px-4 py-4 sm:py-6">
+                <div className="px-4 py-4 sm:py-6 ">
                     <form
                         onSubmit={handleSubmit(onSubmit)}
                         className="flex flex-col gap-2"

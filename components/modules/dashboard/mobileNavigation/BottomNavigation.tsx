@@ -52,13 +52,13 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
 
     return (
         <nav className="fixed bottom-0 left-0 right-0 lg:hidden z-40 border-t border-gray-200 bg-white">
-            <div className="px-2 py-1.5 safe-area-inset-bottom">
+            <div className="sm:px-2 px-1 py-1.5 safe-area-inset-bottom">
                 <div className="flex items-center justify-around">
                     {/* Profile with Dropup */}
                     <div className="relative" ref={dropupRef}>
                         <button
                             onClick={() => setIsProfileDropupOpen(!isProfileDropupOpen)}
-                            className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]"
+                            className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]"
                             aria-label="Profile menu"
                         >
                             <RxAvatar className={`text-[22px] ${pathname?.startsWith('/settings/profile') ? 'text-blue-600' : 'text-gray-600'}`} />
@@ -88,7 +88,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
 
                     {/* Settings */}
                     <Link href="/settings">
-                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
+                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
                             <SettingsSVGComponent color={pathname?.startsWith('/settings') && !pathname?.startsWith('/settings/profile') ? '#2563eb' : '#6b7280'} />
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/settings') && !pathname?.startsWith('/settings/profile') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Settings</span>
                         </div>
@@ -96,7 +96,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
 
                     {/* Chat - Navigate to chat page */}
                     <Link href="/chats">
-                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
+                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
                             <ChatSVGComponent color={pathname?.startsWith('/chat') ? '#2563eb' : '#6b7280'} />
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/chat') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Chat</span>
                         </div>
@@ -104,7 +104,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
 
                     {/* Bell */}
                     <Link href="/notifications">
-                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
+                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
                             <BellSVGComponent color={pathname?.startsWith('/notifications') ? '#2563eb' : '#6b7280'} />
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/notifications') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Notifications</span>
                         </div>
@@ -112,7 +112,7 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
 
                     {/* Clock */}
                     <Link href="/reminders">
-                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[60px]">
+                        <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
                             <ClockSVGComponent color={pathname?.startsWith('/clock') ? '#2563eb' : '#6b7280'} />
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/clock') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Remainder</span>
                         </div>

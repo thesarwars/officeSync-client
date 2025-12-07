@@ -70,7 +70,7 @@ const TasksPage = () => {
         ganttViewMode={ganttViewMode}
       />
 
-      <div className="w-full h-full overflow-x-auto">
+      <div className="w-full h-full overflow-x-auto mb-6">
         <TaskContent
           activeView={activeView}
           onCreateTask={handleCreateTask}

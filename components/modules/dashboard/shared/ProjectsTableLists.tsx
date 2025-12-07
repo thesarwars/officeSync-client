@@ -179,7 +179,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                                     {/* End Date Column */}
                                     <div className="flex items-center gap-2">
                                         <CalenderDateSVGComponent />
-                                        <span className="text-sm text-gray-950">
+                                        <span className="text-sm text-gray-950 whitespace-nowrap">
                                             {project.endDate}
                                         </span>
                                     </div>

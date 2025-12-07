@@ -29,9 +29,5 @@ export default async function ChatWindowPage({ params }: ChatWindowPageProps) {
 
     const messages = chat.messages || [];
 
-    return (
-        <div className="lg:hidden">
-            <MobileChatWindow chat={chat} user={user} messages={messages} />
-        </div>
-    );
+    return <MobileChatWindow chat={chat} user={user} messages={messages} />;
 }

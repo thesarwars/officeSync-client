@@ -55,8 +55,8 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     };
 
     return (
-        <div className="flex flex-col h-screen bg-white">
-            {/* Header */}
+        <div className="flex flex-col h-full bg-white">
+            {/* Header - Fixed */}
             <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     <button
@@ -95,7 +95,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 </button>
             </div>
 
-            {/* Messages Body */}
+            {/* Messages Body - Scrollable */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
                 {messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
@@ -158,23 +158,23 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 <div ref={messagesEndRef} />
             </div>
 
-            {/* Input Area */}
+            {/* Input Area - Fixed */}
             <div className="shrink-0 p-3 border-t border-gray-200 bg-white">
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-2">
                     <button
                         className="p-2 hover:bg-gray-100 rounded-full transition-colors shrink-0"
                         aria-label="Attach file"
                     >
                         <Paperclip size={20} className="text-gray-600" />
                     </button>
-                    <div className="flex-1 flex items-center gap-2 px-4 py-2.5 bg-gray-100 rounded-full">
+                    <div className="flex-1 flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-gray-100 rounded-full min-w-0">
                         <input
                             type="text"
                             placeholder="Type a message..."
                             value={messageText}
                             onChange={(e) => setMessageText(e.target.value)}
                             onKeyPress={handleKeyPress}
-                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500"
+                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500 min-w-0"
                         />
                         <button
                             className="p-1 hover:bg-gray-200 rounded-full transition-colors shrink-0"

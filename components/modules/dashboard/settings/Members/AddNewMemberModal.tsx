@@ -3,6 +3,9 @@ import React, { useState, useEffect } from "react";
 import { IoClose } from "react-icons/io5";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { useForm } from "react-hook-form";
+import Image from "next/image";
+import { IoCheckmark } from "react-icons/io5";
+import { teamOptions } from "@/components/shared/constants";
 
 interface AddNewMemberModalProps {
   isOpen: boolean;
@@ -16,7 +19,6 @@ interface MemberFormData {
 }
 
 const roles = ["User", "Admin", "Guest", "Developer"];
-const teams = ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5"];
 
 const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
   isOpen,
@@ -149,32 +151,37 @@ const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
               </button>
 
               {isTeamDropdownOpen && (
-                <div className="absolute top-12 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 h-[200px] overflow-y-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTeam("");
-                      setValue("team", "");
-                      setIsTeamDropdownOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2.5 text-left text-sm text-gray-500 hover:bg-gray-50 transition-colors"
-                  >
-                    None
-                  </button>
-                  {teams.map((team) => (
-                    <button
-                      key={team}
-                      type="button"
-                      onClick={() => {
-                        setSelectedTeam(team);
-                        setValue("team", team);
-                        setIsTeamDropdownOpen(false);
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left text-sm text-gray-950 hover:bg-gray-50 transition-colors"
-                    >
-                      {team}
-                    </button>
-                  ))}
+                <div className="absolute top-12 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                  <div className="py-2">
+                    {teamOptions.map((team) => (
+                      <button
+                        key={team.value}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTeam(team.value === selectedTeam ? "" : team.value);
+                          setValue("team", team.value === selectedTeam ? "" : team.value);
+                          setIsTeamDropdownOpen(false);
+                        }}
+                        className="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          {team.icon && (
+                            <Image
+                              src={team.icon}
+                              alt={team.label}
+                              width={20}
+                              height={20}
+                              className="rounded"
+                            />
+                          )}
+                          <span className="text-sm text-gray-900">{team.label}</span>
+                        </div>
+                        {selectedTeam === team.value && (
+                          <IoCheckmark className="w-4 h-4 text-blue-600" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -277,32 +284,37 @@ const AddNewMemberModal: React.FC<AddNewMemberModalProps> = ({
               </button>
 
               {isTeamDropdownOpen && (
-                <div className="absolute top-14 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-[200px] overflow-y-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTeam("");
-                      setValue("team", "");
-                      setIsTeamDropdownOpen(false);
-                    }}
-                    className="w-full px-4 py-3 text-left text-base text-gray-400 hover:bg-gray-50 transition-colors"
-                  >
-                    None
-                  </button>
-                  {teams.map((team) => (
-                    <button
-                      key={team}
-                      type="button"
-                      onClick={() => {
-                        setSelectedTeam(team);
-                        setValue("team", team);
-                        setIsTeamDropdownOpen(false);
-                      }}
-                      className="w-full px-4 py-3 text-left text-base text-gray-950 hover:bg-gray-50 transition-colors"
-                    >
-                      {team}
-                    </button>
-                  ))}
+                <div className="absolute top-14 left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                  <div className="py-2">
+                    {teamOptions.map((team) => (
+                      <button
+                        key={team.value}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTeam(team.value === selectedTeam ? "" : team.value);
+                          setValue("team", team.value === selectedTeam ? "" : team.value);
+                          setIsTeamDropdownOpen(false);
+                        }}
+                        className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          {team.icon && (
+                            <Image
+                              src={team.icon}
+                              alt={team.label}
+                              width={20}
+                              height={20}
+                              className="rounded"
+                            />
+                          )}
+                          <span className="text-base text-gray-900">{team.label}</span>
+                        </div>
+                        {selectedTeam === team.value && (
+                          <IoCheckmark className="w-5 h-5 text-blue-600" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

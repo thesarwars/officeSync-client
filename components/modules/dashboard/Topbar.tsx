@@ -225,7 +225,11 @@ const Topbar = () => {
             )}
           </div>
 
-          <IconButton IconComponent={SettingsSVGComponent} href="/settings/profile" />
+          <IconButton
+            IconComponent={SettingsSVGComponent}
+            href="/settings/profile"
+            isActive={pathname.startsWith("/settings")}
+          />
 
           {/* Profile Dropdown */}
           <div className="relative" ref={profileDropdownRef}>

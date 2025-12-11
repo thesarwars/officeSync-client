@@ -10,6 +10,7 @@ import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
 import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
+import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
 
 // Demo data for projects (will be replaced with API call)
 const demoProjectsData = [
@@ -230,7 +231,16 @@ const AssignedComponent = () => {
             )}
 
             <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
-            <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+
+            {/* Task Drawer for sm and xs screens */}
+            <div className="block md:hidden">
+                <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
+
+            {/* Task Modal for md and lg screens */}
+            <div className="hidden md:block">
+                <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
         </div>
     );
 };

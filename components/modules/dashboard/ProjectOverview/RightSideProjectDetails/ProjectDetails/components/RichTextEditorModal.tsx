@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
@@ -56,7 +57,7 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
 
     if (!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             {/* Glassmorphism Background */}
             <div
@@ -65,7 +66,7 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
             />
 
             {/* Modal */}
-            <div className="relative w-full max-w-4xl mx-4 p-4 rounded-lg bg-white shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="relative w-full max-w-4xl mx-4 p-4 sm:p-6 rounded-lg bg-white shadow-xl max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="flex items-center justify-between pb-4 border-b border-gray-200">
                     <h2 className="text-lg font-semibold text-gray-900">
@@ -117,7 +118,8 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
                     )}
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

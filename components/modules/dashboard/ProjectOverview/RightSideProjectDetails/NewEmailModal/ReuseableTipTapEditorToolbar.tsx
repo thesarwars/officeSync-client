@@ -33,9 +33,8 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   <button
     type="button"
     onClick={onClick}
-    className={`p-2 rounded hover:bg-gray-100 transition-colors ${
-      isActive ? "bg-gray-200" : ""
-    }`}
+    className={`p-1.5 sm:p-2 rounded hover:bg-gray-100 transition-colors ${isActive ? "bg-gray-200" : ""
+      }`}
     title={title}
   >
     {children}
@@ -67,7 +66,7 @@ const ReuseableTipTapEditorToolbar: React.FC<
   };
 
   return (
-    <div className="h-[52px]  flex items-center gap-4 border-b border-gray-200">
+    <div className="h-[52px] flex items-center gap-1 sm:gap-2 border-b border-gray-200 overflow-x-auto scrollbar-hide px-2 sm:px-0">
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBold().run()}
         isActive={editor.isActive("bold")}

@@ -72,28 +72,30 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   };
 
   return (
-    <div className="py-6 border-b border-gray-200">
-      <div className="flex items-center justify-between px-6">
-        <div className="pb-4">
-          <p className="text-[20px] font-semibold text-gray-950">
+    <div className="py-4 sm:py-6 border-b border-gray-200">
+      <div className="flex flex-row sm:items-center justify-between px-3 sm:px-4 md:px-6 gap-3">
+        <div className="pb-2 sm:pb-4">
+          <p className="text-base sm:text-lg md:text-[20px] font-semibold text-gray-950">
             2nd task created
           </p>
-          <p className="text-gray-500 text-sm flex items-center gap-2">
-            Sub Task of{" "}
-            <span className="inline-block bg-[#a3e634] rounded-full w-3 h-3"></span>
-            <span className="text-gray-500 font-medium">TEA-7</span>{" "}
+          <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <span>Sub Task of</span>
+            <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
+            <span className="text-gray-500 font-medium">TEA-7</span>
             <span className="text-gray-950">1st task created</span>
           </p>
         </div>
+        {/* Show full button on md+, icon only on sm and xs */}
         <button
           onClick={onNewSubtask}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-base font-medium flex items-center gap-2"
+          className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm sm:text-base font-medium flex items-center justify-center gap-2 self-start sm:self-auto shrink-0"
         >
-          <FiPlus className="w-5 h-5 text-white" /> New Sub-task
+          <FiPlus className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+          <span className="hidden md:inline">New Sub-task</span>
         </button>
       </div>
 
-      <div className="px-6 mt-4 space-y-3">
+      <div className="px-3 sm:px-4 md:px-6 mt-3 sm:mt-4 space-y-3">
         {isEditingSummary ? (
           <div className="w-full rounded-lg border border-gray-200 flex flex-col">
             {/* Toolbar */}

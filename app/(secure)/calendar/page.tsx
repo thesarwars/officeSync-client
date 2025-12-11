@@ -230,9 +230,9 @@ const CalendarPage = () => {
                             <div>
                                 <h3 className="text-xl font-bold text-gray-900">{selectedEvent.title}</h3>
                                 <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-medium ${selectedEvent.type === "meeting" ? "bg-blue-100 text-blue-700" :
-                                        selectedEvent.type === "task" ? "bg-green-100 text-green-700" :
-                                            selectedEvent.type === "deadline" ? "bg-red-100 text-red-700" :
-                                                "bg-purple-100 text-purple-700"
+                                    selectedEvent.type === "task" ? "bg-green-100 text-green-700" :
+                                        selectedEvent.type === "deadline" ? "bg-red-100 text-red-700" :
+                                            "bg-purple-100 text-purple-700"
                                     }`}>
                                     {selectedEvent.type.charAt(0).toUpperCase() + selectedEvent.type.slice(1)}
                                 </span>
@@ -277,9 +277,9 @@ const CalendarPage = () => {
                             )}
                         </div>
                     </div>
-                </div>
+                </div >
             )}
-        </div>
+        </div >
     );
 };
 

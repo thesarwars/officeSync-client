@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Image, { StaticImageData } from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
+import { IoCheckmark } from "react-icons/io5";
 import { useState, useEffect, useRef } from "react";
 import {
   Control,
@@ -11,9 +12,13 @@ import {
 } from "react-hook-form";
 
 interface SelectOption {
-  value: string;
+  value: string | number;
   label: string;
   color?: string;
+  icon?: StaticImageData;
+  avatar?: StaticImageData;
+  id?: number;
+  name?: string;
 }
 
 interface ReusableSelectProps {
@@ -25,6 +30,11 @@ interface ReusableSelectProps {
   leftIcon?: any;
   className?: string;
   placeholder?: string;
+  showIcons?: boolean;
+  showAvatars?: boolean;
+  enableSearch?: boolean;
+  multiSelect?: boolean;
+  searchPlaceholder?: string;
 }
 
 const ReusableSelect: React.FC<ReusableSelectProps> = ({
@@ -36,14 +46,22 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
   leftIcon: LeftIcon,
   className = "",
   placeholder = "Select",
+  showIcons = false,
+  showAvatars = false,
+  enableSearch = false,
+  multiSelect = false,
+  searchPlaceholder = "Search...",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const selectRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (selectRef.current && !selectRef.current.contains(event.target as Node)) {
         setIsOpen(false);
+        setSearchQuery("");
       }
     };
 
@@ -51,9 +69,24 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Focus search input when dropdown opens
+  useEffect(() => {
+    if (isOpen && enableSearch && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isOpen, enableSearch]);
+
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
   };
+
+  // Filter options based on search query
+  const filteredOptions = enableSearch && searchQuery
+    ? options.filter((option) =>
+      option.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (option.name && option.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    )
+    : options;
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
@@ -62,66 +95,251 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
         name={name}
         control={control}
         render={({ field }) => {
-          const selectedOption = options.find((opt) => opt.value === field.value);
+          const isMultiSelectValue = Array.isArray(field.value);
+          const selectedValues = isMultiSelectValue ? field.value : [];
+          const singleValue = !isMultiSelectValue ? field.value : null;
 
-          const handleOptionSelect = (value: string) => {
-            field.onChange(value);
-            setIsOpen(false);
+          const selectedOption = !multiSelect
+            ? options.find((opt) => opt.value === singleValue || opt.id === singleValue)
+            : null;
+
+          const selectedCount = multiSelect ? selectedValues.length : 0;
+
+          const handleOptionSelect = (value: string | number) => {
+            if (multiSelect) {
+              // Multi-select: toggle selection
+              const currentValues = Array.isArray(field.value) ? field.value : [];
+              if (currentValues.includes(value)) {
+                // Deselect
+                field.onChange(currentValues.filter((v: any) => v !== value));
+              } else {
+                // Select
+                field.onChange([...currentValues, value]);
+              }
+            } else {
+              // Single select: toggle selection
+              if (field.value === value) {
+                // Deselect (clear value)
+                field.onChange("");
+              } else {
+                // Select
+                field.onChange(value);
+                setIsOpen(false);
+                setSearchQuery("");
+              }
+            }
+          };
+
+          const isSelected = (value: string | number) => {
+            if (multiSelect) {
+              return selectedValues.includes(value);
+            }
+            return field.value === value || field.value === value;
           };
 
           return (
             <div
               ref={selectRef}
-              className={`relative ${className.includes("w-") ? "" : "w-[360px]"}`}
+              className={`relative ${className.includes("w-") ? "" : "w-full"}`}
             >
               <div
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full h-12 px-3 rounded-lg border text-sm focus:outline-none focus:border-blue-500 cursor-pointer flex items-center justify-between bg-white ${
-                  error ? "border-red-500" : "border-gray-200"
-                }`}
+                className={`w-full h-12 px-3 rounded-lg border text-sm focus:outline-none focus:border-blue-500 cursor-pointer flex items-center justify-between bg-white ${error ? "border-red-500" : "border-gray-200"
+                  }`}
               >
                 <div className="flex items-center gap-2">
-                  {LeftIcon && (
-                    <div className="flex items-center">
-                      {isImageIcon(LeftIcon) ? (
+                  {/* Display selected value */}
+                  {multiSelect ? (
+                    <>
+                      {/* Show leftIcon for multi-select placeholder */}
+                      {LeftIcon && selectedCount === 0 && (
+                        <div className="flex items-center">
+                          {isImageIcon(LeftIcon) ? (
+                            <Image
+                              src={LeftIcon}
+                              alt="icon"
+                              width={20}
+                              height={20}
+                              className="w-5 h-5"
+                            />
+                          ) : typeof LeftIcon === "function" ? (
+                            <LeftIcon className="w-5 h-5 text-gray-500" />
+                          ) : null}
+                        </div>
+                      )}
+
+                      {/* Show avatars for selected members (up to 5) */}
+                      {showAvatars && selectedCount > 0 ? (
+                        <div className="flex items-center gap-1">
+                          <div className="flex -space-x-2">
+                            {options
+                              .filter((opt) => selectedValues.includes(opt.id || opt.value))
+                              .slice(0, 5)
+                              .map((opt, idx) => (
+                                <div
+                                  key={idx}
+                                  className="relative inline-block"
+                                >
+                                  {opt.avatar && (
+                                    <Image
+                                      src={opt.avatar}
+                                      alt={opt.label || opt.name || ""}
+                                      width={24}
+                                      height={24}
+                                      className="rounded-full border-2 border-white"
+                                    />
+                                  )}
+                                </div>
+                              ))}
+                          </div>
+                          {selectedCount > 5 && (
+                            <span className="text-xs text-gray-600 font-medium ml-1">
+                              +{selectedCount - 5}
+                            </span>
+                          )}
+                          {selectedCount <= 5 && (
+                            <span className="text-sm text-gray-700">
+                              {selectedCount}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-700">
+                          {selectedCount > 0
+                            ? `${selectedCount} selected`
+                            : placeholder}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* Show leftIcon only when no option is selected (placeholder state) */}
+                      {LeftIcon && !selectedOption && (
+                        <div className="flex items-center">
+                          {isImageIcon(LeftIcon) ? (
+                            <Image
+                              src={LeftIcon}
+                              alt="icon"
+                              width={20}
+                              height={20}
+                              className="w-5 h-5"
+                            />
+                          ) : typeof LeftIcon === "function" ? (
+                            <LeftIcon className="w-5 h-5 text-gray-500" />
+                          ) : null}
+                        </div>
+                      )}
+
+                      {/* Show avatar for selected option */}
+                      {showAvatars && selectedOption?.avatar && (
                         <Image
-                          src={LeftIcon}
-                          alt="icon"
+                          src={selectedOption.avatar}
+                          alt={selectedOption.label || selectedOption.name || ""}
                           width={20}
                           height={20}
-                          className="w-5 h-5"
+                          className="rounded-full"
                         />
-                      ) : typeof LeftIcon === "function" ? (
-                        <LeftIcon className="w-4 h-4 text-gray-500" />
-                      ) : null}
-                    </div>
+                      )}
+                      {/* Show icon for selected option */}
+                      {showIcons && selectedOption?.icon && (
+                        <Image
+                          src={selectedOption.icon}
+                          alt={selectedOption.label}
+                          width={20}
+                          height={20}
+                          className="rounded"
+                        />
+                      )}
+                      {/* Show color dot for selected option */}
+                      {selectedOption?.color && (
+                        <div
+                          className={`w-3 h-3 rounded-full ${selectedOption.color}`}
+                        ></div>
+                      )}
+                      <span className="text-gray-700">
+                        {selectedOption?.label || selectedOption?.name || placeholder}
+                      </span>
+                    </>
                   )}
-                  {selectedOption?.color && (
-                    <div
-                      className={`w-3 h-3 rounded-full ${selectedOption.color}`}
-                    ></div>
-                  )}
-                  <span className="text-gray-700">
-                    {selectedOption?.label || placeholder}
-                  </span>
                 </div>
                 <FaCaretDown className="w-4 h-4 text-gray-500" />
               </div>
 
               {isOpen && (
-                <div className="absolute top-full left-0 w-full mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50">
-                  {options.map((option, index) => (
-                    <div
-                      key={index}
-                      onClick={() => handleOptionSelect(option.value)}
-                      className="flex items-center gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer first:rounded-t-lg last:rounded-b-lg"
-                    >
-                      {option.color && (
-                        <div className={`w-3 h-3 rounded-full ${option.color}`}></div>
-                      )}
-                      <span className="text-sm">{option.label}</span>
+                <div className="absolute top-full left-0 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto">
+                  {/* Search Input */}
+                  {enableSearch && (
+                    <div className="p-2 border-b border-gray-200 sticky top-0 bg-white">
+                      <input
+                        ref={searchInputRef}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={searchPlaceholder}
+                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                        onClick={(e) => e.stopPropagation()}
+                      />
                     </div>
-                  ))}
+                  )}
+
+                  {/* Options List */}
+                  <div className="py-2">
+                    {filteredOptions.length === 0 ? (
+                      <div className="px-4 py-2 text-sm text-gray-500 text-center">
+                        No options found
+                      </div>
+                    ) : (
+                      filteredOptions.map((option, index) => {
+                        const optionValue = option.id || option.value;
+                        const selected = isSelected(optionValue);
+
+                        return (
+                          <div
+                            key={index}
+                            onClick={() => handleOptionSelect(optionValue)}
+                            className={`flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors ${selected ? "bg-blue-50" : ""
+                              }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              {/* Show avatar */}
+                              {showAvatars && option.avatar && (
+                                <Image
+                                  src={option.avatar}
+                                  alt={option.label || option.name || ""}
+                                  width={20}
+                                  height={20}
+                                  className="rounded-full"
+                                />
+                              )}
+                              {/* Show icon */}
+                              {showIcons && option.icon && (
+                                <Image
+                                  src={option.icon}
+                                  alt={option.label}
+                                  width={20}
+                                  height={20}
+                                  className="rounded"
+                                />
+                              )}
+                              {/* Show color dot */}
+                              {option.color && (
+                                <div
+                                  className={`w-3 h-3 rounded-full ${option.color}`}
+                                ></div>
+                              )}
+                              <span className="text-sm text-gray-900">
+                                {option.label || option.name}
+                              </span>
+                            </div>
+                            {/* Checkmark for selected */}
+                            {selected && (
+                              <IoCheckmark className="w-4 h-4 text-blue-600" />
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               )}
             </div>

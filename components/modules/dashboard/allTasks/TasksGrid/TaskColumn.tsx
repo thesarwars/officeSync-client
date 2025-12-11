@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import { Status, Task } from "./TaskBoard";
-import CreateTaskDrawer from "../CreateTaskDrawer";
+import CreateTaskModal from "../../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
+import CreateTaskDrawer from "../../../../shared/TaskModal/CreateTaskDrawerWithAllFields";
 import TaskCard from "./TaskCard";
 import { getColorClasses } from "@/components/shared/getColorUtilityClasses";
 
@@ -66,11 +67,21 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         ))}
       </div>
 
-      {/* CreatetaskDrawer */}
-      <CreateTaskDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-      />
+      {/* Modal for md and larger screens */}
+      <div className="hidden md:block">
+        <CreateTaskModal
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+        />
+      </div>
+
+      {/* Drawer for sm and xs screens */}
+      <div className="block md:hidden">
+        <CreateTaskDrawer
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+        />
+      </div>
     </div>
   );
 };

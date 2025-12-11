@@ -28,6 +28,8 @@ import {
   ProfileUpdateValues,
 } from "@/schemas/profileUpdateSchema";
 
+import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
+
 const ProfilePage = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -158,32 +160,39 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-6 pb-24">
-      <h1 className="text-[20px] font-medium text-gray-950">Profile</h1>
+    <>
 
-      <form
-        onSubmit={handleFormSubmit(handleSubmit)}
-        className="flex flex-col gap-4"
-      >
-        <ProfileImageUpload
-          profileImage={profileImage}
-          onImageSelect={handleImageSelect}
-          onRemove={handleRemove}
-        />
 
-        <ProfileFormFields
-          register={register}
-          errors={errors}
-          setValue={setValue}
-          selectedTimezone={selectedTimezone}
-          setSelectedTimezone={setSelectedTimezone}
-        />
+      <div className="flex flex-col gap-6  pb-24">
+        <MobileBackButton title="Profile Settings" />
+        <div className="px-4 lg:px-6 pt-2 lg:pt-6">
+          <h1 className="hidden lg:block text-[20px] font-medium text-gray-950">Profile</h1>
 
-        <EmailSignatureEditor editor={editor} />
+          <form
+            onSubmit={handleFormSubmit(handleSubmit)}
+            className="flex flex-col gap-4"
+          >
+            <ProfileImageUpload
+              profileImage={profileImage}
+              onImageSelect={handleImageSelect}
+              onRemove={handleRemove}
+            />
 
-        <ProfileActionButtons isUpdating={isUpdating} />
-      </form>
-    </div>
+            <ProfileFormFields
+              register={register}
+              errors={errors}
+              setValue={setValue}
+              selectedTimezone={selectedTimezone}
+              setSelectedTimezone={setSelectedTimezone}
+            />
+
+            <EmailSignatureEditor editor={editor} />
+
+            <ProfileActionButtons isUpdating={isUpdating} />
+          </form>
+        </div>
+      </div>
+    </>
   );
 };
 

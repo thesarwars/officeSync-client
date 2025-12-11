@@ -17,10 +17,10 @@ const RightSideProjectDetails = () => {
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-sm h-full">
+      <div className="bg-white rounded-lg shadow-sm h-full overflow-auto">
         {/* Quick Actions */}
-        <div className="p-4 border-b border-gray-200">
-          <div className="flex items-center gap-3.5">
+        <div className="lg:p-4 p-2 border-b border-gray-200">
+          <div className="flex items-center lg:gap-3.5 gap-2">
             <button
               onClick={() => setIsEmailModalOpen(true)}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"

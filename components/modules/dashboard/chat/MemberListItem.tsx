@@ -1,39 +1,39 @@
 import React from "react";
 import Image from "next/image";
-import { Member } from "./types";
+import { User } from "./types";
 
 interface MemberListItemProps {
-    member: Member;
+    user: User;
     onClick: () => void;
 }
 
 export const MemberListItem: React.FC<MemberListItemProps> = ({
-    member,
+    user,
     onClick,
 }) => {
     return (
         <div
             onClick={onClick}
-            className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors"
+            className="flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-gray-50 cursor-pointer transition-colors"
         >
-            <div className="relative">
+            <div className="relative shrink-0">
                 <Image
-                    src={member.avatar}
-                    alt={member.name}
+                    src={user.avatar}
+                    alt={user.name}
                     width={48}
                     height={48}
-                    className="w-12 h-12 rounded-full object-cover"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
                 />
-                {member.isActive && (
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
+                {user.isActive && (
+                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full" />
                 )}
             </div>
             <div className="flex-1 min-w-0">
                 <h4 className="font-semibold text-sm text-gray-900 truncate">
-                    {member.name}
+                    {user.name}
                 </h4>
                 <p className="text-xs text-gray-500">
-                    {member.isActive ? "Active now" : "Offline"}
+                    {user.isActive ? "Active now" : "Offline"}
                 </p>
             </div>
         </div>

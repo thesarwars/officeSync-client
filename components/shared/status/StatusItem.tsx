@@ -93,14 +93,14 @@ const StatusItem: React.FC<StatusItemProps> = ({
           {type === "color" ? (
             <ColorDropdown
               isOpen={editDropdownOpen}
-              onColorSelect={onColorChange || (() => {})}
+              onColorSelect={onColorChange || (() => { })}
               onClose={onToggleDropdown}
             />
           ) : (
             <IconDropdown
               isOpen={editDropdownOpen}
               iconOptions={iconOptions}
-              onIconSelect={onIconChange || (() => {})}
+              onIconSelect={onIconChange || (() => { })}
               onClose={onToggleDropdown}
             />
           )}
@@ -118,14 +118,14 @@ const StatusItem: React.FC<StatusItemProps> = ({
             if (e.key === "Enter") onSaveEdit();
             if (e.key === "Escape") onCancelEdit();
           }}
-          className="flex-1 px-2 py-1 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+          className="flex-1 min-w-0 px-2 py-1 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
           autoFocus
         />
       ) : (
-        <span className="text-gray-900 font-normal flex-1">{status.name}</span>
+        <span className="text-gray-900 font-normal flex-1 min-w-0 truncate">{status.name}</span>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {isEditing ? (
           <>
             <button

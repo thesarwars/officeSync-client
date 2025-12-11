@@ -2,17 +2,17 @@
 
 import React, { useState } from "react";
 import { ChatWindow as ChatWindowType } from "./types";
-import { demoMembers, demoChats } from "./demoData";
+import { demoChats, CURRENT_USER_ID, getUserById } from "./demoData";
 import { ChatWindow } from "./ChatWindow";
 import { MinimizedChat } from "./MinimizedChat";
 
 export const ChatManager: React.FC = () => {
     const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
 
-    const openChat = (memberId: string) => {
+    const openChat = (userId: string) => {
         // Check if chat window already exists
         const existingIndex = chatWindows.findIndex(
-            (w) => w.memberId === memberId
+            (w) => w.memberId === userId
         );
 
         if (existingIndex !== -1) {
@@ -26,7 +26,7 @@ export const ChatManager: React.FC = () => {
             }
         } else {
             // Open new chat window
-            setChatWindows((prev) => [...prev, { memberId, isMinimized: false }]);
+            setChatWindows((prev) => [...prev, { memberId: userId, isMinimized: false }]);
         }
     };
 
@@ -56,9 +56,30 @@ export const ChatManager: React.FC = () => {
             {chatWindows
                 .filter((w) => !w.isMinimized)
                 .map((chatWindow, index) => {
-                    const member = demoMembers.find((m) => m.id === chatWindow.memberId);
-                    const chat = demoChats.find((c) => c.memberId === chatWindow.memberId);
-                    const messages = chat?.messages || [];
+                    const userId = parseInt(chatWindow.memberId);
+                    const user = getUserById(userId);
+
+                    // Find chat between current user and this user
+                    const chat = demoChats.find((c) =>
+                        (c.members.senderId === CURRENT_USER_ID && c.members.receiverId === userId) ||
+                        (c.members.receiverId === CURRENT_USER_ID && c.members.senderId === userId)
+                    );
+
+                    // Convert User to Member format
+                    const member = user ? {
+                        id: user.id.toString(),
+                        name: user.name,
+                        avatar: user.avatar,
+                        isActive: user.isActive
+                    } : null;
+
+                    // Convert IMessage[] to Message[] format
+                    const messages = (chat?.messages || []).map((m, idx) => ({
+                        id: `${chat?.id}-${idx}`,
+                        senderId: m.senderId.toString(),
+                        text: m.text,
+                        timestamp: m.createdAt || new Date()
+                    }));
 
                     if (!member) return null;
 
@@ -78,7 +99,17 @@ export const ChatManager: React.FC = () => {
             {chatWindows
                 .filter((w) => w.isMinimized)
                 .map((chatWindow, index) => {
-                    const member = demoMembers.find((m) => m.id === chatWindow.memberId);
+                    const userId = parseInt(chatWindow.memberId);
+                    const user = getUserById(userId);
+
+                    // Convert User to Member format
+                    const member = user ? {
+                        id: user.id.toString(),
+                        name: user.name,
+                        avatar: user.avatar,
+                        isActive: user.isActive
+                    } : null;
+
                     if (!member) return null;
 
                     return (

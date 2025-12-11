@@ -6,6 +6,7 @@ import StatusItem from "./status/StatusItem";
 import NewStatusInput from "./status/NewStatusInput";
 import DeleteModal from "./status/DeleteModal";
 import { Status, IconOption } from "./status/types";
+import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
 
 interface StatusReusableComponentProps {
   title: string;
@@ -97,11 +98,11 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
       setStatuses(
         statuses.map((status) =>
           status.id === editingStatusId
-            ? { 
-                ...status, 
-                name: editingName,
-                ...(type === 'color' ? { color: editingColor } : { icon: editingIcon })
-              }
+            ? {
+              ...status,
+              name: editingName,
+              ...(type === 'color' ? { color: editingColor } : { icon: editingIcon })
+            }
             : status
         )
       );
@@ -185,86 +186,108 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   );
 
   return (
-    <div className="flex flex-col px-6 pt-6 pb-24">
-      <h1 className="text-[20px] font-medium text-gray-950 mb-6">{title}</h1>
+    <>
+      <MobileBackButton
+        title={title}
+        actionButton={
+          <button
+            onClick={handleNewStatusClick}
+            className="w-[135px] h-10 px-3 py-2 rounded-lg bg-blue-600 text-white flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors"
+          >
+            <LuPlus size={18} />
+            <span className="text-sm font-medium">New Status</span>
+          </button>
+        }
+      />
 
-      <div className="flex items-center justify-between mb-6">
-        <div className="relative w-[320px] h-10">
-          <LuSearch
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-            size={18}
-          />
-          <input
-            type="text"
-            placeholder="Filter by Name"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-full pl-10 pr-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+      <div className="flex flex-col px-4 lg:px-6 lg:pt-6 pb-24">
+        <h1 className="hidden lg:block text-[20px] font-medium text-gray-950 mb-6">
+          {title}
+        </h1>
+
+        {/* Search and New Status Button Section */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-4 lg:pt-0">
+          <div className="relative w-full sm:w-[320px] h-10">
+            <LuSearch
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={18}
+            />
+            <input
+              type="text"
+              placeholder="Filter by Name"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-full pl-10 pr-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
+            />
+          </div>
+
+          {/* Desktop New Status Button */}
+          <div className="hidden lg:block">
+            <button
+              onClick={handleNewStatusClick}
+              className="flex w-[135px] h-10 px-3 py-2 rounded-lg bg-blue-600 text-white items-center justify-center gap-2 hover:bg-blue-700 transition-colors"
+            >
+              <LuPlus size={18} />
+              <span className="text-sm font-medium">New Status</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Status List */}
+        <div className="w-full lg:w-[497px] flex flex-col gap-2 mb-6">
+          {showNewStatusInput && (
+            <NewStatusInput
+              newStatusName={newStatusName}
+              selectedColor={selectedColor}
+              selectedIcon={selectedIcon}
+              isDropdownOpen={isDropdownOpen}
+              onNameChange={setNewStatusName}
+              onColorChange={setSelectedColor}
+              onIconChange={setSelectedIcon}
+              onToggleDropdown={() => setIsDropdownOpen(!isDropdownOpen)}
+              onSave={handleAddStatus}
+              onCancel={handleCancelNewStatus}
+              type={type}
+              iconOptions={iconOptions}
+            />
+          )}
+
+          <DragDropList
+            items={filteredStatuses}
+            onReorder={handleReorder}
+            renderItem={renderStatusItem}
+            className="gap-2"
+            itemClassName="w-full h-[58px] rounded-lg border border-gray-200 bg-white px-4 justify-between"
           />
         </div>
 
-        <button
-          onClick={handleNewStatusClick}
-          className="w-[135px] h-10 px-3 py-2 rounded-lg bg-blue-600 text-white flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors"
-        >
-          <LuPlus size={18} />
-          <span className="text-sm font-medium">New Status</span>
-        </button>
-      </div>
-
-      <div className="w-[497px] flex flex-col gap-2 mb-6">
-        {showNewStatusInput && (
-          <NewStatusInput
-            newStatusName={newStatusName}
-            selectedColor={selectedColor}
-            selectedIcon={selectedIcon}
-            isDropdownOpen={isDropdownOpen}
-            onNameChange={setNewStatusName}
-            onColorChange={setSelectedColor}
-            onIconChange={setSelectedIcon}
-            onToggleDropdown={() => setIsDropdownOpen(!isDropdownOpen)}
-            onSave={handleAddStatus}
-            onCancel={handleCancelNewStatus}
-            type={type}
-            iconOptions={iconOptions}
-          />
-        )}
-
-        <DragDropList
-          items={filteredStatuses}
-          onReorder={handleReorder}
-          renderItem={renderStatusItem}
-          className="gap-2"
-          itemClassName="w-full h-[58px] rounded-lg border border-gray-200 bg-white px-4 justify-between"
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-3 w-[497px]">
-        <button
-          onClick={handleCancel}
-          className="w-[70px] h-10 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors flex items-center justify-center"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={!hasChanges}
-          className={`w-[70px] h-10 rounded-lg text-white transition-colors flex items-center justify-center ${
-            hasChanges
+        {/* Action Buttons */}
+        <div className="flex items-center justify-between gap-3 w-full lg:w-[497px]">
+          <button
+            onClick={handleCancel}
+            className="w-[70px] h-10 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors flex items-center justify-center"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={!hasChanges}
+            className={`w-[70px] h-10 rounded-lg text-white transition-colors flex items-center justify-center ${hasChanges
               ? "bg-blue-600 hover:bg-blue-700"
               : "bg-gray-400 cursor-not-allowed"
-          }`}
-        >
-          Save
-        </button>
-      </div>
+              }`}
+          >
+            Save
+          </button>
+        </div>
 
-      <DeleteModal
-        isOpen={showDeleteModal}
-        onConfirm={confirmDelete}
-        onCancel={cancelDelete}
-      />
-    </div>
+        <DeleteModal
+          isOpen={showDeleteModal}
+          onConfirm={confirmDelete}
+          onCancel={cancelDelete}
+        />
+      </div>
+    </>
   );
 };
 

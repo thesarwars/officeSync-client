@@ -11,18 +11,17 @@ const SubtaskSection: React.FC<SubtaskSectionProps> = ({
 }) => {
   return (
     <div>
-      <div className="px-5 pt-4 pb-3 flex items-center justify-between">
-        {" "}
-        <div className="flex items-center gap-2" onClick={onToggle}>
+      <div className="px-3 sm:px-4 md:px-5 pt-3 sm:pt-4 pb-2 sm:pb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 cursor-pointer" onClick={onToggle}>
           {isOpen ? (
-            <FaCaretDown className="text-gray-600" />
+            <FaCaretDown className="text-gray-600 w-4 h-4" />
           ) : (
-            <FaCaretRight className="text-gray-600" />
+            <FaCaretRight className="text-gray-600 w-4 h-4" />
           )}
-          <p className="text-gray-950 font-medium text-[16px]">Subtask</p>
+          <p className="text-gray-950 font-medium text-sm sm:text-base">Subtask</p>
         </div>
         <FiPlus
-          className="text-gray-600 cursor-pointer hover:text-gray-900"
+          className="text-gray-600 cursor-pointer hover:text-gray-900 w-4 h-4 sm:w-5 sm:h-5"
           onClick={onNewSubtask}
         />
       </div>

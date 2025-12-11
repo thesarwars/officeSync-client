@@ -1,44 +1,65 @@
-import React from "react";
+"use client";
 
+import React, { useState } from "react";
 import { FaAngleRight } from "react-icons/fa6";
 import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 import LeftSideTaskActivityFeed from "@/components/modules/dashboard/taskOverview/LeftSideTaskActivityFeed/LeftSideTaskActivityFeed";
 import RightSideTaskDetails from "@/components/modules/dashboard/taskOverview/RightSideTaskDetails/RightSideTaskDetails";
-// import RightSideProjectDetails from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/RightSideProjectDetails";
-// import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
+import RightSideTaskDetailsSidebar from "@/components/modules/dashboard/taskOverview/RightSideTaskDetails/RightSideTaskDetailsSidebar";
+import SideBarTogglingSVGComponent from "@/public/assets/dashboard-svg/SideBarToggling";
 
 const TaskOverviewPage = () => {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
   return (
-    <div className="bg-gray-50  flex flex-col">
+    <div className="bg-gray-50 px-4 sm:px-6 pt-24 md:pt-6 lg:pt-0 flex flex-col">
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 pb-5">
-        <div className="text-gray-500 flex items-center gap-2">
-          <TaskSVGComponent />
-          <p> Projects</p>
-          <FaAngleRight />
+      <div className="flex items-center justify-between pb-5">
+        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
+          <p className="text-gray-500 flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
+            <TaskSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
+            Projects <FaAngleRight className="text-xs sm:text-sm" />
+          </p>
+          <div className="flex text-gray-950 items-center gap-1 font-medium whitespace-nowrap text-xs sm:text-sm md:text-base">
+            <p>2nd task created</p>
+          </div>
+          <div className="flex text-gray-950 bg-gray-100 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 items-center gap-1 whitespace-nowrap text-xs sm:text-sm md:text-base">
+            <OverviewSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
+            <p>Overview</p>
+          </div>
         </div>
-        <div className="flex text-gray-950 items-center gap-1 font-medium">
-          <p>2nd task created</p>
-        </div>
-        <div className="flex text-gray-950 bg-gray-100 rounded-lg px-2 py-1 items-center gap-1 ">
-          <OverviewSVGComponent />
-          <p>Overview</p>
-        </div>
+
+        {/* Sidebar Toggle Button - Visible only on md and sm screens */}
+        <button
+          onClick={() => setIsSidebarOpen(true)}
+          className="md:block lg:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors ml-2 shrink-0"
+          aria-label="Toggle task details"
+        >
+          <SideBarTogglingSVGComponent color="#09090B" />
+        </button>
       </div>
 
       {/* Main Grid Layout */}
-      <div className="grid grid-cols-12 gap-4 flex-1 ">
-        {/* Left Side - Activity Feed (8 columns) */}
-        <div className="col-span-8 ">
-          <LeftSideTaskActivityFeed />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 overflow-hidden">
+        {/* Left Side - Activity Feed with horizontal scroll */}
+        <div className="lg:col-span-7 overflow-x-auto overflow-y-auto">
+          <div className="min-w-[320px] h-full">
+            <LeftSideTaskActivityFeed />
+          </div>
         </div>
 
-        {/* Right Side - Project Details (4 columns) */}
-        <div className="col-span-4 ">
+        {/* Right Side - Task Details (Hidden on md and sm, visible on lg+) */}
+        <div className="hidden lg:block lg:col-span-5">
           <RightSideTaskDetails />
         </div>
       </div>
+
+      {/* Mobile/Tablet Sidebar */}
+      <RightSideTaskDetailsSidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
     </div>
   );
 };

@@ -13,7 +13,7 @@ const ReuseableAuthButton = ({ buttonName }: { buttonName: string }) => {
           height={20}
           className="object-contain"
         />
-        <span className="text-[16px] font-medium">{buttonName}</span>
+        <span className="md:text-[16px] text-[14px] font-medium">{buttonName}</span>
       </button>
     </div>
   );

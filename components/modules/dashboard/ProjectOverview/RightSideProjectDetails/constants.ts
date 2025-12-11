@@ -38,7 +38,7 @@ export const mockProjectData = {
   id: 1,
   name: "Nest UXUI",
   shortDescription: "",
-  status: "on-track",
+  status: "",
   priority: "",
   lead: null,
   members: [],

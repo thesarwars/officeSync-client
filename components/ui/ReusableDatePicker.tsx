@@ -75,7 +75,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
               />
 
               {isOpen && (
-                <div className={`absolute left-0 right-0 sm:right-auto z-50 bg-white border border-gray-200 rounded-lg shadow-lg max-w-full sm:max-w-none ${isUpward ? "bottom-full mb-1" : "top-full mt-1"
+                <div className={`absolute left-0 right-0 sm:right-auto z-50 bg-white border border-gray-200 rounded-lg shadow-lg max-w-full md:max-w-[320px] ${isUpward ? "bottom-full mb-1" : "top-full mt-1"
                   }`}>
                   <div className="overflow-x-auto">
                     <Calendar

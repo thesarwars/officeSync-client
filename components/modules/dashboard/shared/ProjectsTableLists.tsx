@@ -101,8 +101,9 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                 <div className="text-sm font-medium text-gray-950">Priority</div>
                 <div className="text-sm font-medium text-gray-950">Leads</div>
                 <div className="text-sm font-medium text-gray-950">Members</div>
-                <div className="text-sm font-medium text-gray-950">End Date</div>
                 <div className="text-sm font-medium text-gray-950">Created</div>
+                <div className="text-sm font-medium text-gray-950">End Date</div>
+
                 <div className="text-sm font-medium text-gray-950">Status</div>
             </div>
 
@@ -176,6 +177,15 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                                         <MembersSVGComponent />
                                     </div>
 
+                                    {/* Created Column */}
+
+                                    <div className="flex items-center gap-2">
+                                        <CalenderDateSVGComponent />
+                                        <span className="text-sm text-gray-950 whitespace-nowrap">
+                                            {project.created}
+                                        </span>
+                                    </div>
+
                                     {/* End Date Column */}
                                     <div className="flex items-center gap-2">
                                         <CalenderDateSVGComponent />
@@ -184,8 +194,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                                         </span>
                                     </div>
 
-                                    {/* Created Column */}
-                                    <div className="text-sm text-gray-950">{project.created}</div>
+
 
                                     {/* Status Column */}
                                     <div className="flex items-center gap-2">

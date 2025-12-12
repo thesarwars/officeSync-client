@@ -44,9 +44,15 @@ const MobileSettingsMenu = () => {
             label: "Members",
             icon: MembersSVGComponent,
         },
+
         {
             href: "/settings/task-status",
             label: "Task Status",
+            icon: StatusSVGComponent,
+        },
+        {
+            href: "/settings/project-update",
+            label: "Project Update",
             icon: StatusSVGComponent,
         },
         {

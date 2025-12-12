@@ -5,6 +5,7 @@ import ProjectSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Proj
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Tasks";
 import ReminderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Reminder";
 import Image from "next/image";
+import CircularCheckbox from "@/components/ui/CircularCheckbox";
 
 interface SelectDropdownProps {
   type: "project" | "task" | "reminder";
@@ -108,7 +109,12 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
               <button
                 key={option.id}
                 onClick={() => {
-                  onChange(option.id);
+                  // Toggle selection: deselect if already selected, select if not
+                  if (value === option.id) {
+                    onChange(""); // Deselect by setting empty string
+                  } else {
+                    onChange(option.id); // Select the option
+                  }
                   setIsOpen(false);
                 }}
                 className={`w-full flex items-center justify-between p-2 rounded hover:bg-gray-50 ${value === option.id ? "bg-blue-100" : ""
@@ -134,17 +140,11 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
                     <span className="text-sm">{option.name}</span>
                   </div>
 
-                  {/* Radio Button */}
-                  <div
-                    className={`w-4 h-4 rounded-full border-2 ${value === option.id
-                        ? "bg-blue-600 border-blue-600"
-                        : "bg-white border-gray-200"
-                      }`}
-                  >
-                    {value === option.id && (
-                      <div className="w-full h-full rounded-full bg-blue-600"></div>
-                    )}
-                  </div>
+
+                  {/* Circular Checkbox */}
+                  <CircularCheckbox
+                    checked={value === option.id}
+                  />
                 </div>
               </button>
             ))}

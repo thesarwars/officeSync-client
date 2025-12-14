@@ -1,5 +1,4 @@
 import { useEditor } from "@tiptap/react";
-import { useCallback } from "react";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Underline from "@tiptap/extension-underline";
@@ -23,16 +22,13 @@ export const useTipTapEditor = ({
   maxHeight = "400px",
   placeholder = "",
 }: UseTipTapEditorProps = {}) => {
-  const handleUpdate = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ({ editor }: { editor: any }) => {
-      if (onUpdate) {
-        const content = editor.getHTML();
-        onUpdate(content);
-      }
-    },
-    [onUpdate]
-  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleUpdate = ({ editor }: { editor: any }) => {
+    if (onUpdate) {
+      const content = editor.getHTML();
+      onUpdate(content);
+    }
+  };
 
   const editor = useEditor({
     extensions: [

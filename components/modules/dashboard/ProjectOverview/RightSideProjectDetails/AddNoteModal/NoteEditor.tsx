@@ -2,7 +2,7 @@
 import React from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "../NewEmailModal/ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "../../../../../shared/ReuseableTipTapEditorToolbar";
 
 interface NoteEditorProps {
   content: string;

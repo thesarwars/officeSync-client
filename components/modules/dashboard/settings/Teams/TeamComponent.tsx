@@ -4,16 +4,29 @@ import { TiArrowSortedDown } from "react-icons/ti";
 import { GoArrowDown } from "react-icons/go";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { LuSearch, LuPlus } from "react-icons/lu";
-import Image from "next/image";
+import Image, { StaticImageData } from "next/image";
 
 import team1Logo from "@/public/assets/settings/TeamsSvg/team1-logo.png";
 import team2Logo from "@/public/assets/settings/TeamsSvg/team2-logo.png";
 import CreateTeamModal from "@/components/modules/dashboard/settings/Teams/CreateTeamModal";
 import MobileBackButton from "../MobileBackButton";
+import { getTeamIcon } from "../../../../shared/Teams/teamIcons";
 
-const demoTeamsData = [
+interface Team {
+  logo: StaticImageData;
+  icon?: string;
+  name: string;
+  projects: string;
+  members: string;
+  tasks: string;
+  status: "Active" | "Inactive";
+  createdAt: string;
+}
+
+const demoTeamsData: Team[] = [
   {
     logo: team1Logo,
+    icon: "Code",
     name: "Team name 1",
     projects: "02",
     members: "03",
@@ -23,6 +36,7 @@ const demoTeamsData = [
   },
   {
     logo: team2Logo,
+    icon: "Design",
     name: "Team name 2",
     projects: "05",
     members: "06",
@@ -204,13 +218,22 @@ const TeamComponent = () => {
                     >
                       {/* Name Column - Aligned with group header text */}
                       <div className="flex items-center gap-2 pl-6">
-                        <Image
-                          src={team.logo}
-                          alt={team.name}
-                          width={16}
-                          height={16}
-                          className="rounded-full"
-                        />
+                        {team.icon ? (
+                          <div className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-600">
+                            {React.createElement(
+                              getTeamIcon(team.icon) || "span",
+                              { size: 16 }
+                            )}
+                          </div>
+                        ) : (
+                          <Image
+                            src={team.logo}
+                            alt={team.name}
+                            width={16}
+                            height={16}
+                            className="rounded-full"
+                          />
+                        )}
                         <span className="text-sm text-gray-950">{team.name}</span>
                       </div>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ReuseableLinkModal from "../../../../shared/ReuseableLinkModal";
 import { Editor } from "@tiptap/react";
 import {
   VscBold,
@@ -41,15 +42,26 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
       editor.off("transaction", handleUpdate);
     };
   }, [editor]);
-  const addLink = () => {
-    const url = window.prompt("Enter URL:");
-    if (url) {
-      editor.chain().focus().setLink({ href: url }).run();
+
+  
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+
+  const handleLinkClick = () => {
+    if (editor.isActive("link")) {
+      editor.chain().focus().unsetLink().run();
+    } else {
+      setIsLinkModalOpen(true);
     }
   };
 
-  const removeLink = () => {
-    editor.chain().focus().unsetLink().run();
+  const handleSaveLink = (url: string) => {
+    if (url) {
+      const trimmedUrl = url.trim();
+      if (trimmedUrl) {
+         editor.chain().focus().extendMarkRange("link").setLink({ href: trimmedUrl }).run();
+      }
+    }
+    setIsLinkModalOpen(false);
   };
 
   const setHeading = (level: 1 | 2 | 3) => {
@@ -169,7 +181,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         {/* Link & Color */}
         <ToolbarButton
-          onClick={editor.isActive("link") ? removeLink : addLink}
+          onClick={handleLinkClick}
           isActive={editor.isActive("link")}
           title={editor.isActive("link") ? "Remove Link" : "Add Link"}
         >
@@ -199,6 +211,14 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           <VscArrowRight className="w-4 h-4" />
         </ToolbarButton>
       </div>
+
+      {isLinkModalOpen && (
+        <ReuseableLinkModal 
+          isOpen={isLinkModalOpen} 
+          onClose={() => setIsLinkModalOpen(false)} 
+          onSave={handleSaveLink}
+        />
+      )}
     </div>
   );
 };

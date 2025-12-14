@@ -1,7 +1,7 @@
 "use client";
 import React, { useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { initialProjectStatuses } from "@/components/shared/constants";
+import { initialProjectStatuses } from "@/components/shared/Teams/constants";
 import { IoCheckmark } from "react-icons/io5";
 
 interface ProjectStatusDropdownProps {

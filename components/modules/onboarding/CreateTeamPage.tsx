@@ -1,13 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from "react";
+import { IoClose } from "react-icons/io5";
 import { UseFormReturn } from "react-hook-form";
 import Image from "next/image";
-import EmojiPicker from "emoji-picker-react";
 import { toast } from "sonner";
 import backIcon from "@/public/assets/onboarding/back.png";
 import teamIcon from "@/public/assets/onboarding/team.png";
 import ReusableInput from "@/components/ui/ReusableInput";
 import StepIndicator from "./StepIndicator";
+import TeamIconsModal from "../../shared/Teams/TeamIconsModal";
+import { getTeamIcon } from "../../shared/Teams/teamIcons";
 
 interface CreateTeamPageProps {
   form: UseFormReturn<any>;
@@ -31,16 +33,16 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
     handleSubmit,
     formState: { errors },
   } = form;
-  const [selectedEmoji, setSelectedEmoji] = useState<string>("");
-  const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+  const [selectedIcon, setSelectedIcon] = useState<string>("");
+  const [showIconModal, setShowIconModal] = useState<boolean>(false);
 
-  const handleEmojiClick = (emojiData: any) => {
-    setSelectedEmoji(emojiData.emoji);
-    setShowEmojiPicker(false);
+  const handleIconSelect = (iconName: string) => {
+    setSelectedIcon(iconName);
+    setShowIconModal(false);
   };
 
   const handleFormSubmit = (data: any) => {
-    const formData = { ...data, teamIcon: selectedEmoji };
+    const formData = { ...data, teamIcon: selectedIcon };
     console.log(formData);
     toast.success("Team created successfully!");
     onNext(formData);
@@ -75,22 +77,35 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
               <div className="relative pr-0 sm:pr-1">
                 <button
                   type="button"
-                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                  className="w-[46px] h-[46px] flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
+                  onClick={() => setShowIconModal(true)}
+                  className="w-[46px] h-[46px] flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
                 >
-                  {selectedEmoji ? (
-                    <span className="text-3xl border border-gray-200 bg-gray-50 rounded-lg p-1">
-                      {selectedEmoji}
+                  {selectedIcon ? (
+                    <span className="text-xl text-gray-900">
+                      {React.createElement(getTeamIcon(selectedIcon) || "span")}
                     </span>
                   ) : (
                     <Image src={teamIcon} alt="Team" width={46} height={46} />
                   )}
                 </button>
-                {showEmojiPicker && (
-                  <div className="absolute top-12 left-0 sm:left-auto sm:right-0 z-10 scale-90 sm:scale-100 origin-top-left sm:origin-top-right">
-                    <EmojiPicker onEmojiClick={handleEmojiClick} />
-                  </div>
+                {selectedIcon && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedIcon("");
+                    }}
+                    className="absolute -top-2 -right-2 bg-white rounded-full border border-gray-200 p-1 hover:bg-gray-50 transition-colors shadow-sm"
+                  >
+                    <IoClose className="w-3 h-3 text-gray-500" />
+                  </button>
                 )}
+                <TeamIconsModal
+                  isOpen={showIconModal}
+                  onClose={() => setShowIconModal(false)}
+                  onSelect={handleIconSelect}
+                  selectedIcon={selectedIcon}
+                />
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">

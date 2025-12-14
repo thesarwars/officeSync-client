@@ -24,7 +24,7 @@ import {
   projectOptions,
   labelOptions,
   mockTaskData,
-} from "../../../../shared/constants";
+} from "../../../../shared/Teams/constants";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 
 const TaskDetailsComponent = () => {

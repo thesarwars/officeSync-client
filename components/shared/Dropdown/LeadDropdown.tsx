@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { leadOptions } from "@/components/shared/constants";
+import { leadOptions } from "@/components/shared/Teams/constants";
 import { IoCheckmark, IoSearch } from "react-icons/io5";
 import Image from "next/image";
 

@@ -17,7 +17,7 @@ import {
     projectOptions,
     priorityOptions,
     labelOptions,
-} from "@/components/shared/constants";
+} from "@/components/shared/Teams/constants";
 // import Image from "next/image";
 // import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 

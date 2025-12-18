@@ -1,5 +1,5 @@
 import AuthCard from "@/components/modules/auth/AuthCard";
-import React from "react";
+
 
 const LoginPage = () => {
   return (
@@ -8,6 +8,7 @@ const LoginPage = () => {
       linkText="Sign Up"
       linkHref="/signup"
       linkLabel="Don't have an account?"
+      action="login"
     />
   );
 };

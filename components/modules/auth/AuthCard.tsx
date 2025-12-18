@@ -1,14 +1,22 @@
+
+"use client";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import ReuseableAuthButton from "./ReuseableAuthButton";
+import { useAuthenticateMutation } from "@/lib/api/authApi";
+import { useDispatch } from "react-redux";
+import { setAuthAction } from "@/lib/slice/authSlice";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface AuthCardProps {
   buttonText: string;
   linkText: string;
   linkHref: string;
   linkLabel: string;
+  action?: "login" | "signup";
 }
 
 const AuthCard: React.FC<AuthCardProps> = ({
@@ -16,7 +24,27 @@ const AuthCard: React.FC<AuthCardProps> = ({
   linkText,
   linkHref,
   linkLabel,
+  action = "login",
 }) => {
+  const [authenticate, { isLoading }] = useAuthenticateMutation();
+  const dispatch = useDispatch();
+  const router = useRouter();
+
+  const handleAuth = async () => {
+    try {
+      const response = await authenticate(action).unwrap();
+      if (response?.success && response?.data) {
+        dispatch(setAuthAction(response.data.action));
+      
+        router.push(response.data.authUrl);
+      }else{
+        toast.error(response?.message)
+      }
+    } catch (error) {
+      console.error("Authentication failed:", error);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col items-center md:justify-center px-4 md:py-4 py-12 bg-white">
       <div className="w-full max-w-[500px] bg-white rounded-2xl md:border md:border-gray-200 border-none p-2 md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow:none flex flex-col flex-1 md:flex-none">
@@ -43,8 +71,10 @@ const AuthCard: React.FC<AuthCardProps> = ({
               Project management made easy
             </p>
           </div>
-          <div className="md:my-12 my-6">
-            <ReuseableAuthButton buttonName={buttonText} />
+          <div className="md:my-12 my-6 ">
+            <div onClick={handleAuth}>
+               <ReuseableAuthButton buttonName={isLoading ? "Loading..." : buttonText} />
+            </div>
           </div>
           <div className="md:space-y-6 space-y-4 w-[260px] md:w-full mx-auto">
             <p className="text-gray-500 text-[16px] text-center leading-relaxed">

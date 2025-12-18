@@ -12,6 +12,10 @@ import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { removeUser } from "@/lib/slice/userSlice";
+import { logout } from "@/services/authServices";
+import { RootState } from "@/lib/store";
 
 // Notification and Reminder components
 import NotificationModal from "./notifications/NotificationModal";
@@ -85,6 +89,8 @@ const Topbar = () => {
   const reminderModalRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+  const dispatch = useDispatch();
+  const user = useSelector((state: RootState) => state.user.user);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -120,9 +126,14 @@ const Topbar = () => {
     };
   }, []);
 
-  const handleLogout = () => {
-    console.log("logout");
-    router.push("/login");
+  const handleLogout = async () => {
+    try {
+      await logout();
+      dispatch(removeUser());
+      router.push("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   const openChat = (userId: number) => {
@@ -235,6 +246,7 @@ const Topbar = () => {
           <div className="relative" ref={profileDropdownRef}>
             <IconButton
               isProfile
+              imageSrc={user?.avatarUrl || undefined}
               IconComponent={AvatarSVGComponent}
               onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
             />

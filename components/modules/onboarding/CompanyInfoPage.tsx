@@ -3,29 +3,67 @@
 
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
-import React from "react";
-import { UseFormReturn } from "react-hook-form";
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import StepIndicator from "./StepIndicator";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { companyInfoSchema } from "@/schemas/onboardingSchema";
+import * as z from "zod";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
+type CompanyInfoData = z.infer<typeof companyInfoSchema>;
 
 interface CompanyInfoPageProps {
-  form: UseFormReturn<any>;
-  onNext: (data: any) => void;
+  setupTenantAction: (data: any) => Promise<any>;
   currentStep: number;
-  totalSteps: number;
 }
 
 const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
-  form,
-  onNext,
+  setupTenantAction,
   currentStep,
-  totalSteps,
 }) => {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<CompanyInfoData>({
+    resolver: zodResolver(companyInfoSchema),
+    mode: "onChange",
+    defaultValues: {
+      companyName: "",
+      companyType: "",
+      teamSize: "",
+    },
+  });
+
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
   } = form;
+
+  const onSubmit = async (data: CompanyInfoData) => {
+    setIsLoading(true);
+    try {
+      // Map data to match API schema: { name, companyType, teamSize }
+      const payload = {
+        name: data.companyName,
+        companyType: data.companyType,
+        teamSize: data.teamSize,
+      };
+      
+     await setupTenantAction(payload);
+ 
+      toast.success("Organization details saved successfully!");
+      router.push("/onboarding/team");
+    } catch (error: any) {
+      console.error("Setup tenant error:", error);
+      toast.error(error.message || "Failed to setup tenant.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const companyTypes = [
     { value: "agency", label: "Agency" },
@@ -40,7 +78,7 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
   return (
     <div className="w-full max-w-[624px] mx-auto px-0 md:px-6">
       <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
-        <form onSubmit={handleSubmit(onNext)} className="space-y-8 sm:space-y-10">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 sm:space-y-10">
           <div className="space-y-8 sm:space-y-10">
             <h1 className="text-2xl sm:text-3xl md:text-[32px] font-medium text-gray-950 text-center">
               Tell us about your company
@@ -92,10 +130,14 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
           </div>
 
           <div className="flex flex-col items-center gap-4 sm:gap-6">
-            <button type="submit" className="onboard-btn">
-              Next
+            <button 
+              type="submit" 
+              className="onboard-btn disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoading}
+            >
+              {isLoading ? "Saving..." : "Next"}
             </button>
-            <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
+            <StepIndicator currentStep={currentStep} totalSteps={4} />
           </div>
         </form>
       </div>

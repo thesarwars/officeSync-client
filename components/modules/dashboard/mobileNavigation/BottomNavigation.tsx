@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+import Image from "next/image";
 import { RxAvatar } from "react-icons/rx";
 
 // Dashboard SVG components
@@ -11,15 +12,19 @@ import BellSVGComponent from "@/public/assets/dashboard-svg/Bell";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 
-interface BottomNavigationProps {
-    onChatClick?: () => void;
-}
 
-const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
+import { useDispatch, useSelector } from "react-redux";
+import { removeUser } from "@/lib/slice/userSlice";
+import { logout } from "@/services/authServices";
+import { RootState } from "@/lib/store";
+
+const BottomNavigation = () => {
     const [isProfileDropupOpen, setIsProfileDropupOpen] = useState(false);
     const dropupRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
     const pathname = usePathname();
+    const dispatch = useDispatch();
+    const user = useSelector((state: RootState) => state.user.user);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -45,9 +50,14 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
         };
     }, [isProfileDropupOpen]);
 
-    const handleLogout = () => {
-        console.log("logout");
-        router.push("/login");
+    const handleLogout = async () => {
+        try {
+            await logout();
+            dispatch(removeUser());
+            router.push("/login");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
     };
 
     return (
@@ -61,7 +71,17 @@ const BottomNavigation = ({ onChatClick }: BottomNavigationProps) => {
                             className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]"
                             aria-label="Profile menu"
                         >
-                            <RxAvatar className={`text-[22px] ${pathname?.startsWith('/settings/profile') ? 'text-blue-600' : 'text-gray-600'}`} />
+                            {user?.avatarUrl ? (
+                                <Image
+                                    src={user.avatarUrl}
+                                    alt="Profile"
+                                    width={22}
+                                    height={22}
+                                    className="w-[22px] h-[22px] rounded-full object-cover"
+                                />
+                            ) : (
+                                <RxAvatar className={`text-[22px] ${pathname?.startsWith('/settings/profile') ? 'text-blue-600' : 'text-gray-600'}`} />
+                            )}
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/settings/profile') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Profile</span>
                         </button>
 

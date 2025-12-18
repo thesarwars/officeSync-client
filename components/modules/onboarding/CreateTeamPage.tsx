@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
+
 import React, { useState } from "react";
 import { IoClose } from "react-icons/io5";
-import { UseFormReturn } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import Image from "next/image";
 import { toast } from "sonner";
 import backIcon from "@/public/assets/onboarding/back.png";
@@ -10,42 +12,69 @@ import ReusableInput from "@/components/ui/ReusableInput";
 import StepIndicator from "./StepIndicator";
 import TeamIconsModal from "../../shared/Teams/TeamIconsModal";
 import { getTeamIcon } from "../../shared/Teams/teamIcons";
+import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { createTeamSchema } from "@/schemas/onboardingSchema";
+
+type CreateTeamData = z.infer<typeof createTeamSchema>;
 
 interface CreateTeamPageProps {
-  form: UseFormReturn<any>;
-  onNext: (data: any) => void;
-  onBack: () => void;
-  onSkip: () => void;
+  createTeamAction: (data: any) => Promise<any>;
   currentStep: number;
-  totalSteps: number;
 }
 
 const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
-  form,
-  onNext,
-  onBack,
-  onSkip,
+  createTeamAction,
   currentStep,
-  totalSteps,
 }) => {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState<string>("");
+  const [showIconModal, setShowIconModal] = useState<boolean>(false);
+
+  const form = useForm<CreateTeamData>({
+    resolver: zodResolver(createTeamSchema),
+  });
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = form;
-  const [selectedIcon, setSelectedIcon] = useState<string>("");
-  const [showIconModal, setShowIconModal] = useState<boolean>(false);
 
   const handleIconSelect = (iconName: string) => {
     setSelectedIcon(iconName);
     setShowIconModal(false);
   };
 
-  const handleFormSubmit = (data: any) => {
-    const formData = { ...data, teamIcon: selectedIcon };
-    console.log(formData);
-    toast.success("Team created successfully!");
-    onNext(formData);
+  const handleFormSubmit = async (data: CreateTeamData) => {
+    setIsLoading(true);
+    try {
+      // Map schema: { teamName, teamIdentifier, teamIcon } -> API: { name, identifier, icon }
+      const payload = {
+        name: data.teamName,
+        identifier: data.teamIdentifier,
+        icon: selectedIcon,
+      };
+
+      await createTeamAction(payload);
+      toast.success("Team created successfully!");
+      router.push("/onboarding/invite");
+    } catch (error: any) {
+      console.error("Create team error:", error);
+      toast.error(error.message || "Failed to create team.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const onSkip = () => {
+    router.push("/onboarding/invite");
+  };
+
+  const onBack = () => {
+    router.back();
   };
 
   return (
@@ -146,8 +175,12 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
           </div>
 
           <div className="flex flex-col items-center gap-4 sm:gap-6">
-            <button type="submit" className="onboard-btn">
-              Create Team
+            <button 
+              type="submit" 
+              className="onboard-btn disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoading}
+            >
+              {isLoading ? "Creating..." : "Create Team"}
             </button>
             <button
               type="button"
@@ -156,7 +189,7 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
             >
               I&lsquo;ll do this later
             </button>
-            <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
+            <StepIndicator currentStep={currentStep} totalSteps={4} />
           </div>
         </form>
       </div>

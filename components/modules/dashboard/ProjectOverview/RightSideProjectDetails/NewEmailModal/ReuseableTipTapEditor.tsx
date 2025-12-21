@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "./ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "../../../../../shared/ReuseableTipTapEditorToolbar";
 import { FaPaperclip } from "react-icons/fa";
 import { MdSend } from "react-icons/md";
 import AttachmentPreview, {

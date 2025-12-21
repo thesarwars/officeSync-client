@@ -1,4 +1,6 @@
-import React from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
+import React, { useState } from "react";
 import Image from "next/image";
 import logo from "@/public/assets/auth/brandLogo.png";
 import backIcon from "@/public/assets/onboarding/back.png";
@@ -10,10 +12,11 @@ import messageIcon from "@/public/assets/onboarding/Message.png";
 import dashboardIcon from "@/public/assets/onboarding/dashboard.png";
 import premiumIcon from "@/public/assets/onboarding/premium.png";
 import StepIndicator from "./StepIndicator";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface WelcomePageProps {
-  onStart: () => void;
-  onBack: () => void;
+  startTrialAction: () => Promise<any>;
 }
 
 const features = [
@@ -54,7 +57,28 @@ const features = [
   },
 ];
 
-const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
+const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const onStart = async () => {
+    setIsLoading(true);
+    try {
+      await startTrialAction();
+      toast.success("Welcome aboard! Trial started.");
+      router.push("/"); // Redirect to dashboard or home
+    } catch (error: any) {
+      console.error("Start trial error:", error);
+      toast.error(error.message || "Failed to start trial.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const onBack = () => {
+    router.back();
+  };
+
   return (
     <div className="flex flex-col md:flex-row justify-center gap-0 w-full max-w-[1200px] mx-auto px-0 md:px-6">
       <div className="w-full md:w-[462px] bg-white rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none md:border md:border-gray-200 border-none p-4 sm:p-8 md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none flex flex-col justify-between min-h-[410px] md:min-h-[600px]">
@@ -73,7 +97,7 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
               alt="OfficeSync"
               width={145}
               height={52}
-              className="w-28 h-auto sm:w-36 md:w-[145px]"
+              className="w-28 sm:w-36 md:w-[145px] h-auto"
             />
             <div className="space-y-3 sm:space-y-4">
               <h1 className="text-2xl sm:text-3xl md:text-[32px] font-medium text-gray-950 leading-tight">
@@ -89,9 +113,10 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
         <div className="space-y-4 sm:space-y-6 mt-0">
           <button
             onClick={onStart}
-            className="w-full h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base"
+            disabled={isLoading}
+            className="w-full h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Start Free Trial
+            {isLoading ? "Starting..." : "Start Free Trial"}
           </button>
           <div className="flex justify-center">
             <StepIndicator currentStep={3} totalSteps={4} />
@@ -112,7 +137,8 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ onStart, onBack }) => {
                   alt={feature.title}
                   width={24}
                   height={24}
-                  className="shrink-0 pt-1 sm:pt-1.5 w-5 h-5 sm:w-6 sm:h-6"
+                  className="shrink-0 pt-1 sm:pt-1.5 w-5 sm:w-6"
+                  style={{ height: 'auto' }}
                 />
                 <div className="flex-1">
                   <h3 className="text-xs sm:text-sm font-medium text-gray-950 mb-0.5 sm:mb-1">

@@ -18,8 +18,8 @@ import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
-import { priorityOptions, memberOptions, labelOptions } from "@/components/shared/constants";
+import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
+import { priorityOptions, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,

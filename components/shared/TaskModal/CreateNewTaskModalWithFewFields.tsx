@@ -2,11 +2,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import { projectOptions, initialTaskStatuses, memberOptions, labelOptions } from "@/components/shared/constants";
+import { projectOptions, initialTaskStatuses, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
 import { IoClose } from "react-icons/io5";
 import { EditorContent, Editor } from "@tiptap/react";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
-import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
 import { FaCaretRight } from "react-icons/fa";

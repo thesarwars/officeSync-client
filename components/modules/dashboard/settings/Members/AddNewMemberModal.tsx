@@ -5,7 +5,7 @@ import { TiArrowSortedDown } from "react-icons/ti";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import { IoCheckmark } from "react-icons/io5";
-import { teamOptions } from "@/components/shared/constants";
+import { teamOptions } from "@/components/shared/Teams/constants";
 
 interface AddNewMemberModalProps {
   isOpen: boolean;

@@ -11,7 +11,7 @@ import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRis
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
-import { ProjectUpdateOptions } from "@/components/shared/constants";
+import { ProjectUpdateOptions } from "@/components/shared/Teams/constants";
 
 const AllActivitiesComponent = () => {
   const [updateText, setUpdateText] = useState("");

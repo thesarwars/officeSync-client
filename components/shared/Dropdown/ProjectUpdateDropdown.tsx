@@ -1,7 +1,7 @@
 "use client";
 import React, { useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ProjectUpdateOptions } from "@/components/shared/constants";
+import { ProjectUpdateOptions } from "@/components/shared/Teams/constants";
 import { IoCheckmark } from "react-icons/io5";
 
 interface ProjectUpdateDropdownProps {

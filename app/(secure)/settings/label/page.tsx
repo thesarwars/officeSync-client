@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import { FaCheck } from "react-icons/fa6";
@@ -8,8 +7,9 @@ import labelBag from "@/public/assets/settings/labelIcon/bag.png";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { LuSearch, LuPlus } from "react-icons/lu";
 import Image, { StaticImageData } from "next/image";
-import EmojiPicker from "emoji-picker-react";
 import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
+import LabelIconsModal from "@/components/shared/Labels/LabelIconsModal";
+import { getLabelIcon } from "@/components/shared/Labels/labelIcons";
 
 interface LabelData {
   icon: string | StaticImageData;
@@ -21,14 +21,14 @@ interface LabelData {
 
 const demoLabelsData: LabelData[] = [
   {
-    icon: labelBag,
+    icon: "Business",
     name: "Bug",
     usage: "01",
     lastApplied: "1 Hour Ago",
     created: "Jan 21",
   },
   {
-    icon: labelBag,
+    icon: "Code",
     name: "Feature",
     usage: "05",
     lastApplied: "2 Hour Ago",
@@ -41,13 +41,13 @@ const LabelPage = () => {
   const [labels, setLabels] = useState<LabelData[]>(demoLabelsData);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newLabelName, setNewLabelName] = useState("");
-  const [selectedEmoji, setSelectedEmoji] = useState("");
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState("");
+  const [showIconModal, setShowIconModal] = useState(false);
 
   const handleAddNewLabel = () => {
     setIsAddingNew(true);
-    setSelectedEmoji("");
-    setShowEmojiPicker(false);
+    setSelectedIcon("");
+    setShowIconModal(false);
   };
 
   const handleSaveNewLabel = () => {
@@ -61,7 +61,7 @@ const LabelPage = () => {
         return;
       }
       const newLabel: LabelData = {
-        icon: selectedEmoji || labelBag,
+        icon: selectedIcon || labelBag,
         name: newLabelName,
         usage: "00",
         lastApplied: "Never",
@@ -72,20 +72,20 @@ const LabelPage = () => {
       };
       setLabels([newLabel, ...labels]);
       setNewLabelName("");
-      setSelectedEmoji("");
+      setSelectedIcon("");
       setIsAddingNew(false);
     }
   };
 
-  const handleEmojiClick = (emojiData: any) => {
-    setSelectedEmoji(emojiData.emoji);
-    setShowEmojiPicker(false);
+  const handleIconSelect = (iconName: string) => {
+    setSelectedIcon(iconName);
+    setShowIconModal(false);
   };
 
   const handleCancelNewLabel = () => {
     setNewLabelName("");
-    setSelectedEmoji("");
-    setShowEmojiPicker(false);
+    setSelectedIcon("");
+    setShowIconModal(false);
     setIsAddingNew(false);
   };
 
@@ -165,11 +165,15 @@ const LabelPage = () => {
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors"
+                        onClick={() => setShowIconModal(true)}
+                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors border border-gray-200 "
                       >
-                        {selectedEmoji ? (
-                          <span className="text-lg">{selectedEmoji}</span>
+                        {selectedIcon ? (
+                          <span className="text-lg text-gray-900">
+                            {React.createElement(
+                              getLabelIcon(selectedIcon) || "span"
+                            )}
+                          </span>
                         ) : (
                           <Image
                             src={labelBag}
@@ -180,6 +184,12 @@ const LabelPage = () => {
                           />
                         )}
                       </button>
+                      <LabelIconsModal
+                        isOpen={showIconModal}
+                        onClose={() => setShowIconModal(false)}
+                        onSelect={handleIconSelect}
+                        selectedIcon={selectedIcon}
+                      />
                     </div>
                     <input
                       type="text"
@@ -223,8 +233,10 @@ const LabelPage = () => {
                   {/* Name Column */}
                   <div className="flex items-center gap-2">
                     {typeof label.icon === "string" ? (
-                      <span className="text-lg w-8 h-8 flex items-center justify-center">
-                        {label.icon}
+                      <span className="text-lg w-8 h-8 flex items-center justify-center text-gray-600">
+                        {React.createElement(
+                          getLabelIcon(label.icon) || "span"
+                        )}
                       </span>
                     ) : (
                       <Image
@@ -258,20 +270,6 @@ const LabelPage = () => {
         </div>
       </div>
 
-      {/* Emoji Picker Modal - Positioned Outside Table */}
-      {showEmojiPicker && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/20 z-40"
-            onClick={() => setShowEmojiPicker(false)}
-          />
-          {/* Emoji Picker */}
-          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95vw] sm:w-auto  max-h-[80vh] overflow-auto">
-            <EmojiPicker onEmojiClick={handleEmojiClick} />
-          </div>
-        </>
-      )}
     </>
   );
 };

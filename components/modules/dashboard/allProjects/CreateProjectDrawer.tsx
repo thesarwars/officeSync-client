@@ -17,7 +17,7 @@ import {
   memberOptions,
   priorityOptions,
   labelOptions,
-} from "@/components/shared/constants";
+} from "@/components/shared/Teams/constants";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;

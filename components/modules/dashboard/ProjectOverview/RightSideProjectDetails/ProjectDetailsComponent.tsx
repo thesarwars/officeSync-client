@@ -25,7 +25,7 @@ import {
   memberOptions,
   mockProjectData,
 } from "./constants";
-import { initialProjectStatuses, teamOptions } from "@/components/shared/constants";
+import { initialProjectStatuses, teamOptions } from "@/components/shared/Teams/constants";
 
 const ProjectDetailsComponent = () => {
   const [project, setProject] = useState(mockProjectData);

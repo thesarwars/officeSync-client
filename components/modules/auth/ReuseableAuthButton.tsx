@@ -5,7 +5,7 @@ import outlookIcon from "@/public/assets/auth/outlookIcon.png";
 const ReuseableAuthButton = ({ buttonName }: { buttonName: string }) => {
   return (
     <div>
-      <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
+      <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer">
         <Image
           src={outlookIcon}
           alt="Outlook Icon"

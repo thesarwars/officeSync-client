@@ -4,7 +4,7 @@ import { FiPlus } from "react-icons/fi";
 import { FiX } from "react-icons/fi";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/NewEmailModal/ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 
 interface TaskHeaderProps {
   onNewSubtask: () => void;

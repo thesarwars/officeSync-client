@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { IoClose } from "react-icons/io5";
 import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
-import { FaUser } from "react-icons/fa";
+
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
@@ -17,7 +17,7 @@ import {
     projectOptions,
     priorityOptions,
     labelOptions,
-} from "@/components/shared/constants";
+} from "@/components/shared/Teams/constants";
 // import Image from "next/image";
 // import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 

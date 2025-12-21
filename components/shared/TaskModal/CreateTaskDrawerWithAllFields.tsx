@@ -18,7 +18,7 @@ import {
     projectOptions,
     priorityOptions,
     labelOptions,
-} from "@/components/shared/constants";
+} from "@/components/shared/Teams/constants";
 interface CreateTaskDrawerProps {
     isOpen: boolean;
     onClose: () => void;

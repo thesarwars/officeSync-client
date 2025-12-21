@@ -10,12 +10,13 @@ import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import BellSVGComponent from "@/public/assets/dashboard-svg/Bell";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
-import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
+// import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
 import { Search } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "@/lib/slice/userSlice";
 import { logout } from "@/services/authServices";
 import { RootState } from "@/lib/store";
+import { RxAvatar } from "react-icons/rx";
 
 // Notification and Reminder components
 import NotificationModal from "./notifications/NotificationModal";
@@ -28,8 +29,13 @@ import { MinimizedChat } from "./chat/MinimizedChat";
 import { demoUsers, demoChats, CURRENT_USER_ID, getOtherUserId, getUserById } from "./chat/demoData";
 import { ChatWindow as ChatWindowType } from "./chat/types";
 
+interface IconProps extends React.SVGProps<SVGSVGElement> {
+  color?: string;
+  size?: number;
+}
+
 interface IconButtonProps {
-  IconComponent?: React.ComponentType<React.SVGProps<SVGSVGElement> & { color?: string }>;
+  IconComponent?: React.ComponentType<IconProps>;
   isProfile?: boolean;
   imageSrc?: string;
   href?: string;
@@ -63,12 +69,17 @@ const IconButton = ({
         <Image
           src={imageSrc}
           alt="Profile"
-          width={32}
-          height={32}
-          className="w-8 h-8 rounded-full"
+          width={isProfile ? 40 : 32}
+          height={isProfile ? 40 : 32}
+          className={`${isProfile ? "w-10 h-10" : "w-8 h-8"} rounded-full object-cover`}
         />
       ) : IconComponent ? (
-        <IconComponent color={isActive ? "#ffffff" : "#6b7280"} />
+        <IconComponent
+          color={isActive ? "#ffffff" : "#6b7280"}
+          size={isProfile ? 24 : 20}
+          width={isProfile ? 24 : 20}
+          height={isProfile ? 24 : 20}
+        />
       ) : null}
     </div>
   );
@@ -247,7 +258,7 @@ const Topbar = () => {
             <IconButton
               isProfile
               imageSrc={user?.avatarUrl || undefined}
-              IconComponent={AvatarSVGComponent}
+              IconComponent={RxAvatar}
               onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
             />
 

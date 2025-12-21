@@ -5,16 +5,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
+// import Underline from "@tiptap/extension-underline";
 import {
   TaskItem,
   TaskList,
-  BulletList,
-  OrderedList,
-  ListItem,
+  // BulletList,
+  // OrderedList,
+  // ListItem,
 } from "@tiptap/extension-list";
-import Heading from "@tiptap/extension-heading";
-import Paragraph from "@tiptap/extension-paragraph";
+// import Heading from "@tiptap/extension-heading";
+// import Paragraph from "@tiptap/extension-paragraph";
 
 import {
   ProfileImageUpload,
@@ -40,27 +40,28 @@ const ProfilePage = () => {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3],
-        },
-        bulletList: {
-          HTMLAttributes: {
-            class: "list-disc ml-3",
-          },
-        },
-        orderedList: {
-          HTMLAttributes: {
-            class: "list-decimal ml-3",
-          },
-        },
-        paragraph: {
-          HTMLAttributes: {
-            class: "",
-          },
-        },
-      }),
-      Underline,
+      StarterKit,
+      // .configure({
+      //   heading: {
+      //     levels: [1, 2, 3],
+      //   },
+      //   bulletList: {
+      //     HTMLAttributes: {
+      //       class: "list-disc ml-3",
+      //     },
+      //   },
+      //   orderedList: {
+      //     HTMLAttributes: {
+      //       class: "list-decimal ml-3",
+      //     },
+      //   },
+      //   paragraph: {
+      //     HTMLAttributes: {
+      //       class: "",
+      //     },
+      //   },
+      // }),
+      // Underline,
       TaskList.configure({
         HTMLAttributes: {
           class: "list-none ml-0",
@@ -72,13 +73,13 @@ const ProfilePage = () => {
           class: "flex items-start gap-2",
         },
       }),
-      BulletList,
-      OrderedList,
-      Paragraph,
-      ListItem,
-      Heading.configure({
-        levels: [1, 2, 3],
-      }),
+      // BulletList,
+      // OrderedList,
+      // Paragraph,
+      // ListItem,
+      // Heading.configure({
+      //   levels: [1, 2, 3],
+      // }),
     ],
     content: "",
     immediatelyRender: false,

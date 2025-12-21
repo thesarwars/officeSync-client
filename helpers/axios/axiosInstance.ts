@@ -3,8 +3,8 @@
 import {
   getAccessTokenFromCookies,
   getNewAccessToken,
-  removeTokenFromCookies,
 } from "@/services/authServices";
+import { clearSession } from "@/helpers/sessionHelper";
 import { IGenericErrorResponse } from "@/types/responseType/ResponseTypes";
 import axios, { AxiosResponse } from "axios";
 
@@ -49,7 +49,7 @@ axiosInstance.interceptors.response.use(
         }
       } catch (refreshError) {
         console.error("Token refresh failed:", refreshError);
-        await removeTokenFromCookies();
+        await clearSession();
         return Promise.reject(error);
       }
     }

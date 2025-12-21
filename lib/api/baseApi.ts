@@ -9,7 +9,7 @@ export const baseApi = createApi({
   }),
  
   endpoints: () => ({}),
-  tagTypes: ["Auth", "Onboarding"],
+  tagTypes: ["Auth", "Onboarding", "Integration"],
 
 
   //  baseUrl: `${process.env.NEXT_PUBLIC_BASE_API}`,

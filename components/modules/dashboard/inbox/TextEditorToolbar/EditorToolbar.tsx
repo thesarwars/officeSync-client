@@ -104,7 +104,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           <MdFormatUnderlined className="w-4 h-4" />
         </ToolbarButton>
 
-        <ToolbarDivider />
+        {/* <ToolbarDivider /> */}
 
         {/* Headings */}
         <ToolbarButton
@@ -113,6 +113,22 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           title="Heading 1"
         >
           <MdTitle className="w-4 h-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => setHeading(2)}
+          isActive={editor.isActive("heading", { level: 2 })}
+          title="Heading 2"
+        >
+          <span className="text-xs font-bold leading-none">H2</span>
+        </ToolbarButton>
+
+        <ToolbarButton
+          onClick={() => setHeading(3)}
+          isActive={editor.isActive("heading", { level: 3 })}
+          title="Heading 3"
+        >
+          <span className="text-xs font-bold leading-none">H3</span>
         </ToolbarButton>
 
         <ToolbarDivider />

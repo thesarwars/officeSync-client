@@ -18,16 +18,17 @@ const integrationApi = baseApi.injectEndpoints({
       }),
     }),
 
-    handleOutlookCallback: builder.query({
+    handleOutlookCallback: builder.mutation({
       query: ({ code, state }: { code: string; state: string }) => ({
         url: `/integrations/outlook/callback?code=${code}&state=${state}`,
         method: "GET",
       }),
+      invalidatesTags: ["Integration"],
     }),
 
     getOutlookIntegrationStatus: builder.query({
-      query: () => ({
-        url: "/integrations/outlook/status",
+      query: ({ type }: { type: string }) => ({
+        url: `/integrations/outlook/status?type=${type}`,
         method: "GET",
       }),
       providesTags: ["Integration"],
@@ -46,7 +47,7 @@ const integrationApi = baseApi.injectEndpoints({
 export const {
   useGetUserIntegrationsQuery,
   useInitiateOutlookIntegrationMutation,
-  useHandleOutlookCallbackQuery,
+  useHandleOutlookCallbackMutation,
   useGetOutlookIntegrationStatusQuery,
   useDisconnectOutlookIntegrationMutation,
 } = integrationApi;

@@ -4,6 +4,8 @@ import EmailTopbar from "@/components/modules/dashboard/inbox/EmailTopbar";
 import NewEmailCard from "@/components/modules/dashboard/inbox/NewEmailCard";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
+import { Loader2 } from "lucide-react";
 
 const InboxLayout = ({ children }: { children: React.ReactNode }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -14,8 +16,29 @@ const InboxLayout = ({ children }: { children: React.ReactNode }) => {
     setShowNewEmail(true);
   };
 
+  const { data: statusData, isLoading } = useGetOutlookIntegrationStatusQuery({ type: "ms_outlook" });
+  const isConnected = statusData?.data?.connected;
+//  console.log("statusData",statusData);
   // Check if we're on a dynamic route (e.g., /inbox/[id])
   const isDetailRoute = pathname !== "/inbox";
+
+  if (isLoading) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (!isConnected) {
+    return (
+      <div className="h-full bg-gray-50 flex flex-col overflow-hidden">
+        <main className="flex-1 p-4">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full bg-gray-50 pt-20 pb-16 lg:pt-0 lg:pb-0 p-2 sm:p-4 flex flex-col overflow-hidden">

@@ -38,7 +38,7 @@ const AuthCard: React.FC<AuthCardProps> = ({
       
         router.push(response.data.authUrl);
       }else{
-        toast.error(response?.message)
+        toast.error(response?.message || "Failed to authenticate. Please try again.")
       }
     } catch (error) {
       console.error("Authentication failed:", error);

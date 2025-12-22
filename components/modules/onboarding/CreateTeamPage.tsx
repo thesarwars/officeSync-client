@@ -2,6 +2,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { setTeamId } from "@/lib/slice/onboardingSlice";
 import { IoClose } from "react-icons/io5";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
@@ -29,6 +31,7 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
   currentStep,
 }) => {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<string>("");
   const [showIconModal, setShowIconModal] = useState<boolean>(false);
@@ -58,7 +61,10 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
         icon: selectedIcon,
       };
 
-      await createTeamAction(payload);
+      const res = await createTeamAction(payload);
+      if (res?.data?.id) {
+        dispatch(setTeamId(res.data.id));
+      }
       toast.success("Team created successfully!");
       router.push("/onboarding/invite");
     } catch (error: any) {

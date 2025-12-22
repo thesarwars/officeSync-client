@@ -2,15 +2,20 @@
 import EmailSidebar from "@/components/modules/dashboard/inbox/EmailSidebar";
 import EmailTopbar from "@/components/modules/dashboard/inbox/EmailTopbar";
 import NewEmailCard from "@/components/modules/dashboard/inbox/NewEmailCard";
-import React, { useState } from "react";
-import { usePathname } from "next/navigation";
+import React, { useState, Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
 import { Loader2 } from "lucide-react";
 
-const InboxLayout = ({ children }: { children: React.ReactNode }) => {
-  const [searchQuery, setSearchQuery] = useState("");
+const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
+  const searchParams = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("scsearchQuery") || "");
   const [showNewEmail, setShowNewEmail] = useState(false);
   const pathname = usePathname();
+
+  React.useEffect(() => {
+    setSearchQuery(searchParams.get("scsearchQuery") || "");
+  }, [searchParams]);
 
   const handleNewEmail = () => {
     setShowNewEmail(true);
@@ -55,7 +60,7 @@ const InboxLayout = ({ children }: { children: React.ReactNode }) => {
       <div className={`flex gap-2 sm:gap-4 mt-2 sm:mt-4 flex-1 overflow-hidden ${showNewEmail ? "lg:flex hidden" : ""}`}>
         {/* EmailSidebar - Hidden on mobile when on detail route or showing new email */}
         <div className={`w-full lg:w-80 ${isDetailRoute ? "hidden lg:block" : "block"}`}>
-          <EmailSidebar searchQuery={searchQuery} />
+          <EmailSidebar />
         </div>
 
         {/* Content Area - Show on desktop always, show on mobile only when on detail route */}
@@ -75,6 +80,18 @@ const InboxLayout = ({ children }: { children: React.ReactNode }) => {
         </div>
       )}
     </div>
+  );
+};
+
+const InboxLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <Suspense fallback={
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    }>
+      <InboxLayoutContent>{children}</InboxLayoutContent>
+    </Suspense>
   );
 };
 

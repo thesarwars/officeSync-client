@@ -137,7 +137,7 @@ const EmailTextEditorHeader = ({
               </button>
 
               {showReminderDropdown && (
-                <div className="absolute top-12 right-0 sm:left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+                <div className="absolute top-12 right-0 sm:left-[-60px] bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
                   {[1, 2, 3, 4, 5, 6].map((day) => (
                     <div
                       key={day}

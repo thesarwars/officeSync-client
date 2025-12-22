@@ -8,6 +8,10 @@ const emailApi = baseApi.injectEndpoints({
         url: "/email/folders",
         method: "GET",
       }),
+      transformResponse: (response: any) => {
+        // Extract the nested data object from the API response
+        return response.data || response;
+      },
       providesTags: ["Email"],
     }),
 
@@ -16,6 +20,7 @@ const emailApi = baseApi.injectEndpoints({
         folder?: string;
         search?: string;
         filter?: string;
+        sort?: string;
         top?: number;
         skip?: number;
         unreadOnly?: boolean;
@@ -24,6 +29,10 @@ const emailApi = baseApi.injectEndpoints({
         method: "GET",
         params,
       }),
+      transformResponse: (response: any) => {
+        // Extract the nested data object from the API response
+        return response.data || response;
+      },
       providesTags: ["Email"],
     }),
 
@@ -41,6 +50,10 @@ const emailApi = baseApi.injectEndpoints({
         url: `/email/messages/${id}`,
         method: "GET",
       }),
+      transformResponse: (response: any) => {
+        // Extract the nested data object from the API response
+        return response.data || response;
+      },
       providesTags: ["Email"],
     }),
 
@@ -49,6 +62,10 @@ const emailApi = baseApi.injectEndpoints({
         url: `/email/conversations/${id}`,
         method: "GET",
       }),
+      transformResponse: (response: any) => {
+        // Extract the nested data object from the API response
+        return response.data || response;
+      },
       providesTags: ["Email"],
     }),
 

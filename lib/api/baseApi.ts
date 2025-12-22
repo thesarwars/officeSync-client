@@ -9,7 +9,7 @@ export const baseApi = createApi({
   }),
  
   endpoints: () => ({}),
-  tagTypes: ["Auth", "Onboarding", "Integration", "Email"],
+  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team"],
 
 
 

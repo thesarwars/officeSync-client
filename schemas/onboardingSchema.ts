@@ -14,15 +14,15 @@ export const companyInfoSchema = z.object({
     .trim()
     .min(1, { message: "Please select your team size" }),
 });
-export const inviteTeamSchema = z.object({
+export const inviteMembersSchema = z.object({
   emails: z
     .array(
       z.object({
-        email: z.email({ message: "Invalid email" }).optional(),
-        role: z.string().optional(),
+        email: z.email({ message: "Invalid email" }),
+        tenantRole: z.string(),
       })
-    )
-    .optional(),
+    ),
+    teamId: z.string(),
 });
 
 export const createTeamSchema = z.object({

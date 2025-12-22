@@ -29,13 +29,15 @@ const AuthCard: React.FC<AuthCardProps> = ({
   const [authenticate, { isLoading }] = useAuthenticateMutation();
   const dispatch = useDispatch();
   const router = useRouter();
+  // const actionfromstore = useSelector((state: RootState) => state.auth.action);
+  // console.log("actionfromstore", actionfromstore);
 
   const handleAuth = async () => {
     try {
       const response = await authenticate(action).unwrap();
       if (response?.success && response?.data) {
-        dispatch(setAuthAction(response.data.action));
-      
+        // console.log("action", response.data.action);
+        dispatch(setAuthAction(response.data.action));    
         router.push(response.data.authUrl);
       }else{
         toast.error(response?.message || "Failed to authenticate. Please try again.")

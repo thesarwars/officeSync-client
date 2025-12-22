@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { removeTeamId } from "@/lib/slice/onboardingSlice";
 import Image from "next/image";
 import logo from "@/public/assets/auth/brandLogo.png";
 import backIcon from "@/public/assets/onboarding/back.png";
@@ -59,14 +61,18 @@ const features = [
 
 const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
 
   const onStart = async () => {
     setIsLoading(true);
     try {
-      await startTrialAction();
+      const res = await startTrialAction();
+    if(res?.data?.success){
+      dispatch(removeTeamId());
       toast.success("Welcome aboard! Trial started.");
       router.push("/"); // Redirect to dashboard or home
+    }
     } catch (error: any) {
       console.error("Start trial error:", error);
       toast.error(error.message || "Failed to start trial.");

@@ -46,6 +46,10 @@ axiosInstance.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           
           return axiosInstance(originalRequest);
+        } else {
+          // Token refresh failed, clear session and redirect to login
+          await clearSession();
+          return Promise.reject(error);
         }
       } catch (refreshError) {
         console.error("Token refresh failed:", refreshError);

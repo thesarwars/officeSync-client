@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "./api/baseApi";
 import authReducer from "./slice/authSlice";
 import userReducer from "./slice/userSlice";
+import onboardingReducer from "./slice/onboardingSlice";
 import storage from "redux-persist/lib/storage";
 import {
   persistReducer,
@@ -14,18 +15,31 @@ import {
   REGISTER,
 } from "redux-persist";
 
+const persistAuthConfig = {
+  key: "auth",
+  storage,
+};
+
 const persistUserConfig = {
   key: "user",
   storage,
 };
 
+const persistOnboardingConfig = {
+  key: "onboarding",
+  storage,
+};
+
+const persistedAuthReducer = persistReducer(persistAuthConfig, authReducer);
 const persistedUserReducer = persistReducer(persistUserConfig, userReducer);
+const persistedOnboardingReducer = persistReducer(persistOnboardingConfig, onboardingReducer);
 
 export const store = configureStore({
   reducer: {
     [baseApi.reducerPath]: baseApi.reducer,
-    auth: authReducer,
+    auth: persistedAuthReducer,
     user: persistedUserReducer,
+    onboarding: persistedOnboardingReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

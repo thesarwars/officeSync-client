@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { RootState } from "@/lib/store";
 import { setTokenInCookies } from "@/services/authServices";
+import { clearAuthAction } from "@/lib/slice/authSlice";
 
 const AuthCallbackPage = () => {
   const searchParams = useSearchParams();
@@ -25,6 +26,9 @@ const AuthCallbackPage = () => {
     { code: code || "", state: state || "" },
     { skip: !code || !state }
   );
+
+
+  // console.log("data", data);
 
   useEffect(() => {
     if (isProcessed.current) return;
@@ -44,9 +48,11 @@ const AuthCallbackPage = () => {
             toast.success("Please complete your onboarding steps");
             router.push(nextPageUrl || "/onboarding");
           } else {
+            // console.log("action", action);
             toast.success(
               action === "login" ? "Login successful!" : "Signup successful!"
             );
+            dispatch(clearAuthAction());
             router.push("/");
           }
         } catch (err) {

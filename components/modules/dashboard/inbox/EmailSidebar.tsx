@@ -1,5 +1,4 @@
-"use client";
-import React, { useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { BiSortAlt2 } from "react-icons/bi";
 import {
   MdOutlineDeleteOutline,
@@ -9,149 +8,156 @@ import { IoFilterOutline, IoCheckmark } from "react-icons/io5";
 import { AiOutlineMail } from "react-icons/ai";
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
-import arfazProfilePic from "@/public/assets/dashboard-svg/userIcon.jpg";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useListEmailMessagesQuery } from "@/lib/api/emailApi";
+import { Loader2 } from "lucide-react";
 
-interface EmailSidebarProps {
-  searchQuery: string;
+interface Message {
+  id: string;
+  conversationId: string;
+  subject: string;
+  from: {
+    email: string;
+    name: string;
+  };
+  bodyPreview: string;
+  isRead: boolean;
+  receivedDateTime: string;
 }
 
-const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
+interface ListMessagesResponse {
+  messages: Message[];
+  totalCount: number;
+  nextLink: string;
+}
+
+const EmailSidebar = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  
+  const scsearchQuery = searchParams.get("scsearchQuery") || "";
+  const urlFilter = searchParams.get("filter") || "All";
+  const urlSort = searchParams.get("sort") || "newest";
+
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-  const [sortOrder, setSortOrder] = useState("newest");
-  const [selectedFilter, setSelectedFilter] = useState("All");
-  const [hoveredEmail, setHoveredEmail] = useState<number | null>(null);
+  const [hoveredEmail, setHoveredEmail] = useState<string | null>(null);
+  
+  // Infinite scroll states
+  const [allMessages, setAllMessages] = useState<Message[]>([]);
+  const [skip, setSkip] = useState(0);
+  const top = 50;
+  const observer = useRef<IntersectionObserver | null>(null);
 
-  const emailThreads = [
-    {
-      threadId: 1,
-      subject: "Welcome to OfficeSync!",
-      senderName: "OfficeSync",
-      senderImage: officesyncLogo,
-      body: "Hi Arfaz, Thank you for signing up for OfficeSync! We're thrilled to have you on board.",
-      dateTime: "2024-01-01T10:00:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 2,
-      subject: "Frontend Developer Offer Letter – Elegant IT Limited",
-      senderName: "Elegant IT HR",
-      senderImage: arfazProfilePic,
-      body: "Dear Arfaz, We are pleased to offer you the position of Frontend Developer at Elegant IT Limited.",
-      dateTime: "2024-02-15T09:00:00Z",
-      isRead: false,
-    },
-    {
-      threadId: 3,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 4,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 5,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 6,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 7,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 8,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
-    {
-      threadId: 9,
-      subject: "Project Update Meeting",
-      senderName: "John Smith",
-      senderImage: arfazProfilePic,
-      body: "Hi team, Let's schedule a meeting to discuss the project updates for this week.",
-      dateTime: "2024-03-10T14:30:00Z",
-      isRead: true,
-    },
+  const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery({
+    folder: "inbox",
+    search: scsearchQuery,
+    filter: urlFilter !== "All" ? urlFilter : undefined,
+    sort: urlSort,
+    top,
+    skip,
+    unreadOnly: urlFilter === "Unread" ? true : undefined,
+  });
 
-  ];
+  console.log("Email data:", emailData);
+
+  // Create a stable key from query parameters to detect changes
+  const queryParamsKey = `${scsearchQuery}|${urlFilter}|${urlSort}`;
+  
+  // Use a ref to store the previous query key
+  const prevQueryParamsRef = useRef(queryParamsKey);
+  
+  // Determine if we need to reset (query params changed)
+  const shouldReset = prevQueryParamsRef.current !== queryParamsKey;
+  
+  // Update the ref after determining if we should reset
+  if (shouldReset) {
+    prevQueryParamsRef.current = queryParamsKey;
+  }
+
+  // Handle data updates - this responds to external data changes
+  useEffect(() => {
+    const data = emailData as ListMessagesResponse | undefined;
+    
+    if (!data?.messages) return;
+    
+    // If we should reset or skip is 0, replace all messages
+    if (shouldReset || skip === 0) {
+      setAllMessages(data.messages);
+      if (shouldReset && skip !== 0) {
+        setSkip(0);
+      }
+    } else {
+      // Append new messages for pagination
+      setAllMessages(prev => {
+        // Avoid duplicates
+        const newMessages = data.messages.filter(
+          (msg) => !prev.some(p => p.id === msg.id)
+        );
+        return [...prev, ...newMessages];
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emailData, skip]);
+
+  const lastEmailElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (isLoading || isFetching) return;
+      if (observer.current) observer.current.disconnect();
+      
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && emailData?.nextLink) {
+          setSkip(prev => prev + top);
+        }
+      });
+      
+      if (node) observer.current.observe(node);
+    },
+    [isLoading, isFetching, emailData?.nextLink]
+  );
+
+  const updateUrl = (name: string, value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value && value !== "All") {
+      params.set(name, value);
+    } else {
+      params.delete(name);
+    }
+    router.push(`${pathname}?${params.toString()}`);
+  };
 
   const filterOptions = [
     { label: "All", icon: AiOutlineMail },
     { label: "Unread", icon: MdOutlineMarkEmailUnread },
   ];
 
-  const router = useRouter();
-
-  const handleEmailClick = (threadId: number) => {
-    router.push(`/inbox/${threadId}`);
+  const handleEmailClick = (conversationId: string) => {
+    router.push(`/inbox/${conversationId}`);
   };
 
-  const handleDelete = (threadId: number) => {
-    console.log("Delete email thread:", threadId);
+  const handleDelete = (id: string) => {
+    console.log("Delete email message:", id);
   };
 
   const formatTime = (dateTime: string) => {
     const date = new Date(dateTime);
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
+    const now = new Date();
+    
+    // If today, show time
+    if (date.toDateString() === now.toDateString()) {
+      return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+    // Otherwise show date
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
     });
   };
-
-  // Filter emails based on search query and selected filter
-  const filteredEmails = emailThreads.filter((email) => {
-    const matchesSearch =
-      searchQuery === "" ||
-      email.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      email.senderName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      email.body.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesFilter =
-      selectedFilter === "All" ||
-      (selectedFilter === "Unread" && !email.isRead);
-
-    return matchesSearch && matchesFilter;
-  });
-
-  const sortedEmails = [...filteredEmails].sort((a, b) => {
-    const dateA = new Date(a.dateTime).getTime();
-    const dateB = new Date(b.dateTime).getTime();
-    return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
-  });
 
   return (
     <div className="w-full bg-white rounded-lg flex flex-col h-full overflow-hidden">
@@ -178,23 +184,23 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
                       key={option.label}
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
                       onClick={() => {
-                        setSelectedFilter(option.label);
+                        updateUrl("filter", option.label);
                         setShowFilterDropdown(false);
                       }}
                     >
-                      {selectedFilter === option.label && (
+                      {urlFilter === option.label && (
                         <IoCheckmark className="w-4 h-4 text-blue-600" />
                       )}
                       <IconComponent
                         className={
-                          selectedFilter === option.label
+                          urlFilter === option.label
                             ? "text-blue-600"
                             : "text-gray-700"
                         }
                       />
                       <span
                         className={
-                          selectedFilter === option.label
+                          urlFilter === option.label
                             ? "text-blue-600"
                             : "text-gray-700"
                         }
@@ -220,22 +226,24 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
             {showSortDropdown && (
               <div className="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
                 <div
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                  className={`px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm flex items-center justify-between ${urlSort === "oldest" ? "text-blue-600 font-medium" : "text-gray-700"}`}
                   onClick={() => {
-                    setSortOrder("oldest");
+                    updateUrl("sort", "oldest");
                     setShowSortDropdown(false);
                   }}
                 >
                   Oldest on top
+                  {urlSort === "oldest" && <IoCheckmark className="w-4 h-4" />}
                 </div>
                 <div
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
+                  className={`px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm flex items-center justify-between ${urlSort === "newest" ? "text-blue-600 font-medium" : "text-gray-700"}`}
                   onClick={() => {
-                    setSortOrder("newest");
+                    updateUrl("sort", "newest");
                     setShowSortDropdown(false);
                   }}
                 >
                   Newest on top
+                  {urlSort === "newest" && <IoCheckmark className="w-4 h-4" />}
                 </div>
               </div>
             )}
@@ -244,74 +252,104 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
       </div>
 
       {/* Scrollable Email list with thin scrollbar */}
-      <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin">
-        {sortedEmails.map((email) => (
-          <div
-            key={email.threadId}
-            className="p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0"
-            onClick={() => handleEmailClick(email.threadId)}
-            onMouseEnter={() => setHoveredEmail(email.threadId)}
-            onMouseLeave={() => setHoveredEmail(null)}
-          >
-            <div className="flex items-start gap-2 sm:gap-3">
-              <Image
-                src={email.senderImage}
-                alt={email.senderName}
-                width={36}
-                height={36}
-                className="rounded-full sm:w-10 sm:h-10"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <p
-                    className={`text-xs sm:text-sm truncate ${!email.isRead
-                      ? "font-bold text-gray-900"
-                      : "font-medium text-gray-900"
-                      }`}
-                  >
-                    {email.senderName}
-                  </p>
-                  <span className="text-[10px] sm:text-xs text-gray-500 ml-2">
-                    {formatTime(email.dateTime)}
-                  </span>
-                </div>
-                <p
-                  className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
-                    ? "font-bold text-gray-900"
-                    : "font-medium text-gray-900"
-                    }`}
-                >
-                  {email.subject}
-                </p>
-                <p className="text-[10px] sm:text-xs text-gray-600 truncate">
-                  {email.body.substring(0, 50)}...
-                </p>
-              </div>
-            </div>
-
-            {/* Delete icon - Always visible on mobile, hover on desktop */}
-            <div
-              className={`absolute top-10 right-4 ${hoveredEmail === email.threadId ? "lg:block" : "lg:hidden"
-                } block`}
-            >
+      <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin relative">
+        {isLoading && skip === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
+            <p className="text-sm text-gray-500">Loading emails...</p>
+          </div>
+        ) : error ? (
+          <div className="p-8 text-center text-red-500">
+            <p className="text-sm font-medium">Failed to load emails</p>
+            <p className="text-xs mt-1">Please try refreshing the page</p>
+          </div>
+        ) : (
+          <>
+            {allMessages.map((email, index) => (
               <div
-                className="p-1 hover:bg-red-100 bg-gray-200 rounded group"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete(email.threadId);
-                }}
-                title="Delete"
+                key={email.id}
+                ref={index === allMessages.length - 1 ? lastEmailElementRef : null}
+                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email.isRead ? "bg-blue-50/30" : ""}`}
+                onClick={() => handleEmailClick(email.conversationId)}
+                onMouseEnter={() => setHoveredEmail(email.id)}
+                onMouseLeave={() => setHoveredEmail(null)}
               >
-                <MdOutlineDeleteOutline className="w-4 h-4 text-gray-500 group-hover:text-red-500" />
-              </div>
-            </div>
-          </div>
-        ))}
+                <div className="flex items-start gap-2 sm:gap-3">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">
+                    {email.from?.name ? (
+                      <span className="text-sm font-bold">{email.from.name[0].toUpperCase()}</span>
+                    ) : (
+                      <Image
+                        src={officesyncLogo}
+                        alt="OfficeSync"
+                        width={24}
+                        height={24}
+                      />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <p
+                        className={`text-xs sm:text-sm truncate ${!email.isRead
+                          ? "font-bold text-gray-900"
+                          : "font-medium text-gray-700"
+                          }`}
+                      >
+                        {email.from?.name || email.from?.email || "Unknown"}
+                      </p>
+                      <span className="text-[10px] sm:text-xs text-gray-500 ml-2 shrink-0">
+                        {formatTime(email.receivedDateTime)}
+                      </span>
+                    </div>
+                    <p
+                      className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
+                        ? "font-bold text-gray-900"
+                        : "font-medium text-gray-800"
+                        }`}
+                    >
+                      {email.subject || "(No Subject)"}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-gray-500 truncate">
+                      {email.bodyPreview}
+                    </p>
+                  </div>
+                </div>
 
-        {sortedEmails.length === 0 && (
-          <div className="p-8 text-center text-gray-500">
-            <p className="text-sm">No emails found</p>
-          </div>
+                {/* Delete icon - Always visible on mobile, hover on desktop */}
+                <div
+                  className={`absolute top-1/2 -translate-y-1/2 right-4 ${hoveredEmail === email.id ? "lg:block" : "lg:hidden"
+                    } hidden sm:block`}
+                >
+                  <div
+                    className="p-1.5 hover:bg-red-100 bg-white border border-gray-200 rounded-lg group shadow-sm transition-all"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(email.id);
+                    }}
+                    title="Delete"
+                  >
+                    <MdOutlineDeleteOutline className="w-4 h-4 text-gray-400 group-hover:text-red-500" />
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {isFetching && skip > 0 && (
+              <div className="p-4 flex items-center justify-center border-t border-gray-50">
+                <Loader2 className="w-5 h-5 animate-spin text-blue-600 mr-2" />
+                <span className="text-xs text-gray-500">Loading more...</span>
+              </div>
+            )}
+
+            {allMessages.length === 0 && !isLoading && (
+              <div className="p-8 text-center text-gray-500">
+                <p className="text-sm">No emails found</p>
+                {scsearchQuery && (
+                   <p className="text-xs mt-1 italic">Try searching for something else</p>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

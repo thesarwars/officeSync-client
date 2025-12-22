@@ -50,8 +50,18 @@ export const getNewAccessToken = async (): Promise<string | null> => {
       `${process.env.NEXT_PUBLIC_BASE_API}/auth/refresh`,
       { refreshToken }
     );
+    // console.log("Token refresh response:", res.data);
 
-    const { accessToken, refreshToken: newRefreshToken } = res.data;
+    // Extract tokens from the nested data object
+    const accessToken = res.data.data?.accessToken;
+    const newRefreshToken = res.data.data?.refreshToken;
+    // console.log("New access token:", accessToken);
+    // console.log("New refresh token:", newRefreshToken);
+    
+    if (!accessToken) {
+      throw new Error("No access token in refresh response");
+    }
+
     await setTokenInCookies(accessToken, newRefreshToken);
     return accessToken;
   } catch (error: unknown) {
@@ -60,9 +70,8 @@ export const getNewAccessToken = async (): Promise<string | null> => {
     } else {
       console.error("Unknown error refreshing token:", error);
     }
-    await logout();
+    // Clear tokens when refresh fails
+    await removeTokenFromCookies();
     return null;
   }
 };
-
-

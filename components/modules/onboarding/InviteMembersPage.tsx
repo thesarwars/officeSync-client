@@ -1,48 +1,58 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 
 import Image from "next/image";
 import backIcon from "@/public/assets/onboarding/back.png";
 import StepIndicator from "./StepIndicator";
 import ReusableSelect from "@/components/ui/ReusableSelect";
-import { inviteTeamSchema } from "@/schemas/onboardingSchema";
+import { inviteMembersSchema } from "@/schemas/onboardingSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-type InviteTeamData = z.infer<typeof inviteTeamSchema>;
+type InviteMembersData = z.infer<typeof inviteMembersSchema>;
 
-interface InviteTeamPageProps {
+interface InviteMembersPageProps {
   inviteMembersAction: (data: any) => Promise<any>;
   currentStep: number;
 }
 
-const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
+const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
   inviteMembersAction,
   currentStep,
 }) => {
   const router = useRouter();
+  const { teamId } = useSelector((state: RootState) => state.onboarding);
   const [isLoading, setIsLoading] = useState(false);
   
   // Initialize form with 3 empty emails
-  const form = useForm<InviteTeamData>({
-    resolver: zodResolver(inviteTeamSchema),
+  const form = useForm<InviteMembersData>({
+    resolver: zodResolver(inviteMembersSchema),
     defaultValues: {
+      teamId: teamId || "",
       emails: [
-        { email: "", role: "member" },
-        { email: "", role: "member" },
-        { email: "", role: "member" },
+        { email: "", tenantRole: "member" },
+        { email: "", tenantRole: "member" },
+        { email: "", tenantRole: "member" },
       ],
     },
   });
 
-  const { register, handleSubmit, control, watch } = form;
+  const { register, handleSubmit, control, watch, setValue } = form;
+
+  useEffect(() => {
+    if (teamId) {
+      setValue("teamId", teamId);
+    }
+  }, [teamId, setValue]);
   const formEmails = watch("emails") || [];
 
-  const onSubmit = async (data: InviteTeamData) => {
+  const onSubmit = async (data: InviteMembersData) => {
     setIsLoading(true);
     try {
       if (!data.emails || data.emails.length === 0) {
@@ -58,30 +68,17 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
         return;
       }
 
-      // Group by role to match API schema: { emails: [], tenantRole: "" }
-      const invitesByRole: Record<string, string[]> = {};
+      // Map to API schema: { emails: [{ email, tenantRole }], teamId }
+      const payload = {
+        emails: validInvites.map((invite) => ({
+          email: invite.email,
+          tenantRole: (invite.tenantRole || "member").toLowerCase(),
+        })),
+        teamId: data.teamId,
+      };
 
-      validInvites.forEach(invite => {
-        const apiRole = (invite.role || "member").toLowerCase();
-        
-        if (!invitesByRole[apiRole]) {
-          invitesByRole[apiRole] = [];
-        }
-        invitesByRole[apiRole].push(invite.email!);
-      });
-
-      // Execute requests in parallel
-      const promises = Object.entries(invitesByRole).map(async ([role, emails]) => {
-        const payload = {
-            emails,
-            tenantRole: role
-        };
-        const response = await inviteMembersAction(payload);
-        console.log(`Invite response for role ${role}:`, response);
-        return response;
-      });
-
-      await Promise.all(promises);
+      const response = await inviteMembersAction(payload);
+      console.log("Invite response:", response);
       
       toast.success("Invitations sent successfully!");
       router.push("/onboarding/start-trial");
@@ -139,7 +136,7 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
                   <ReusableSelect
                     options={roleOptions}
                     control={control}
-                    name={`emails.${index}.role`}
+                    name={`emails.${index}.tenantRole`}
                     className="w-full sm:w-[118px]"
                   />
                 </div>
@@ -170,4 +167,4 @@ const InviteTeamPage: React.FC<InviteTeamPageProps> = ({
   );
 };
 
-export default InviteTeamPage;
+export default InviteMembersPage;

@@ -3,17 +3,17 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 // Dashboard SVG components
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import BellSVGComponent from "@/public/assets/dashboard-svg/Bell";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
-// import AvatarSVGComponent from "@/public/assets/dashboard-svg/Avatar";
+
 import { Search } from "lucide-react";
-import { useDispatch, useSelector } from "react-redux";
-import { removeUser } from "@/lib/slice/userSlice";
+import { useSelector } from "react-redux";
+
 import { RootState } from "@/lib/store";
 import { RxAvatar } from "react-icons/rx";
 import { clearSession } from "@/helpers/sessionHelper";
@@ -98,9 +98,9 @@ const Topbar = () => {
   const chatDropdownRef = useRef<HTMLDivElement>(null);
   const notificationModalRef = useRef<HTMLDivElement>(null);
   const reminderModalRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
+
   const pathname = usePathname();
-  const dispatch = useDispatch();
+ 
   const user = useSelector((state: RootState) => state.user.user);
 
   useEffect(() => {
@@ -139,9 +139,9 @@ const Topbar = () => {
 
   const handleLogout = async () => {
     try {
+      // Then clear session (cookies, localStorage, sessionStorage) and redirect
       await clearSession();
-      dispatch(removeUser());
-      router.push("/login");
+  
     } catch (error) {
       console.error("Logout failed:", error);
     }

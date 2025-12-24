@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 
-import Image from "next/image";
-import backIcon from "@/public/assets/onboarding/back.png";
+// import Image from "next/image";
+// import backIcon from "@/public/assets/onboarding/back.png";
 import StepIndicator from "./StepIndicator";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import { inviteMembersSchema } from "@/schemas/onboardingSchema";
@@ -14,6 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { clearSession } from "@/helpers/sessionHelper";
 
 type InviteMembersData = z.infer<typeof inviteMembersSchema>;
 
@@ -78,6 +79,12 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
       };
 
       const response = await inviteMembersAction(payload);
+      
+      if (response?.statusCode === 401) {
+        await clearSession();
+        return;
+      }
+      
       console.log("Invite response:", response);
       
       toast.success("Invitations sent successfully!");
@@ -94,27 +101,27 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
     router.push("/onboarding/start-trial");
   };
 
-  const onBack = () => {
-    router.back();
-  };
+  // const onBack = () => {
+  //   router.back();
+  // };
 
   const roleOptions = [
-    { value: "owner", label: "Owner" },
+    // { value: "owner", label: "Owner" },
     { value: "admin", label: "Admin" },
-    { value: "manager", label: "Manager" },
+    // { value: "manager", label: "Manager" },
     { value: "member", label: "Member" },
   ];
 
   return (
     <div className="w-full max-w-[624px] mx-auto px-0 sm:px-6">
       <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
-        <button
+        {/* <button
           type="button"
           onClick={onBack}
           className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
         >
           <Image src={backIcon} alt="Back" width={20} height={20} />
-        </button>
+        </button> */}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 sm:space-y-10">
           <div className="w-full text-center">
@@ -128,7 +135,7 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
               <div key={index} className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <input
                   type="email"
-                  placeholder="teammate@folk.app"
+                  placeholder="teammate@outlook.com"
                   className="w-full sm:w-[382px] h-11 sm:h-12 px-3 sm:px-3.5 py-3 sm:py-3.5 border border-gray-200 rounded-lg text-xs sm:text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                   {...register(`emails.${index}.email`)}
                 />

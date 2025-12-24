@@ -1,17 +1,17 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import { projectOptions, initialTaskStatuses, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
 import { IoClose } from "react-icons/io5";
-import { EditorContent, Editor } from "@tiptap/react";
+import { EditorContent } from "@tiptap/react";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
 import { FaCaretRight } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
-import Image, { StaticImageData } from "next/image";
+import Image from "next/image";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
@@ -20,6 +20,8 @@ interface CreateNewTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
     projectId?: number;
+    messageId?: string;
+    subjectSnapshot?: string;
 }
 
 interface TaskFormData {
@@ -35,8 +37,9 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     isOpen,
     onClose,
     projectId,
+    messageId,
+    subjectSnapshot,
 }) => {
-    const [isAnimating, setIsAnimating] = useState(false);
     const [taskStatus, setTaskStatus] = useState("Brainstorm");
     const [assignee, setAssignee] = useState<number | null>(null);
     const [label, setLabel] = useState("");
@@ -54,7 +57,11 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         handleSubmit,
         formState: { errors },
         reset,
-    } = useForm<TaskFormData>();
+    } = useForm<TaskFormData>({
+        defaultValues: {
+            taskName: subjectSnapshot || "",
+        }
+    });
 
     const editor = useTipTapEditor({
         initialContent: "",
@@ -63,25 +70,15 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         placeholder: "Add description...",
     });
 
-    useEffect(() => {
-        if (isOpen) {
-            setIsAnimating(true);
-        } else {
-            setIsAnimating(false);
-        }
-    }, [isOpen]);
 
     const handleClose = () => {
-        setIsAnimating(false);
-        setTimeout(() => {
-            onClose();
-            reset();
-            editor?.commands.setContent("");
-            setTaskStatus("Brainstorm");
-            setAssignee(null);
-            setLabel("");
-            setStartDate(null);
-        }, 300);
+        onClose();
+        reset();
+        editor?.commands.setContent("");
+        setTaskStatus("Brainstorm");
+        setAssignee(null);
+        setLabel("");
+        setStartDate(null);
     };
 
     const onSubmit = (data: TaskFormData) => {
@@ -92,6 +89,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             label,
             startDate,
             description: editor?.getHTML() || "",
+            messageId,
+            subjectSnapshot,
         };
         console.log("Task Data:", formData);
         handleClose();

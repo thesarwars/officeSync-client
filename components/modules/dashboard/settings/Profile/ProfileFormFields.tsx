@@ -10,6 +10,7 @@ interface ProfileFormFieldsProps {
   setValue: UseFormSetValue<ProfileUpdateValues>;
   selectedTimezone: { value: string; label: string };
   setSelectedTimezone: (tz: { value: string; label: string }) => void;
+  disabled?: boolean;
 }
 
 export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
@@ -18,32 +19,39 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
   setValue,
   selectedTimezone,
   setSelectedTimezone,
+  disabled = false,
 }) => {
   return (
     <>
       {/* Full Name Field */}
       <div className="flex flex-col gap-2 pt-5 md:pt-0">
         <label className="text-base text-gray-950 h-6">
-          Full Name<span className="text-red-500">*</span>
+          Full Name
         </label>
         <input
-          {...register("fullName")}
-          className="w-full lg:w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          {...register("displayName")}
+          disabled={disabled}
+          className={`w-full lg:w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+            disabled ? "bg-gray-50 text-gray-500 cursor-not-allowed" : "bg-white"
+          }`}
         />
-        {errors.fullName && (
-          <p className="text-sm text-red-600">{errors.fullName.message}</p>
+        {errors.displayName && (
+          <p className="text-sm text-red-600">{errors.displayName.message}</p>
         )}
       </div>
 
       {/* Email Field */}
       <div className="flex flex-col gap-2">
         <label className="text-base text-gray-950 h-6">
-          Email<span className="text-red-500">*</span>
+          Email
         </label>
         <input
           {...register("email")}
           type="email"
-          className="w-full lg:w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          disabled={disabled}
+          className={`w-full lg:w-[560px] xl:w-[600px] h-12 p-3.5 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+            disabled ? "bg-gray-50 text-gray-500 cursor-not-allowed" : "bg-white"
+          }`}
         />
         {errors.email && (
           <p className="text-sm text-red-600">{errors.email.message}</p>

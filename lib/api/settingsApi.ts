@@ -125,6 +125,77 @@ const settingsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Settings"],
     }),
+
+    // Project Labels
+    getProjectLabels: builder.query({
+      query: () => ({
+        url: "/settings/projects/labels",
+        method: "GET",
+      }),
+      providesTags: ["Settings"],
+    }),
+
+    createProjectLabel: builder.mutation({
+      query: (data) => ({
+        url: "/settings/projects/labels",
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    updateProjectLabel: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/settings/projects/labels/${id}`,
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    deleteProjectLabel: builder.mutation({
+      query: (id) => ({
+        url: `/settings/projects/labels/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    // Project Statuses
+    getProjectStatuses: builder.query({
+      query: () => ({
+        url: "/settings/projects/statuses",
+        method: "GET",
+      }),
+      providesTags: ["Settings"],
+    }),
+
+    updateProjectStatusesOrder: builder.mutation({
+      query: (data) => ({
+        url: "/settings/projects/statuses",
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    // Task Statuses
+    getTaskStatuses: builder.query({
+      query: () => ({
+        url: "/settings/tasks/statuses",
+        method: "GET",
+      }),
+      providesTags: ["Settings"],
+    }),
+
+    updateTaskStatusesOrder: builder.mutation({
+      query: (data) => ({
+        url: "/settings/tasks/statuses",
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
   }),
 });
 
@@ -143,4 +214,12 @@ export const {
   useCreateProjectUpdateTypeMutation,
   useUpdateProjectUpdateTypeMutation,
   useDeleteProjectUpdateTypeMutation,
+  useGetProjectLabelsQuery,
+  useCreateProjectLabelMutation,
+  useUpdateProjectLabelMutation,
+  useDeleteProjectLabelMutation,
+  useGetProjectStatusesQuery,
+  useUpdateProjectStatusesOrderMutation,
+  useGetTaskStatusesQuery,
+  useUpdateTaskStatusesOrderMutation,
 } = settingsApi;

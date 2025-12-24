@@ -40,20 +40,25 @@ axiosInstance.interceptors.response.use(
     // Handle 401 Unauthorized errors (Expired Token)
     if (error?.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
+      
       try {
         const newAccessToken = await getNewAccessToken();
+        
         if (newAccessToken) {
+          // Successfully refreshed token, retry the original request
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          
           return axiosInstance(originalRequest);
         } else {
-          // Token refresh failed, clear session and redirect to login
-          await clearSession();
+          // Token refresh failed (refresh token expired or invalid)
+          // Clear client-side session and redirect to login
+          console.error("Token refresh failed - clearing session");
+          clearSession();
           return Promise.reject(error);
         }
       } catch (refreshError) {
-        console.error("Token refresh failed:", refreshError);
-        await clearSession();
+        // Token refresh threw an error
+        console.error("Token refresh error:", refreshError);
+        clearSession();
         return Promise.reject(error);
       }
     }

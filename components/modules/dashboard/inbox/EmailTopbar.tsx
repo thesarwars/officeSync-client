@@ -17,11 +17,18 @@ const EmailTopbar = ({
 }: EmailTopbarProps) => {
   const router = useRouter();
   const pathname = usePathname();
+  const [localSearchQuery, setLocalSearchQuery] = React.useState(searchQuery);
+
+  // Keep local state in sync with prop (e.g. if URL changes)
+  React.useEffect(() => {
+    setLocalSearchQuery(searchQuery);
+  }, [searchQuery]);
 
   const handleSearch = () => {
+    onSearchChange(localSearchQuery);
     const params = new URLSearchParams(window.location.search);
-    if (searchQuery) {
-      params.set("scsearchQuery", searchQuery);
+    if (localSearchQuery) {
+      params.set("scsearchQuery", localSearchQuery);
     } else {
       params.delete("scsearchQuery");
     }
@@ -55,8 +62,8 @@ const EmailTopbar = ({
         <input
           type="text"
           placeholder="Search emails..."
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          value={localSearchQuery}
+          onChange={(e) => setLocalSearchQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 text-xs sm:text-sm"
         />

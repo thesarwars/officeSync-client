@@ -1,4 +1,4 @@
-"use client";
+
 
 import { removeTokenFromCookies } from "@/services/authServices";
 
@@ -18,3 +18,6 @@ export const clearSession = async () => {
     window.location.href = "/login";
   }
 };
+
+
+

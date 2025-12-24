@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { BaseQueryFn } from "@reduxjs/toolkit/query";
-import type { AxiosRequestConfig, AxiosError } from "axios";
+import type { AxiosRequestConfig } from "axios";
 import { axiosInstance } from "./axiosInstance";
 
 // import { IMeta } from "@/types/responseType";
@@ -38,11 +39,11 @@ export const axiosBaseQuery =
 
       return { data: result.data };
     } catch (axiosError) {
-      const err = axiosError as AxiosError;
+      const err = axiosError as any;
       return {
         error: {
-          status: err.response?.status,
-          data: err.response?.data || err.message,
+          status: err.statusCode || err.response?.status,
+          data: err.response?.data || err.message || err,
         },
       };
     }

@@ -27,6 +27,17 @@ export async function proxy(request: NextRequest) {
         },
       }
     );
+    // console.log("Onboarding status from proxy:", res);
+    
+    // Handle 401 - Token is invalid or expired
+    // if (res.status === 401) {
+    //   // Clear the invalid token and redirect to login
+    //   const response = NextResponse.redirect(new URL("/login", request.url));
+    //   response.cookies.delete("accessToken");
+    //   response.cookies.delete("refreshToken");
+    //   return response;
+    // }
+
     const result = await res.json();
 
     if (res.status === 403) {
@@ -51,12 +62,17 @@ export async function proxy(request: NextRequest) {
         }
       } else {
         // Logged in & NOT Completed: 
-        // 1. Allow movement WITHIN onboarding routes
+        // 1. If on auth route, redirect to appropriate onboarding step
+        if (authRoutes.includes(pathname)) {
+          return NextResponse.redirect(new URL(redirectPath, request.url));
+        }
+
+        // 2. Allow movement WITHIN onboarding routes (for back button support)
         if (onboardingRoutes.includes(pathname)) {
           return NextResponse.next();
         }
 
-        // 2. Otherwise, force them to the correct onboarding step if trying to access dashboard/other routes
+        // 3. Otherwise, force them to the correct onboarding step if trying to access dashboard/other routes
         if (pathname !== redirectPath) {
           return NextResponse.redirect(new URL(redirectPath, request.url));
         }
@@ -64,6 +80,8 @@ export async function proxy(request: NextRequest) {
     }
   } catch (error) {
     console.error("Proxy error fetching onboarding status:", error);
+    // On error, allow the request to proceed to avoid blocking the user
+    // The axios interceptor will handle auth errors on subsequent API calls
   }
 
   return NextResponse.next();

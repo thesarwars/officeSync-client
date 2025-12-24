@@ -6,16 +6,22 @@ import React, { useState, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
 import { Loader2 } from "lucide-react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 
 const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(searchParams.get("scsearchQuery") || "");
   const [showNewEmail, setShowNewEmail] = useState(false);
   const pathname = usePathname();
+  const user = useSelector((state: RootState) => state.user.user);
+  const userEmail = user?.email || "";
 
   React.useEffect(() => {
     setSearchQuery(searchParams.get("scsearchQuery") || "");
   }, [searchParams]);
+
+  
 
   const handleNewEmail = () => {
     setShowNewEmail(true);
@@ -60,7 +66,7 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
       <div className={`flex gap-2 sm:gap-4 mt-2 sm:mt-4 flex-1 overflow-hidden ${showNewEmail ? "lg:flex hidden" : ""}`}>
         {/* EmailSidebar - Hidden on mobile when on detail route or showing new email */}
         <div className={`w-full lg:w-80 ${isDetailRoute ? "hidden lg:block" : "block"}`}>
-          <EmailSidebar />
+          <EmailSidebar searchQuery={searchQuery} />
         </div>
 
         {/* Content Area - Show on desktop always, show on mobile only when on detail route */}
@@ -76,7 +82,7 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
       {/* NewEmailCard - Full screen overlay on mobile, preserving navigation */}
       {showNewEmail && (
         <div className="lg:hidden fixed top-0 left-0 right-0 bottom-16 z-40 bg-white overflow-hidden">
-          <NewEmailCard onClose={() => setShowNewEmail(false)} />
+          <NewEmailCard onClose={() => setShowNewEmail(false)} fromEmail={userEmail} />
         </div>
       )}
     </div>

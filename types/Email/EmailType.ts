@@ -40,6 +40,6 @@ export interface ReplyEmail {
 
 export interface ForwardEmail {
   toRecipients: EmailRecipientDto[];
-  comment?: string;
+  comment?: string; //body
 }
 

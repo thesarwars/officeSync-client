@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { BiSortAlt2 } from "react-icons/bi";
+// import { BiSortAlt2 } from "react-icons/bi";
 import {
-  MdOutlineDeleteOutline,
   MdOutlineMarkEmailUnread,
 } from "react-icons/md";
 import { IoFilterOutline, IoCheckmark } from "react-icons/io5";
@@ -31,18 +30,21 @@ interface ListMessagesResponse {
   nextLink: string;
 }
 
-const EmailSidebar = () => {
+interface EmailSidebarProps {
+  searchQuery?: string;
+}
+
+const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   
-  const scsearchQuery = searchParams.get("scsearchQuery") || "";
+  // const scsearchQuery = searchQuery ?? (searchParams.get("scsearchQuery") || "");
   const urlFilter = searchParams.get("filter") || "All";
   const urlSort = searchParams.get("sort") || "newest";
 
-  const [showSortDropdown, setShowSortDropdown] = useState(false);
+  // const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-  const [hoveredEmail, setHoveredEmail] = useState<string | null>(null);
   
   // Infinite scroll states
   const [allMessages, setAllMessages] = useState<Message[]>([]);
@@ -52,18 +54,18 @@ const EmailSidebar = () => {
 
   const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery({
     folder: "inbox",
-    search: scsearchQuery,
-    filter: urlFilter !== "All" ? urlFilter : undefined,
+    search: searchQuery,
+    filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
     sort: urlSort,
     top,
-    skip,
+    skip: searchQuery ? undefined : skip, // Skip is not supported with search
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
 
-  console.log("Email data:", emailData);
+  // console.log("Email data:", emailData);
 
   // Create a stable key from query parameters to detect changes
-  const queryParamsKey = `${scsearchQuery}|${urlFilter}|${urlSort}`;
+  const queryParamsKey = `${searchQuery}|${urlFilter}|${urlSort}`;
   
   // Use a ref to store the previous query key
   const prevQueryParamsRef = useRef(queryParamsKey);
@@ -136,9 +138,6 @@ const EmailSidebar = () => {
     router.push(`/inbox/${conversationId}`);
   };
 
-  const handleDelete = (id: string) => {
-    console.log("Delete email message:", id);
-  };
 
   const formatTime = (dateTime: string) => {
     const date = new Date(dateTime);
@@ -215,7 +214,7 @@ const EmailSidebar = () => {
           </div>
 
           {/* Sort Dropdown */}
-          <div className="relative">
+          {/* <div className="relative">
             <div
               className="cursor-pointer hover:bg-gray-100 p-1.5 sm:p-2 rounded-md"
               onClick={() => setShowSortDropdown(!showSortDropdown)}
@@ -247,7 +246,7 @@ const EmailSidebar = () => {
                 </div>
               </div>
             )}
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -271,8 +270,6 @@ const EmailSidebar = () => {
                 ref={index === allMessages.length - 1 ? lastEmailElementRef : null}
                 className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email.isRead ? "bg-blue-50/30" : ""}`}
                 onClick={() => handleEmailClick(email.conversationId)}
-                onMouseEnter={() => setHoveredEmail(email.id)}
-                onMouseLeave={() => setHoveredEmail(null)}
               >
                 <div className="flex items-start gap-2 sm:gap-3">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">
@@ -315,22 +312,6 @@ const EmailSidebar = () => {
                   </div>
                 </div>
 
-                {/* Delete icon - Always visible on mobile, hover on desktop */}
-                <div
-                  className={`absolute top-1/2 -translate-y-1/2 right-4 ${hoveredEmail === email.id ? "lg:block" : "lg:hidden"
-                    } hidden sm:block`}
-                >
-                  <div
-                    className="p-1.5 hover:bg-red-100 bg-white border border-gray-200 rounded-lg group shadow-sm transition-all"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(email.id);
-                    }}
-                    title="Delete"
-                  >
-                    <MdOutlineDeleteOutline className="w-4 h-4 text-gray-400 group-hover:text-red-500" />
-                  </div>
-                </div>
               </div>
             ))}
 
@@ -344,7 +325,7 @@ const EmailSidebar = () => {
             {allMessages.length === 0 && !isLoading && (
               <div className="p-8 text-center text-gray-500">
                 <p className="text-sm">No emails found</p>
-                {scsearchQuery && (
+                {searchQuery && (
                    <p className="text-xs mt-1 italic">Try searching for something else</p>
                 )}
               </div>

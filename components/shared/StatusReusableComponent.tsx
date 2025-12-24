@@ -7,11 +7,16 @@ import NewStatusInput from "./status/NewStatusInput";
 import DeleteModal from "./status/DeleteModal";
 import { Status, IconOption } from "./status/types";
 import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useEffect } from "react";
 
 interface StatusReusableComponentProps {
   title: string;
   initialStatuses: Status[];
-  onSave: (statuses: Status[], deletedIds: number[]) => void;
+  onSave: (statuses: Status[], deletedIds: (string | number)[]) => void;
+  isLoading?: boolean;
+  isError?: boolean;
+  emptyMessage?: string;
   type?: 'color' | 'icon';
   iconOptions?: IconOption[];
 }
@@ -20,11 +25,20 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   title,
   initialStatuses,
   onSave,
+  isLoading = false,
+  isError = false,
+  emptyMessage = "No items found",
   type = 'color',
   iconOptions = [],
 }) => {
   const [statuses, setStatuses] = useState<Status[]>(initialStatuses);
   const [originalStatuses, setOriginalStatuses] = useState<Status[]>(initialStatuses);
+
+  useEffect(() => {
+    setStatuses(initialStatuses);
+    setOriginalStatuses(initialStatuses);
+  }, [initialStatuses]);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [newStatusName, setNewStatusName] = useState("");
   const [selectedColor, setSelectedColor] = useState("bg-green-500");
@@ -32,14 +46,14 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [showNewStatusInput, setShowNewStatusInput] = useState(false);
-  const [editingStatusId, setEditingStatusId] = useState<number | null>(null);
+  const [editingStatusId, setEditingStatusId] = useState<number | string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [editingColor, setEditingColor] = useState("");
   const [editingIcon, setEditingIcon] = useState("");
   const [editDropdownOpen, setEditDropdownOpen] = useState(false);
-  const [deletedStatusIds, setDeletedStatusIds] = useState<number[]>([]);
+  const [deletedStatusIds, setDeletedStatusIds] = useState<(string | number)[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [statusToDelete, setStatusToDelete] = useState<number | null>(null);
+  const [statusToDelete, setStatusToDelete] = useState<number | string | null>(null);
 
   const handleNewStatusClick = () => {
     setShowNewStatusInput(true);
@@ -121,7 +135,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
     setEditingIcon("");
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string | number) => {
     setStatusToDelete(id);
     setShowDeleteModal(true);
   };
@@ -129,6 +143,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   const confirmDelete = () => {
     if (statusToDelete) {
       setStatuses(statuses.filter(status => status.id !== statusToDelete));
+      setDeletedStatusIds(prev => [...prev, statusToDelete]);
       setHasChanges(true);
     }
     setShowDeleteModal(false);
@@ -234,31 +249,47 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
         </div>
 
         {/* Status List */}
-        <div className="w-full lg:w-[497px] flex flex-col gap-2 mb-6">
-          {showNewStatusInput && (
-            <NewStatusInput
-              newStatusName={newStatusName}
-              selectedColor={selectedColor}
-              selectedIcon={selectedIcon}
-              isDropdownOpen={isDropdownOpen}
-              onNameChange={setNewStatusName}
-              onColorChange={setSelectedColor}
-              onIconChange={setSelectedIcon}
-              onToggleDropdown={() => setIsDropdownOpen(!isDropdownOpen)}
-              onSave={handleAddStatus}
-              onCancel={handleCancelNewStatus}
-              type={type}
-              iconOptions={iconOptions}
-            />
-          )}
+        <div className="w-full lg:w-[497px] flex flex-col gap-2 mb-6 min-h-[100px]">
+          {isLoading ? (
+            <LoadingSpinner className="h-40" />
+          ) : isError ? (
+            <div className="flex items-center justify-center h-40 text-red-500">
+              Error loading data. Please try again.
+            </div>
+          ) : (
+            <>
+              {showNewStatusInput && (
+                <NewStatusInput
+                  newStatusName={newStatusName}
+                  selectedColor={selectedColor}
+                  selectedIcon={selectedIcon}
+                  isDropdownOpen={isDropdownOpen}
+                  onNameChange={setNewStatusName}
+                  onColorChange={setSelectedColor}
+                  onIconChange={setSelectedIcon}
+                  onToggleDropdown={() => setIsDropdownOpen(!isDropdownOpen)}
+                  onSave={handleAddStatus}
+                  onCancel={handleCancelNewStatus}
+                  type={type}
+                  iconOptions={iconOptions}
+                />
+              )}
 
-          <DragDropList
-            items={filteredStatuses}
-            onReorder={handleReorder}
-            renderItem={renderStatusItem}
-            className="gap-2"
-            itemClassName="w-full h-[58px] rounded-lg border border-gray-200 bg-white px-4 justify-between"
-          />
+              {filteredStatuses.length === 0 && !showNewStatusInput ? (
+                <div className="flex items-center justify-center h-40 text-gray-500 italic">
+                  {emptyMessage}
+                </div>
+              ) : (
+                <DragDropList
+                  items={filteredStatuses}
+                  onReorder={handleReorder}
+                  renderItem={renderStatusItem}
+                  className="gap-2"
+                  itemClassName="w-full h-[58px] rounded-lg border border-gray-200 bg-white px-4 justify-between"
+                />
+              )}
+            </>
+          )}
         </div>
 
         {/* Action Buttons */}

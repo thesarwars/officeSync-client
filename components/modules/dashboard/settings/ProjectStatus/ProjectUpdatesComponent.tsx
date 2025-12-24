@@ -6,11 +6,7 @@ import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Off
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 
-const initialProjectUpdates: Status[] = [
-  { id: 1, name: "On Track", icon: "on-track", order: 1 },
-  { id: 2, name: "At Risk", icon: "at-risk", order: 2 },
-  { id: 3, name: "Off Track", icon: "off-track", order: 3 },
-];
+
 
 const iconOptions: IconOption[] = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -18,13 +14,34 @@ const iconOptions: IconOption[] = [
   { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
 ];
 
+import { useGetProjectUpdateTypesQuery, useUpdateProjectUpdateTypeMutation } from "@/lib/api/settingsApi";
+import { toast } from "sonner";
+
 const ProjectUpdatesComponent: React.FC = () => {
-  const handleSave = (statuses: Status[], deletedIds: number[]) => {
-    console.log("Saving project statuses:", statuses);
-    if (deletedIds.length > 0) {
-      console.log("Deleting project status IDs:", deletedIds);
+  const { data: response, isLoading, isError } = useGetProjectUpdateTypesQuery({});
+  const [updateUpdateType] = useUpdateProjectUpdateTypeMutation();
+
+  const handleSave = async (statuses: Status[], deletedIds: (string | number)[]) => {
+    try {
+     
+      
+      const updatePromises = statuses.map(s => 
+        updateUpdateType(s).unwrap()
+      );
+      
+      await Promise.all(updatePromises);
+      toast.success("Project update types updated successfully");
+      
+      if (deletedIds.length > 0) {
+        console.log("Deleting project update type IDs:", deletedIds);
+      }
+    } catch (error) {
+      toast.error("Failed to update project update types");
+      console.error(error);
     }
   };
+
+  const initialProjectUpdates = response?.data || [];
 
   return (
     <StatusReusableComponent
@@ -33,6 +50,9 @@ const ProjectUpdatesComponent: React.FC = () => {
       onSave={handleSave}
       type="icon"
       iconOptions={iconOptions}
+      isLoading={isLoading}
+      isError={isError}
+      emptyMessage="No project update types found"
     />
   );
 };

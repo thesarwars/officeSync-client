@@ -49,10 +49,12 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
         );
       }
     }
+    const isHexColor = selectedColor?.startsWith("#");
     return (
       <button
         onClick={onToggleDropdown}
-        className={`w-6 h-6 rounded-full ${selectedColor || 'bg-gray-300'}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (selectedColor || "bg-gray-300") : ""}`}
+        style={isHexColor ? { backgroundColor: selectedColor } : {}}
       ></button>
     );
   };

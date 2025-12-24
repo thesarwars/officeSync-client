@@ -8,7 +8,7 @@ import { IoClose } from "react-icons/io5";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import { toast } from "sonner";
-import backIcon from "@/public/assets/onboarding/back.png";
+// import backIcon from "@/public/assets/onboarding/back.png";
 import teamIcon from "@/public/assets/onboarding/team.png";
 import ReusableInput from "@/components/ui/ReusableInput";
 import StepIndicator from "./StepIndicator";
@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { createTeamSchema } from "@/schemas/onboardingSchema";
+import { clearSession } from "@/helpers/sessionHelper";
 
 type CreateTeamData = z.infer<typeof createTeamSchema>;
 
@@ -62,6 +63,12 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
       };
 
       const res = await createTeamAction(payload);
+      
+      if (res?.statusCode === 401) {
+        await clearSession();
+        return;
+      }
+      
       if (res?.data?.id) {
         dispatch(setTeamId(res.data.id));
       }
@@ -79,21 +86,21 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
     router.push("/onboarding/invite");
   };
 
-  const onBack = () => {
-    router.back();
-  };
+  // const onBack = () => {
+  //   router.back();
+  // };
 
   return (
     <div className="w-full max-w-[624px] mx-auto px-0 sm:px-6">
       <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
-        <button
+        {/* <button
           type="button"
           onClick={onBack}
           aria-label="Go back to previous step"
           className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
         >
           <Image src={backIcon} alt="Back" width={20} height={20} />
-        </button>
+        </button> */}
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8 sm:space-y-10">
           <div className="space-y-2 text-center">
             <h1 className="text-2xl sm:text-3xl md:text-[32px] font-medium text-gray-950">

@@ -1,12 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 "use client";
 import React, { useState } from "react";
-import { LuReply, LuReplyAll } from "react-icons/lu";
-import { IoReturnUpForward, IoArrowBack } from "react-icons/io5";
-import { HiOutlineDotsHorizontal } from "react-icons/hi";
-import { MdOutlineDeleteOutline } from "react-icons/md";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import ReplyCard from "./ReplyCard";
@@ -15,6 +13,10 @@ import { useGetEmailConversationQuery } from "@/lib/api/emailApi";
 import type { ConversationMessage } from "@/types/Email/ConversationType";
 import { processEmailContent } from "@/helpers/emailContentParser";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import EmailMessageActions from "./EmailMessageActions";
+import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
+import EmailDetailsHeader from "./EmailDetailsHeader";
+import SafeHtml from "@/components/shared/SafeHtml";
 
 interface EmailDetailsComponentProps {
   conversationId: string;
@@ -25,8 +27,11 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
   const [replyToMessageId, setReplyToMessageId] = useState<string | null>(null);
   const [replyType, setReplyType] = useState<"reply" | "reply-all" | null>(null);
   const [forwardMessageId, setForwardMessageId] = useState<string | null>(null);
-  const [showDropdown, setShowDropdown] = useState<string | null>(null);
   const [expandedQuotes, setExpandedQuotes] = useState<Set<string>>(new Set());
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [selectedMessage, setSelectedMessage] = useState<{ id: string; subject: string } | null>(null);
+  const user = useSelector((state: RootState) => state.user.user);
+  const userEmail = user?.email || "";
 
   // Fetch conversation data from API
   const { data, isLoading, error } = useGetEmailConversationQuery(conversationId);
@@ -45,14 +50,11 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
     });
   };
 
-  const handleDelete = (messageId: string) => {
-    console.log("Delete message:", messageId);
-    setShowDropdown(null);
-  };
 
-  const handleSendReply = (content: string) => {
-    console.log("Send reply:", content);
+
+  const handleDiscardReply = () => {
     setReplyToMessageId(null);
+    setReplyType(null);
   };
 
   const toggleQuotedContent = (messageId: string) => {
@@ -65,11 +67,6 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
       }
       return newSet;
     });
-  };
-
-  const handleDiscardReply = () => {
-    setReplyToMessageId(null);
-    setReplyType(null);
   };
 
   const getReplyRecipients = (message: ConversationMessage, type: "reply" | "reply-all") => {
@@ -91,6 +88,11 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
 
   const handleForwardClose = () => {
     setForwardMessageId(null);
+  };
+
+  const handleCreateTask = (messageId: string, subject: string) => {
+    setSelectedMessage({ id: messageId, subject });
+    setIsTaskModalOpen(true);
   };
 
   // Loading state
@@ -148,7 +150,17 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
           <div className="flex-1 overflow-y-auto">
             <ForwardEmailCard
               onClose={handleForwardClose}
-              originalMessage={messageToForward as any}
+              fromEmail={userEmail}
+              originalMessage={{
+                id: messageToForward.id,
+                senderName: messageToForward.from?.name || "Unknown",
+                senderImage: null,
+                senderEmail: messageToForward.from?.email || "unknown@email.com",
+                toEmail: messageToForward.toRecipients.map((r: { email: string }) => r.email).join(", "),
+                dateTime: messageToForward.receivedDateTime,
+                body: messageToForward.body?.content || messageToForward.bodyPreview || "",
+                subject: messageToForward.subject,
+              }}
             />
           </div>
         </div>
@@ -158,23 +170,7 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
-      {/* Mobile Back Button + Subject Header */}
-      <div className="shrink-0 p-3 sm:p-6 pb-2 sm:pb-4">
-        {/* Back button - Mobile only */}
-        <button
-          onClick={() => router.push("/inbox")}
-          className="lg:hidden flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-3 p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        >
-          <IoArrowBack className="w-5 h-5" />
-          <span className="text-sm font-medium">Back to Inbox</span>
-        </button>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-3 sm:p-4">
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900">
-            {subject}
-          </h1>
-        </div>
-      </div>
+      <EmailDetailsHeader subject={subject} conversationId={conversationId} />
 
       {/* Scrollable Messages with thin scrollbar */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
@@ -185,9 +181,11 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
               {replyToMessageId === message.id && replyType && (
                 <div className="bg-white border border-gray-200 rounded-lg mb-3">
                   <ReplyCard
+                    messageId={message.id}
+                    fromEmail={userEmail}
                     toEmail={getReplyRecipients(message, replyType).to}
                     ccEmail={getReplyRecipients(message, replyType).cc}
-                    onSend={handleSendReply}
+                    replyAll={replyType === "reply-all"}
                     onDiscard={handleDiscardReply}
                   />
                 </div>
@@ -231,66 +229,26 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                         </div>
                       )}
                     </div>
-                    <div className="text-[10px] sm:text-xs text-gray-500">
-                      {formatDateTime(message.receivedDateTime)}
-                    </div>
                   </div>
 
-                  {/* Action buttons - Horizontal on desktop, can scroll on mobile if needed */}
-                  <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
-                    <button
-                      onClick={() => {
+                  {/* Action buttons */}
+                  <div className="flex items-center justify-between">
+                    <EmailMessageActions
+                      messageId={message.id}
+                      subject={subject}
+                      onReply={() => {
                         setReplyToMessageId(message.id);
                         setReplyType("reply");
                       }}
-                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
-                      title="Reply"
-                    >
-                      <LuReply className="w-4 h-4 text-gray-600" />
-                    </button>
-
-                    <button
-                      onClick={() => {
+                      onReplyAll={() => {
                         setReplyToMessageId(message.id);
                         setReplyType("reply-all");
                       }}
-                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
-                      title="Reply All"
-                    >
-                      <LuReplyAll className="w-4 h-4 text-gray-600" />
-                    </button>
-
-                    <button
-                      onClick={() => setForwardMessageId(message.id)}
-                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md shrink-0"
-                      title="Forward"
-                    >
-                      <IoReturnUpForward className="w-4 h-4 text-gray-600" />
-                    </button>
-
-                    <div className="relative">
-                      <button
-                        onClick={() =>
-                          setShowDropdown(
-                            showDropdown === message.id ? null : message.id
-                          )
-                        }
-                        className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-md"
-                      >
-                        <HiOutlineDotsHorizontal className="w-4 h-4 text-gray-600" />
-                      </button>
-
-                      {showDropdown === message.id && (
-                        <div className="absolute right-0 top-10 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-32">
-                          <button
-                            onClick={() => handleDelete(message.id)}
-                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                          >
-                            <MdOutlineDeleteOutline className="w-4 h-4" />
-                            Delete
-                          </button>
-                        </div>
-                      )}
+                      onForward={() => setForwardMessageId(message.id)}
+                      onCreateTask={() => handleCreateTask(message.id, subject)}
+                    />
+                    <div className="text-[10px] sm:text-xs text-gray-500 whitespace-nowrap">
+                      {formatDateTime(message.receivedDateTime)}
                     </div>
                   </div>
                 </div>
@@ -306,11 +264,9 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                     return (
                       <>
                         {/* Main email content */}
-                        <div 
-                          className="text-sm sm:text-base text-gray-800"
-                          dangerouslySetInnerHTML={{ 
-                            __html: emailContent.mainContent
-                          }}
+                        <SafeHtml 
+                          html={emailContent.mainContent} 
+                          className="text-sm sm:text-base text-gray-800 email-content"
                         />
 
                         {/* Quoted content toggle */}
@@ -335,11 +291,9 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
 
                             {/* Quoted content - shown when expanded */}
                             {isExpanded && (
-                              <div 
-                                className="mt-2 pl-3 border-l-2 border-gray-300 text-sm text-gray-600 bg-gray-50 p-2 rounded"
-                                dangerouslySetInnerHTML={{ 
-                                  __html: emailContent.quotedContent
-                                }}
+                              <SafeHtml 
+                                html={emailContent.quotedContent || ""} 
+                                className="mt-2 pl-3 border-l-2 border-gray-300 text-sm text-gray-600 bg-gray-50 p-2 rounded email-content"
                               />
                             )}
                           </div>
@@ -353,6 +307,14 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
           ))}
         </div>
       </div>
+      
+      {/* Task Modal */}
+      <CreateNewTaskModalWithFewFields
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        messageId={selectedMessage?.id}
+        subjectSnapshot={selectedMessage?.subject}
+      />
     </div>
   );
 };

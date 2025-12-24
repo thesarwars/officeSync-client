@@ -43,33 +43,43 @@ export const getNewAccessToken = async (): Promise<string | null> => {
     const refreshToken = cookieStore.get("refreshToken")?.value;
 
     if (!refreshToken) {
-      throw new Error("No refresh token available");
+      console.error("No refresh token available");
+      return null;
     }
 
     const res = await axios.post(
       `${process.env.NEXT_PUBLIC_BASE_API}/auth/refresh`,
       { refreshToken }
     );
-    // console.log("Token refresh response:", res.data);
 
     // Extract tokens from the nested data object
     const accessToken = res.data.data?.accessToken;
     const newRefreshToken = res.data.data?.refreshToken;
-    // console.log("New access token:", accessToken);
-    // console.log("New refresh token:", newRefreshToken);
     
     if (!accessToken) {
-      throw new Error("No access token in refresh response");
+      console.error("No access token in refresh response");
+      return null;
     }
 
     await setTokenInCookies(accessToken, newRefreshToken);
     return accessToken;
   } catch (error: unknown) {
     if (error instanceof AxiosError && error.response) {
+      const status = error.response.status;
+      
+      // 401 means refresh token is expired or invalid
+      if (status === 401) {
+        console.error("Refresh token expired or invalid (401)");
+        // Clear cookies on server side
+        await removeTokenFromCookies();
+        return null;
+      }
+      
       console.error("Error refreshing token:", error.response.data);
     } else {
       console.error("Unknown error refreshing token:", error);
     }
+    
     // Clear tokens when refresh fails
     await removeTokenFromCookies();
     return null;

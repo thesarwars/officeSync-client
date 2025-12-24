@@ -1,14 +1,14 @@
 import React from "react";
 
 const colorOptions = [
-  { value: "bg-green-500", label: "Green" },
-  { value: "bg-yellow-500", label: "Yellow" },
-  { value: "bg-purple-500", label: "Purple" },
-  { value: "bg-red-500", label: "Red" },
-  { value: "bg-cyan-500", label: "Cyan" },
-  { value: "bg-amber-500", label: "Amber" },
-  { value: "bg-lime-500", label: "Lime" },
-  { value: "bg-fuchsia-500", label: "Fuchsia" },
+  { value: "#10B981", label: "Green" },
+  { value: "#F59E0B", label: "Yellow" },
+  { value: "#8B5CF6", label: "Purple" },
+  { value: "#EF4444", label: "Red" },
+  { value: "#06B6D4", label: "Cyan" },
+  { value: "#F59E0B", label: "Amber" },
+  { value: "#84CC16", label: "Lime" },
+  { value: "#D946EF", label: "Fuchsia" },
 ];
 
 interface ColorDropdownProps {
@@ -35,7 +35,10 @@ const ColorDropdown: React.FC<ColorDropdownProps> = ({
           }}
           className="w-full flex items-center gap-2 p-2 hover:bg-gray-100 rounded text-left"
         >
-          <div className={`w-4 h-4 rounded-full ${color.value}`}></div>
+          <div 
+            className="w-4 h-4 rounded-full"
+            style={{ backgroundColor: color.value }}
+          ></div>
           <span className="text-sm">{color.label}</span>
         </button>
       ))}

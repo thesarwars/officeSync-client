@@ -20,6 +20,10 @@ export interface ConversationMessage {
     contentType: string;
     content: string;
   };
+  uniqueBody?: {
+    contentType: string;
+    content: string;
+  };
   isRead: boolean;
   isDraft: boolean;
   hasAttachments: boolean;

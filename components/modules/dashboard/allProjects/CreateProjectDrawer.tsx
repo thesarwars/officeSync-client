@@ -22,9 +22,11 @@ import {
 interface CreateProjectDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  conversationId?: string;
+  initialProjectName?: string;
 }
 
-const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
+const CreateProjectDrawer = ({ isOpen, onClose, initialProjectName }: CreateProjectDrawerProps) => {
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
   const [projectSummary, setProjectSummary] = useState("");
 
@@ -35,6 +37,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
     formState: { errors },
   } = useForm<FormData>({
     defaultValues: {
+      projectName: initialProjectName || "",
       team: "",
       priority: "",
       label: "",

@@ -12,12 +12,13 @@ interface ActionsProps {
     cc: string[];
     bcc: string[];
     subject?: string;
-    reminder: number | null;
+    reminder: string | null;
   }, attachments: AttachedFile[]) => void;
   from?: string;
   to?: string;
   initialCc?: string;
   editorType: "reply" | "forward" | "new";
+  isSending?: boolean;
   className?: string;
   initialContent?: string;
 }
@@ -29,6 +30,7 @@ const ReuseableTextEditorForEmail = ({
   to,
   initialCc,
   editorType,
+  isSending,
   className,
   initialContent,
 }: ActionsProps) => {
@@ -40,7 +42,7 @@ const ReuseableTextEditorForEmail = ({
     cc: string[];
     bcc: string[];
     subject?: string;
-    reminder: number | null;
+    reminder: string | null;
   }) => {
     console.log("Sending with attachments:", attachments);
     console.log("Email data:", emailData);
@@ -75,6 +77,7 @@ const ReuseableTextEditorForEmail = ({
         to={to}
         initialCc={initialCc}
         editorType={editorType}
+        isSending={isSending}
         className={className}
       />
       <div className="p-2">

@@ -2,11 +2,16 @@
 "use client";
 import React from "react";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
+import { useForwardEmailMutation } from "@/lib/api/emailApi";
+import { fileToBase64 } from "@/lib/utils/fileUtils";
+import { toast } from "sonner";
+import SafeHtml from "@/components/shared/SafeHtml";
 
 interface ForwardEmailCardProps {
   onClose: () => void;
+  fromEmail?: string;
   originalMessage: {
-    id: number;
+    id: string; // Changed from number to string to match conversation data
     senderName: string;
     senderImage: any;
     senderEmail: string;
@@ -19,17 +24,38 @@ interface ForwardEmailCardProps {
 
 const ForwardEmailCard = ({
   onClose,
+  fromEmail,
   originalMessage,
 }: ForwardEmailCardProps) => {
-  const handleSend = (content: string, emailData: {
+  const [forwardEmail, { isLoading }] = useForwardEmailMutation();
+
+  const handleSend = async (content: string, emailData: {
     to: string[];
     cc: string[];
     bcc: string[];
     subject?: string;
-    reminder: number | null;
+    reminder: string | null;
   }, attachments: any[]) => {
-    console.log("Forwarding email:", { content, emailData, attachments });
-    onClose();
+    try {
+      const base64Attachments = await Promise.all(
+        attachments.map((att) => fileToBase64(att.file))
+      );
+
+      await forwardEmail({
+        id: originalMessage.id,
+        data: {
+          toRecipients: emailData.to.map(email => ({ email })),
+          comment: content,
+          attachments: base64Attachments,
+        },
+      }).unwrap();
+
+      toast.success("Email forwarded successfully");
+      onClose();
+    } catch (error: any) {
+      console.error("Failed to forward email:", error);
+      toast.error(error?.data?.message || "Failed to forward email");
+    }
   };
 
   const formatDateTime = (dateTime: string) => {
@@ -56,7 +82,8 @@ const ForwardEmailCard = ({
         onDiscard={onClose}
         onSend={handleSend}
         editorType="forward"
-        from="user@example.com"
+        from={fromEmail || "user@example.com"}
+        isSending={isLoading}
         className="pt-3.5"
       />
 
@@ -120,9 +147,10 @@ const ForwardEmailCard = ({
           {/* Message Body */}
           <div className="px-4 pb-4">
             <div className="mt-3 pt-3 border-t border-gray-200">
-              <div className="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">
-                {originalMessage.body}
-              </div>
+              <SafeHtml 
+                html={originalMessage.body} 
+                className="text-sm text-gray-800 leading-relaxed email-content"
+              />
             </div>
           </div>
         </div>

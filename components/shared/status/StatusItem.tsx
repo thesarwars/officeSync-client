@@ -14,7 +14,7 @@ interface StatusItemProps {
   editingIcon?: string;
   editDropdownOpen: boolean;
   onEdit: (status: Status) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string | number) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
   onNameChange: (name: string) => void;
@@ -55,9 +55,11 @@ const StatusItem: React.FC<StatusItemProps> = ({
         );
       }
     }
+    const isHexColor = status.color?.startsWith("#");
     return (
       <div
-        className={`w-6 h-6 rounded-full ${status.color || "bg-gray-300"}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (status.color || "bg-gray-300") : ""}`}
+        style={isHexColor ? { backgroundColor: status.color } : {}}
       ></div>
     );
   };
@@ -77,10 +79,12 @@ const StatusItem: React.FC<StatusItemProps> = ({
         );
       }
     }
+    const isHexColor = editingColor?.startsWith("#");
     return (
       <button
         onClick={onToggleDropdown}
-        className={`w-6 h-6 rounded-full ${editingColor || "bg-gray-300"}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (editingColor || "bg-gray-300") : ""}`}
+        style={isHexColor ? { backgroundColor: editingColor } : {}}
       ></button>
     );
   };

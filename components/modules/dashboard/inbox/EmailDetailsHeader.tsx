@@ -173,7 +173,7 @@ const EmailDetailsHeader = ({ subject, conversationId }: EmailDetailsHeaderProps
         isOpen={isCreateDrawerOpen} 
         onClose={() => setIsCreateDrawerOpen(false)}
         conversationId={conversationId}
-        initialProjectName={subject}
+        subjectSnapshot={subject}
       />
     </>
   );

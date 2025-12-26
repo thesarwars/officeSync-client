@@ -1,30 +1,37 @@
-"use client";
+import { useState, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { IoClose } from "react-icons/io5";
 import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
-
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
-import { useState, useRef } from "react";
 import { TaskFormData } from "@/types/tasks/Tasks";
 import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
-import {
-    initialTaskStatuses,
-    teamOptions,
-    memberOptions,
-    projectOptions,
-    priorityOptions,
-    labelOptions,
-} from "@/components/shared/Teams/constants";
-// import Image from "next/image";
-// import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
+import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import { priorityOptions } from "@/components/shared/Teams/constants";
+import { useCreateTaskMutation } from "@/lib/api/tasksApi";
+import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetTeamsQuery } from "@/lib/api/teamsApi";
+import { useGetMembersQuery } from "@/lib/api/membersApi";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { fileToBase64 } from "@/lib/utils/fileUtils";
+import SafeHtml from "@/components/shared/SafeHtml";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { getLabelIcon } from "@/components/shared/Labels/labelIcons";
+import { toast } from "sonner";
 
 interface CreateTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
 }
+
+interface TaskStatus { id: string; name: string; color: string; }
+interface Team { id: string; name: string; icon?: string; }
+interface Member { id: string; displayName?: string; avatarUrl?: string; }
+interface Project { id: string; name: string; icon?: string; }
+interface TaskLabel { id: string; name: string; color: string; icon?: string; }
 
 const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -32,21 +39,76 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
     const [taskSummary, setTaskSummary] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // API Queries
+    const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery({});
+    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
+    const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({});
+    const { data: projectsData, isLoading: isProjectsLoading } = useGetAllProjectsQuery({});
+    const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery({});
+    // Mutation
+    const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
+
     const {
         register,
         control,
         handleSubmit,
+        reset,
         formState: { errors },
     } = useForm<TaskFormData>({
         defaultValues: {
+            taskName: "",
             status: "",
             team: "",
             assignees: "",
             project: "",
             priority: "",
             label: "",
+            budget: "",
+            documentUrl: "",
         },
     });
+
+    const isLoadingData = isStatusesLoading || isTeamsLoading || isMembersLoading || isProjectsLoading || isLabelsLoading;
+
+    const statusOptions = useMemo(() => {
+        return (statusesData?.data || []).map((status: TaskStatus) => ({
+            value: status.id,
+            label: status.name,
+            color: status.color,
+        }));
+    }, [statusesData]);
+
+    const teamOptions = useMemo(() => {
+        return (teamsData?.data || []).map((team: Team) => ({
+            value: team.id,
+            label: team.name,
+            icon: getTeamIcon(team.icon || ""),
+        }));
+    }, [teamsData]);
+
+    const memberOptions = useMemo(() => {
+        return (membersData?.data || []).map((member: Member) => ({
+            value: member.id,
+            label: member.displayName || "Unknown",
+            avatar: member.avatarUrl,
+        }));
+    }, [membersData]);
+
+    const projectOptionsMap = useMemo(() => {
+        return (projectsData || []).map((project: Project) => ({
+            value: project.id,
+            label: project.name,
+        }));
+    }, [projectsData]);
+
+    const labelOptionsMap = useMemo(() => {
+        return (labelsData?.data || []).map((label: TaskLabel) => ({
+            value: label.id,
+            label: label.name,
+            color: label.color,
+            icon: getLabelIcon(label.icon || ""),
+        }));
+    }, [labelsData]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -74,10 +136,42 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
         setTaskSummary(content);
     };
 
-    const onSubmit = (data: TaskFormData) => {
-        console.log("Task data:", { ...data, taskSummary });
-        console.log("Uploaded file:", uploadedFile);
-        onClose();
+    const onSubmit = async (data: TaskFormData) => {
+        try {
+            let base64File = "";
+            if (uploadedFile) {
+                const converted = await fileToBase64(uploadedFile);
+                base64File = converted.base64Data;
+            }
+
+            const payload = {
+                name: data.taskName,
+                shortSummary: taskSummary,
+                statusId: data.status,
+                teamId: data.team,
+                assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
+                projectId: data.project,
+                startDate: data.startDate,
+                endDate: data.endDate,
+                priority: data.priority as 'low' | 'medium' | 'high',
+                label: data.label,
+                budget: data.budget ? Number(data.budget) : undefined,
+                description: "", // Mapping description if needed
+                attachment: base64File,
+            };
+
+            // console.log(payload);
+
+            await createTask(payload).unwrap();
+            toast.success("Task created successfully");
+            reset();
+            setTaskSummary("");
+            setUploadedFile(null);
+            onClose();
+        } catch (error: unknown) {
+            const err = error as { data?: { message?: string } };
+            toast.error(err.data?.message || "Failed to create task");
+        }
     };
 
     if (!isOpen) return null;
@@ -109,7 +203,12 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                 </div>
 
                 {/* Form Content */}
-                <div className="px-6 py-6">
+                <div className="px-6 py-6 relative">
+                    {isLoadingData && (
+                        <div className="absolute inset-0 bg-white/50 z-10 flex items-center justify-center">
+                            <LoadingSpinner />
+                        </div>
+                    )}
                     <form
                         onSubmit={handleSubmit(onSubmit)}
                         className="flex flex-col gap-5"
@@ -131,7 +230,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                 onClick={handleOpenEditorModal}
                                 className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                             >
-                                {taskSummary || "Write a task short summary"}
+                                {taskSummary ? (
+                                    <SafeHtml html={taskSummary} className="text-xs text-gray-500" />
+                                ) : (
+                                    "Write a task short summary"
+                                )}
                             </button>
                             {errors.taskName && (
                                 <p className="text-sm text-red-600">{errors.taskName.message}</p>
@@ -146,14 +249,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Status
                                 </label>
                                 <ReusableSelect
-                                    options={initialTaskStatuses.map(status => ({
-                                        ...status,
-                                        value: status.id,
-                                        label: status.name
-                                    }))}
+                                    options={statusOptions}
                                     control={control}
                                     name="status"
                                     error={errors.status}
+                                    showIcons
                                     placeholder="Select status"
                                 />
                             </div>
@@ -179,14 +279,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Assignees
                                 </label>
                                 <ReusableSelect
-                                    options={memberOptions.map(member => ({
-                                        ...member,
-                                        value: member.id,
-                                        label: member.name
-                                    }))}
+                                    options={memberOptions}
                                     control={control}
                                     name="assignees"
                                     error={errors.assignees}
+                                    leftIcon={UserIconSVGComponent}
                                     showAvatars
                                     enableSearch
                                     multiSelect
@@ -201,14 +298,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Project
                                 </label>
                                 <ReusableSelect
-                                    options={projectOptions.map(project => ({
-                                        ...project,
-                                        value: project.id,
-                                        label: project.name
-                                    }))}
+                                    options={projectOptionsMap}
                                     control={control}
                                     name="project"
                                     error={errors.project}
+                                    leftIcon={UserIconSVGComponent}
                                     showAvatars
                                     enableSearch
                                     searchPlaceholder="Search projects..."
@@ -268,10 +362,11 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     Label
                                 </label>
                                 <ReusableSelect
-                                    options={labelOptions}
+                                    options={labelOptionsMap}
                                     control={control}
                                     name="label"
                                     error={errors.label}
+                                    showIcons
                                     placeholder="Select label"
                                 />
                             </div>
@@ -345,9 +440,10 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                         {/* Action Buttons */}
                         <button
                             type="submit"
-                            className="w-full h-11 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium transition-colors"
+                            disabled={isCreating || isLoadingData}
+                            className="w-full h-11 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-lg text-white text-sm font-medium transition-colors flex items-center justify-center"
                         >
-                            Create
+                            {isCreating ? <LoadingSpinner className="h-4 w-4" iconClassName="w-4 h-4 text-white" /> : "Create"}
                         </button>
                     </form>
                 </div>

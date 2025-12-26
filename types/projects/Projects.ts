@@ -5,14 +5,14 @@ export interface FormData {
   projectName: string;
   status: string;
   team: string;
-  leads: string;
+  leads?: string;
   assignees: string;
   startDate: string;
   endDate: string;
   priority: string;
-  label: string;
-  budget: string;
-  description: string;
+  label?: string;
+  budget?: number;
+  description?: string;
 }
 
 export interface ReusableInputProps {

@@ -60,6 +60,11 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
         await clearSession();
         return;
       }
+
+      
+      if (!res || res.success === false) {
+        throw new Error(res?.message || "Failed to setup tenant.");
+      }
  
       toast.success("Organization details saved successfully!");
       router.push("/onboarding/team");

@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
   // 1. No Access Token
   if (!token) {
     // Allow access to auth routes only
-    if (authRoutes.includes(pathname)) {
+    if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {
       return NextResponse.next();
     }
     // Redirect everything else to login
@@ -89,14 +89,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public (assets folder)
-     */
+   
     "/((?!api|_next/static|_next/image|favicon.ico|assets|public).*)",
   ],
 };

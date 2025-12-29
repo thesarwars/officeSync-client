@@ -18,7 +18,7 @@ export const inviteMembersSchema = z.object({
   emails: z
     .array(
       z.object({
-        email: z.email({ message: "Invalid email" }),
+        email: z.email({ message: "Invalid email" }).or(z.literal("")),
         tenantRole: z.string(),
       })
     ),

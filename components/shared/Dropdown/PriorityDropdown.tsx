@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useLayoutEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { priorityOptions } from "@/components/shared/Teams/constants";
 import { IoCheckmark } from "react-icons/io5";
@@ -12,6 +12,12 @@ interface PriorityDropdownProps {
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
+interface DropdownPosition {
+    top: string;
+    left: string | number;
+    transform: string;
+}
+
 const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
     isOpen,
     onClose,
@@ -20,19 +26,58 @@ const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
     buttonRef,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+
+    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
+    useLayoutEffect(() => {
+        if (isOpen && buttonRef?.current) {
+            const buttonRect = buttonRef.current.getBoundingClientRect();
+            const dropdownHeight = 240; // max-h-60 = 240px
+            const spaceBelow = window.innerHeight - buttonRect.bottom;
+            const spaceAbove = buttonRect.top;
+            const viewportWidth = window.innerWidth;
+
+            // Open above if not enough space below
+            const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+
+            // Determine horizontal positioning
+            let leftPosition: string | number;
+            let transformValue: string;
+
+            // On small screens, center with fixed width
+            if (viewportWidth < 640) {
+                leftPosition = '50%';
+                transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+            } else {
+                leftPosition = `${buttonRect.left}px`;
+                transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
+            }
+
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setDropdownPosition({
+                top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
+                left: leftPosition,
+                transform: transformValue,
+            });
+        } else if (!isOpen) {
+            // Reset position when closed
+            setDropdownPosition(null);
+        }
+    }, [isOpen, buttonRef]);
+
+    // Memoize click outside handler to prevent recreating on every render
+    const handleClickOutside = useCallback((event: MouseEvent) => {
+        if (
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.target as Node) &&
+            buttonRef?.current &&
+            !buttonRef.current.contains(event.target as Node)
+        ) {
+            onClose();
+        }
+    }, [onClose, buttonRef]);
 
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(event.target as Node) &&
-                buttonRef?.current &&
-                !buttonRef.current.contains(event.target as Node)
-            ) {
-                onClose();
-            }
-        };
-
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
         }
@@ -40,11 +85,10 @@ const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [isOpen, onClose, buttonRef]);
+    }, [isOpen, handleClickOutside]);
 
-    if (!isOpen || !buttonRef?.current) return null;
-
-    const handleSelect = (priorityValue: string) => {
+    // Memoize handleSelect to prevent recreating on every render
+    const handleSelect = useCallback((priorityValue: string) => {
         // Toggle: if already selected, deselect it
         if (selectedPriority === priorityValue) {
             onSelectPriority("");
@@ -52,35 +96,22 @@ const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
             onSelectPriority(priorityValue);
         }
         onClose();
-    };
+    }, [selectedPriority, onSelectPriority, onClose]);
 
-    // Get button position and calculate dropdown placement
-    const buttonRect = buttonRef.current.getBoundingClientRect();
-    const dropdownHeight = 240; // max-h-60 = 240px
-    const viewportWidth = window.innerWidth;
-    const spaceBelow = window.innerHeight - buttonRect.bottom;
-    const spaceAbove = buttonRect.top;
+    // Memoize dropdown style to prevent recreating object on every render
+    const dropdownStyle: React.CSSProperties = useMemo(() => {
+        if (!dropdownPosition) return {};
+        
+        return {
+            position: "fixed",
+            top: dropdownPosition.top,
+            left: dropdownPosition.left,
+            transform: dropdownPosition.transform,
+            zIndex: 9999,
+        };
+    }, [dropdownPosition]);
 
-    // Open above if not enough space below
-    const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
-
-    // Determine horizontal positioning
-    let leftPosition: string | number = `${buttonRect.left}px`;
-    let transformValue: string = shouldOpenAbove ? "translateY(-100%)" : "none";
-
-    // On small screens, center with fixed width
-    if (viewportWidth < 640) {
-        leftPosition = '50%';
-        transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
-    }
-
-    const dropdownStyle: React.CSSProperties = {
-        position: "fixed",
-        top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
-        left: leftPosition,
-        transform: transformValue,
-        zIndex: 9999,
-    };
+    if (!isOpen || !dropdownPosition) return null;
 
     return createPortal(
         <div

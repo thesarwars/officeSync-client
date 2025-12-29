@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { LuAlarmClockCheck } from "react-icons/lu";
 import { AiOutlinePlusCircle } from "react-icons/ai";
@@ -9,6 +9,7 @@ import { useSetFollowUpReminderMutation } from "@/lib/api/emailApi";
 import { useGetAllTasksQuery, useLinkEmailToTaskMutation } from "@/lib/api/tasksApi";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import useDebounce from "@/hooks/useDebounce";
 
 interface EmailActionDropdownProps {
   messageId: string;
@@ -28,8 +29,6 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
   const [linkEmail, { isLoading: isLinkingEmail }] = useLinkEmailToTaskMutation();
   const { data: tasksData, isLoading: isLoadingTasks } = useGetAllTasksQuery({});
 
-  const tasks = tasksData || [];
-
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -45,7 +44,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
   const handleSetReminder = async (days: string) => {
     try {
     
-      console.log("data",days,messageId);
+      // console.log("data",days,messageId);
      await setReminder({
         id: messageId,
         data: { dueDateString: days },
@@ -78,9 +77,15 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
     }
   };
 
-  const filteredTasks = tasks.filter((task: any) =>
-    task.taskName?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const filteredTasks = useMemo(() => {
+    const tasks = tasksData || [];
+    return tasks.filter((task: any) => {
+      const taskName = task.name || task.taskName || "";
+      return taskName.toLowerCase().includes(debouncedSearch.toLowerCase());
+    });
+  }, [tasksData, debouncedSearch]);
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -200,8 +205,21 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                         disabled={isLinkingEmail}
                         className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
                       >
-                        <span className="font-medium truncate w-full">{task.taskName}</span>
-                        <span className="text-[10px] text-gray-400">ID: {task.id}</span>
+                        <div className="flex items-center gap-2 w-full">
+                          {task.taskIdentifier && (
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
+                              {task.taskIdentifier}
+                            </span>
+                          )}
+                          <span className="font-medium truncate flex-1">{task.name || task.taskName}</span>
+                        </div>
+                        <span className="text-[10px] text-gray-400">
+                          {task.createdAt ? new Date(task.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric"
+                          }) : "Date unknown"}
+                        </span>
                       </button>
                     ))
                   ) : (

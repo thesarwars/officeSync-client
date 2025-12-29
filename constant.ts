@@ -1,4 +1,4 @@
-export const authRoutes = ["/login", "/signup", "/auth/callback"];
+export const authRoutes = ["/login", "/signup", "/auth/callback", "/invite"];
 
 export const onboardingRoutes = [
   "/onboarding",

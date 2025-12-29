@@ -302,7 +302,7 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
                                     control={control}
                                     name="project"
                                     error={errors.project}
-                                    leftIcon={UserIconSVGComponent}
+                                    // leftIcon={UserIconSVGComponent}
                                     showAvatars
                                     enableSearch
                                     searchPlaceholder="Search projects..."

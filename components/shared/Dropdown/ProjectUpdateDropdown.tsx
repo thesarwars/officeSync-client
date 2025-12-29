@@ -1,15 +1,32 @@
 "use client";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useLayoutEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ProjectUpdateOptions } from "@/components/shared/Teams/constants";
 import { IoCheckmark } from "react-icons/io5";
+import { Loader2 } from "lucide-react";
+import { useGetProjectUpdateTypesQuery } from "@/lib/api/settingsApi";
+import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
+import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+
+interface UpdateType {
+    id: string;
+    name: string;
+    icon: string;
+    color: string;
+}
 
 interface ProjectUpdateDropdownProps {
     isOpen: boolean;
     onClose: () => void;
-    selectedUpdate: string;
-    onSelectUpdate: (update: string) => void;
+    selectedUpdate: string; // Update Type ID
+    onSelectUpdate: (updateId: string) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
+}
+
+interface DropdownPosition {
+    top: string;
+    left: string | number;
+    transform: string;
 }
 
 const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
@@ -20,19 +37,72 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
     buttonRef,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+
+    // Fetch project update types from API
+    const { data: updateTypesData, isLoading, error } = useGetProjectUpdateTypesQuery({});
+    const updateTypes = updateTypesData?.data || [];
+
+    // Map icon names to components
+    const getIconComponent = (iconName: string) => {
+        const iconMap: { [key: string]: React.ComponentType<{ className?: string }> } = {
+            "on-track": OnTrackSVGComponent,
+            "at-risk": AtRiskSVGComponent,
+            "off-track": OffTrackSVGComponent,
+        };
+        return iconMap[iconName] || null;
+    };
+
+    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
+    useLayoutEffect(() => {
+        if (isOpen && buttonRef?.current) {
+            const buttonRect = buttonRef.current.getBoundingClientRect();
+            const dropdownHeight = 240; // max-h-60 = 240px
+            const spaceBelow = window.innerHeight - buttonRect.bottom;
+            const spaceAbove = buttonRect.top;
+            const viewportWidth = window.innerWidth;
+
+            // Open above if not enough space below
+            const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+
+            // Determine horizontal positioning
+            let leftPosition: string | number;
+            let transformValue: string;
+
+            // On small screens, center with fixed width
+            if (viewportWidth < 640) {
+                leftPosition = '50%';
+                transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+            } else {
+                leftPosition = `${buttonRect.left}px`;
+                transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
+            }
+
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setDropdownPosition({
+                top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
+                left: leftPosition,
+                transform: transformValue,
+            });
+        } else if (!isOpen) {
+            // Reset position when closed
+            setDropdownPosition(null);
+        }
+    }, [isOpen, buttonRef]);
+
+    // Memoize click outside handler to prevent recreating on every render
+    const handleClickOutside = useCallback((event: MouseEvent) => {
+        if (
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.target as Node) &&
+            buttonRef?.current &&
+            !buttonRef.current.contains(event.target as Node)
+        ) {
+            onClose();
+        }
+    }, [onClose, buttonRef]);
 
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(event.target as Node) &&
-                buttonRef?.current &&
-                !buttonRef.current.contains(event.target as Node)
-            ) {
-                onClose();
-            }
-        };
-
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
         }
@@ -40,63 +110,82 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [isOpen, onClose, buttonRef]);
+    }, [isOpen, handleClickOutside]);
 
-    if (!isOpen || !buttonRef?.current) return null;
-
-    const handleSelect = (updateValue: string) => {
+    // Memoize handleSelect to prevent recreating on every render
+    const handleSelect = useCallback((updateId: string) => {
         // Toggle: if already selected, deselect it
-        if (selectedUpdate === updateValue) {
+        if (selectedUpdate === updateId) {
             onSelectUpdate("");
         } else {
-            onSelectUpdate(updateValue);
+            onSelectUpdate(updateId);
         }
         onClose();
-    };
+    }, [selectedUpdate, onSelectUpdate, onClose]);
 
-    // Get button position and calculate dropdown placement
-    const buttonRect = buttonRef.current.getBoundingClientRect();
-    const dropdownHeight = 240; // max-h-60 = 240px
-    const spaceBelow = window.innerHeight - buttonRect.bottom;
-    const spaceAbove = buttonRect.top;
+    // Memoize dropdown style to prevent recreating object on every render
+    const dropdownStyle: React.CSSProperties = useMemo(() => {
+        if (!dropdownPosition) return {};
+        
+        return {
+            position: "fixed",
+            top: dropdownPosition.top,
+            left: dropdownPosition.left,
+            transform: dropdownPosition.transform,
+            zIndex: 9999,
+        };
+    }, [dropdownPosition]);
 
-    // Open above if not enough space below
-    const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
-
-    const dropdownStyle: React.CSSProperties = {
-        position: "fixed",
-        top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
-        left: `${buttonRect.left}px`,
-        transform: shouldOpenAbove ? "translateY(-100%)" : "none",
-        zIndex: 9999,
-    };
+    if (!isOpen || !dropdownPosition) return null;
 
     return createPortal(
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 w-56 max-h-60 overflow-y-auto"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 w-[240px] sm:w-56 max-h-60 overflow-y-auto"
         >
             <div className="py-2">
-                {ProjectUpdateOptions.map((update) => {
-                    const IconComponent = update.component;
-                    return (
-                        <button
-                            key={update.value}
-                            type="button"
-                            onClick={() => handleSelect(update.value)}
-                            className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
-                        >
-                            <div className="flex items-center gap-3">
-                                <IconComponent className="w-5 h-5" />
-                                <span className="text-sm text-gray-900">{update.label}</span>
-                            </div>
-                            {selectedUpdate === update.value && (
-                                <IoCheckmark className="w-4 h-4 text-blue-600" />
-                            )}
-                        </button>
-                    );
-                })}
+                {isLoading ? (
+                    <div className="flex items-center justify-center p-4">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                    </div>
+                ) : error ? (
+                    <div className="px-4 py-3 text-xs text-red-500 text-center">
+                        Failed to load update types
+                    </div>
+                ) : updateTypes.length > 0 ? (
+                    updateTypes.map((updateType: UpdateType) => {
+                        const IconComponent = getIconComponent(updateType.icon);
+                        
+                        return (
+                            <button
+                                key={updateType.id}
+                                type="button"
+                                onClick={() => handleSelect(updateType.id)}
+                                className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                            >
+                                <div className="flex items-center gap-3">
+                                    {IconComponent ? (
+                                        <IconComponent className="w-5 h-5" />
+                                    ) : (
+                                        <div 
+                                            className="w-5 h-5 rounded-full" 
+                                            style={{ backgroundColor: updateType.color }} 
+                                        />
+                                    )}
+                                    <span className="text-sm text-gray-900">{updateType.name}</span>
+                                </div>
+                                {selectedUpdate === updateType.id && (
+                                    <IoCheckmark className="w-4 h-4 text-blue-600" />
+                                )}
+                            </button>
+                        );
+                    })
+                ) : (
+                    <div className="px-4 py-3 text-xs text-gray-500 text-center italic">
+                        No update types found
+                    </div>
+                )}
             </div>
         </div>,
         document.body

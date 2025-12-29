@@ -69,20 +69,25 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
         return;
       }
 
-      // Map to API schema: { emails: [{ email, tenantRole }], teamId }
+      // Map to API schema: { invitees: [{ email, tenantRole }], teamId }
       const payload = {
-        emails: validInvites.map((invite) => ({
+        invitees: validInvites.map((invite) => ({
           email: invite.email,
           tenantRole: (invite.tenantRole || "member").toLowerCase(),
         })),
         teamId: data.teamId,
       };
+      console.log("Invite payload:", payload);
 
       const response = await inviteMembersAction(payload);
       
       if (response?.statusCode === 401) {
         await clearSession();
         return;
+      }
+
+      if (!response || response.success === false) {
+        throw new Error(response?.message || "Failed to invite members.");
       }
       
       console.log("Invite response:", response);

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { IoArrowBack, IoSearch } from "react-icons/io5";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { AiOutlinePlusCircle } from "react-icons/ai";
@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useGetAllProjectsQuery, useLinkEmailToProjectMutation } from "@/lib/api/projectsApi";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import useDebounce from "@/hooks/useDebounce";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 interface EmailDetailsHeaderProps {
@@ -27,10 +28,15 @@ const EmailDetailsHeader = ({ subject, conversationId }: EmailDetailsHeaderProps
   const { data: projectsData, isLoading: isLoadingProjects, error: projectError } = useGetAllProjectsQuery({});
   const [linkEmail, { isLoading: isLinking }] = useLinkEmailToProjectMutation();
 
-  const projects = projectsData || [];
-  const filteredProjects = projects.filter((project: any) =>
-    project.projectName?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const filteredProjects = useMemo(() => {
+    const projects = projectsData || [];
+    return projects.filter((project: any) => {
+      const projectName = project.name || project.projectName || "";
+      return projectName.toLowerCase().includes(debouncedSearch.toLowerCase());
+    });
+  }, [projectsData, debouncedSearch]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -151,8 +157,21 @@ const EmailDetailsHeader = ({ subject, conversationId }: EmailDetailsHeaderProps
                             disabled={isLinking}
                             className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
                           >
-                            <span className="font-medium truncate w-full">{project.projectName}</span>
-                            <span className="text-[10px] text-gray-400">ID: {project.id}</span>
+                            <div className="flex items-center gap-2 w-full">
+                              {project.identifier && (
+                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
+                                  {project.identifier}
+                                </span>
+                              )}
+                              <span className="font-medium truncate flex-1">{project.name || project.projectName}</span>
+                            </div>
+                            <span className="text-[10px] text-gray-400">
+                              {project.createdAt ? new Date(project.createdAt).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric"
+                              }) : "Date unknown"}
+                            </span>
                           </button>
                         ))
                       ) : (

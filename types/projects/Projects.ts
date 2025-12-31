@@ -47,3 +47,36 @@ export interface ReusableSelectProps {
   placeholder?: string;
   [key: string]: any;
 }
+export interface ProjectMember {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface ProjectStatus {
+  id: string;
+  name: string;
+  color: string;
+  order: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  icon: string | null;
+  priority: string;
+  status: ProjectStatus;
+  lead: ProjectMember;
+  assignees: ProjectMember[];
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+  team?: { name: string } | string | null;
+}
+
+export interface GroupedProject {
+  status: string;
+  statusId: string;
+  statusColor: string;
+  projects: any[]; // Using any here to allow flexible mapping if needed, or specific TableProject type
+}

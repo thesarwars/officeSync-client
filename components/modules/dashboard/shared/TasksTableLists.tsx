@@ -6,21 +6,8 @@ import Image from "next/image";
 import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 
-interface Task {
-    id: number;
-    name: string;
-    projectName: string;
-    projectIcon: string;
-    label: string;
-    fromDate: string;
-    toDate: string;
-    status: {
-        name: string;
-        color: string;
-    };
-    parentTask: string;
-    member: string;
-}
+import { Task } from "@/types/tasks/Tasks";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 interface TasksTableProps {
     data: Task[];
@@ -29,16 +16,18 @@ interface TasksTableProps {
 const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
     // Group tasks by status
     const groupedTasks = data.reduce((acc, task) => {
-        const statusName = task.status.name;
+        const statusName = task.status?.name || "Unassigned";
         if (!acc[statusName]) {
             acc[statusName] = {
-                color: task.status.color,
+                color: task.status?.color || "#71717A",
                 tasks: [],
             };
         }
         acc[statusName].tasks.push(task);
         return acc;
     }, {} as Record<string, { color: string; tasks: Task[] }>);
+
+  
 
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
@@ -55,32 +44,19 @@ const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
         }));
     };
 
-    const formatDate = (dateString: string) => {
+    const formatDate = (dateString?: string) => {
+        if (!dateString) return "N/A";
         const date = new Date(dateString);
         return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     };
 
     const getStatusBgColor = (color: string) => {
-        // Convert main color to lighter background color
-        const colorMap: Record<string, string> = {
-            "lime-400": "bg-lime-50",
-            "purple-400": "bg-purple-50",
-            "blue-400": "bg-blue-50",
-            "red-400": "bg-red-50",
-            "green-400": "bg-green-50",
-        };
-        return colorMap[color] || "bg-gray-50";
+        // Since we have hex codes, we can use them for background with opacity
+        return { backgroundColor: `${color}10` }; // 10 is approx 6% opacity
     };
 
     const getStatusDotColor = (color: string) => {
-        const colorMap: Record<string, string> = {
-            "lime-400": "bg-lime-400",
-            "purple-400": "bg-purple-400",
-            "blue-400": "bg-blue-400",
-            "red-400": "bg-red-400",
-            "green-400": "bg-green-400",
-        };
-        return colorMap[color] || "bg-gray-400";
+        return { backgroundColor: color };
     };
 
     return (
@@ -89,9 +65,8 @@ const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
                 <div key={statusName}>
                     {/* Status Header Row */}
                     <div
-                        className={`h-9 ${getStatusBgColor(
-                            color
-                        )} flex items-center px-4 cursor-pointer hover:opacity-80 transition-opacity`}
+                        className="h-9 flex items-center px-4 cursor-pointer hover:opacity-80 transition-opacity"
+                        style={getStatusBgColor(color)}
                         onClick={() => toggleStatus(statusName)}
                     >
                         <div className="flex items-center gap-2">
@@ -101,7 +76,8 @@ const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
                                 <AiFillCaretRight className="w-4 h-4 text-gray-600" />
                             )}
                             <span
-                                className={`w-3 h-3 rounded-full ${getStatusDotColor(color)}`}
+                                className="w-3 h-3 rounded-full"
+                                style={getStatusDotColor(color)}
                             ></span>
                             <span className="text-sm font-medium text-gray-900">
                                 {statusName} {tasks.length}
@@ -111,78 +87,101 @@ const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
 
                     {/* Task Rows */}
                     {expandedStatus[statusName] &&
-                        tasks.map((task) => (
-                            <div
-                                key={task.id}
-                                className="h-[52px] border-b border-gray-200 flex items-center px-4 hover:bg-gray-50 transition-colors"
-                            >
-                                {/* Left Side - Task Info */}
-                                <div className="flex items-center gap-3 flex-1 ml-6">
-                                    <BsInfoSquare className="w-4 h-4 text-gray-400 shrink-0" />
-                                    <span
-                                        className={`w-3 h-3 rounded-full ${getStatusDotColor(
-                                            color
-                                        )} shrink-0`}
-                                    ></span>
-                                    <div className="flex items-center gap-2 text-sm text-gray-900">
-                                        <span className="font-medium">{task.name}</span>
-                                        {task.parentTask && (
-                                            <>
-                                                <span className="text-gray-400">›</span>
-                                                <span className="text-gray-600">{task.parentTask}</span>
-                                            </>
+                        tasks.map((task) => {
+                            const ProjectIcon = getLibraryIcon(task.project?.icon || "Briefcase");
+                            return (
+                                <div
+                                    key={task.id}
+                                    className="h-[52px] border-b border-gray-200 flex items-center px-4 hover:bg-gray-50 transition-colors"
+                                >
+                                    {/* Left Side - Task Info */}
+                                    <div className="flex items-center gap-3 flex-1 ml-6">
+                                        <div className="relative group/priority">
+                                            <BsInfoSquare className="w-4 h-4 text-gray-400 shrink-0 cursor-pointer" />
+                                            <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/priority:opacity-100 transition-opacity whitespace-nowrap z-50 capitalize">
+                                                {task.priority}
+                                            </div>
+                                        </div>
+                                        <span
+                                            className="w-3 h-3 rounded-full shrink-0"
+                                            style={getStatusDotColor(color)}
+                                        ></span>
+                                        <div className="flex items-center gap-2 text-sm text-gray-900">
+                                            <span className="font-medium">{task.name}</span>
+                                            {task.parentTaskIdentifier && (
+                                                <>
+                                                    <span className="text-gray-400">›</span>
+                                                    <span className="text-gray-600">{task.parentTaskIdentifier}</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Right Side - Metadata */}
+                                    <div className="flex items-center gap-3">
+                                        {/* Label */}
+                                        {task.label && (
+                                            <div className="relative group/label">
+                                                <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white cursor-pointer">
+                                                    <LabelSVGComponent className="w-4 h-4" color={task.label.color} />
+                                                    <span className="text-sm text-gray-700">{task.label.name}</span>
+                                                </div>
+                                                <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/label:opacity-100 transition-opacity whitespace-nowrap z-50">
+                                                    {task.label.name}
+                                                </div>
+                                            </div>
                                         )}
+
+                                        {/* Project */}
+                                        <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
+                                            {ProjectIcon && <ProjectIcon className="w-4 h-4 text-gray-700" />}
+                                            <span className="text-sm text-gray-700">
+                                                {task.project?.name}
+                                            </span>
+                                        </div>
+
+                                        {/* From Date */}
+                                        <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
+                                            <DateSVGComponent className="w-4 h-4" />
+                                            <span className="text-sm text-gray-700">
+                                                {formatDate(task.startDate)}
+                                            </span>
+                                        </div>
+
+                                        {/* To Date */}
+                                        <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
+                                            <DateSVGComponent className="w-4 h-4" />
+                                            <span className="text-sm text-gray-700">
+                                                {formatDate(task.endDate)}
+                                            </span>
+                                        </div>
+                                        {/* Member */}
+                                        <div className="flex -space-x-2">
+                                            {task.assignees?.map((assignee) => (
+                                                <div key={assignee.id} className="relative group/member">
+                                                    {assignee.avatarUrl ? (
+                                                        <Image
+                                                            src={assignee.avatarUrl}
+                                                            alt={assignee.displayName}
+                                                            width={32}
+                                                            height={32}
+                                                            className="rounded-full border-2 border-white"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold border-2 border-white">
+                                                            {assignee.displayName.split(" ").map(n => n[0]).join("")}
+                                                        </div>
+                                                    )}
+                                                    <div className="absolute left-0 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity whitespace-nowrap z-50">
+                                                        {assignee.displayName}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
-
-                                {/* Right Side - Metadata */}
-                                <div className="flex items-center gap-3">
-                                    {/* Label */}
-                                    <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                                        <LabelSVGComponent className="w-4 h-4" />
-                                        <span className="text-sm text-gray-700">{task.label}</span>
-                                    </div>
-
-                                    {/* Project */}
-                                    <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                                        <Image
-                                            src={task.projectIcon}
-                                            alt={task.projectName}
-                                            width={16}
-                                            height={16}
-                                            className="rounded"
-                                        />
-                                        <span className="text-sm text-gray-700">
-                                            {task.projectName}
-                                        </span>
-                                    </div>
-
-                                    {/* From Date */}
-                                    <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                                        <DateSVGComponent className="w-4 h-4" />
-                                        <span className="text-sm text-gray-700">
-                                            {formatDate(task.fromDate)}
-                                        </span>
-                                    </div>
-
-                                    {/* To Date */}
-                                    <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                                        <DateSVGComponent className="w-4 h-4" />
-                                        <span className="text-sm text-gray-700">
-                                            {formatDate(task.toDate)}
-                                        </span>
-                                    </div>
-                                    {/* Member */}
-                                    <Image
-                                        src={task.member}
-                                        alt="member"
-                                        width={32}
-                                        height={32}
-                                        className="rounded-full"
-                                    />
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                 </div>
             ))}
         </div>

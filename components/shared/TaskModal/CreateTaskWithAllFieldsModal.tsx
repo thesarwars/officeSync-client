@@ -25,6 +25,7 @@ import { toast } from "sonner";
 interface CreateTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
+    initialStatusId?: string;
 }
 
 interface TaskStatus { id: string; name: string; color: string; }
@@ -33,7 +34,7 @@ interface Member { id: string; displayName?: string; avatarUrl?: string; }
 interface Project { id: string; name: string; icon?: string; }
 interface TaskLabel { id: string; name: string; color: string; icon?: string; }
 
-const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
+const CreateTaskModal = ({ isOpen, onClose, initialStatusId }: CreateTaskModalProps) => {
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
     const [taskSummary, setTaskSummary] = useState("");
@@ -57,7 +58,7 @@ const CreateTaskModal = ({ isOpen, onClose }: CreateTaskModalProps) => {
     } = useForm<TaskFormData>({
         defaultValues: {
             taskName: "",
-            status: "",
+            status: initialStatusId || "",
             team: "",
             assignees: "",
             project: "",

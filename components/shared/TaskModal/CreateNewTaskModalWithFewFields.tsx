@@ -2,7 +2,7 @@
 import React, { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import { projectOptions } from "@/components/shared/Teams/constants";
+// import { projectOptions } from "@/components/shared/Teams/constants";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useCreateTaskMutation } from "@/lib/api/tasksApi";
@@ -14,17 +14,18 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
-import { FaCaretRight } from "react-icons/fa";
-// import { BsThreeDotsVertical } from "react-icons/bs";
-import Image from "next/image";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { FaCaretRight } from "react-icons/fa";
 
 interface CreateNewTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
-    projectId?: number;
+    projectId?: string;
+    projectName?: string;
+    projectIcon?: string | null;
     messageId?: string;
     subjectSnapshot?: string;
 }
@@ -42,6 +43,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     isOpen,
     onClose,
     projectId,
+    projectName,
+    projectIcon,
     messageId,
     subjectSnapshot,
 }) => {
@@ -124,7 +127,6 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const members = membersData?.data || [];
     const labels = labelsData?.data || [];
 
-    const selectedProject = projectOptions.find((p) => p.id === projectId);
     const selectedStatusData = statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus);
     const selectedMembersData = members.filter((m: { id: string }) => assignees.includes(m.id));
     const selectedLabelData = labels.find((l: { id: string; name: string; color: string }) => l.id === label);
@@ -136,16 +138,14 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 md:px-6 py-4 border-b border-gray-200">
                     <div className="flex items-center gap-2">
-                        {selectedProject && (
+                        {projectName && (
                             <>
-                                <Image
-                                    src={selectedProject.avatar}
-                                    alt={selectedProject.name}
-                                    width={20}
-                                    height={20}
-                                    className="rounded"
-                                />
-                                <span className="text-sm text-gray-600">{selectedProject.name}</span>
+                                {projectIcon && (
+                                    <div className="w-5 h-5 flex items-center justify-center">
+                                         {React.createElement(getLibraryIcon(projectIcon), { className: "w-4 h-4 text-blue-600" })}
+                                    </div>
+                                )}
+                                <span className="text-sm text-gray-600">{projectName}</span>
                                 <span><FaCaretRight className="text-gray-600" /></span>
                             </>
                         )}

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -9,122 +9,88 @@ import {
 } from "@dnd-kit/core";
 import ProjectColumn from "./ProjectColumn";
 import ProjectCard from "./ProjectCard";
+import { useUpdateProjectMutation } from "@/lib/api/projectsApi";
+import { toast } from "sonner";
+import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
 
-interface Status {
-  id: number;
-  name: string;
-  color: string;
-  order: number;
+interface ProjectBoardProps {
+  projects: Project[];
+  statuses: Status[];
 }
 
-interface Project {
-  id: string;
-  icon: string;
-  name: string;
-  tasks: number;
-  fromDate: string;
-  toDate: string;
-  status: string;
-}
-
-const initialStatuses: Status[] = [
-  { id: 1, name: "Brainstorm", color: "bg-purple-500", order: 1 },
-  { id: 2, name: "To-do", color: "bg-lime-500", order: 2 },
-  { id: 3, name: "In Progress", color: "bg-yellow-500", order: 3 },
-  { id: 4, name: "In-check", color: "bg-fuchsia-500", order: 4 },
-  { id: 5, name: "Done", color: "bg-green-500", order: 5 },
-  { id: 6, name: "On-hold", color: "bg-red-500", order: 6 },
-];
-
-const demoProjects: Project[] = [
-  {
-    id: "1",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project1",
-    tasks: 8,
-    fromDate: "2024-01-15",
-    toDate: "2024-03-20",
-    status: "Brainstorm",
-  },
-  {
-    id: "2",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project2",
-    tasks: 12,
-    fromDate: "2024-02-01",
-    toDate: "2024-04-15",
-    status: "Brainstorm",
-  },
-  {
-    id: "3",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project3",
-    tasks: 6,
-    fromDate: "2024-01-20",
-    toDate: "2024-02-28",
-    status: "Brainstorm",
-  },
-  {
-    id: "4",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project4",
-    tasks: 10,
-    fromDate: "2024-01-10",
-    toDate: "2024-03-15",
-    status: "Brainstorm",
-  },
-  {
-    id: "5",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project5",
-    tasks: 15,
-    fromDate: "2024-02-10",
-    toDate: "2024-05-20",
-    status: "To-do",
-  },
-  {
-    id: "6",
-    icon: "/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png",
-    name: "Project6",
-    tasks: 7,
-    fromDate: "2024-01-25",
-    toDate: "2024-03-10",
-    status: "In Progress",
-  },
-];
-
-const ProjectBoard: React.FC = () => {
-  const [projects, setProjects] = useState<Project[]>(demoProjects);
+const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, statuses }) => {
+  const [localProjects, setLocalProjects] = useState<Project[]>(initialProjects);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [updateProject] = useUpdateProjectMutation();
+
+  useEffect(() => {
+    setLocalProjects(initialProjects);
+  }, [initialProjects]);
 
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
-    const project = projects.find((p) => p.id === active.id);
+    const project = localProjects.find((p) => p.id === active.id);
     setActiveProject(project || null);
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
 
     if (!over) return;
 
     const projectId = active.id as string;
-    const newStatus = over.id as string;
+    const overId = over.id as string;
 
-    setProjects((prev) =>
-      prev.map((project) =>
-        project.id === projectId ? { ...project, status: newStatus } : project
-      )
-    );
+    // overId could be a status ID (from column)
+    const newStatus = statuses.find(s => s.id === overId || s.name === overId);
+
+    if (newStatus && activeProject && activeProject.status?.id !== newStatus.id) {
+      const oldProjects = [...localProjects];
+      
+      // Optimistic update: move the card instantly in the local state
+      setLocalProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                status: {
+                  ...p.status,
+                  id: newStatus.id,
+                  name: newStatus.name,
+                  color: newStatus.color,
+                },
+              }
+            : p
+        )
+      );
+
+      try {
+        await updateProject({
+          id: projectId,
+          data: { statusId: newStatus.id }
+        }).unwrap();
+        // console.log("Project status updated:", response);
+        toast.success("Project status updated");
+      } catch (err) {
+        // Rollback: if the API call fails, revert to the previous state
+        setLocalProjects(oldProjects);
+        console.error("Failed to update project status:", err);
+        toast.error("Failed to update project status");
+      }
+    }
 
     setActiveProject(null);
   };
 
-  const getProjectsByStatus = (status: string) => {
-    return projects.filter((project) => project.status === status);
+  const getProjectsByStatus = (statusId: string) => {
+    return localProjects.filter((project) => project.status?.id === statusId);
   };
 
   const getBorderColor = (color: string) => {
+    // If it's a hex color, return it directly for style or map if needed
+    // But here it's used in a class. Let's return a default if it's not a known class
+    if (color.startsWith("#")) return ""; // Will use inline style if needed, but the current UI uses classes
+    
     const colorMap: { [key: string]: string } = {
       "bg-purple-500": "border-t-purple-500",
       "bg-lime-500": "border-t-lime-500",
@@ -143,11 +109,11 @@ const ProjectBoard: React.FC = () => {
       onDragEnd={handleDragEnd}
     >
       <div className="flex gap-4 overflow-x-auto pb-4">
-        {initialStatuses.map((status) => (
+        {statuses.map((status) => (
           <ProjectColumn
             key={status.id}
             status={status}
-            projects={getProjectsByStatus(status.name)}
+            projects={getProjectsByStatus(status.id)}
             borderColor={getBorderColor(status.color)}
           />
         ))}

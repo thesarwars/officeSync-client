@@ -51,3 +51,56 @@ export interface SelectOption {
   label: string;
   color?: string;
 }
+export interface TaskUser {
+  id: string;
+  displayName: string;
+  email: string;
+  avatarUrl: string | null;
+  role: string;
+}
+
+export interface TaskTeam {
+  id: string;
+  name: string;
+  identifier: string;
+  icon: string;
+}
+
+export interface TaskProject {
+  id: string;
+  name: string;
+  identifier: string;
+  icon: string;
+}
+
+export interface TaskStatus {
+  id: string;
+  name: string;
+  color: string;
+  order: number;
+  tenantId?: string;
+  isDefault?: boolean;
+}
+
+export interface Task {
+  id: string;
+  taskIdentifier: string;
+  name: string;
+  shortSummary: string;
+  description: string;
+  priority: string;
+  budget: number | null;
+  startDate: string;
+  endDate: string;
+  project: TaskProject;
+  parentTaskIdentifier: string | null;
+  status: TaskStatus;
+  team: TaskTeam;
+  assignees: TaskUser[];
+  createdBy: TaskUser;
+  label?: {
+    id: string;
+    name: string;
+    color: string;
+  };
+}

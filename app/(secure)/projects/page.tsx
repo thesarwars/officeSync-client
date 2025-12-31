@@ -2,7 +2,6 @@
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
 import ProjectContent from "@/components/modules/dashboard/allProjects/ProjectContent";
 import ProjectHeader from "@/components/modules/dashboard/allProjects/ProjectHeader";
-import ProjectToolbar from "@/components/modules/dashboard/allProjects/ProjectToolbar";
 import { useState, useEffect, useRef } from "react";
 
 const AllProjectsPage = () => {
@@ -29,14 +28,6 @@ const AllProjectsPage = () => {
     setIsDrawerOpen(false);
   };
 
-  const handleFilter = () => {
-    console.log("Filter clicked");
-  };
-
-  const handleSort = () => {
-    console.log("Sort clicked");
-  };
-
   const handleTodayClick = () => {
     // Switch to daily view and scroll to today
     setGanttViewMode("daily");
@@ -53,21 +44,14 @@ const AllProjectsPage = () => {
     <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50">
       <ProjectHeader onCreateProject={handleCreateProject} />
 
-      <ProjectToolbar
-        activeView={activeView}
-        onViewChange={setActiveView}
-        onFilter={handleFilter}
-        onSort={handleSort}
-        onTodayClick={handleTodayClick}
-        onMonthlyClick={handleMonthlyClick}
-        ganttViewMode={ganttViewMode}
-      />
-
       <div className="w-full h-full overflow-x-auto">
         <ProjectContent
           activeView={activeView}
+          onViewChange={setActiveView}
           ganttScrollToToday={ganttScrollToToday}
           ganttViewMode={ganttViewMode}
+          onTodayClick={handleTodayClick}
+          onMonthlyClick={handleMonthlyClick}
         />
       </div>
 

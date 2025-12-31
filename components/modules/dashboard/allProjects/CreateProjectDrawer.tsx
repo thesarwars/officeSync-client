@@ -32,6 +32,7 @@ interface CreateProjectDrawerProps {
   onClose: () => void;
   conversationId?: string;
   subjectSnapshot?: string;
+  initialStatusId?: string;
 }
 
 interface ProjectStatus {
@@ -59,7 +60,13 @@ interface ProjectLabel {
   color: string;
 }
 
-const CreateProjectDrawer = ({ isOpen, onClose, conversationId, subjectSnapshot }: CreateProjectDrawerProps) => {
+const CreateProjectDrawer = ({ 
+  isOpen, 
+  onClose, 
+  conversationId, 
+  subjectSnapshot,
+  initialStatusId
+}: CreateProjectDrawerProps) => {
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
   const [projectSummary, setProjectSummary] = useState("");
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
@@ -88,9 +95,26 @@ const CreateProjectDrawer = ({ isOpen, onClose, conversationId, subjectSnapshot 
       label: "",
       leads: "",
       assignees: "",
-      status: "",
+      status: initialStatusId || "",
     },
   });
+
+  // Use useEffect to reset form when initialStatusId changes or drawer opens
+  React.useEffect(() => {
+    if (isOpen) {
+      reset({
+        projectName: "",
+        team: "",
+        priority: "",
+        label: "",
+        leads: "",
+        assignees: "",
+        status: initialStatusId || "",
+      });
+      setProjectSummary("");
+      setSelectedIconName(null);
+    }
+  }, [isOpen, initialStatusId, reset]);
 
   const statusOptions = useMemo(() => {
     return (statusesData?.data || []).map((status: ProjectStatus) => ({

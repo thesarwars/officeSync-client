@@ -77,7 +77,7 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
         })),
         teamId: data.teamId,
       };
-      console.log("Invite payload:", payload);
+      // console.log("Invite payload:", payload);
 
       const response = await inviteMembersAction(payload);
       
@@ -90,7 +90,7 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
         throw new Error(response?.message || "Failed to invite members.");
       }
       
-      console.log("Invite response:", response);
+      // console.log("Invite response:", response);
       
       toast.success("Invitations sent successfully!");
       router.push("/onboarding/start-trial");

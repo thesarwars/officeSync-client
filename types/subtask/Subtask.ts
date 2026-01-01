@@ -1,9 +1,11 @@
+import { Task } from "../tasks/Tasks";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Subtask {
   id: string;
   taskIdentifier: string;
   name: string;
-  shortSummary: string;
+  shortSummary: string ;
   description: string;
   priority: string;
   budget: number;
@@ -66,6 +68,7 @@ export interface CreateSubtaskFormProps {
   onSubmit: (data: any) => Promise<void>;
   onClose: () => void;
   isCreating: boolean;
+  task:Task
 }
 
 export interface SubtaskListProps {

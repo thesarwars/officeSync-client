@@ -28,7 +28,8 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
  
 
   const handleUpdateCurrentTask = async (data: {
-    summary: string;
+    name?: string;
+    summary?: string;
     files: File[];
   }) => {
     try {
@@ -40,6 +41,7 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
       await updateTask({
         id: task.id,
         data: {
+          name: data.name,
           shortSummary: data.summary,
         },
       }).unwrap();
@@ -86,6 +88,7 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
           onSubmit={handleCreateSubtask}
           onClose={() => setShowCreateForm(false)}
           isCreating={isCreatingSubtask}
+          task={task}
         />
       )}
 

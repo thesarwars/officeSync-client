@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import Image from "next/image";
 import { IoMdArrowForward } from "react-icons/io";
 import { AiOutlineDash } from "react-icons/ai";
@@ -16,12 +16,18 @@ import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 import { Task } from "@/types/tasks/Tasks";
+import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
+import { toast } from "sonner";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import EditableField from "../../ProjectOverview/RightSideProjectDetails/ProjectDetails/components/EditableField";
 
 interface TaskDetailsComponentProps {
   task: Task;
 }
 
 const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => {
+  const [updateTask] = useUpdateTaskMutation();
   // Dropdown state management
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
@@ -38,11 +44,44 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
   const priorityButtonRef = useRef<HTMLButtonElement>(null);
   const labelButtonRef = useRef<HTMLButtonElement>(null);
 
-  const handleFieldUpdate = (field: string, value: any) => {
-    // TODO: Implement API call to update task
-    console.log(`Updating ${field} to:`, value);
-    // Here you would call your updateTask API
-    // updateTask({ id: task.id, data: { [field]: value } });
+  const icon = task.project?.icon;
+  const ProjectIcon = useMemo(() => {
+    if (!icon) return null;
+    return getLibraryIcon(icon);
+  }, [icon]);
+
+  const teamIcon = task.team?.icon;
+  const TeamIcon = useMemo(() => {
+    if (!teamIcon) return null;
+    return getTeamIcon(teamIcon);
+  }, [teamIcon]);
+
+  const handleFieldUpdate = async (field: string, value: any) => {
+    let apiField = field;
+    let apiValue = value;
+
+    if (field === "status") {
+      apiField = "statusId";
+    } else if (field === "team") {
+      apiField = "teamId";
+    } else if (field === "project") {
+      apiField = "projectId";
+    } else if (field === "budget") {
+      apiValue = Number(value);
+    }
+
+    try {
+      const res = await updateTask({ id: task.id, data: { [apiField]: apiValue } }).unwrap();
+      if (res.success) {
+        toast.success("Task updated successfully");
+      } else {
+        toast.error(res.message || "Failed to update task");
+      }
+    } catch (error: any) {
+      console.error("Failed to update task", error);
+      const errorMessage = error?.data?.message || error?.message || "Failed to update task";
+      toast.error(errorMessage);
+    }
   };
 
 
@@ -86,7 +125,11 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           >
             {task.team ? (
               <>
-                <OfficeBagSVGComponent color="#2563eb" />
+                {TeamIcon ? (
+                  React.createElement(TeamIcon, { className: "w-5 h-5 text-gray-700" })
+                ) : (
+                  <OfficeBagSVGComponent color="#2563eb" />
+                )}
                 <span>{task.team.name}</span>
               </>
             ) : (
@@ -153,6 +196,11 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           >
             {task.project ? (
               <>
+                {ProjectIcon ? (
+                  React.createElement(ProjectIcon, { className: "w-5 h-5 text-gray-700" })
+                ) : (
+                  <OfficeBagSVGComponent color="#2563eb" />
+                )}
                 <span>{task.project.name}</span>
               </>
             ) : (
@@ -183,6 +231,14 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             placeholder="End-Date"
           />
         </div>
+
+        {/* Budget */}
+        <span className="text-sm text-gray-600 flex items-center">Budget</span>
+        <EditableField
+          value={task.budget?.toString() || ""}
+          onUpdate={(value) => handleFieldUpdate("budget", value)}
+          placeholder="Add Budget"
+        />
 
         {/* Priority */}
         <span className="text-sm text-gray-600 flex items-center">Priority</span>

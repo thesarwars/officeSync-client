@@ -195,38 +195,32 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
             onClick={() => setIsMembersDropdownOpen(!isMembersDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-           {project.assignees && project.assignees.length > 0 ? (
-                <div className="flex items-center -space-x-1.5">
-                    {project.assignees.slice(0, 3).map((member) => (
-                        member.avatarUrl ? (
-                            <Image
-                                key={member.id}
-                                src={member.avatarUrl}
-                                alt={member.displayName}
-                                title={member.displayName}
-                                width={20}
-                                height={20}
-                                className="rounded-full w-5 h-5 border border-white object-cover"
-                            />
-                        ) : (
-                             <div 
-                                key={member.id}
-                                title={member.displayName}
-                                className="w-7 h-7 rounded-full bg-blue-100 border border-white flex items-center justify-center text-[10px] text-blue-600 font-bold"
-                             >
-                                {member.displayName?.charAt(0) || "?"}
-                             </div>
-                        )
-                    ))}
-                    {project.assignees.length > 3 && (
-                        <div className="w-7 h-7 rounded-full bg-gray-100 border border-white flex items-center justify-center text-[10px] text-gray-600 font-bold">
-                            +{project.assignees.length - 3}
+            {project.assignees && project.assignees.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    {project.assignees.map((member) => (
+                        <div key={member.id} className="flex items-center gap-1.5">
+                            {member.avatarUrl ? (
+                                <Image
+                                    src={member.avatarUrl}
+                                    alt={member.displayName}
+                                    width={20}
+                                    height={20}
+                                    className="rounded-full w-5 h-5 object-cover"
+                                />
+                            ) : (
+                                <div 
+                                    className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-600 font-bold"
+                                >
+                                    {member.displayName?.charAt(0) || "?"}
+                                </div>
+                            )}
+                            <span className="text-sm">{member.displayName}</span>
                         </div>
-                    )}
+                    ))}
                 </div>
-           ) : (
+            ) : (
                 <MembersSVGComponent color="#2563eb" />
-           )}
+            )}
             
             {(!project.assignees || project.assignees.length === 0) && "Add Members"}
           </button>

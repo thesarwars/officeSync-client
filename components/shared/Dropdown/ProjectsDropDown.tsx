@@ -5,6 +5,7 @@ import { IoCheckmark, IoSearch } from "react-icons/io5";
 import { Loader2 } from "lucide-react";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import useDebounce from "@/hooks/useDebounce";
+import { getLibraryIcon } from "../Icons/libraryIcons";
 
 interface Project {
     id: string;
@@ -48,7 +49,7 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
     const { data: projectsData, isLoading, error } = useGetAllProjectsQuery({});
     
     // Memoize projects array to prevent useMemo dependency issues
-    const projects = useMemo(() => projectsData?.data || [], [projectsData]);
+    const projects = useMemo(() => projectsData || [], [projectsData]);
 
     // Focus search input when dropdown opens
     useEffect(() => {
@@ -206,8 +207,14 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                         >
                             <div className="flex items-center gap-3">
                                 {/* Project Icon/Initials */}
-                                <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center text-blue-600 text-xs font-semibold">
-                                    {project.identifier || getInitials(project.name)}
+                                <div className="w-8 h-8 rounded bg-blue-50 flex items-center justify-center text-blue-600">
+                                    {(() => {
+                                        const icon = project.icon;
+                                        if (!icon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        const FoundIcon = getLibraryIcon(icon);
+                                        if (!FoundIcon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        return React.createElement(FoundIcon, { className: "w-5 h-5" });
+                                    })()}
                                 </div>
                                 <span className="text-sm text-gray-900">{project.name}</span>
                             </div>

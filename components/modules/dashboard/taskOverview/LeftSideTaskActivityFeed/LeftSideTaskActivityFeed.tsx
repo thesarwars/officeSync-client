@@ -8,8 +8,13 @@ import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Pro
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Clock";
 import AllTaskActivitiesComponent from "./AllTaskActivities/AllTaskActivitiesComponent";
+import { Task } from "@/types/tasks/Tasks";
 
-const LeftSideTaskActivityFeed = () => {
+interface LeftSideTaskActivityFeedProps {
+  task: Task;
+}
+
+const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ task }) => {
   const [activeTab, setActiveTab] = useState("all");
 
   const tabs = [
@@ -70,7 +75,7 @@ const LeftSideTaskActivityFeed = () => {
 
       {/* Tab Content */}
       <div className="flex-1">
-        {activeTab === "all" && <AllTaskActivitiesComponent />}
+        {activeTab === "all" && <AllTaskActivitiesComponent task={task} />}
         {/* {activeTab === "emails" && <AllEmailsComponent />}
         {activeTab === "notes" && <AllNotesComponent />}
         {activeTab === "media" && <AllMediaComponent />}
@@ -82,3 +87,4 @@ const LeftSideTaskActivityFeed = () => {
 };
 
 export default LeftSideTaskActivityFeed;
+

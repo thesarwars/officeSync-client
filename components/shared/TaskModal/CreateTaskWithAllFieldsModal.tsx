@@ -19,7 +19,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { fileToBase64 } from "@/lib/utils/fileUtils";
 import SafeHtml from "@/components/shared/SafeHtml";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
-import { getLabelIcon } from "@/components/shared/Labels/labelIcons";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { toast } from "sonner";
 
 interface CreateTaskModalProps {
@@ -99,6 +99,7 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId }: CreateTaskModalPr
         return (projectsData || []).map((project: Project) => ({
             value: project.id,
             label: project.name,
+            icon: getLibraryIcon(project.icon || ""),
         }));
     }, [projectsData]);
 
@@ -107,7 +108,7 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId }: CreateTaskModalPr
             value: label.id,
             label: label.name,
             color: label.color,
-            icon: getLabelIcon(label.icon || ""),
+            icon: getLibraryIcon(label.icon || ""),
         }));
     }, [labelsData]);
 
@@ -303,8 +304,7 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId }: CreateTaskModalPr
                                     control={control}
                                     name="project"
                                     error={errors.project}
-                                    // leftIcon={UserIconSVGComponent}
-                                    showAvatars
+                                    showIcons
                                     enableSearch
                                     searchPlaceholder="Search projects..."
                                     placeholder="Select project"

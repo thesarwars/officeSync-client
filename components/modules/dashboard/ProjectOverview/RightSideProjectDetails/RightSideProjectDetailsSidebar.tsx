@@ -3,15 +3,18 @@
 import React from "react";
 import { IoClose } from "react-icons/io5";
 import RightSideProjectDetails from "./RightSideProjectDetails";
+import { Project } from "@/types/projects/Projects";
 
 interface RightSideProjectDetailsSidebarProps {
     isOpen: boolean;
     onClose: () => void;
+    project: Project;
 }
 
 const RightSideProjectDetailsSidebar: React.FC<RightSideProjectDetailsSidebarProps> = ({
     isOpen,
     onClose,
+    project,
 }) => {
     return (
         <>
@@ -41,7 +44,7 @@ const RightSideProjectDetailsSidebar: React.FC<RightSideProjectDetailsSidebarPro
 
                 {/* Content */}
                 <div >
-                    <RightSideProjectDetails />
+                    <RightSideProjectDetails project={project} />
                 </div>
             </div>
         </>

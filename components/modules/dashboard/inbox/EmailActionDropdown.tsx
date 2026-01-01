@@ -214,7 +214,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                           <span className="font-medium truncate flex-1">{task.name || task.taskName}</span>
                         </div>
                         <span className="text-[10px] text-gray-400">
-                          {task.createdAt ? new Date(task.createdAt).toLocaleDateString("en-US", {
+                          {task.startDate ? new Date(task.startDate).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
                             year: "numeric"

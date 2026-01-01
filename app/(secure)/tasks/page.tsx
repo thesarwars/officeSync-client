@@ -5,7 +5,7 @@ import TaskContent from "@/components/modules/dashboard/allTasks/TaskContent";
 import TaskHeader from "@/components/modules/dashboard/allTasks/TaskHeader";
 import TaskToolbar from "@/components/modules/dashboard/allTasks/TaskToolbar";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 
 const TasksPage = () => {
@@ -16,16 +16,12 @@ const TasksPage = () => {
     "daily"
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  // Extract projectId from URL if present (e.g., /tasks/UUID)
+  // Get projectId from query parameters
   const projectIdFromUrl = useMemo(() => {
-    const parts = pathname.split("/");
-    const lastPart = parts[parts.length - 1];
-    // Check if it's a UUID
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    return uuidRegex.test(lastPart) ? lastPart : null;
-  }, [pathname]);
+    return searchParams.get("projectId");
+  }, [searchParams]);
 
   const { data: statusesData } = useGetTaskStatusesQuery({});
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);

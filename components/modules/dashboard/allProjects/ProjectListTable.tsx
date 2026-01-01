@@ -19,7 +19,7 @@ const ProjectListTable: React.FC<ProjectListTableProps> = ({ projects, statuses 
         id: p.id,
         icon: p.icon,
         name: p.name,
-        team: typeof p.team === 'object' ? p.team?.name : p.team || "---",
+        team: p.team,
         priority: p.priority || "---",
         lead: p.lead,
         assignees: p.assignees || [],

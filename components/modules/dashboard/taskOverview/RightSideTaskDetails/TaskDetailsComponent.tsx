@@ -14,27 +14,14 @@ import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
 import ProjectsDropDown from "@/components/shared/Dropdown/ProjectsDropDown";
 import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
-
-// Constants
-import {
-  initialTaskStatuses,
-  priorityOptions,
-  teamOptions,
-  memberOptions,
-  projectOptions,
-  labelOptions,
-  mockTaskData,
-} from "../../../../shared/Teams/constants";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
+import { Task } from "@/types/tasks/Tasks";
 
-const TaskDetailsComponent = () => {
-  // Convert mockTaskData to use IDs for member and project
-  const [task, setTask] = useState({
-    ...mockTaskData,
-    member: typeof mockTaskData.member === 'object' ? mockTaskData.member.id : mockTaskData.member,
-    project: typeof mockTaskData.project === 'object' ? mockTaskData.project.id : mockTaskData.project,
-  });
+interface TaskDetailsComponentProps {
+  task: Task;
+}
 
+const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => {
   // Dropdown state management
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
@@ -52,39 +39,13 @@ const TaskDetailsComponent = () => {
   const labelButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleFieldUpdate = (field: string, value: any) => {
-    // Validate dates
-    if (field === "endDate" && task.startDate && value) {
-      if (new Date(value) < new Date(task.startDate)) {
-        alert("End date cannot be before start date");
-        return;
-      }
-    }
-    if (field === "startDate" && task.endDate && value) {
-      if (new Date(value) > new Date(task.endDate)) {
-        alert("Start date cannot be after end date");
-        return;
-      }
-    }
-
-    setTask((prev) => ({ ...prev, [field]: value }));
+    // TODO: Implement API call to update task
+    console.log(`Updating ${field} to:`, value);
     // Here you would call your updateTask API
-    // updateTask({ [field]: value });
+    // updateTask({ id: task.id, data: { [field]: value } });
   };
 
-  // Get selected member object
-  const selectedMember = task.member
-    ? memberOptions.find((m) => m.id === task.member)
-    : null;
 
-  // Get selected project object
-  const selectedProject = task.project
-    ? projectOptions.find((p) => p.id === task.project)
-    : null;
-
-  // Get selected status object
-  const selectedStatus = initialTaskStatuses.find(
-    (s) => s.name === task.status
-  );
 
   return (
     <div className="px-4 pb-4 space-y-4">
@@ -98,15 +59,18 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
             className="py-1 text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2"
           >
-            {selectedStatus && (
-              <div className={`w-3 h-3 rounded-full ${selectedStatus.color}`} />
+            {task.status && (
+              <div 
+                className="w-3 h-3 rounded-full" 
+                style={{ backgroundColor: task.status.color || "#9CA3AF" }}
+              />
             )}
-            {task.status || "Select Status"}
+            {task.status?.name || "Select Status"}
           </button>
           <TaskStatusDropdown
             isOpen={isStatusDropdownOpen}
             onClose={() => setIsStatusDropdownOpen(false)}
-            selectedStatus={task.status}
+            selectedStatus={task.status?.id || ""}
             onSelectStatus={(value) => handleFieldUpdate("status", value)}
             buttonRef={statusButtonRef}
           />
@@ -122,16 +86,8 @@ const TaskDetailsComponent = () => {
           >
             {task.team ? (
               <>
-                {teamOptions.find((opt) => opt.value === task.team)?.icon && (
-                  <Image
-                    src={teamOptions.find((opt) => opt.value === task.team)!.icon}
-                    alt="Team"
-                    width={20}
-                    height={20}
-                    className="rounded"
-                  />
-                )}
-                <span>{teamOptions.find((opt) => opt.value === task.team)?.label}</span>
+                <OfficeBagSVGComponent color="#2563eb" />
+                <span>{task.team.name}</span>
               </>
             ) : (
               <>
@@ -143,7 +99,7 @@ const TaskDetailsComponent = () => {
           <TeamDropDown
             isOpen={isTeamDropdownOpen}
             onClose={() => setIsTeamDropdownOpen(false)}
-            selectedTeam={task.team}
+            selectedTeam={task.team?.id || ""}
             onSelectTeam={(value) => handleFieldUpdate("team", value)}
             buttonRef={teamButtonRef}
           />
@@ -157,16 +113,22 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsMemberDropdownOpen(!isMemberDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {selectedMember ? (
+            {task.assignees && task.assignees.length > 0 ? (
               <>
-                <Image
-                  src={selectedMember.avatar}
-                  alt={selectedMember.name}
-                  width={22}
-                  height={22}
-                  className="rounded-full"
-                />
-                {selectedMember.name}
+                {task.assignees[0].avatarUrl ? (
+                  <Image
+                    src={task.assignees[0].avatarUrl}
+                    alt={task.assignees[0].displayName}
+                    width={22}
+                    height={22}
+                    className="rounded-full"
+                  />
+                ) : (
+                  <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-xs text-blue-600 font-bold">
+                    {task.assignees[0].displayName?.charAt(0) || "?"}
+                  </div>
+                )}
+                {task.assignees[0].displayName}
               </>
             ) : (
               "Add Member"
@@ -175,8 +137,8 @@ const TaskDetailsComponent = () => {
           <AssigneeDropdown
             isOpen={isMemberDropdownOpen}
             onClose={() => setIsMemberDropdownOpen(false)}
-            selectedAssignee={task.member}
-            onSelectAssignee={(value) => handleFieldUpdate("member", value)}
+            selectedAssignees={task.assignees?.map(a => a.id) || []}
+            onSelectAssignees={(assigneeIds: string[]) => handleFieldUpdate("assignees", assigneeIds)}
             buttonRef={memberButtonRef}
           />
         </div>
@@ -189,15 +151,9 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsProjectDropdownOpen(!isProjectDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {selectedProject ? (
+            {task.project ? (
               <>
-                <Image
-                  src={selectedProject.avatar}
-                  alt={selectedProject.name}
-                  width={22}
-                  height={22}
-                />
-                {selectedProject.name}
+                <span>{task.project.name}</span>
               </>
             ) : (
               "Add Project"
@@ -206,8 +162,8 @@ const TaskDetailsComponent = () => {
           <ProjectsDropDown
             isOpen={isProjectDropdownOpen}
             onClose={() => setIsProjectDropdownOpen(false)}
-            selectedProject={task.project}
-            onSelectProject={(value) => handleFieldUpdate("project", value)}
+            selectedProject={task.project?.id || null}
+            onSelectProject={(value: string | null) => handleFieldUpdate("project", value)}
             buttonRef={projectButtonRef}
           />
         </div>
@@ -222,9 +178,9 @@ const TaskDetailsComponent = () => {
           />
           <IoMdArrowForward />
           <SimpleDatePicker
-            value={task.endDate}
+            value={task.endDate || ""}
             onDateChange={(date) => handleFieldUpdate("endDate", date)}
-            placeholder="End Date"
+            placeholder="End-Date"
           />
         </div>
 
@@ -237,7 +193,7 @@ const TaskDetailsComponent = () => {
             className="text-sm text-gray-900 flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
             {task.priority ? (
-              priorityOptions.find((opt) => opt.value === task.priority)?.label
+              task.priority.charAt(0).toUpperCase() + task.priority.slice(1)
             ) : (
               <AiOutlineDash className="text-gray-800 w-5 h-5" />
             )}
@@ -259,30 +215,13 @@ const TaskDetailsComponent = () => {
             onClick={() => setIsLabelDropdownOpen(!isLabelDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {task.label ? (
-              <>
-                {labelOptions.find((opt) => opt.value === task.label)?.icon && (
-                  <Image
-                    src={labelOptions.find((opt) => opt.value === task.label)!.icon}
-                    alt="Label"
-                    width={20}
-                    height={20}
-                    className="rounded"
-                  />
-                )}
-                <span>{labelOptions.find((opt) => opt.value === task.label)?.label}</span>
-              </>
-            ) : (
-              <>
-                <LabelSVGComponent color="#2563eb" />
-                <span>Add Label</span>
-              </>
-            )}
+            <LabelSVGComponent color="#2563eb" />
+            <span>Add Label</span>
           </button>
           <LabelDropdown
             isOpen={isLabelDropdownOpen}
             onClose={() => setIsLabelDropdownOpen(false)}
-            selectedLabel={task.label}
+            selectedLabel={""}
             onSelectLabel={(value) => handleFieldUpdate("label", value)}
             buttonRef={labelButtonRef}
           />

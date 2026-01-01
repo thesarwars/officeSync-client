@@ -1,8 +1,13 @@
 import React, { useState } from "react";
 import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
 import TaskDetailsComponent from "./TaskDetailsComponent";
+import { Task } from "@/types/tasks/Tasks";
 
-const TaskDetailsSection = () => {
+interface TaskDetailsSectionProps {
+  task: Task;
+}
+
+const TaskDetailsSection: React.FC<TaskDetailsSectionProps> = ({ task }) => {
   const [isOpen, setIsOpen] = useState(true);
 
   return (
@@ -14,7 +19,7 @@ const TaskDetailsSection = () => {
         <span className="font-semibold text-gray-900">Task Details</span>
         {isOpen ? <FaCaretDown /> : <FaCaretRight />}
       </button>
-      {isOpen && <TaskDetailsComponent />}
+      {isOpen && <TaskDetailsComponent task={task} />}
     </div>
   );
 };

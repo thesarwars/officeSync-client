@@ -1,22 +1,26 @@
-import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
 import React, { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { FiX } from "react-icons/fi";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
+import SafeHtml from "@/components/shared/SafeHtml";
+import { Task } from "@/types/tasks/Tasks";
 
 interface TaskHeaderProps {
+  task: Task;
   onNewSubtask: () => void;
-  onUpdateTask: (data: { summary: string; files: File[] }) => void;
+  onUpdateTask: (data: { summary: string; files: File[] }) => Promise<void>;
+  isUpdating: boolean;
 }
 
 const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
+  task,
   onNewSubtask,
   onUpdateTask,
+  isUpdating,
 }) => {
-  // Mock data - in future this will come from API
-  const [existingSummary] = useState(""); // Change to actual data when available
+  const existingSummary = task.shortSummary || "";
 
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [summaryText, setSummaryText] = useState(existingSummary);
@@ -38,12 +42,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
     setShowActions(true);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setAttachedFiles((prev) => [...prev, ...files]);
-    setShowActions(true);
-    e.target.value = "";
-  };
+
 
   const removeFile = (index: number) => {
     const newFiles = attachedFiles.filter((_, i) => i !== index);
@@ -76,14 +75,20 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
       <div className="flex flex-row sm:items-center justify-between px-3 sm:px-4 md:px-6 gap-3">
         <div className="pb-2 sm:pb-4">
           <p className="text-base sm:text-lg md:text-[20px] font-semibold text-gray-950">
-            2nd task created
+            {task.name}
           </p>
-          <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <span>Sub Task of</span>
-            <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
-            <span className="text-gray-500 font-medium">TEA-7</span>
-            <span className="text-gray-950">1st task created</span>
-          </p>
+          {task.parentTaskIdentifier && (
+            <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <span>{task.name} created from</span>
+              <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
+              <span className="text-gray-500 font-medium">{task.parentTaskIdentifier}</span>
+            </p>
+          )}
+          {!task.parentTaskIdentifier && (
+            <p className="text-gray-500 text-xs sm:text-sm">
+              Parent Task
+            </p>
+          )}
         </div>
         {/* Show full button on md+, icon only on sm and xs */}
         <button
@@ -109,8 +114,8 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             {/* Separator */}
             <hr className="border-gray-200 w-full" />
 
-            {/* Bottom Section with Attach Button */}
-            <div className="w-full py-2 px-3.5 flex items-center justify-between">
+            {/* Bottom Section with Attach Button - Commented out */}
+            {/* <div className="w-full py-2 px-3.5 flex items-center justify-between">
               <label className="bg-gray-100 p-1.5 rounded-lg hover:bg-gray-200 cursor-pointer">
                 <AttachSVGComponent />
                 <input
@@ -120,14 +125,16 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
                   multiple
                 />
               </label>
-            </div>
+            </div> */}
           </div>
         ) : (
           <div
             onClick={handleSummaryClick}
             className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
           >
-            {existingSummary || (
+            {existingSummary ? (
+              <SafeHtml html={existingSummary} />
+            ) : (
               <span className="text-gray-500">Add a short Summary</span>
             )}
           </div>
@@ -156,13 +163,22 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           <div className="flex gap-2">
             <button
               onClick={handleSave}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+              disabled={isUpdating}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              Save
+              {isUpdating ? (
+                <>
+                  <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save"
+              )}
             </button>
             <button
               onClick={handleCancel}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50"
+              disabled={isUpdating}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>

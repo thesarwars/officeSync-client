@@ -86,18 +86,18 @@ export interface Task {
   id: string;
   taskIdentifier: string;
   name: string;
-  shortSummary: string;
-  description: string;
+  shortSummary?: string;
+  description?: string;
   priority: string;
-  budget: number | null;
+  budget?: number | null;
   startDate: string;
-  endDate: string;
+  endDate?: string;
   project: TaskProject;
-  parentTaskIdentifier: string | null;
-  status: TaskStatus;
-  team: TaskTeam;
-  assignees: TaskUser[];
-  createdBy: TaskUser;
+  parentTaskIdentifier?: string | null;
+  status?: TaskStatus;
+  team?: TaskTeam;
+  assignees?: TaskUser[];
+  createdBy?: TaskUser;
   label?: {
     id: string;
     name: string;

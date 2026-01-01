@@ -51,6 +51,8 @@ export interface ProjectMember {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  email: string;
+  role?: string;
 }
 
 export interface ProjectStatus {
@@ -60,18 +62,38 @@ export interface ProjectStatus {
   order: number;
 }
 
-export interface Project {
+export interface Team{
   id: string;
   name: string;
+  identifier: string;
+  icon?: string;
+}
+
+export interface CreatedBy {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  email: string;
+  role: string;
+}
+
+export interface Project {
+  id: string;
+  identifier: string;
+  name: string;
+  shortSummary?: string;
+  description?: string;
   icon: string | null;
   priority: string;
+  budget?: number;
   status: ProjectStatus;
-  lead: ProjectMember;
-  assignees: ProjectMember[];
+  lead?: ProjectMember;
+  assignees?: ProjectMember[];
   startDate: string;
-  endDate: string;
+  endDate?: string;
   createdAt: string;
-  team?: { name: string } | string | null;
+  team?: Team;
+  createdBy?: CreatedBy;
 }
 
 export interface GroupedProject {

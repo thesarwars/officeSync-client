@@ -2,13 +2,14 @@
 import React from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "../../../../../shared/ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "../../../../shared/ReuseableTipTapEditorToolbar";
 
 interface NoteEditorProps {
   content: string;
   onContentChange: (content: string) => void;
   onSave: () => void;
   onCancel: () => void;
+  isLoading?: boolean;
 }
 
 const NoteEditor: React.FC<NoteEditorProps> = ({
@@ -16,6 +17,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
   onContentChange,
   onSave,
   onCancel,
+  isLoading = false,
 }) => {
   const editor = useTipTapEditor({
     initialContent: content,
@@ -56,9 +58,13 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
         <button
           onClick={onSave}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          disabled={isLoading}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 flex items-center gap-2"
         >
-          Save
+          {isLoading && (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          )}
+          {isLoading ? "Saving..." : "Save"}
         </button>
       </div>
     </div>

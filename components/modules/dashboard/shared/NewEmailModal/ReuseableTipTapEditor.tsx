@@ -2,12 +2,12 @@
 import React, { useState } from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "../../../../../shared/ReuseableTipTapEditorToolbar";
+import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import { FaPaperclip } from "react-icons/fa";
 import { MdSend } from "react-icons/md";
 import AttachmentPreview, {
   AttachedFile,
-} from "../../../inbox/FileAttachment/AttachmentPreview";
+} from "@/components/modules/dashboard/inbox/FileAttachment/AttachmentPreview";
 
 interface ReuseableTipTapEditorProps {
   content: string;

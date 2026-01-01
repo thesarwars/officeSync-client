@@ -3,15 +3,18 @@
 import React from "react";
 import { IoClose } from "react-icons/io5";
 import RightSideTaskDetails from "./RightSideTaskDetails";
+import { Task } from "@/types/tasks/Tasks";
 
 interface RightSideTaskDetailsSidebarProps {
     isOpen: boolean;
     onClose: () => void;
+    task: Task;
 }
 
 const RightSideTaskDetailsSidebar: React.FC<RightSideTaskDetailsSidebarProps> = ({
     isOpen,
     onClose,
+    task,
 }) => {
     return (
         <>
@@ -41,7 +44,7 @@ const RightSideTaskDetailsSidebar: React.FC<RightSideTaskDetailsSidebarProps> = 
 
                 {/* Content */}
                 <div >
-                    <RightSideTaskDetails />
+                    <RightSideTaskDetails task={task} />
                 </div>
             </div>
         </>
@@ -49,3 +52,4 @@ const RightSideTaskDetailsSidebar: React.FC<RightSideTaskDetailsSidebarProps> = 
 };
 
 export default RightSideTaskDetailsSidebar;
+

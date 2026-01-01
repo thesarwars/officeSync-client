@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { IoCheckmark } from "react-icons/io5";
 import { Loader2 } from "lucide-react";
 import { useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
-import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 interface Label {
     id: string;
@@ -159,15 +159,22 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                         >
                             <div className="flex items-center gap-3">
                                 {/* Icon with colored background */}
-                                <div 
-                                    className="w-6 h-6 rounded flex items-center justify-center"
-                                    style={{ backgroundColor: hexToRgba(label.color, 0.15) }}
-                                >
-                                    <LabelTagSVGComponent 
-                                        className="w-4 h-4" 
-                                        color={label.color} 
-                                    />
-                                </div>
+                                    <div 
+                                        className="w-6 h-6 rounded flex items-center justify-center"
+                                        style={{ backgroundColor: hexToRgba(label.color, 0.15) }}
+                                    >
+                                        {(() => {
+                                            const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+                                            return Icon ? (
+                                                React.createElement(Icon, { 
+                                                    className: "w-4 h-4",
+                                                    style: { color: label.color }
+                                                })
+                                            ) : (
+                                                <div className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: label.color }} />
+                                            );
+                                        })()}
+                                    </div>
                                 <span className="text-sm text-gray-900">{label.name}</span>
                             </div>
                             {selectedLabel === label.id && (

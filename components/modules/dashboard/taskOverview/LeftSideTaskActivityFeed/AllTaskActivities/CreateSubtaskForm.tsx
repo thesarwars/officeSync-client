@@ -24,6 +24,7 @@ import { priorityOptions, memberOptions, labelOptions } from "@/components/share
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
   onClose,
+  isCreating,
 }) => {
   const { register, handleSubmit, setValue, control } = useForm({
     defaultValues: {
@@ -247,8 +248,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <AssigneeDropdown
               isOpen={isAssigneeOpen}
               onClose={() => setIsAssigneeOpen(false)}
-              selectedAssignee={currentAssignee}
-              onSelectAssignee={(assigneeId) => setValue("assignee", assigneeId)}
+              selectedAssignees={currentAssignee ? [currentAssignee.toString()] : []}
+              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? parseInt(assigneeIds[0]) : null)}
               buttonRef={assigneeButtonRef}
             />
 
@@ -306,16 +307,25 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap"
+              disabled={isCreating}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleCreateClick}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium whitespace-nowrap"
+              disabled={isCreating}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              Create
+              {isCreating ? (
+                <>
+                  <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create"
+              )}
             </button>
           </div>
         </div>

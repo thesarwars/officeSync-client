@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 // import { projectOptions } from "@/components/shared/Teams/constants";
@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
-import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
@@ -121,15 +120,28 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const { data: membersData } = useGetMembersQuery({});
     const { data: labelsData } = useGetTaskLabelsQuery({});
 
+    const labels = labelsData?.data || [];
+    const selectedLabelData = labels.find((l: { id: string; name: string; color: string; icon?: string }) => l.id === label);
+
+    const hexToRgba = (hex: string, opacity: number = 0.15) => {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    };
+
+    const SelectedLabelIcon = useMemo(() => {
+        if (!selectedLabelData?.icon) return null;
+        return getLibraryIcon(selectedLabelData.icon);
+    }, [selectedLabelData]);
+
     if (!isOpen) return null;
 
     const statuses = statusesData?.data || [];
     const members = membersData?.data || [];
-    const labels = labelsData?.data || [];
 
     const selectedStatusData = statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus);
     const selectedMembersData = members.filter((m: { id: string }) => assignees.includes(m.id));
-    const selectedLabelData = labels.find((l: { id: string; name: string; color: string }) => l.id === label);
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-sm">
@@ -253,12 +265,29 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             >
                                 {selectedLabelData ? (
                                     <>
-                                        <LabelTagSVGComponent className="w-5 h-5" color={selectedLabelData.color} />
+                                        <div 
+                                            className="w-6 h-6 rounded flex items-center justify-center"
+                                            style={{ backgroundColor: hexToRgba(selectedLabelData.color, 0.15) }}
+                                        >
+                                            {SelectedLabelIcon ? (
+                                                React.createElement(SelectedLabelIcon, { 
+                                                    className: "w-4 h-4",
+                                                    style: { color: selectedLabelData.color }
+                                                })
+                                            ) : (
+                                                <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: selectedLabelData.color }} />
+                                            )}
+                                        </div>
                                         <span className="text-sm text-gray-700">{selectedLabelData.name}</span>
                                     </>
                                 ) : (
                                     <>
-                                        <LabelTagSVGComponent className="w-5 h-5" color="#09090b" />
+                                        {/* Default Label Icon */}
+                                        {getLibraryIcon("LuTag") ? (
+                                            React.createElement(getLibraryIcon("LuTag"), { className: "w-5 h-5 text-gray-900" })
+                                        ) : (
+                                            <div className="w-5 h-5 bg-gray-200 rounded-sm" />
+                                        )}
                                         <span className="text-sm text-gray-700">Label</span>
                                     </>
                                 )}

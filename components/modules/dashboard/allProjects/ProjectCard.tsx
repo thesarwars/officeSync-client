@@ -35,7 +35,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
       }
     : undefined;
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | undefined | null) => {
     if (!dateString) return "---";
     return new Date(dateString).toLocaleDateString("en-US", {
       month: "short",

@@ -1,19 +1,23 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import SelectDropdown from "./SelectDropdown";
 import EmailForm from "./EmailForm";
 import EmailBodyEditor from "./EmailBodyEditor";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 
 interface NewEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
+  entityType: string; // "task" or "project"
+  entityId: string;
 }
 
-const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
+const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityType, entityId }) => {
   const [formData, setFormData] = useState({
-    project: "1", // Default Project1 selected
+    project: entityType === "project" ? entityId : "",
     task: "",
     reminder: "",
     to: [] as string[],
@@ -24,8 +28,50 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
     attachments: [] as File[],
   });
 
+  // Fetch Projects
+  const { 
+    data: projectsData, 
+    isLoading: isProjectsLoading, 
+    isError: isProjectsError 
+  } = useGetAllProjectsQuery({});
+
+  // Fetch Tasks for selected project
+  const { 
+    data: tasksData, 
+    isLoading: isTasksLoading, 
+    isError: isTasksError 
+  } = useGetAllTasksQuery(
+    formData.project ? { project: formData.project } : { skip: !formData.project },
+    { skip: !formData.project }
+  );
+
+  const projectOptions = useMemo(() => {
+    if (!projectsData) return [];
+    return projectsData.map((p: { id: string | number; name: string; icon?: string | null }) => ({
+      id: p.id.toString(),
+      name: p.name,
+      icon: p.icon,
+    }));
+  }, [projectsData]);
+
+  const taskOptions = useMemo(() => {
+    if (!tasksData) return [];
+    return tasksData.map((t: { id: string | number; name: string }) => ({
+      id: t.id.toString(),
+      name: t.name,
+    }));
+  }, [tasksData]);
+
+  const reminderOptions = useMemo(() => {
+    return [1, 2, 3, 4, 5, 6].map((day) => ({
+      id: `${day} day${day > 1 ? "s" : ""}`,
+      name: `${day} day${day > 1 ? "s" : ""}`,
+    }));
+  }, []);
+
   const handleSubmit = () => {
     console.log("Form Data:", formData);
+    // Add real submission logic here
   };
 
   if (!isOpen) return null;
@@ -58,30 +104,39 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose }) => {
         {/* Form Section */}
         <div className="py-6 space-y-4">
           {/* Select Fields Row */}
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div className="flex flex-col lg:flex-row gap-4 w-full lg:w-auto">
               <SelectDropdown
                 type="project"
                 value={formData.project}
+                options={projectOptions}
+                isLoading={isProjectsLoading}
+                isError={isProjectsError}
                 onChange={(value) =>
-                  setFormData((prev) => ({ ...prev, project: value }))
+                  setFormData((prev) => ({ ...prev, project: value, task: "" }))
                 }
               />
               <SelectDropdown
                 type="task"
                 value={formData.task}
+                options={taskOptions}
+                isLoading={isTasksLoading}
+                isError={isTasksError}
                 onChange={(value) =>
                   setFormData((prev) => ({ ...prev, task: value }))
                 }
               />
             </div>
-            <SelectDropdown
-              type="reminder"
-              value={formData.reminder}
-              onChange={(value) =>
-                setFormData((prev) => ({ ...prev, reminder: value }))
-              }
-            />
+            <div className="w-full sm:w-auto">
+              <SelectDropdown
+                type="reminder"
+                value={formData.reminder}
+                options={reminderOptions}
+                onChange={(value) =>
+                  setFormData((prev) => ({ ...prev, reminder: value }))
+                }
+              />
+            </div>
           </div>
 
           {/* Email Form */}

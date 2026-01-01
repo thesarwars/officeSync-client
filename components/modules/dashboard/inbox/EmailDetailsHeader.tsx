@@ -11,11 +11,50 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import useDebounce from "@/hooks/useDebounce";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 interface EmailDetailsHeaderProps {
   subject: string;
   conversationId: string;
 }
+
+const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id: string) => void, isLinking: boolean }) => {
+  const icon = project.icon || "";
+  const identifier = project.identifier || "";
+  
+  const ProjectIcon = useMemo(() => {
+    if (!icon) return null;
+    return getLibraryIcon(icon);
+  }, [icon]);
+
+  return (
+    <button
+      onClick={() => onLink(project.id)}
+      disabled={isLinking}
+      className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
+    >
+      <div className="flex items-center gap-2 w-full">
+        {ProjectIcon ? (
+          <div className="w-5 h-5 flex items-center justify-center rounded bg-gray-50">
+            {React.createElement(ProjectIcon, { className: "w-4 h-4 text-blue-600" })}
+          </div>
+        ) : identifier && (
+          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
+            {identifier}
+          </span>
+        )}
+        <span className="font-medium truncate flex-1">{project.name || project.projectName}</span>
+      </div>
+      <span className="text-[10px] text-gray-400 ml-7">
+        {project.startDate ? new Date(project.startDate).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        }) : "Date unknown"}
+      </span>
+    </button>
+  );
+};
 
 const EmailDetailsHeader = ({ subject, conversationId }: EmailDetailsHeaderProps) => {
   const router = useRouter();
@@ -151,28 +190,12 @@ const EmailDetailsHeader = ({ subject, conversationId }: EmailDetailsHeaderProps
                         </div>
                       ) : filteredProjects.length > 0 ? (
                         filteredProjects.map((project: any) => (
-                          <button
-                            key={project.id}
-                            onClick={() => handleLinkToProject(project.id)}
-                            disabled={isLinking}
-                            className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
-                          >
-                            <div className="flex items-center gap-2 w-full">
-                              {project.identifier && (
-                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
-                                  {project.identifier}
-                                </span>
-                              )}
-                              <span className="font-medium truncate flex-1">{project.name || project.projectName}</span>
-                            </div>
-                            <span className="text-[10px] text-gray-400">
-                              {project.createdAt ? new Date(project.createdAt).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric"
-                              }) : "Date unknown"}
-                            </span>
-                          </button>
+                          <ProjectItem 
+                            key={project.id} 
+                            project={project} 
+                            onLink={handleLinkToProject} 
+                            isLinking={isLinking} 
+                          />
                         ))
                       ) : (
                         <div className="px-4 py-3 text-xs text-gray-500 text-center italic">

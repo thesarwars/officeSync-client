@@ -8,8 +8,8 @@ import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../ProjectOverview/RightSideProjectDetails/ResourcesSection";
 import AssigneesSection from "../../ProjectOverview/RightSideProjectDetails/AssigneesSection";
 import ActivityLogsSection from "../../ProjectOverview/RightSideProjectDetails/ActivityLogsSection";
-import AddNoteModal from "../../shared/AddNoteModal/AddNoteModal";
-import NewEmailModal from "../../shared/NewEmailModal/NewEmailModal";
+import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
+import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
 import { Task } from "@/types/tasks/Tasks";
 
 interface RightSideTaskDetailsProps {

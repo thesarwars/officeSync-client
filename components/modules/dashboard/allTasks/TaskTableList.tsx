@@ -1,4 +1,4 @@
-import TasksTable from "../shared/TasksTableLists";
+import TasksTable from "../commonComponent/TasksTableLists";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 
 interface TaskTableListProps {

@@ -5,7 +5,7 @@ import { Control, Controller, FieldError } from "react-hook-form";
 import "react-calendar/dist/Calendar.css";
 import DateIconSVGComponent from "@/public/assets/dashboard-svg/DateIcon";
 
-type CalendarValue = Date | null;
+// type CalendarValue = Date | null;
 
 interface ReusableDatePickerProps {
   label?: string;

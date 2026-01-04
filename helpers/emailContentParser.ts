@@ -1,7 +1,4 @@
-/**
- * Processes email HTML content to separate new content from quoted/forwarded content
- * Returns an object with the main content and quoted content separately
- */
+
 export const processEmailContent = (htmlContent: string): { 
   mainContent: string; 
   quotedContent: string | null;

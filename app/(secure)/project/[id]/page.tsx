@@ -8,7 +8,7 @@ import { FaAngleRight } from "react-icons/fa6";
 import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png";
-import LeftSideActivityFeed from "@/components/modules/dashboard/ProjectOverview/LeftSideActivityFeed/LeftSideActivityFeed";
+import LeftSideActivityFeed from "@/components/modules/dashboard/ProjectOverview/LeftSideActivityFeed/LeftSideProjectActivityFeed";
 import RightSideProjectDetails from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/RightSideProjectDetails";
 import RightSideProjectDetailsSidebar from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/RightSideProjectDetailsSidebar";
 import SideBarTogglingSVGComponent from "@/public/assets/dashboard-svg/SideBarToggling";

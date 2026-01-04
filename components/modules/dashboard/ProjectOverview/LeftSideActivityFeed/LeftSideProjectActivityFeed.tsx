@@ -1,21 +1,24 @@
 "use client";
 import React, { useState } from "react";
+import { useParams } from "next/navigation";
 
 import AllActivitiesComponent from "./AllActivitiesComponent";
-import AllEmailsComponent from "./AllEmailsComponent";
-import AllNotesComponent from "./AllNotesComponent";
-import AllMediaComponent from "./AllMediaComponent";
-import AllMeetingsComponent from "./AllMeetingsComponent";
-import AllExternalComponent from "./AllExternalComponent";
 import DollarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Dollar";
 import MessageSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Message";
 import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/OfficeBag";
 import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Clock";
+import AllEmailsComponent from "../../commonComponent/CommonTabs/AllEmailsComponent";
+import AllNotesComponent from "../../commonComponent/CommonTabs/AllNotesComponent";
+import AllMediaComponent from "../../commonComponent/CommonTabs/AllMediaComponent";
+import AllMeetingsComponent from "../../commonComponent/CommonTabs/AllMeetingsComponent";
+import AllExternalComponent from "../../commonComponent/CommonTabs/AllExternalComponent";
 
 const LeftSideActivityFeed = () => {
   const [activeTab, setActiveTab] = useState("all");
+  const params = useParams();
+  const projectId = params?.id as string;
 
   const tabs = [
     { id: "all", label: "All Activities" },
@@ -74,11 +77,21 @@ const LeftSideActivityFeed = () => {
       {/* Tab Content */}
       <div className="flex-1 overflow-hidden">
         {activeTab === "all" && <AllActivitiesComponent />}
-        {activeTab === "emails" && <AllEmailsComponent />}
-        {activeTab === "notes" && <AllNotesComponent />}
-        {activeTab === "media" && <AllMediaComponent />}
-        {activeTab === "meetings" && <AllMeetingsComponent />}
-        {activeTab === "external" && <AllExternalComponent />}
+        {activeTab === "emails" && (
+          <AllEmailsComponent entityId={projectId} entityType="project" />
+        )}
+        {activeTab === "notes" && (
+          <AllNotesComponent entityId={projectId} entityType="project" />
+        )}
+        {activeTab === "media" && (
+          <AllMediaComponent entityId={projectId} entityType="project" />
+        )}
+        {activeTab === "meetings" && (
+          <AllMeetingsComponent entityId={projectId} entityType="project" />
+        )}
+        {activeTab === "external" && (
+          <AllExternalComponent entityId={projectId} entityType="project" />
+        )}
       </div>
     </div>
   );

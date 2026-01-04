@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 
@@ -58,10 +58,10 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const [isLabelOpen, setIsLabelOpen] = useState(false);
 
   // Refs for dropdown buttons
-  const statusButtonRef = React.useRef<HTMLButtonElement>(null);
-  const priorityButtonRef = React.useRef<HTMLButtonElement>(null);
-  const assigneeButtonRef = React.useRef<HTMLButtonElement>(null);
-  const labelButtonRef = React.useRef<HTMLButtonElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
+  const priorityButtonRef = useRef<HTMLButtonElement>(null);
+  const assigneeButtonRef = useRef<HTMLButtonElement>(null);
+  const labelButtonRef = useRef<HTMLButtonElement>(null);
 
   const editor = useTipTapEditor({
     initialContent: "",
@@ -89,11 +89,11 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   */
 
   const onSubmitHandler = (data: any) => {
-    console.log("Create Subtask Data:", {
-      ...data,
-      // files: attachedFiles,
-    });
-    onSubmit({ ...data, files: [] }); // Sending empty array while file upload is disabled
+    // console.log("Create Subtask Data:", {
+    //   ...data,
+    //   // files: attachedFiles,
+    // });
+    onSubmit({ ...data }); 
     onClose();
   };
 

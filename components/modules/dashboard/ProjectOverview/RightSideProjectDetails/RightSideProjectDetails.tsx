@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import CreateTaskWithAllFieldsModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
+import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 // import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
@@ -10,9 +11,9 @@ import ResourcesSection from "./ResourcesSection";
 import ActivityLogsSection from "./ActivityLogsSection";
 import AssigneesSection from "./AssigneesSection";
 
-import AddNoteModal from "../../shared/AddNoteModal/AddNoteModal";
+import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
 import { Project } from "@/types/projects/Projects";
-import NewEmailModal from "../../shared/NewEmailModal/NewEmailModal";
+import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
 
 interface RightSideProjectDetailsProps {
   project: Project;
@@ -21,7 +22,7 @@ interface RightSideProjectDetailsProps {
 const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ project }) => {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
-  const router = useRouter();
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
 
   return (
     <>
@@ -39,7 +40,7 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
               <span className="text-sm text-gray-900">Email</span>
             </button>
             <button 
-              onClick={() => router.push(`/tasks?projectId=${project.id}`)}
+              onClick={() => setIsTaskModalOpen(true)}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
             >
               <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
@@ -88,6 +89,21 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
         noteType="project"
         entityId={project.id}
       />
+
+      <div className="md:hidden">
+        <CreateTaskDrawer
+          isOpen={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+          projectId={project.id}
+        />
+      </div>
+      <div className="hidden md:block">
+        <CreateTaskWithAllFieldsModal
+          isOpen={isTaskModalOpen}
+          onClose={() => setIsTaskModalOpen(false)}
+          projectId={project.id}
+        />
+      </div>
     </>
   );
 };

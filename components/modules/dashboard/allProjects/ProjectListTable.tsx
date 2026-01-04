@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useMemo } from "react";
-import ProjectsTable from "../shared/ProjectsTableLists";
+import ProjectsTable from "../commonComponent/ProjectsTableLists";
 import { Project, ProjectStatus as StatusData } from "@/types/projects/Projects";
 
 interface ProjectListTableProps {

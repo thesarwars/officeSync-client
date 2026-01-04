@@ -1,8 +1,6 @@
  
 
-/**
- * Onboarding status structure returned from the API
- */
+
 interface OnboardingStatus {
   completed: boolean;
   steps: {

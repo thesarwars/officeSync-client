@@ -4,8 +4,8 @@ import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 import AssignedToolbar from "./AssignedToolbar";
-import ProjectsTable from "../shared/ProjectsTableLists";
-import TasksTable from "../shared/TasksTableLists";
+import ProjectsTable from "../commonComponent/ProjectsTableLists";
+import TasksTable from "../commonComponent/TasksTableLists";
 import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
 import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
 import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";

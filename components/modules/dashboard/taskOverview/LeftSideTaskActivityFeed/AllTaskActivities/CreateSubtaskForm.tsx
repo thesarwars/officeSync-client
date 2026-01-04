@@ -19,9 +19,11 @@ import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
-import { priorityOptions, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetMembersQuery } from "@/lib/api/membersApi";
+import { createPortal } from "react-dom";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -33,15 +35,24 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     defaultValues: {
       title: "",
       summary: "",
-      status: "To-do",
-      priority: "",
-      assignee: null as number | null,
+      status: "",
+      priority: "medium",
+      assignee: null as string | null,
       label: "",
       startDate: null as string | null,
       endDate: null as string | null,
       files: [] as File[],
     },
   });
+
+  const { data: statusesData } = useGetTaskStatusesQuery({});
+  const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+
+  const { data: membersData } = useGetMembersQuery({});
+  const members = useMemo(() => membersData?.data || [], [membersData]);
+
+  const { data: labelsData } = useGetTaskLabelsQuery({});
+  const labels = useMemo(() => labelsData?.data || [], [labelsData]);
 
   // const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const currentStatus = useWatch({ control, name: "status" });
@@ -50,6 +61,13 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const currentLabel = useWatch({ control, name: "label" });
   const currentStartDate = useWatch({ control, name: "startDate" });
   const currentEndDate = useWatch({ control, name: "endDate" });
+
+  // Set default status once data is loaded
+  React.useEffect(() => {
+    if (statuses.length > 0 && !currentStatus) {
+      setValue("status", statuses[0].id);
+    }
+  }, [statuses, currentStatus, setValue]);
 
   // Dropdown state management
   const [isStatusOpen, setIsStatusOpen] = useState(false);
@@ -88,13 +106,18 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   };
   */
 
-  const onSubmitHandler = (data: any) => {
-    // console.log("Create Subtask Data:", {
-    //   ...data,
-    //   // files: attachedFiles,
-    // });
-    onSubmit({ ...data }); 
-    onClose();
+  const onSubmitHandler = async (data: any) => {
+    const mappedData = {
+      name: data.title,
+      shortSummary: data.summary,
+      statusId: data.status,
+      assignees: data.assignee ? [data.assignee] : [],
+      priority: data.priority,
+      label: data.label,
+      startDate: data.startDate,
+      endDate: data.endDate,
+    };
+    await onSubmit(mappedData);
   };
 
   const handleCreateClick = () => {
@@ -102,14 +125,14 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   };
 
   // Helper function to get status color
-  const getStatusColor = (statusName: string) => {
-    const statusColors: Record<string, string> = {
-      "To-do": "#a3e634",
-      "In Progress": "#3b82f6",
-      "Done": "#10b981",
-      "Blocked": "#ef4444",
-    };
-    return statusColors[statusName] || "#a3e634";
+  const getStatusColor = (statusId: string) => {
+    const status = statuses.find((s: any) => s.id === statusId || s.name === statusId);
+    return status?.color || "#a3e634";
+  };
+
+  const getStatusName = (statusId: string) => {
+    const status = statuses.find((s: any) => s.id === statusId || s.name === statusId);
+    return status?.name || statusId;
   };
 
   const icon = task.project?.icon;
@@ -125,24 +148,40 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
        return getTeamIcon(teamIcon);
     }, [teamIcon]);
 
-  return (
-    <div className="w-full overflow-x-auto">
+  const selectedMember = useMemo(() => 
+    members.find((m: any) => m.id === currentAssignee),
+    [members, currentAssignee]
+  );
+
+  const selectedLabelData = useMemo(() => 
+    labels.find((l: any) => l.id === currentLabel),
+    [labels, currentLabel]
+  );
+
+  const selectedLabelIcon = useMemo(() => {
+    if (!selectedLabelData?.icon) return null;
+    return getLibraryIcon(selectedLabelData.icon);
+  }, [selectedLabelData]);
+
+
+  const formContent = (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
       <div
-        className="border border-gray-200 mx-3 sm:mx-4 my-4 sm:my-5 rounded-lg min-w-[600px]"
+        className="bg-white border border-gray-200 rounded-lg w-full max-w-[95vw] sm:max-w-[600px] md:max-w-[720px] lg:max-w-[800px] max-h-[95vh] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Toolbar Header */}
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 p-3 sm:p-4 overflow-x-auto scrollbar-hide">
+        <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 p-3 sm:p-4 border-b border-gray-100 overflow-x-auto scrollbar-hide shrink-0">
           {/* Status Dropdown */}
           <button
             ref={statusButtonRef}
             onClick={() => setIsStatusOpen(!isStatusOpen)}
-            className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-xs sm:text-sm whitespace-nowrap shrink-0"
+            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-[10px] sm:text-xs md:text-sm whitespace-nowrap shrink-0"
           >
             <span
               className="w-2 h-2 rounded-full"
               style={{ backgroundColor: getStatusColor(currentStatus) }}
             ></span>
-            {currentStatus || "To-do"}
+            {getStatusName(currentStatus)}
           </button>
           <TaskStatusDropdown
             isOpen={isStatusOpen}
@@ -172,12 +211,12 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
         </div>
 
         {/* Body Content */}
-        <div className="px-3 sm:px-4 space-y-3 pb-3 sm:pb-4">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
           <input
             type="text"
             placeholder="Enter task title"
             {...register("title", { required: true })}
-            className="w-full text-sm sm:text-base text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none border-b border-gray-300 pb-2"
+            className="w-full text-base sm:text-lg font-medium text-gray-800 placeholder-gray-400 bg-transparent focus:border-blue-600 outline-none border-b border-gray-100 pb-2"
           />
 
           {/* TipTap Editor for Summary */}
@@ -192,34 +231,9 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           </div>
         </div>
 
-        <hr className="text-gray-200" />
-
-        {/* File Attachments Preview */}
-        {/* {attachedFiles.length > 0 && (
-          <div className="px-3 sm:px-4 mt-3 flex flex-wrap gap-2">
-            {attachedFiles.map((file, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-2 bg-gray-100 px-2 sm:px-3 py-1 rounded text-xs sm:text-sm"
-              >
-                <span className="text-gray-700 truncate max-w-[100px] sm:max-w-[150px]">
-                  {file.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeFile(idx)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
-        )} */}
-
         {/* Bottom Bar */}
-        <div className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide">
+        <div className="p-3 sm:p-4 border-t border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide pb-1 sm:pb-0">
             {/* Priority Dropdown */}
             <button
               ref={priorityButtonRef}
@@ -227,8 +241,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center gap-1.5 shrink-0"
             >
               {currentPriority ? (
-                <span className="text-xs sm:text-sm text-gray-700">
-                  {priorityOptions.find((opt) => opt.value === currentPriority)?.label}
+                <span className="text-xs sm:text-sm text-gray-700 capitalize">
+                  {currentPriority}
                 </span>
               ) : (
                 <AiOutlineDash className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -246,22 +260,23 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <button
               ref={assigneeButtonRef}
               onClick={() => setIsAssigneeOpen(!isAssigneeOpen)}
-              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5"
+              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-              {currentAssignee ? (
+              {selectedMember ? (
                 <>
-                  {memberOptions.find((m) => m.id === currentAssignee)?.avatar && (
+                  {selectedMember.avatarUrl ? (
                     <Image
-                      src={memberOptions.find((m) => m.id === currentAssignee)!.avatar}
+                      src={selectedMember.avatarUrl}
                       alt="Assignee"
                       width={20}
                       height={20}
                       className="rounded-full"
                     />
+                  ) : (
+                    <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px]">
+                      {selectedMember.displayName.slice(0, 1)}
+                    </div>
                   )}
-                  <span className="text-xs sm:text-sm text-gray-700">
-                    {memberOptions.find((m) => m.id === currentAssignee)?.name}
-                  </span>
                 </>
               ) : (
                 <DefaultAssignSVGComponent color="#18181a" className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -270,8 +285,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <AssigneeDropdown
               isOpen={isAssigneeOpen}
               onClose={() => setIsAssigneeOpen(false)}
-              selectedAssignees={currentAssignee ? [currentAssignee.toString()] : []}
-              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? parseInt(assigneeIds[0]) : null)}
+              selectedAssignees={currentAssignee ? [currentAssignee] : []}
+              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? assigneeIds[0] : null)}
               buttonRef={assigneeButtonRef}
             />
 
@@ -279,24 +294,22 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <button
               ref={labelButtonRef}
               onClick={() => setIsLabelOpen(!isLabelOpen)}
-              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5"
+              className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-              {currentLabel ? (
-                <>
-                  {labelOptions.find((l) => l.value === currentLabel)?.icon && (
-                    <Image
-                      src={labelOptions.find((l) => l.value === currentLabel)!.icon}
-                      alt="Label"
-                      width={20}
-                      height={20}
-                      className="rounded"
-                    />
-                  )}
-                  <span className="text-xs sm:text-sm text-gray-700">
-                    {labelOptions.find((l) => l.value === currentLabel)?.label}
-                  </span>
-                </>
-              ) : (
+                {selectedLabelData ? (
+                  <div 
+                    className="w-5 h-5 rounded flex items-center justify-center bg-gray-100"
+                  >
+                    {selectedLabelIcon ? (
+                      React.createElement(selectedLabelIcon, {
+                        className: "w-3.5 h-3.5",
+                        style: { color: selectedLabelData.color }
+                      })
+                    ) : (
+                      <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: selectedLabelData.color }} />
+                    )}
+                  </div>
+                ) : (
                 <LabelSelectSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
               )}
             </button>
@@ -312,14 +325,14 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               value={currentStartDate}
               onDateChange={(date) => setValue("startDate", date)}
               placeholder="Start Date"
-              className="text-xs sm:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
+              className="text-[10px] sm:text-xs md:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
             />
 
             <SimpleDatePicker
               value={currentEndDate}
               onDateChange={(date) => setValue("endDate", date)}
               placeholder="End Date"
-              className="text-xs sm:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
+              className="text-[10px] sm:text-xs md:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
             />
           </div>
 
@@ -361,6 +374,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(formContent, document.body) : null;
 };
 
 export default CreateSubtaskForm;

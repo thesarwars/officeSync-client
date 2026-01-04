@@ -11,6 +11,7 @@ import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWork";
 import { BsInfoSquare } from "react-icons/bs";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
 interface TaskCardProps {
   task: Task;
@@ -51,7 +52,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
   const TeamIcon = useMemo(() => {
     const iconName = task?.team?.icon;
     if (!iconName) return null;
-    return getLibraryIcon(iconName);
+    return getTeamIcon(iconName);
   }, [task.team?.icon]);
 
   return (
@@ -81,7 +82,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
           <div className="flex items-center gap-1">
             <TasksSVGComponent />
             <span className="text-sm text-gray-600 font-medium">
-              {subTasks?.data?.length || 0}
+              {subTasks?.length || 0}
             </span>
           </div>
         </div>

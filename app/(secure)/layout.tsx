@@ -9,6 +9,7 @@ import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchM
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
 export default function DashboardLayout({
   children,
@@ -20,18 +21,14 @@ export default function DashboardLayout({
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
-  // Mock projects data - will be replaced with API data
-  const projects = [
-    { id: 1, name: "Project 01" },
-    { id: 2, name: "Project 02" },
-    { id: 3, name: "Project 03" },
-  ];
+  const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
+  const projects = projectsData || [];
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Desktop Sidebar - Hidden on mobile/tablet */}
       <div className="hidden lg:block">
-        <Sidebar />
+        <Sidebar projects={projects} isLoading={isLoading} isError={isError} />
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -58,6 +55,8 @@ export default function DashboardLayout({
           onClose={() => setIsMobileSidebarOpen(false)}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
           projects={projects}
+          isLoading={isLoading}
+          isError={isError}
           pathname={pathname}
         />
 

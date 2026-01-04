@@ -10,6 +10,7 @@ import { useGetInvitesQuery } from "@/lib/api/invitesApi";
 import MembersToolbar from "./MembersToolbar";
 import MembersList from "./MembersList";
 import { FilterStatus, UnifiedMember, Member, Invite } from "./types";
+import useDebounce from "@/hooks/useDebounce";
 
 // Define API response types to avoid 'any'
 interface ApiMember {
@@ -30,6 +31,7 @@ interface ApiInvite {
 
 const MemberComponent = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Invited"]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -86,8 +88,8 @@ const MemberComponent = () => {
     }
 
     // Search
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+    if (debouncedSearchQuery.trim()) {
+      const query = debouncedSearchQuery.toLowerCase();
       data = data.filter(
         (item) =>
           item.name.toLowerCase().includes(query) ||
@@ -96,7 +98,7 @@ const MemberComponent = () => {
     }
 
     return data;
-  }, [unifiedData, filterStatus, searchQuery]);
+  }, [unifiedData, filterStatus, debouncedSearchQuery]);
 
   // Pagination Logic
   const paginatedData = useMemo(() => {

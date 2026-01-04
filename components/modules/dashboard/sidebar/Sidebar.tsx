@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState } from "react";
@@ -6,17 +7,16 @@ import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 import CollapsedSidebar from "./CollapsedSidebar";
 import OpenSidebar from "./OpenSidebar";
 
-const Sidebar = () => {
+interface SidebarProps {
+  projects: any[];
+  isLoading: boolean;
+  isError: boolean;
+}
+
+const Sidebar = ({ projects, isLoading, isError }: SidebarProps) => {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
-
-  // Mock projects data - will be replaced with API data
-  const projects = [
-    { id: 1, name: "Project 01" },
-    { id: 2, name: "Project 02" },
-    { id: 3, name: "Project 03" },
-  ];
 
   return (
     <>
@@ -25,6 +25,8 @@ const Sidebar = () => {
         className="block xl:hidden"
         onOpenCreateProject={() => setIsCreateProjectOpen(true)}
         projects={projects}
+        isLoading={isLoading}
+        isError={isError}
         pathname={pathname}
       />
 
@@ -36,6 +38,8 @@ const Sidebar = () => {
           onToggle={() => setIsCollapsed(false)}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
           projects={projects}
+          isLoading={isLoading}
+          isError={isError}
           pathname={pathname}
         />
       ) : (
@@ -44,6 +48,8 @@ const Sidebar = () => {
           onToggle={() => setIsCollapsed(true)}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
           projects={projects}
+          isLoading={isLoading}
+          isError={isError}
           pathname={pathname}
         />
       )}

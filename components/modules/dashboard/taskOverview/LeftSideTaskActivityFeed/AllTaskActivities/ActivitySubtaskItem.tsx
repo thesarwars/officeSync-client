@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import { SubtaskItemProps } from "@/types/subtask/Subtask";
-import Image from "next/image";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
@@ -36,7 +37,10 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
   }, [task.project]);
 
   return (
-    <div className="min-h-[56px] border-b border-gray-200 px-3 sm:px-5 md:px-8 py-2 sm:py-0 flex items-center justify-between hover:bg-gray-50 cursor-pointer gap-3">
+    <Link 
+      href={`/task/${task.id}`}
+      className="min-h-[56px] border-b border-gray-200 px-3 sm:px-5 md:px-8 py-2 sm:py-0 flex items-center justify-between hover:bg-gray-50 cursor-pointer gap-3"
+    >
       {/* Left side: Status color + Task name */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <span
@@ -117,7 +121,7 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
           ) : null}
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 

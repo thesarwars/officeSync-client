@@ -77,6 +77,30 @@ export interface CreatedBy {
   role: string;
 }
 
+export interface ProjectLabel {
+  id: string;
+  name: string;
+  icon: string | any;
+  color: string;
+}
+
+export interface ProjectUpdateType {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+}
+
+export interface ProjectUpdate {
+  id: string;
+  projectId: string;
+  updateType: ProjectUpdateType;
+  author: CreatedBy;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Project {
   id: string;
   identifier: string;
@@ -94,6 +118,7 @@ export interface Project {
   createdAt: string;
   team?: Team;
   createdBy?: CreatedBy;
+  label?: ProjectLabel;
 }
 
 export interface GroupedProject {

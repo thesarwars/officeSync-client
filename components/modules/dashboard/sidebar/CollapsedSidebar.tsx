@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { IoChevronForwardOutline } from "react-icons/io5";
 import Image from "next/image";
@@ -15,18 +16,24 @@ import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+
 const CollapsedSidebar = ({
   onToggle,
   showToggle = false,
   onOpenCreateProject,
   projects,
+  isLoading,
+  isError,
   pathname,
   className = "",
 }: {
   onToggle?: () => void;
   showToggle?: boolean;
   onOpenCreateProject: () => void;
-  projects: { id: number; name: string }[];
+  projects: any[];
+  isLoading: boolean;
+  isError: boolean;
   pathname: string;
   className?: string;
 }) => {
@@ -127,21 +134,39 @@ const CollapsedSidebar = ({
               isActive={pathname === "/projects"}
               isCollapsed={true}
             />
-            {projects.map((project, index) => (
-              <Link key={project.id} href={`/projects/${project.id}`}>
-                <div
-                  className={`w-12 h-12 p-3 bg-blue-100 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
-                    pathname === `/projects/${project.id}`
-                      ? "bg-blue-600 text-white"
-                      : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
-                  }`}
-                >
-                  <span className="text-base font-medium">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-              </Link>
-            ))}{" "}
+
+            {isLoading ? (
+              <div className="flex flex-col gap-3 pt-2 items-center">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="w-12 h-12 bg-gray-100 rounded-lg animate-pulse flex items-center justify-center">
+                    <div className="w-6 h-6 bg-gray-200 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ) : isError ? null : projects.length > 0 ? (
+              projects.map((project) => {
+                const ProjectIcon = project.icon ? getLibraryIcon(project.icon) : null;
+                const projectPath = `/project/${project.id}`;
+                return (
+                  <Link key={project.id} href={projectPath}>
+                    <div
+                      title={project.name}
+                      className={`w-12 h-12 p-2 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                        pathname === projectPath
+                          ? "bg-blue-600 text-white"
+                          : "bg-blue-50 hover:bg-gray-100 text-gray-500"
+                      }`}
+                    >
+                      {ProjectIcon ? (
+                        React.createElement(ProjectIcon, { className: "w-6 h-6" })
+                      ) : (
+                        <div className="w-6 h-6 bg-gray-200 rounded-full" />
+                      )}
+                    </div>
+                  </Link>
+                );
+              })
+            ) : null}
           </div>
         </div>
       </div>

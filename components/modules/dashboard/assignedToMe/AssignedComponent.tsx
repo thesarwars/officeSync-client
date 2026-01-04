@@ -6,9 +6,6 @@ import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 import AssignedToolbar from "./AssignedToolbar";
 import ProjectsTable from "../commonComponent/ProjectsTableLists";
 import TasksTable from "../commonComponent/TasksTableLists";
-import project1 from "@/public/assets/dashboard-svg/ProjectsIcon/project-1.png";
-import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
-import project3 from "@/public/assets/dashboard-svg/ProjectsIcon/project-3.png";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
 
@@ -16,112 +13,94 @@ import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFiel
 const demoProjectsData = [
     {
         status: "Brainstorm",
+        statusId: "brainstorm-id",
         statusColor: "bg-purple-500",
         statusBgColor: "bg-purple-50",
         projects: [
             {
-                icon: project1,
+                id: "1",
+                identifier: "PROJ-1",
+                icon: "Briefcase",
                 name: "Project name 1",
-                team: "TEM1",
-                priority: "---",
+                team: {
+                    id: "team1",
+                    name: "TEM1",
+                    identifier: "T1",
+                },
+                priority: "medium",
                 leads: 0,
                 members: 0,
-                endDate: "Jun 25",
-                created: "Jun 25",
-                progress: 13,
-                progressColor: "bg-purple-500",
-                tasks: [
-                    {
-                        name: "1st task created",
-                        status: {
-                            name: "To-do",
-                            color: "bg-lime-500",
-                        },
-                        assigned: "member1",
-                    },
-                    {
-                        name: "2nd task created",
-                        status: {
-                            name: "In Progress",
-                            color: "bg-yellow-500",
-                        },
-                        assigned: "member2",
-                    },
-                ],
+                startDate: "2024-06-25",
+                endDate: "2024-06-25",
+                createdAt: "2024-06-25",
+                status: {
+                    id: "s1",
+                    name: "Brainstorm",
+                    color: "#A855F7",
+                    order: 1,
+                },
             },
         ],
     },
     {
         status: "To-do",
+        statusId: "todo-id",
         statusColor: "bg-green-500",
         statusBgColor: "bg-green-50",
         projects: [
             {
-                icon: project2,
+                id: "2",
+                identifier: "PROJ-2",
+                icon: "Layers",
                 name: "Project name 2",
-                team: "TEM1",
-                priority: "---",
+                team: {
+                    id: "team1",
+                    name: "TEM1",
+                    identifier: "T1",
+                },
+                priority: "high",
                 leads: 0,
                 members: 0,
-                endDate: "Jun 25",
-                created: "Jun 25",
-                progress: 13,
-                progressColor: "bg-green-500",
-                tasks: [
-                    {
-                        name: "Design mockups",
-                        status: {
-                            name: "Done",
-                            color: "bg-green-500",
-                        },
-                        assigned: "member1",
-                    },
-                    {
-                        name: "API integration",
-                        status: {
-                            name: "In Progress",
-                            color: "bg-yellow-500",
-                        },
-                        assigned: "member3",
-                    },
-                    {
-                        name: "Testing phase",
-                        status: {
-                            name: "To-do",
-                            color: "bg-lime-500",
-                        },
-                        assigned: "member2",
-                    },
-                ],
+                startDate: "2024-06-25",
+                endDate: "2024-06-25",
+                createdAt: "2024-06-25",
+                status: {
+                    id: "s2",
+                    name: "To-do",
+                    color: "#22C55E",
+                    order: 2,
+                },
             },
         ],
     },
     {
         status: "On-hold",
+        statusId: "on-hold-id",
         statusColor: "bg-red-500",
         statusBgColor: "bg-red-50",
         projects: [
             {
-                icon: project3,
+                id: "3",
+                identifier: "PROJ-3",
+                icon: "AlertCircle",
                 name: "Project name 3",
-                team: "TEM1",
-                priority: "---",
+                team: {
+                    id: "team1",
+                    name: "TEM1",
+                    identifier: "T1",
+                },
+                priority: "low",
                 leads: 0,
                 members: 0,
-                endDate: "Jun 25",
-                created: "Jun 25",
-                progress: 13,
-                progressColor: "bg-red-500",
-                tasks: [
-                    {
-                        name: "Research phase",
-                        status: {
-                            name: "On-hold",
-                            color: "bg-red-500",
-                        },
-                        assigned: "member1",
-                    },
-                ],
+                startDate: "2024-06-25",
+                endDate: "2024-06-25",
+                createdAt: "2024-06-25",
+                status: {
+                    id: "s3",
+                    name: "On-hold",
+                    color: "#EF4444",
+                    order: 3,
+                },
             },
         ],
     },
@@ -130,49 +109,94 @@ const demoProjectsData = [
 // Demo data for tasks (will be replaced with API call)
 const demoTaskData = [
     {
-        id: 1,
+        id: "1",
+        taskIdentifier: "TSK-1",
         name: "1st task created",
-        projectName: "Project 2",
-        projectIcon: "/assets/dashboard-svg/ProjectsIcon/project-2.png",
-        label: "Bug",
-        fromDate: "2024-01-15",
-        toDate: "2024-03-20",
-        status: {
-            name: "To-do",
-            color: "lime-400",
+        project: {
+            id: "proj2",
+            name: "Project 2",
+            identifier: "P2",
+            icon: "Briefcase",
         },
-        parentTask: "",
-        member: "/assets/dashboard-svg/TasksIcon/member1.png",
+        priority: "medium",
+        startDate: "2024-01-15",
+        endDate: "2024-03-20",
+        status: {
+            id: "t1",
+            name: "To-do",
+            color: "#A3E635",
+            order: 1,
+        },
+        parentTaskIdentifier: "",
+        assignees: [
+            {
+                id: "m1",
+                displayName: "Member 1",
+                email: "m1@example.com",
+                avatarUrl: null,
+                role: "Member",
+            },
+        ],
     },
     {
-        id: 2,
+        id: "2",
+        taskIdentifier: "TSK-2",
         name: "2nd task created",
-        projectName: "Project 2",
-        projectIcon: "/assets/dashboard-svg/ProjectsIcon/project-2.png",
-        label: "Bug",
-        fromDate: "2024-01-15",
-        toDate: "2024-03-20",
-        status: {
-            name: "To-do",
-            color: "lime-400",
+        project: {
+            id: "proj2",
+            name: "Project 2",
+            identifier: "P2",
+            icon: "Briefcase",
         },
-        parentTask: "1st task created",
-        member: "/assets/dashboard-svg/TasksIcon/member1.png",
+        priority: "high",
+        startDate: "2024-01-15",
+        endDate: "2024-03-20",
+        status: {
+            id: "t1",
+            name: "To-do",
+            color: "#A3E635",
+            order: 1,
+        },
+        parentTaskIdentifier: "1st task created",
+        assignees: [
+            {
+                id: "m1",
+                displayName: "Member 1",
+                email: "m1@example.com",
+                avatarUrl: null,
+                role: "Member",
+            },
+        ],
     },
     {
-        id: 3,
+        id: "3",
+        taskIdentifier: "TSK-3",
         name: "3rd task created",
-        projectName: "Project 2",
-        projectIcon: "/assets/dashboard-svg/ProjectsIcon/project-2.png",
-        label: "Bug",
-        fromDate: "2024-01-15",
-        toDate: "2024-07-30",
-        status: {
-            name: "Brainstorm",
-            color: "purple-400",
+        project: {
+            id: "proj2",
+            name: "Project 2",
+            identifier: "P2",
+            icon: "Briefcase",
         },
-        parentTask: "",
-        member: "/assets/dashboard-svg/TasksIcon/member1.png",
+        priority: "low",
+        startDate: "2024-01-15",
+        endDate: "2024-07-30",
+        status: {
+            id: "t2",
+            name: "Brainstorm",
+            color: "#C084FC",
+            order: 2,
+        },
+        parentTaskIdentifier: "",
+        assignees: [
+            {
+                id: "m1",
+                displayName: "Member 1",
+                email: "m1@example.com",
+                avatarUrl: null,
+                role: "Member",
+            },
+        ],
     },
 ];
 

@@ -46,7 +46,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
 
     const taskId = active.id as string;
     const newStatusId = over.id as string;
-    const oldStatusId = activeTask?.status.id;
+    const oldStatusId = activeTask?.status?.id;
 
     if (newStatusId === oldStatusId) {
       setActiveTask(null);
@@ -105,7 +105,9 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
       </div>
 
       <DragOverlay>
-        {activeTask ? <TaskCard task={activeTask} status={activeTask.status} isDragging /> : null}
+        {activeTask && activeTask.status ? (
+          <TaskCard task={activeTask} status={activeTask.status} isDragging />
+        ) : null}
       </DragOverlay>
     </DndContext>
   );

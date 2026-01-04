@@ -11,6 +11,7 @@ import { useDeleteMemberMutation } from "@/lib/api/membersApi";
 import { useResendInviteMutation, useCancelInviteMutation } from "@/lib/api/invitesApi";
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { AiOutlineDelete } from "react-icons/ai";
 
 interface MembersListProps {
   isLoading: boolean;
@@ -198,9 +199,9 @@ const MembersList: React.FC<MembersListProps> = ({
                                     setDeleteModalId(member.id);
                                     setActiveDropdownId(null);
                                   }}
-                                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium"
+                                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2"
                                 >
-                                  Delete Member
+                                <AiOutlineDelete className="w-4 h-4 " /> Delete Member
                                 </button>
                               ) : (
                                 <>

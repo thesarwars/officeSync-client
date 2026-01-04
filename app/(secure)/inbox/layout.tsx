@@ -2,20 +2,54 @@
 import EmailSidebar from "@/components/modules/dashboard/inbox/EmailSidebar";
 import EmailTopbar from "@/components/modules/dashboard/inbox/EmailTopbar";
 import NewEmailCard from "@/components/modules/dashboard/inbox/NewEmailCard";
-import React, { useState } from "react";
-import { usePathname } from "next/navigation";
+import React, { useState, Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
+import { Loader2 } from "lucide-react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 
-const InboxLayout = ({ children }: { children: React.ReactNode }) => {
-  const [searchQuery, setSearchQuery] = useState("");
+const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
+  const searchParams = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("scsearchQuery") || "");
   const [showNewEmail, setShowNewEmail] = useState(false);
   const pathname = usePathname();
+  const user = useSelector((state: RootState) => state.user.user);
+  const userEmail = user?.email || "";
+
+  React.useEffect(() => {
+    setSearchQuery(searchParams.get("scsearchQuery") || "");
+  }, [searchParams]);
+
+  
 
   const handleNewEmail = () => {
     setShowNewEmail(true);
   };
 
+  const { data: statusData, isLoading } = useGetOutlookIntegrationStatusQuery({ type: "ms_outlook" });
+  const isConnected = statusData?.data?.connected;
+//  console.log("statusData",statusData);
   // Check if we're on a dynamic route (e.g., /inbox/[id])
   const isDetailRoute = pathname !== "/inbox";
+
+  if (isLoading) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (!isConnected) {
+    return (
+      <div className="h-full bg-gray-50 flex flex-col overflow-hidden">
+        <main className="flex-1 p-4">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full bg-gray-50 pt-20 pb-16 lg:pt-0 lg:pb-0 p-2 sm:p-4 flex flex-col overflow-hidden">
@@ -48,10 +82,22 @@ const InboxLayout = ({ children }: { children: React.ReactNode }) => {
       {/* NewEmailCard - Full screen overlay on mobile, preserving navigation */}
       {showNewEmail && (
         <div className="lg:hidden fixed top-0 left-0 right-0 bottom-16 z-40 bg-white overflow-hidden">
-          <NewEmailCard onClose={() => setShowNewEmail(false)} />
+          <NewEmailCard onClose={() => setShowNewEmail(false)} fromEmail={userEmail} />
         </div>
       )}
     </div>
+  );
+};
+
+const InboxLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <Suspense fallback={
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    }>
+      <InboxLayoutContent>{children}</InboxLayoutContent>
+    </Suspense>
   );
 };
 

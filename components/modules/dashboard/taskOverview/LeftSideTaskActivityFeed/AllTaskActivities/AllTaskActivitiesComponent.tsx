@@ -1,87 +1,114 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Subtask } from "@/types/subtask/Subtask";
 import { useState } from "react";
-import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/project-2.png";
-
-import member from "@/public/assets/dashboard-svg/TasksIcon/member1.png";
+import { toast } from "sonner";
+import { Task } from "@/types/tasks/Tasks";
+import { useUpdateTaskMutation, useGetSubTasksQuery, useCreateTaskMutation } from "@/lib/api/tasksApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 import SubtaskSection from "./SubtaskSection";
 import CreateSubtaskForm from "./CreateSubtaskForm";
 import ActivityTaskHeader from "./ActivityTaskHeader";
-const AllTaskActivitiesComponent = () => {
+
+interface AllTaskActivitiesComponentProps {
+  task: Task;
+}
+
+const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({ task }) => {
   const [isSubtaskOpen, setIsSubtaskOpen] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
 
-  const subtasks: Subtask[] = [
-    {
-      id: 1,
-      title: "3rd task created",
-      status: "#fbbf24",
-      label: "Bug",
-      projectIcon: project2,
-      projectName: "Project 2",
-      endDate: "Tomorrow",
-      createdAt: "Jun 25",
-      assignee: member,
-    },
-    {
-      id: 2,
-      title: "2nd task created",
-      status: "#a3e634",
-      label: "Bug",
-      projectIcon: project2,
-      projectName: "Project 2",
-      endDate: "",
-      createdAt: "Jun 25",
-      assignee: null,
-    },
-    {
-      id: 3,
-      title: "1st task created",
-      status: "#a3e634",
-      label: "",
-      projectIcon: project2,
-      projectName: "Project 2",
-      endDate: "",
-      createdAt: "Jun 25",
-      assignee: null,
-    },
-  ];
+  // Mutations and queries
+  const [updateTask, { isLoading: isUpdating }] = useUpdateTaskMutation();
+  const { data: subtasksResponse, isLoading: isLoadingSubtasks, error: subtasksError } = useGetSubTasksQuery(task.id);
+  const [createTask, { isLoading: isCreatingSubtask }] = useCreateTaskMutation();
 
-  const handleUpdateCurrentTask = (data: {
-    summary: string;
+  const subtasks = subtasksResponse || [];
+ 
+
+  const handleUpdateCurrentTask = async (data: {
+    name?: string;
+    summary?: string;
     files: File[];
   }) => {
-    console.log("Update Current Task:", data);
+    try {
+      // Comment out file upload for now
+      // if (data.files.length > 0) {
+      //   // Handle file upload
+      // }
+
+      await updateTask({
+        id: task.id,
+        data: {
+          name: data.name,
+          shortSummary: data.summary,
+        },
+      }).unwrap();
+
+      toast.success("Task updated successfully");
+    } catch (error) {
+      console.error("Failed to update task:", error);
+      toast.error("Failed to update task. Please try again.");
+    }
   };
 
-  const handleCreateSubtask = (data: any) => {
-    console.log("Create New Subtask:", data);
+  const handleCreateSubtask = async (data: any) => {
+    try {
+      // Comment out file upload for now
+      // if (data.files && data.files.length > 0) {
+      //   // Handle file upload
+      // }
+
+      await createTask({
+        ...data,
+        projectId: task.project.id,
+        parentTaskId: task.id,
+      }).unwrap();
+
+      toast.success("Subtask created successfully");
+      setShowCreateForm(false);
+    } catch (error) {
+      console.error("Failed to create subtask:", error);
+      toast.error("Failed to create subtask. Please try again.");
+    }
   };
 
   return (
     <div className="flex flex-col h-full w-full bg-white overflow-x-auto">
       <ActivityTaskHeader
+        task={task}
         onNewSubtask={() => setShowCreateForm(true)}
         onUpdateTask={handleUpdateCurrentTask}
+        isUpdating={isUpdating}
       />
 
       {showCreateForm && (
         <CreateSubtaskForm
           onSubmit={handleCreateSubtask}
           onClose={() => setShowCreateForm(false)}
+          isCreating={isCreatingSubtask}
+          task={task}
         />
       )}
 
       <div>
-        <SubtaskSection
-          isOpen={isSubtaskOpen}
-          onToggle={() => setIsSubtaskOpen(!isSubtaskOpen)}
-          onNewSubtask={() => setShowCreateForm(true)}
-          subtasks={subtasks}
-        />
+        {isLoadingSubtasks ? (
+          <div className="flex items-center justify-center p-8">
+            <LoadingSpinner />
+          </div>
+        ) : subtasksError ? (
+          <div className="p-8 text-center">
+            <p className="text-red-600">Failed to load subtasks</p>
+          </div>
+        ) : (
+          <SubtaskSection
+            isOpen={isSubtaskOpen}
+            onToggle={() => setIsSubtaskOpen(!isSubtaskOpen)}
+            onNewSubtask={() => setShowCreateForm(true)}
+            subtasks={subtasks}
+          />
+        )}
       </div>
     </div>
   );

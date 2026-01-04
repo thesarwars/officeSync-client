@@ -1,69 +1,67 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import { getAccessTokenFromCookies } from "./authServices";
+import { getAccessTokenFromCookies, getNewAccessToken } from "./authServices";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_API;
 
-export const setupTenant = async (data: any) => {
+// Helper to handle auth and token refresh logic
+const fetchWithAuth = async (endpoint: string, options: RequestInit = {}) => {
   const token = await getAccessTokenFromCookies();
-  const res = await fetch(`${BASE_URL}/onboarding/tenant`, {
+  
+  const makeRequest = async (accessToken: string | undefined) => {
+    return fetch(`${BASE_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+  };
+
+  let res = await makeRequest(token);
+
+  // If 401, try to refresh token and retry
+  if (res.status === 401) {
+    const newToken = await getNewAccessToken();
+    if (newToken) {
+      res = await makeRequest(newToken);
+    }
+  }
+
+  return await res.json();
+};
+
+export const setupTenant = async (data: any) => {
+  return await fetchWithAuth("/onboarding/tenant", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
     body: JSON.stringify(data),
   });
-  return await res.json();
 };
 
 export const createTeam = async (data: any) => {
-  const token = await getAccessTokenFromCookies();
-  const res = await fetch(`${BASE_URL}/onboarding/team`, {
+  return await fetchWithAuth("/onboarding/team", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
     body: JSON.stringify(data),
   });
-  return await res.json();
 };
 
 export const inviteMembers = async (data: any) => {
-  const token = await getAccessTokenFromCookies();
-  const res = await fetch(`${BASE_URL}/onboarding/invite`, {
+  return await fetchWithAuth("/onboarding/invite", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
     body: JSON.stringify(data),
   });
-  return await res.json();
 };
 
 export const startTrial = async () => {
-  const token = await getAccessTokenFromCookies();
-  const res = await fetch(`${BASE_URL}/onboarding/start-trial`, {
+  return await fetchWithAuth("/onboarding/start-trial", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
   });
-  return await res.json();
 };
 
 export const getOnboardingStatus = async () => {
-  const token = await getAccessTokenFromCookies();
-  const res = await fetch(`${BASE_URL}/onboarding/status`, {
+  return await fetchWithAuth("/onboarding/status", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
   });
-  return await res.json();
 };

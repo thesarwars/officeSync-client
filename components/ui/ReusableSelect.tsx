@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import React from "react";
 import Image, { StaticImageData } from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
 import { IoCheckmark } from "react-icons/io5";
@@ -15,8 +16,8 @@ interface SelectOption {
   value: string | number;
   label: string;
   color?: string;
-  icon?: StaticImageData;
-  avatar?: StaticImageData;
+  icon?: any;
+  avatar?: any;
   id?: number;
   name?: string;
 }
@@ -78,6 +79,13 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
 
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
+  };
+
+  const hexToRgba = (hex: string, opacity: number = 0.1) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   };
 
   // Filter options based on search query
@@ -160,10 +168,10 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                               alt="icon"
                               width={20}
                               height={20}
-                              className="w-5 h-5"
+                              className="w-5 h-5 font-normal text-gray-400"
                             />
                           ) : typeof LeftIcon === "function" ? (
-                            <LeftIcon className="w-5 h-5 text-gray-500" />
+                            <LeftIcon className="w-5 h-5 text-gray-400 font-normal" />
                           ) : null}
                         </div>
                       )}
@@ -180,14 +188,27 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                   key={idx}
                                   className="relative inline-block"
                                 >
-                                  {opt.avatar && (
-                                    <Image
-                                      src={opt.avatar}
-                                      alt={opt.label || opt.name || ""}
-                                      width={24}
-                                      height={24}
-                                      className="rounded-full border-2 border-white"
-                                    />
+                                  {opt.avatar ? (
+                                    isImageIcon(opt.avatar) ? (
+                                      <Image
+                                        src={opt.avatar}
+                                        alt={opt.label || opt.name || ""}
+                                        width={24}
+                                        height={24}
+                                        className="rounded-full border-2 border-white"
+                                      />
+                                    ) : (
+                                      <div className="w-6 h-6 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center overflow-hidden">
+                                        {React.createElement(opt.avatar, { className: "w-full h-full" })}
+                                      </div>
+                                    )
+                                  ) : (
+                                    <div className="w-6 h-6 rounded-full border-2 border-white bg-gray-200 flex items-center justify-center">
+                                      {/* Fallback avatar */}
+                                      <span className="text-[10px] text-gray-500 uppercase">
+                                        {(opt.label || opt.name || "U")[0]}
+                                      </span>
+                                    </div>
                                   )}
                                 </div>
                               ))}
@@ -222,38 +243,57 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                               alt="icon"
                               width={20}
                               height={20}
-                              className="w-5 h-5"
+                              className="w-5 h-5 font-normal text-gray-400"
                             />
                           ) : typeof LeftIcon === "function" ? (
-                            <LeftIcon className="w-5 h-5 text-gray-500" />
+                            <LeftIcon className="w-5 h-5 text-gray-400 font-normal" />
                           ) : null}
                         </div>
                       )}
 
                       {/* Show avatar for selected option */}
                       {showAvatars && selectedOption?.avatar && (
-                        <Image
-                          src={selectedOption.avatar}
-                          alt={selectedOption.label || selectedOption.name || ""}
-                          width={20}
-                          height={20}
-                          className="rounded-full"
-                        />
+                        isImageIcon(selectedOption.avatar) ? (
+                          <Image
+                            src={selectedOption.avatar}
+                            alt={selectedOption.label || selectedOption.name || ""}
+                            width={20}
+                            height={20}
+                            className="rounded-full"
+                          />
+                        ) : (
+                          <div className="w-5 h-5 flex items-center justify-center">
+                            {React.createElement(selectedOption.avatar, { className: "w-full h-full" })}
+                          </div>
+                        )
                       )}
                       {/* Show icon for selected option */}
                       {showIcons && selectedOption?.icon && (
-                        <Image
-                          src={selectedOption.icon}
-                          alt={selectedOption.label}
-                          width={20}
-                          height={20}
-                          className="rounded"
-                        />
+                        isImageIcon(selectedOption.icon) ? (
+                          <Image
+                            src={selectedOption.icon}
+                            alt={selectedOption.label}
+                            width={20}
+                            height={20}
+                            className="rounded"
+                          />
+                        ) : (
+                          <div 
+                            className="w-6 h-6 rounded flex items-center justify-center"
+                            style={selectedOption.color ? { backgroundColor: hexToRgba(selectedOption.color, 0.1) } : {}}
+                          >
+                            {React.createElement(selectedOption.icon, { 
+                                className: "w-4 h-4", 
+                                style: { color: selectedOption.color || "inherit" } 
+                            })}
+                          </div>
+                        )
                       )}
-                      {/* Show color dot for selected option */}
-                      {selectedOption?.color && (
+                      {/* Show color dot for selected option (only if no icon or if specifically requested) */}
+                      {selectedOption?.color && !selectedOption?.icon && (
                         <div
-                          className={`w-3 h-3 rounded-full ${selectedOption.color}`}
+                          className={`w-3 h-3 rounded-full ${selectedOption.color.startsWith('bg-') ? selectedOption.color : ""}`}
+                          style={!selectedOption.color.startsWith('bg-') ? { backgroundColor: selectedOption.color } : {}}
                         ></div>
                       )}
                       <span className="text-gray-700">
@@ -303,28 +343,47 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                             <div className="flex items-center gap-3">
                               {/* Show avatar */}
                               {showAvatars && option.avatar && (
-                                <Image
-                                  src={option.avatar}
-                                  alt={option.label || option.name || ""}
-                                  width={20}
-                                  height={20}
-                                  className="rounded-full"
-                                />
+                                isImageIcon(option.avatar) ? (
+                                  <Image
+                                    src={option.avatar}
+                                    alt={option.label || option.name || ""}
+                                    width={20}
+                                    height={20}
+                                    className="rounded-full"
+                                  />
+                                ) : (
+                                  <div className="w-5 h-5 flex items-center justify-center">
+                                    {React.createElement(option.avatar, { className: "w-full h-full" })}
+                                  </div>
+                                )
                               )}
                               {/* Show icon */}
                               {showIcons && option.icon && (
-                                <Image
-                                  src={option.icon}
-                                  alt={option.label}
-                                  width={20}
-                                  height={20}
-                                  className="rounded"
-                                />
+                                isImageIcon(option.icon) ? (
+                                  <Image
+                                    src={option.icon}
+                                    alt={option.label}
+                                    width={20}
+                                    height={20}
+                                    className="rounded"
+                                  />
+                                ) : (
+                                  <div 
+                                    className="w-6 h-6 rounded flex items-center justify-center"
+                                    style={option.color ? { backgroundColor: hexToRgba(option.color, 0.1) } : {}}
+                                  >
+                                    {React.createElement(option.icon, { 
+                                        className: "w-4 h-4", 
+                                        style: { color: option.color || "inherit" } 
+                                    })}
+                                  </div>
+                                )
                               )}
-                              {/* Show color dot */}
-                              {option.color && (
+                              {/* Show color dot (only if no icon) */}
+                              {option.color && !option.icon && (
                                 <div
-                                  className={`w-3 h-3 rounded-full ${option.color}`}
+                                  className={`w-3 h-3 rounded-full ${option.color.startsWith('bg-') ? option.color : ""}`}
+                                  style={!option.color.startsWith('bg-') ? { backgroundColor: option.color } : {}}
                                 ></div>
                               )}
                               <span className="text-sm text-gray-900">

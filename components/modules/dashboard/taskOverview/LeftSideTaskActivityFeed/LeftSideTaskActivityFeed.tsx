@@ -8,8 +8,18 @@ import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Pro
 import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Clock";
 import AllTaskActivitiesComponent from "./AllTaskActivities/AllTaskActivitiesComponent";
+import { Task } from "@/types/tasks/Tasks";
+import AllEmailsComponent from "../../commonComponent/CommonTabs/AllEmailsComponent";
+import AllNotesComponent from "../../commonComponent/CommonTabs/AllNotesComponent";
+import AllMediaComponent from "../../commonComponent/CommonTabs/AllMediaComponent";
+import AllMeetingsComponent from "../../commonComponent/CommonTabs/AllMeetingsComponent";
+import AllExternalComponent from "../../commonComponent/CommonTabs/AllExternalComponent";
 
-const LeftSideTaskActivityFeed = () => {
+interface LeftSideTaskActivityFeedProps {
+  task: Task;
+}
+
+const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ task }) => {
   const [activeTab, setActiveTab] = useState("all");
 
   const tabs = [
@@ -70,15 +80,26 @@ const LeftSideTaskActivityFeed = () => {
 
       {/* Tab Content */}
       <div className="flex-1">
-        {activeTab === "all" && <AllTaskActivitiesComponent />}
-        {/* {activeTab === "emails" && <AllEmailsComponent />}
-        {activeTab === "notes" && <AllNotesComponent />}
-        {activeTab === "media" && <AllMediaComponent />}
-        {activeTab === "meetings" && <AllMeetingsComponent />}
-        {activeTab === "external" && <AllExternalComponent />} */}
+        {activeTab === "all" && <AllTaskActivitiesComponent task={task} />}
+        {activeTab === "emails" && (
+          <AllEmailsComponent entityId={task.id} entityType="task" />
+        )}
+        {activeTab === "notes" && (
+          <AllNotesComponent entityId={task.id} entityType="task" />
+        )}
+        {activeTab === "media" && (
+          <AllMediaComponent entityId={task.id} entityType="task" />
+        )}
+        {activeTab === "meetings" && (
+          <AllMeetingsComponent entityId={task.id} entityType="task" />
+        )}
+        {activeTab === "external" && (
+          <AllExternalComponent entityId={task.id} entityType="task" />
+        )}
       </div>
     </div>
   );
 };
 
 export default LeftSideTaskActivityFeed;
+

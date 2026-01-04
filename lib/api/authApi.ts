@@ -16,7 +16,13 @@ const authApi = baseApi.injectEndpoints({
         method: "GET",
       }),
     }),
+    authMe: builder.query({
+      query: () => ({
+        url: `/auth/me`,
+        method: "GET",
+      }),
+    }),
   }),
 });
 
-export const { useAuthenticateMutation, useAuthCallbackQuery } = authApi;
+export const { useAuthenticateMutation, useAuthCallbackQuery, useAuthMeQuery } = authApi;

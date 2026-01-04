@@ -1,16 +1,33 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { projectOptions } from "@/components/shared/Teams/constants";
 import { IoCheckmark, IoSearch } from "react-icons/io5";
-import Image from "next/image";
+import { Loader2 } from "lucide-react";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import useDebounce from "@/hooks/useDebounce";
+import { getLibraryIcon } from "../Icons/libraryIcons";
+
+interface Project {
+    id: string;
+    identifier: string;
+    name: string;
+    icon: string | null;
+    shortSummary: string;
+    statusId: string;
+}
 
 interface ProjectsDropDownProps {
     isOpen: boolean;
     onClose: () => void;
-    selectedProject: number | null;
-    onSelectProject: (projectId: number | null) => void;
+    selectedProject: string | null; // Project ID
+    onSelectProject: (projectId: string | null) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
+}
+
+interface DropdownPosition {
+    top: string;
+    left: string | number;
+    transform: string;
 }
 
 const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
@@ -23,25 +40,75 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
     const dropdownRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState("");
+    const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 
+    // Debounce search query for better performance
+    const debouncedSearchQuery = useDebounce(searchQuery, 300);
+
+    // Fetch projects from API
+    const { data: projectsData, isLoading, error } = useGetAllProjectsQuery({});
+    
+    // Memoize projects array to prevent useMemo dependency issues
+    const projects = useMemo(() => projectsData || [], [projectsData]);
+
+    // Focus search input when dropdown opens
     useEffect(() => {
         if (isOpen && searchInputRef.current) {
             searchInputRef.current.focus();
         }
     }, [isOpen]);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(event.target as Node) &&
-                buttonRef?.current &&
-                !buttonRef.current.contains(event.target as Node)
-            ) {
-                onClose();
-            }
-        };
+    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
+    useLayoutEffect(() => {
+        if (isOpen && buttonRef?.current) {
+            const buttonRect = buttonRef.current.getBoundingClientRect();
+            const dropdownHeight = 360; // Approximate height with search bar
+            const spaceBelow = window.innerHeight - buttonRect.bottom;
+            const spaceAbove = buttonRect.top;
+            const viewportWidth = window.innerWidth;
 
+            // Open above if not enough space below
+            const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+
+            // Determine horizontal positioning
+            let leftPosition: string | number;
+            let transformValue: string;
+
+            // On small screens, center with fixed width
+            if (viewportWidth < 640) {
+                leftPosition = '50%';
+                transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+            } else {
+                leftPosition = `${buttonRect.left}px`;
+                transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
+            }
+
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setDropdownPosition({
+                top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
+                left: leftPosition,
+                transform: transformValue,
+            });
+        } else if (!isOpen) {
+            // Reset position when closed
+            setDropdownPosition(null);
+            setSearchQuery("");
+        }
+    }, [isOpen, buttonRef]);
+
+    // Memoize click outside handler to prevent recreating on every render
+    const handleClickOutside = useCallback((event: MouseEvent) => {
+        if (
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.target as Node) &&
+            buttonRef?.current &&
+            !buttonRef.current.contains(event.target as Node)
+        ) {
+            onClose();
+        }
+    }, [onClose, buttonRef]);
+
+    useEffect(() => {
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
         }
@@ -49,11 +116,21 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [isOpen, onClose, buttonRef]);
+    }, [isOpen, handleClickOutside]);
 
-    if (!isOpen || !buttonRef?.current) return null;
+    // Memoize filtered projects based on debounced search query
+    const filteredProjects = useMemo(() => {
+        if (!debouncedSearchQuery.trim()) return projects;
+        
+        const query = debouncedSearchQuery.toLowerCase();
+        return projects.filter((project: Project) =>
+            project.name.toLowerCase().includes(query) ||
+            project.identifier.toLowerCase().includes(query)
+        );
+    }, [projects, debouncedSearchQuery]);
 
-    const handleSelect = (projectId: number) => {
+    // Memoize handleSelect to prevent recreating on every render
+    const handleSelect = useCallback((projectId: string) => {
         // Toggle: if already selected, deselect it
         if (selectedProject === projectId) {
             onSelectProject(null);
@@ -62,38 +139,31 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
         }
         onClose();
         setSearchQuery("");
-    };
+    }, [selectedProject, onSelectProject, onClose]);
 
-    const filteredProjects = projectOptions.filter((project) =>
-        project.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    // Memoize dropdown style to prevent recreating object on every render
+    const dropdownStyle: React.CSSProperties = useMemo(() => {
+        if (!dropdownPosition) return {};
+        
+        return {
+            position: "fixed",
+            top: dropdownPosition.top,
+            left: dropdownPosition.left,
+            transform: dropdownPosition.transform,
+            zIndex: 9999,
+        };
+    }, [dropdownPosition]);
 
-    // Get button position and calculate dropdown placement
-    const buttonRect = buttonRef.current.getBoundingClientRect();
-    const dropdownHeight = 320; // Approximate height with search bar
-    const viewportWidth = window.innerWidth;
-    const spaceBelow = window.innerHeight - buttonRect.bottom;
-    const spaceAbove = buttonRect.top;
+    if (!isOpen || !dropdownPosition) return null;
 
-    // Open above if not enough space below
-    const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
-
-    // Determine horizontal positioning
-    let leftPosition: string | number = `${buttonRect.left}px`;
-    let transformValue: string = shouldOpenAbove ? "translateY(-100%)" : "none";
-
-    // On small screens, center with fixed width
-    if (viewportWidth < 640) {
-        leftPosition = '50%';
-        transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
-    }
-
-    const dropdownStyle: React.CSSProperties = {
-        position: "fixed",
-        top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
-        left: leftPosition,
-        transform: transformValue,
-        zIndex: 9999,
+    // Generate initials from project name
+    const getInitials = (name: string) => {
+        return name
+            .split(' ')
+            .map(word => word[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2);
     };
 
     return createPortal(
@@ -102,6 +172,7 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
             style={dropdownStyle}
             className="bg-white rounded-lg shadow-xl border border-gray-200 w-[280px] sm:w-64"
         >
+            {/* Search Bar */}
             <div className="p-3 border-b border-gray-200">
                 <div className="relative">
                     <IoSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -116,9 +187,18 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                 </div>
             </div>
 
+            {/* Projects List */}
             <div className="py-2 max-h-60 overflow-y-auto">
-                {filteredProjects.length > 0 ? (
-                    filteredProjects.map((project) => (
+                {isLoading ? (
+                    <div className="flex items-center justify-center p-4">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                    </div>
+                ) : error ? (
+                    <div className="px-4 py-3 text-xs text-red-500 text-center">
+                        Failed to load projects
+                    </div>
+                ) : filteredProjects.length > 0 ? (
+                    filteredProjects.map((project: Project) => (
                         <button
                             key={project.id}
                             type="button"
@@ -126,13 +206,16 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                         >
                             <div className="flex items-center gap-3">
-                                <Image
-                                    src={project.avatar}
-                                    alt={project.name}
-                                    width={32}
-                                    height={32}
-                                    className="rounded"
-                                />
+                                {/* Project Icon/Initials */}
+                                <div className="w-8 h-8 rounded bg-blue-50 flex items-center justify-center text-blue-600">
+                                    {(() => {
+                                        const icon = project.icon;
+                                        if (!icon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        const FoundIcon = getLibraryIcon(icon);
+                                        if (!FoundIcon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        return React.createElement(FoundIcon, { className: "w-5 h-5" });
+                                    })()}
+                                </div>
                                 <span className="text-sm text-gray-900">{project.name}</span>
                             </div>
                             {selectedProject === project.id && (
@@ -142,7 +225,7 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                     ))
                 ) : (
                     <div className="px-4 py-6 text-center text-sm text-gray-500">
-                        No projects found
+                        {searchQuery ? 'No projects found' : 'No projects available'}
                     </div>
                 )}
             </div>

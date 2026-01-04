@@ -1,17 +1,22 @@
 "use client";
 import React, { useState } from "react";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
-import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
-import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
+// import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
+// import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../ProjectOverview/RightSideProjectDetails/ResourcesSection";
 import AssigneesSection from "../../ProjectOverview/RightSideProjectDetails/AssigneesSection";
 import ActivityLogsSection from "../../ProjectOverview/RightSideProjectDetails/ActivityLogsSection";
-import NewEmailModal from "../../ProjectOverview/RightSideProjectDetails/NewEmailModal/NewEmailModal";
-import AddNoteModal from "../../ProjectOverview/RightSideProjectDetails/AddNoteModal/AddNoteModal";
+import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
+import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
+import { Task } from "@/types/tasks/Tasks";
 
-const RightSideTaskDetails = () => {
+interface RightSideTaskDetailsProps {
+  task: Task;
+}
+
+const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
 
@@ -30,18 +35,18 @@ const RightSideTaskDetails = () => {
               </span>
               <span className="text-sm text-gray-900">Email</span>
             </button>
-            <button className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg">
+            {/* <button className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg">
               <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
                 <TaskSVGComponent />
               </span>
               <span className="text-sm text-gray-900">Task</span>
-            </button>
-            <button className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg">
+            </button> */}
+            {/* <button className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg">
               <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
                 <EventCalendarSVGComponent />
               </span>
               <span className="text-sm text-gray-900">Event</span>
-            </button>
+            </button> */}
             <button
               onClick={() => setIsNoteModalOpen(true)}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
@@ -56,21 +61,26 @@ const RightSideTaskDetails = () => {
 
         {/* Collapsible Sections */}
         <div className="pb-8">
-          <TaskDetailsSection />
+          <TaskDetailsSection task={task} />
           <ResourcesSection />
-          <AssigneesSection />
+          <AssigneesSection assignees={task.assignees || []} />
           <ActivityLogsSection />
         </div>
       </div>
 
       {/* Modals */}
       <NewEmailModal
+        key={task.id}
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
+        entityType="task"
+        entityId={task.id}
       />
       <AddNoteModal
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
+        noteType="task"
+        entityId={task.id}
       />
     </>
   );

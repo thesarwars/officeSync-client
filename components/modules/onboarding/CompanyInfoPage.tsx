@@ -11,6 +11,7 @@ import { companyInfoSchema } from "@/schemas/onboardingSchema";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { clearSession } from "@/helpers/sessionHelper";
 
 type CompanyInfoData = z.infer<typeof companyInfoSchema>;
 
@@ -53,7 +54,17 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
         teamSize: data.teamSize,
       };
       
-     await setupTenantAction(payload);
+      const res = await setupTenantAction(payload);
+      
+      if (res?.statusCode === 401) {
+        await clearSession();
+        return;
+      }
+
+      
+      if (!res || res.success === false) {
+        throw new Error(res?.message || "Failed to setup tenant.");
+      }
  
       toast.success("Organization details saved successfully!");
       router.push("/onboarding/team");

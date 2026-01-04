@@ -1,11 +1,11 @@
 import * as z from "zod";
 
 export const profileUpdateSchema = z.object({
-  profileImage: z.instanceof(File).optional(),
-  fullName: z.string().min(1, "Full name is required"),
-  email: z.email("Invalid email address"),
+  avatarUrl: z.instanceof(File).optional(),
+  displayName: z.string().optional(),
+  email: z.email("Invalid email address").optional().or(z.literal("")),
   timezone: z.string().optional(),
-  emailSignature: z.string().optional(),
+  signature: z.string().optional(),
 });
 
 export type ProfileUpdateValues = z.infer<typeof profileUpdateSchema>;

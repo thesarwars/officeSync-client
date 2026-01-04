@@ -1,47 +1,94 @@
 import React, { useState, useRef } from "react";
 import { FaPlus } from "react-icons/fa6";
-import { HiOutlineDotsVertical, HiX } from "react-icons/hi";
+import { HiOutlineDotsVertical /* , HiX */ } from "react-icons/hi";
 import Image from "next/image";
 import atRiskIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/atRiskIcon.png";
 import member1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
-import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
+/* import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment"; */
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
-import { ProjectUpdateOptions } from "@/components/shared/Teams/constants";
+import { useCreateProjectUpdateMutation } from "@/lib/api/projectsApi";
+import { useGetProjectUpdateTypesQuery } from "@/lib/api/settingsApi";
+import { useParams } from "next/navigation";
+import { toast } from "sonner";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+
+const iconOptions = [
+  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
+  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
+  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
+];
 
 const AllActivitiesComponent = () => {
+  const params = useParams();
+  const projectId = params?.id as string;
+
   const [updateText, setUpdateText] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [selectedUpdate, setSelectedUpdate] = useState("at-risk"); // Default to "at-risk"
+  // const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [selectedUpdate, setSelectedUpdate] = useState(""); 
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  // const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
 
-  const handlePostUpdate = () => {
-    const data = {
-      text: updateText,
-      files: attachedFiles,
-      timestamp: new Date().toISOString(),
-      status: selectedUpdate,
-    };
-    console.log("Post Update Data:", data);
-    setUpdateText("");
-    setAttachedFiles([]);
+  const { data: updateTypesResponse, isLoading: isLoadingTypes } = useGetProjectUpdateTypesQuery(undefined);
+  const [createProjectUpdate, { isLoading: isCreating }] = useCreateProjectUpdateMutation();
+
+  const updateTypes = React.useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
+
+  // Set default update type once loaded
+  React.useEffect(() => {
+    if (updateTypes.length > 0 && !selectedUpdate) {
+        const atRiskType = updateTypes.find((t: { icon: string }) => t.icon === "at-risk") || updateTypes[0];
+        setSelectedUpdate(atRiskType.id);
+    }
+  }, [updateTypes, selectedUpdate]);
+
+  const handlePostUpdate = async () => {
+    if (!updateText.trim()) {
+        toast.error("Please enter a project update.");
+        return;
+    }
+    if (!selectedUpdate) {
+        toast.error("Please select a status.");
+        return;
+    }
+
+    try {
+        await createProjectUpdate({
+            id: projectId,
+            data: {
+                updateTypeId: selectedUpdate,
+                body: updateText,
+            }
+        }).unwrap();
+        
+        toast.success("Project update posted successfully!");
+        setUpdateText("");
+        setIsInputFocused(false);
+    } catch (error: unknown) {
+        const errorMessage = (error as { data?: { message?: string } })?.data?.message || "Failed to post update.";
+        toast.error(errorMessage);
+        console.error("Post Update Error:", error);
+    }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  /* const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
     setAttachedFiles((prev) => [...prev, ...files]);
   };
 
   const removeFile = (index: number) => {
     setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
-  };
+  }; */
+
+  const currentUpdateType = updateTypes.find((t: { id: string }) => t.id === selectedUpdate);
+  const IconComponent = iconOptions.find(opt => opt.value === currentUpdateType?.icon)?.component || AtRiskSVGComponent;
   return (
     <div className="flex flex-col h-full w-full">
       {/* Scrollable Content Area */}
@@ -104,20 +151,21 @@ const AllActivitiesComponent = () => {
       </div>
 
       {/* Update Input - Fixed at bottom */}
-      <div className="shrink-0 sm:px-6 px-3 pb-6">
+      <div className="shrink-0 sm:px-6 px-3 pb-3 sm:pb-6">
         <div className=" bg-white border border-gray-200 rounded-xl shadow-sm">
           <div className="px-4 pt-4 border-b border-gray-200">
             <textarea
               placeholder="Write a project update..."
-              className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:outline-none resize-none"
-              rows={2}
+              className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:outline-none resize-none text-sm transition-all duration-200"
+              rows={isInputFocused ? 3 : 1}
               value={updateText}
               onChange={(e) => setUpdateText(e.target.value)}
+              onFocus={() => setIsInputFocused(true)}
             />
           </div>
 
           {/* File Preview */}
-          {attachedFiles.length > 0 && (
+          {/* {attachedFiles.length > 0 && (
             <div className="px-4 py-2 border-b border-gray-200">
               <div className="flex flex-wrap gap-2">
                 {attachedFiles.map((file, index) => (
@@ -136,7 +184,7 @@ const AllActivitiesComponent = () => {
                 ))}
               </div>
             </div>
-          )}
+          )} */}
 
           {/* Post Update Button */}
           <div className="flex items-center justify-between p-3">
@@ -146,22 +194,19 @@ const AllActivitiesComponent = () => {
                 <button
                   ref={statusButtonRef}
                   onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                  className="flex items-center gap-2 bg-yellow-50 px-3 py-1.5 rounded-md border border-yellow-200 hover:bg-yellow-100"
+                  className="flex items-center gap-2 bg-yellow-50 px-3 py-1.5 rounded-md border border-yellow-200 hover:bg-yellow-100 min-w-[40px] justify-center"
+                  disabled={isLoadingTypes || isCreating}
                 >
-                  {(() => {
-                    const selectedOption = ProjectUpdateOptions.find(
-                      (option) => option.value === selectedUpdate
-                    );
-                    const IconComponent = selectedOption?.component || AtRiskSVGComponent;
-                    return (
-                      <>
-                        <IconComponent />
-                        <span className="text-sm font-medium text-yellow-800">
-                          {selectedOption?.label || "At Risk"}
-                        </span>
-                      </>
-                    );
-                  })()}
+                  {isLoadingTypes ? (
+                    <LoadingSpinner className="h-auto" iconClassName="w-4 h-4 text-yellow-600" />
+                  ) : (
+                    <>
+                      <IconComponent />
+                      <span className="text-sm font-medium text-yellow-800 hidden sm:inline">
+                        {currentUpdateType?.name || "Select Status"}
+                      </span>
+                    </>
+                  )}
                 </button>
 
                 <ProjectUpdateDropdown
@@ -172,7 +217,7 @@ const AllActivitiesComponent = () => {
                   buttonRef={statusButtonRef}
                 />
               </div>
-              <button
+              {/* <button
                 className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
                 onClick={() => fileInputRef.current?.click()}
               >
@@ -184,13 +229,15 @@ const AllActivitiesComponent = () => {
                 multiple
                 className="hidden"
                 onChange={handleFileUpload}
-              />
+              /> */}
             </div>
 
             <button
-              className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+              className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               onClick={handlePostUpdate}
+              disabled={isCreating}
             >
+              {isCreating && <LoadingSpinner className="h-auto" iconClassName="w-4 h-4 text-white" />}
               Post Update
             </button>
           </div>

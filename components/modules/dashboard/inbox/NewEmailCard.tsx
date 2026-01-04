@@ -3,25 +3,53 @@
 import React from "react";
 import { IoArrowBack } from "react-icons/io5";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
+import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { fileToBase64 } from "@/lib/utils/fileUtils";
+import { toast } from "sonner";
+import { useAppSelector } from "@/lib/hook";
 
 interface NewEmailCardProps {
   onClose: () => void;
+  fromEmail?: string;
 }
 
-const NewEmailCard = ({ onClose }: NewEmailCardProps) => {
-  const handleSend = (
+const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
+  const { user } = useAppSelector((state) => state.user);
+  const [sendEmail, { isLoading }] = useSendEmailMutation();
+
+  const handleSend = async (
     content: string,
     emailData: {
       to: string[];
       cc: string[];
       bcc: string[];
       subject?: string;
-      reminder: number | null;
+      reminder: string | null;
     },
     attachments: any[]
   ) => {
-    console.log("Sending email:", { content, emailData, attachments });
-    onClose();
+    try {
+      const base64Attachments = await Promise.all(
+        attachments.map((att) => fileToBase64(att.file))
+      );
+
+  // console.log("data", emailData)
+
+      await sendEmail({
+        toRecipients: emailData.to.map(email => ({ email })),
+        ccRecipients: emailData.cc.map(email => ({ email })),
+        bccRecipients: emailData.bcc.map(email => ({ email })),
+        subject: emailData.subject || "(No Subject)",
+        body: content,
+        attachments: base64Attachments,
+      }).unwrap();
+
+      toast.success("Email sent successfully");
+      onClose();
+    } catch (error: any) {
+      console.error("Failed to send email:", error);
+      toast.error(error?.data?.message || "Failed to send email");
+    }
   };
 
   const handleClose = () => {
@@ -46,7 +74,8 @@ const NewEmailCard = ({ onClose }: NewEmailCardProps) => {
           onDiscard={handleClose}
           onSend={handleSend}
           editorType="new"
-          from="user@example.com"
+          from={fromEmail || user?.email || "user@example.com"}
+          isSending={isLoading}
           className="pt-3.5"
         />
       </div>

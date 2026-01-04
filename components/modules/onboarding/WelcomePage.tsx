@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { removeTeamId } from "@/lib/slice/onboardingSlice";
 import Image from "next/image";
 import logo from "@/public/assets/auth/brandLogo.png";
-import backIcon from "@/public/assets/onboarding/back.png";
+// import backIcon from "@/public/assets/onboarding/back.png";
 import pipelineIcon from "@/public/assets/onboarding/pipeline.png";
 import chromeIcon from "@/public/assets/onboarding/chrome.png";
 import enhanceIcon from "@/public/assets/onboarding/enhance.png";
@@ -14,6 +16,7 @@ import premiumIcon from "@/public/assets/onboarding/premium.png";
 import StepIndicator from "./StepIndicator";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { clearSession } from "@/helpers/sessionHelper";
 
 interface WelcomePageProps {
   startTrialAction: () => Promise<any>;
@@ -59,14 +62,29 @@ const features = [
 
 const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
   const router = useRouter();
+  const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
 
   const onStart = async () => {
     setIsLoading(true);
     try {
-      await startTrialAction();
-      toast.success("Welcome aboard! Trial started.");
-      router.push("/"); // Redirect to dashboard or home
+      const res = await startTrialAction();
+      // console.log("Start trial response:", res);
+
+      if (res?.statusCode === 401) {
+        await clearSession();
+        return;
+      }
+
+      if (res?.data?.success) {
+        dispatch(removeTeamId());
+          
+      if (!res || res.success === false) {
+        throw new Error(res?.message || "Failed to start trial.");
+      }
+        toast.success("Welcome aboard! Trial started.");
+        router.push("/"); // Redirect to dashboard or home
+      }
     } catch (error: any) {
       console.error("Start trial error:", error);
       toast.error(error.message || "Failed to start trial.");
@@ -75,21 +93,21 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
     }
   };
 
-  const onBack = () => {
-    router.back();
-  };
+  // const onBack = () => {
+  //   router.back();
+  // };
 
   return (
     <div className="flex flex-col md:flex-row justify-center gap-0 w-full max-w-[1200px] mx-auto px-0 md:px-6">
       <div className="w-full md:w-[462px] bg-white rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none md:border md:border-gray-200 border-none p-4 sm:p-8 md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none flex flex-col justify-between min-h-[410px] md:min-h-[600px]">
         <div>
-          <button
+          {/* <button
             onClick={onBack}
             aria-label="Go back"
             className="mb-4 sm:mb-6 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
           >
             <Image src={backIcon} alt="Back" width={20} height={20} />
-          </button>
+          </button> */}
 
           <div className="flex flex-col items-center text-center">
             <Image

@@ -1,48 +1,161 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import msIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ms-icon.png";
 import teamIcon from "@/public/assets/dashboard-svg/ProjectsIcon/team-icon.png";
-import { IoClose } from "react-icons/io5";
+import { IoClose, IoCloseCircle } from "react-icons/io5";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { FormData } from "@/types/projects/Projects";
 import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import {
-  initialProjectStatuses,
-  teamOptions,
-  leadOptions,
-  memberOptions,
   priorityOptions,
-  labelOptions,
 } from "@/components/shared/Teams/constants";
+import { useCreateProjectMutation } from "@/lib/api/projectsApi";
+import { useGetProjectStatusesQuery, useGetProjectLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetTeamsQuery } from "@/lib/api/teamsApi";
+import { useGetMembersQuery } from "@/lib/api/membersApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import LibraryIconModal from "@/components/shared/Icons/LibraryIconModal";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { getLabelIcon } from "@/components/shared/Labels/labelIcons";
+import SafeHtml from "@/components/shared/SafeHtml";
+import { toast } from "sonner";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  conversationId?: string;
+  subjectSnapshot?: string;
+  initialStatusId?: string;
 }
 
-const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
+interface ProjectStatus {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface Team {
+  id: string;
+  name: string;
+  icon?: string;
+}
+
+interface Member {
+  id: string;
+  displayName?: string;
+  avatarUrl?: string;
+}
+
+interface ProjectLabel {
+  id: string;
+  icon?: string;
+  name: string;
+  color: string;
+}
+
+const CreateProjectDrawer = ({ 
+  isOpen, 
+  onClose, 
+  conversationId, 
+  subjectSnapshot,
+  initialStatusId
+}: CreateProjectDrawerProps) => {
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
   const [projectSummary, setProjectSummary] = useState("");
+  const [isIconModalOpen, setIsIconModalOpen] = useState(false);
+  const [selectedIconName, setSelectedIconName] = useState<string | null>(null);
+
+  // API Queries
+  const { data: statusesData, isLoading: isStatusesLoading } = useGetProjectStatusesQuery({});
+  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
+  const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({});
+  const { data: labelsData, isLoading: isLabelsLoading } = useGetProjectLabelsQuery({});
+
+  // Mutations
+  const [createProject, { isLoading: isCreating }] = useCreateProjectMutation();
 
   const {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<FormData>({
     defaultValues: {
+      projectName: "",
       team: "",
       priority: "",
       label: "",
       leads: "",
       assignees: "",
-      status: "",
+      status: initialStatusId || "",
     },
   });
+
+  // Use useEffect to reset form when initialStatusId changes or drawer opens
+  React.useEffect(() => {
+    if (isOpen) {
+      reset({
+        projectName: "",
+        team: "",
+        priority: "",
+        label: "",
+        leads: "",
+        assignees: "",
+        status: initialStatusId || "",
+      });
+      setProjectSummary("");
+      setSelectedIconName(null);
+    }
+  }, [isOpen, initialStatusId, reset]);
+
+  const statusOptions = useMemo(() => {
+    return (statusesData?.data || []).map((status: ProjectStatus) => ({
+      value: status.id,
+      label: status.name,
+      color: status.color,
+    }));
+  }, [statusesData]);
+
+  const teamOptions = useMemo(() => {
+    return (teamsData?.data || []).map((team: Team) => ({
+      value: team.id,
+      label: team.name,
+      icon: getTeamIcon(team.icon || ""),
+    }));
+  }, [teamsData]);
+
+  const leadOptions = useMemo(() => {
+    return (membersData?.data || []).map((member: Member) => ({
+      value: member.id,
+      label: member.displayName || "Unknown",
+      avatar: member.avatarUrl,
+    }));
+  }, [membersData]);
+
+  const memberOptions = useMemo(() => {
+    return (membersData?.data || []).map((member: Member) => ({
+      value: member.id,
+      label: member.displayName || "Unknown",
+      avatar: member.avatarUrl,
+    }));
+  }, [membersData]);
+
+  const labelOptions = useMemo(() => {
+    return (labelsData?.data || []).map((label: ProjectLabel) => ({
+      value: label.id,
+      label: label.name,
+      color: label.color,
+      icon: getLabelIcon(label.icon || ""),
+    }));
+  }, [labelsData]);
 
   const handleOpenEditorModal = () => {
     setIsEditorModalOpen(true);
@@ -56,10 +169,51 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
     setProjectSummary(content);
   };
 
-  const onSubmit = (data: FormData) => {
-    console.log("Form data:", { ...data, projectSummary });
-    onClose();
+  const handleIconSelect = (iconName: string) => {
+    setSelectedIconName(iconName);
+    setIsIconModalOpen(false);
   };
+
+  const handleRemoveIcon = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedIconName(null);
+  };
+
+  const onSubmit = async (data: FormData) => {
+    try {
+      const payload = {
+        name: data.projectName,
+        teamId: data.team,
+        statusId: data.status,
+        icon: selectedIconName || "",
+        shortSummary: projectSummary,
+        leadId: data.leads,
+        assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
+        priority: data.priority as 'low' | 'medium' | 'high',
+        budget: Number(data.budget),
+        description: data.description,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        conversationId: conversationId,
+        subjectSnapshot: subjectSnapshot,
+      };
+
+      // console.log(payload);
+
+      await createProject(payload).unwrap();
+      toast.success("Project created successfully");
+      reset();
+      setProjectSummary("");
+      setSelectedIconName(null);
+      onClose();
+    } catch (error: unknown) {
+      toast.error((error as any)?.data?.message || "Failed to create project");
+    }
+  };
+
+  const isLoadingData = isStatusesLoading || isTeamsLoading || isMembersLoading || isLabelsLoading;
+
+  const projectIconComponent = selectedIconName ? getLibraryIcon(selectedIconName) : null;
 
   return (
     <>
@@ -90,7 +244,12 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
 
         <hr className="border border-gray-200" />
 
-        <div className="px-4 py-4 sm:py-6">
+        <div className="px-4 py-4 sm:py-6 relative">
+          {isLoadingData && (
+            <div className="absolute inset-0 bg-white/50 z-10 flex items-center justify-center">
+              <LoadingSpinner />
+            </div>
+          )}
           <form
             onSubmit={handleSubmit(onSubmit)}
             className="flex flex-col gap-2"
@@ -99,8 +258,25 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               <p className="text-sm sm:text-base text-gray-950 sm:w-[126px]">Project Name</p>
               <div className="flex flex-col gap-2 flex-1">
                 <div className="flex items-center gap-1">
-                  <div className="border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center shrink-0">
-                    <Image src={msIcon} alt="MS Icon" width={20} height={20} />
+                  {/*Project icon*/}
+                  <div 
+                    onClick={() => setIsIconModalOpen(true)}
+                    className="relative border border-gray-200 p-2 bg-gray-50 rounded-lg w-12 h-12 flex items-center justify-center shrink-0 cursor-pointer hover:bg-gray-100 transition-colors"
+                  >
+                   {projectIconComponent ? (
+                      React.createElement(projectIconComponent, { className: "w-6 h-6 text-blue-600" })
+                    ) : (
+                      <Image src={msIcon} alt="MS Icon" width={20} height={20} />
+                    )}
+                    {selectedIconName && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveIcon}
+                        className="absolute -top-1 -right-1 text-red-500 hover:text-red-600 bg-white rounded-full p-0.5 shadow-sm"
+                      >
+                        <IoCloseCircle className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                   <div className="flex-1">
                     <input
@@ -117,7 +293,11 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                   onClick={handleOpenEditorModal}
                   className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                 >
-                  {projectSummary || "Write a short summary"}
+                  {projectSummary ? (
+                    <SafeHtml html={projectSummary} className="text-xs text-gray-500" />
+                  ) : (
+                    "Write a short summary"
+                  )}
                 </button>
                 {errors.projectName && (
                   <p className="text-sm text-red-600 mt-1">
@@ -129,11 +309,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-sm sm:text-base sm:w-[126px]">Status</p>
               <ReusableSelect
-                options={initialProjectStatuses.map(status => ({
-                  ...status,
-                  value: status.id,
-                  label: status.name
-                }))}
+                options={statusOptions}
                 control={control}
                 name="status"
                 error={errors.status}
@@ -151,20 +327,16 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
                 name="team"
                 error={errors.team}
                 leftIcon={teamIcon}
-                showIcons
+                showIcons={!!teamOptions.find((t: any) => t.icon)}
                 placeholder="Select team"
                 className="flex-1"
               />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-              <p className="text-sm sm:text-base sm:w-[126px]">Leads</p>
+              <p className="text-sm sm:text-base sm:w-[126px]">Lead</p>
               <ReusableSelect
-                options={leadOptions.map(lead => ({
-                  ...lead,
-                  value: lead.id,
-                  label: lead.name
-                }))}
+                options={leadOptions}
                 control={control}
                 name="leads"
                 error={errors.leads}
@@ -180,11 +352,7 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
               <p className="text-sm sm:text-base sm:w-[126px]">Members</p>
               <ReusableSelect
-                options={memberOptions.map(member => ({
-                  ...member,
-                  value: member.id,
-                  label: member.name
-                }))}
+                options={memberOptions}
                 control={control}
                 name="assignees"
                 error={errors.assignees}
@@ -280,9 +448,10 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
               </button>
               <button
                 type="submit"
-                className="w-full sm:w-[140px] h-10 py-3.5 px-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm flex items-center justify-center transition-colors order-1 sm:order-2"
+                disabled={isCreating || isLoadingData}
+                className="w-full sm:w-[140px] h-10 py-3.5 px-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-lg text-white text-sm flex items-center justify-center transition-colors order-1 sm:order-2"
               >
-                Create
+                {isCreating ? <LoadingSpinner className="h-4 w-4" iconClassName="w-4 h-4 text-white" /> : "Create"}
               </button>
             </div>
           </form>
@@ -296,6 +465,12 @@ const CreateProjectDrawer = ({ isOpen, onClose }: CreateProjectDrawerProps) => {
         initialContent={projectSummary}
         title="Edit Summary"
         placeholder="Write a short summary"
+      />
+      <LibraryIconModal
+        isOpen={isIconModalOpen}
+        onClose={() => setIsIconModalOpen(false)}
+        onSelect={handleIconSelect}
+        selectedIcon={selectedIconName || undefined}
       />
     </>
   );

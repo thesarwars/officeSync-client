@@ -1,6 +1,5 @@
-import React from "react";
+import React, { useMemo } from "react";
 import Image from "next/image";
-import demoProfilePicture from "@/public/assets/settings/Avatar.png";
 import Alert from "@/public/assets/settings/Alert";
 import UploadsSVGComponent from "@/public/assets/settings/Uploads";
 
@@ -8,25 +7,43 @@ interface ProfileImageUploadProps {
   profileImage: string | null;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemove: () => void;
+  disabled?: boolean;
+  userName?: string;
 }
 
 export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
   profileImage,
   onImageSelect,
   onRemove,
+  disabled = false,
+  userName = "",
 }) => {
+  const initials = useMemo(() => {
+    if (!userName) return "U";
+    const names = userName.trim().split(" ");
+    if (names.length === 0) return "U";
+    if (names.length === 1) return names[0].charAt(0).toUpperCase();
+    return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
+  }, [userName]);
+
   return (
     <div className="flex md:flex-row flex-col gap-4">
       {/* Profile Image */}
       <div className="flex md:flex-col flex-row items-center justify-between gap-4">
-        <div className="w-20 h-20 rounded-full overflow-hidden shrink-0">
-          <Image
-            src={profileImage || demoProfilePicture}
-            alt="Profile"
-            width={80}
-            height={80}
-            className="w-full h-full object-cover"
-          />
+        <div className="w-20 h-20 rounded-full overflow-hidden shrink-0 border border-gray-100">
+          {profileImage ? (
+            <Image
+              src={profileImage}
+              alt="Profile"
+              width={80}
+              height={80}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-[#6366F1] text-white text-2xl font-bold">
+              {initials}
+            </div>
+          )}
         </div>
 
         {/* Mobile Remove Button - Next to Image */}
@@ -34,7 +51,10 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
           <button
             type="button"
             onClick={onRemove}
-            className="w-[81px] h-10 px-3.5 py-2.5 rounded-lg text-[14px] text-gray-600 bg-gray-100 hover:bg-gray-200"
+            disabled={disabled}
+            className={`w-[81px] h-10 px-3.5 py-2.5 rounded-lg text-[14px] text-gray-600 bg-gray-100 ${
+              disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-200"
+            }`}
           >
             Remove
           </button>
@@ -45,7 +65,11 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
         <div className="flex items-center gap-2">
           <label
             htmlFor="profile-upload"
-            className="md:w-[142px] w-full justify-center md:justify-start h-10 px-3.5 py-2.5 border border-gray-200 rounded-lg text-[14px] text-gray-500 cursor-pointer flex items-center gap-2 hover:bg-gray-50"
+            className={`md:w-[142px] w-full justify-center md:justify-start h-10 px-3.5 py-2.5 border border-gray-200 rounded-lg text-[14px] text-gray-500 flex items-center gap-2 ${
+              disabled
+                ? "opacity-50 cursor-not-allowed bg-gray-50"
+                : "cursor-pointer hover:bg-gray-50"
+            }`}
           >
             <UploadsSVGComponent className="w-5 h-5" />
             Select Image
@@ -55,6 +79,7 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
             type="file"
             accept="image/*"
             onChange={onImageSelect}
+            disabled={disabled}
             className="hidden"
           />
 
@@ -63,7 +88,12 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
             <button
               type="button"
               onClick={onRemove}
-              className="w-[81px] h-10 px-3.5 py-2.5 rounded-lg text-[14px] text-gray-600 bg-gray-100 hover:bg-gray-200"
+              disabled={disabled}
+              className={`w-[81px] h-10 px-3.5 py-2.5 rounded-lg text-[14px] text-gray-600 bg-gray-100 ${
+                disabled
+                  ? "opacity-50 cursor-not-allowed"
+                  : "hover:bg-gray-200"
+              }`}
             >
               Remove
             </button>

@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
-import project2 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/project-1.png";
+
 import DefaultAssignSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/DefaultAssignIcon";
-import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
+// import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
 import LabelSelectSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/LabelSelect";
-import TeamsSVGComponent from "@/public/assets/dashboard-svg/Teams";
+
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
 import { AiOutlineDash } from "react-icons/ai";
 import {
@@ -20,10 +20,14 @@ import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import { priorityOptions, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
   onClose,
+  isCreating,
+  task,
 }) => {
   const { register, handleSubmit, setValue, control } = useForm({
     defaultValues: {
@@ -33,16 +37,18 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       priority: "",
       assignee: null as number | null,
       label: "",
+      startDate: null as string | null,
       endDate: null as string | null,
       files: [] as File[],
     },
   });
 
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  // const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const currentStatus = useWatch({ control, name: "status" });
   const currentPriority = useWatch({ control, name: "priority" });
   const currentAssignee = useWatch({ control, name: "assignee" });
   const currentLabel = useWatch({ control, name: "label" });
+  const currentStartDate = useWatch({ control, name: "startDate" });
   const currentEndDate = useWatch({ control, name: "endDate" });
 
   // Dropdown state management
@@ -52,10 +58,10 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const [isLabelOpen, setIsLabelOpen] = useState(false);
 
   // Refs for dropdown buttons
-  const statusButtonRef = React.useRef<HTMLButtonElement>(null);
-  const priorityButtonRef = React.useRef<HTMLButtonElement>(null);
-  const assigneeButtonRef = React.useRef<HTMLButtonElement>(null);
-  const labelButtonRef = React.useRef<HTMLButtonElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
+  const priorityButtonRef = useRef<HTMLButtonElement>(null);
+  const assigneeButtonRef = useRef<HTMLButtonElement>(null);
+  const labelButtonRef = useRef<HTMLButtonElement>(null);
 
   const editor = useTipTapEditor({
     initialContent: "",
@@ -67,6 +73,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     placeholder: "Add a short summary",
   });
 
+  /* 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const newFiles = [...attachedFiles, ...files];
@@ -79,13 +86,14 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     setAttachedFiles(newFiles);
     setValue("files", newFiles as any);
   };
+  */
 
   const onSubmitHandler = (data: any) => {
-    console.log("Create Subtask Data:", {
-      ...data,
-      files: attachedFiles,
-    });
-    onSubmit({ ...data, files: attachedFiles });
+    // console.log("Create Subtask Data:", {
+    //   ...data,
+    //   // files: attachedFiles,
+    // });
+    onSubmit({ ...data }); 
     onClose();
   };
 
@@ -103,6 +111,19 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     };
     return statusColors[statusName] || "#a3e634";
   };
+
+  const icon = task.project?.icon;
+  const teamIcon = task.team?.icon;
+
+    const ProjectIcon = useMemo(() => {
+       if (!icon) return null;
+       return getLibraryIcon(icon);
+    }, [icon]);
+
+    const TeamIcon = useMemo(() => {
+       if (!teamIcon) return null;
+       return getTeamIcon(teamIcon);
+    }, [teamIcon]);
 
   return (
     <div className="w-full overflow-x-auto">
@@ -132,19 +153,21 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           />
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
-            <TeamsSVGComponent className="w-4 h-4" />
-            <span>Team 1</span>
+          {TeamIcon ? (
+                       React.createElement(TeamIcon, { className: "w-6 h-6 text-gray-700" })
+                    ):(
+                        <div className="w-6 h-6 bg-gray-200 rounded" />
+                    )}
+            <span>{task.team?.name}</span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
-            <Image
-              src={project2}
-              alt="project"
-              width={14}
-              height={14}
-              className="rounded sm:w-4 sm:h-4"
-            />
-            <span>Project 2</span>
+          {ProjectIcon ? (
+                       React.createElement(ProjectIcon, { className: "w-6 h-6 text-gray-700" })
+                    ):(
+                        <div className="w-6 h-6 bg-gray-200 rounded" />
+                    )}
+            <span>{task.project?.name}</span>
           </div>
         </div>
 
@@ -172,7 +195,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
         <hr className="text-gray-200" />
 
         {/* File Attachments Preview */}
-        {attachedFiles.length > 0 && (
+        {/* {attachedFiles.length > 0 && (
           <div className="px-3 sm:px-4 mt-3 flex flex-wrap gap-2">
             {attachedFiles.map((file, idx) => (
               <div
@@ -192,7 +215,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               </div>
             ))}
           </div>
-        )}
+        )} */}
 
         {/* Bottom Bar */}
         <div className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
@@ -247,8 +270,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <AssigneeDropdown
               isOpen={isAssigneeOpen}
               onClose={() => setIsAssigneeOpen(false)}
-              selectedAssignee={currentAssignee}
-              onSelectAssignee={(assigneeId) => setValue("assignee", assigneeId)}
+              selectedAssignees={currentAssignee ? [currentAssignee.toString()] : []}
+              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? parseInt(assigneeIds[0]) : null)}
               buttonRef={assigneeButtonRef}
             />
 
@@ -286,6 +309,13 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             />
 
             <SimpleDatePicker
+              value={currentStartDate}
+              onDateChange={(date) => setValue("startDate", date)}
+              placeholder="Start Date"
+              className="text-xs sm:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
+            />
+
+            <SimpleDatePicker
               value={currentEndDate}
               onDateChange={(date) => setValue("endDate", date)}
               placeholder="End Date"
@@ -294,7 +324,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <label className="p-1.5 hover:bg-gray-100 rounded cursor-pointer shrink-0">
+            {/* <label className="p-1.5 hover:bg-gray-100 rounded cursor-pointer shrink-0">
               <AttachSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
               <input
                 type="file"
@@ -302,20 +332,29 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                 className="hidden"
                 multiple
               />
-            </label>
+            </label> */}
             <button
               type="button"
               onClick={onClose}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap"
+              disabled={isCreating}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleCreateClick}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium whitespace-nowrap"
+              disabled={isCreating}
+              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs sm:text-sm font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
-              Create
+              {isCreating ? (
+                <>
+                  <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create"
+              )}
             </button>
           </div>
         </div>

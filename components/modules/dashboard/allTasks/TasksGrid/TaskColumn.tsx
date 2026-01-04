@@ -2,51 +2,53 @@
 import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
-import { Status, Task } from "./TaskBoard";
+import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import CreateTaskModal from "../../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
 import CreateTaskDrawer from "../../../../shared/TaskModal/CreateTaskDrawerWithAllFields";
 import TaskCard from "./TaskCard";
-import { getColorClasses } from "@/components/shared/getColorUtilityClasses";
 
 interface TaskColumnProps {
-  status: Status;
+  status: TaskStatus;
   tasks: Task[];
-  borderColor: string;
+  style?: React.CSSProperties;
 }
 
 const TaskColumn: React.FC<TaskColumnProps> = ({
   status,
   tasks,
-  borderColor,
+  style,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { setNodeRef } = useDroppable({
-    id: status.name,
+    id: status.id,
   });
-
-  const colorClasses = getColorClasses(status.color);
 
   return (
     <div
       ref={setNodeRef}
-      className={`w-80 p-4 bg-white rounded-lg shadow-md border-t-2 ${borderColor} shrink-0`}
+      className="w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0"
+      style={style}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div
-          className={`flex items-center gap-1 border ${colorClasses.border} rounded-full ${colorClasses.bg} px-3 py-1`}
+          className="flex items-center gap-2 px-3 py-1 rounded-full border"
+          style={{ backgroundColor: `${status.color}15`, borderColor: `${status.color}30` }}
         >
           <div
-            className={`w-3 h-3 rounded-full border-2 ${colorClasses.border} ${colorClasses.bg}`}
+            className="w-3 h-3 rounded-full border-2"
+            style={{ backgroundColor: status.color, borderColor: `${status.color}30` }}
           >
-            <div className={`w-full h-full rounded-full ${colorClasses.dot}`} />
+            <div className="w-full h-full rounded-full" style={{ backgroundColor: status.color }} />
           </div>
           <span
-            className={`font-medium ${colorClasses.text} flex items-center gap-3`}
+            className="text-sm font-semibold flex items-center gap-2"
+            style={{ color: status.color }}
           >
             {status.name}
             <span
-              className={`text-gray-500 rounded-full w-5 h-5 text-xs flex items-center justify-center ${colorClasses.lengthbg}`}
+              className="text-white rounded-full w-5 h-5 text-xs flex items-center justify-center font-bold"
+              style={{ backgroundColor: status.color }}
             >
               {tasks.length}
             </span>
@@ -72,6 +74,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         <CreateTaskModal
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
+          initialStatusId={status.id}
         />
       </div>
 
@@ -80,6 +83,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         <CreateTaskDrawer
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
+          initialStatusId={status.id}
         />
       </div>
     </div>

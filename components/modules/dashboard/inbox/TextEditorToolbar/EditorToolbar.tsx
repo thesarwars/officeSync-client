@@ -206,7 +206,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ColorPicker onColorSelect={setColor} />
 
-        {onFileSelect && <FileUpload onFileSelect={onFileSelect} />}
+        {/* {onFileSelect && <FileUpload onFileSelect={onFileSelect} />} */}
 
         <ToolbarDivider />
 

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { VscTrash, VscSend } from "react-icons/vsc";
 import { FaXmark } from "react-icons/fa6";
 import { LuAlarmClockCheck } from "react-icons/lu";
+import { CgSpinner } from "react-icons/cg";
 interface ActionsProps {
   onDiscard: () => void;
   onSend: (emailData: {
@@ -9,12 +10,13 @@ interface ActionsProps {
     cc: string[];
     bcc: string[];
     subject?: string;
-    reminder: number | null;
+    reminder: string | null;
   }) => void;
   from?: string;
   to?: string;
   initialCc?: string;
   editorType: "reply" | "forward" | "new";
+  isSending?: boolean;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ const EmailTextEditorHeader = ({
   to,
   initialCc,
   editorType,
+  isSending,
   className,
 }: ActionsProps) => {
   const [toEmails, setToEmails] = useState<string[]>([]);
@@ -37,7 +40,7 @@ const EmailTextEditorHeader = ({
   const [bccInput, setBccInput] = useState("");
   const [subject, setSubject] = useState("");
   const [showReminderDropdown, setShowReminderDropdown] = useState(false);
-  const [selectedReminder, setSelectedReminder] = useState<number | null>(null);
+  const [selectedReminder, setSelectedReminder] = useState<string | null>(null);
 
   // Initialize toEmails with prop value if not already set
   const initializedToEmails = toEmails.length === 0 && to ? [to] : toEmails;
@@ -112,10 +115,22 @@ const EmailTextEditorHeader = ({
           <button
             type="button"
             onClick={handleSendClick}
-            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isSending}
+            className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[100px] justify-center"
           >
-            <VscSend className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="hidden md:block">Send Reply</span>
+            {isSending ? (
+             <div className="flex items-center gap-1 md:gap-2">
+              <p>Sending...</p>
+               <CgSpinner className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+             </div>
+            ) : (
+              <>
+                <VscSend className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="hidden md:block">
+                  {editorType === "new" ? "Send Email" : editorType === "reply" ? "Send Reply" : "Forward Email"}
+                </span>
+              </>
+            )}
           </button>
 
           <p className="text-xs sm:text-sm text-gray-600 hover:text-gray-900 bg-gray-100 px-2 py-1.5 sm:p-2 rounded-lg truncate max-w-[180px] sm:max-w-none">
@@ -137,28 +152,31 @@ const EmailTextEditorHeader = ({
               </button>
 
               {showReminderDropdown && (
-                <div className="absolute top-12 right-0 sm:left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
-                  {[1, 2, 3, 4, 5, 6].map((day) => (
-                    <div
-                      key={day}
-                      className={`flex items-center justify-between px-4 py-2 hover:bg-gray-50 cursor-pointer ${selectedReminder === day ? "bg-blue-100" : ""
-                        }`}
-                      onClick={() => {
-                        setSelectedReminder(day);
-                        setShowReminderDropdown(false);
-                      }}
-                    >
-                      <span className="text-sm">
-                        {day} day{day > 1 ? "s" : ""}
-                      </span>
+                <div className="absolute top-12 right-0 sm:left-[-60px] bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
+                  {[1, 2, 3, 4, 5, 6].map((day) => {
+                    const value = `${day} day${day > 1 ? "s" : ""}`;
+                    return (
                       <div
-                        className={`w-4 h-4 rounded-full border-2 ${selectedReminder === day
-                          ? "bg-blue-600 border-blue-600"
-                          : "border-gray-300"
+                        key={day}
+                        className={`flex items-center justify-between px-4 py-2 hover:bg-gray-50 cursor-pointer ${selectedReminder === value ? "bg-blue-100" : ""
                           }`}
-                      />
-                    </div>
-                  ))}
+                        onClick={() => {
+                          setSelectedReminder(value);
+                          setShowReminderDropdown(false);
+                        }}
+                      >
+                        <span className="text-sm">
+                          {value}
+                        </span>
+                        <div
+                          className={`w-4 h-4 rounded-full border-2 ${selectedReminder === value
+                            ? "bg-blue-600 border-blue-600"
+                            : "border-gray-300"
+                            }`}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

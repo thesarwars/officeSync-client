@@ -1,31 +1,38 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import { projectOptions, initialTaskStatuses, memberOptions, labelOptions } from "@/components/shared/Teams/constants";
+// import { projectOptions } from "@/components/shared/Teams/constants";
+import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetMembersQuery } from "@/lib/api/membersApi";
+import { useCreateTaskMutation } from "@/lib/api/tasksApi";
 import { IoClose } from "react-icons/io5";
-import { EditorContent, Editor } from "@tiptap/react";
+import { EditorContent } from "@tiptap/react";
+import { toast } from "sonner";
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
-import LabelTagSVGComponent from "@/public/assets/dashboard-svg/LabelTag";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
-import { FaCaretRight } from "react-icons/fa";
-import { BsThreeDotsVertical } from "react-icons/bs";
-import Image, { StaticImageData } from "next/image";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { FaCaretRight } from "react-icons/fa";
 
 interface CreateNewTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
-    projectId?: number;
+    projectId?: string;
+    projectName?: string;
+    projectIcon?: string | null;
+    messageId?: string;
+    subjectSnapshot?: string;
 }
 
 interface TaskFormData {
     taskName: string;
     status: string;
-    assignee: number | null;
+    assignees: string[]; // Array of member IDs
     label: string;
     startDate: string | null;
     description: string;
@@ -35,10 +42,13 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     isOpen,
     onClose,
     projectId,
+    projectName,
+    projectIcon,
+    messageId,
+    subjectSnapshot,
 }) => {
-    const [isAnimating, setIsAnimating] = useState(false);
-    const [taskStatus, setTaskStatus] = useState("Brainstorm");
-    const [assignee, setAssignee] = useState<number | null>(null);
+    const [taskStatus, setTaskStatus] = useState(""); // Stores status ID
+    const [assignees, setAssignees] = useState<string[]>([]); // Array of member IDs
     const [label, setLabel] = useState("");
     const [startDate, setStartDate] = useState<string | null>(null);
     const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
@@ -52,9 +62,15 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const {
         register,
         handleSubmit,
-        formState: { errors },
         reset,
-    } = useForm<TaskFormData>();
+        formState: { errors },
+    } = useForm<TaskFormData>({
+        defaultValues: {
+            taskName:  "",
+        }
+    });
+
+    const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
 
     const editor = useTipTapEditor({
         initialContent: "",
@@ -63,46 +79,69 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         placeholder: "Add description...",
     });
 
-    useEffect(() => {
-        if (isOpen) {
-            setIsAnimating(true);
-        } else {
-            setIsAnimating(false);
-        }
-    }, [isOpen]);
 
     const handleClose = () => {
-        setIsAnimating(false);
-        setTimeout(() => {
-            onClose();
-            reset();
-            editor?.commands.setContent("");
-            setTaskStatus("Brainstorm");
-            setAssignee(null);
-            setLabel("");
-            setStartDate(null);
-        }, 300);
+        reset();
+        editor?.commands.setContent("");
+        setTaskStatus("");
+        setAssignees([]);
+        setLabel("");
+        setStartDate(null);
+        onClose();
     };
 
-    const onSubmit = (data: TaskFormData) => {
-        const formData = {
-            ...data,
-            status: taskStatus,
-            assignee,
-            label,
-            startDate,
-            description: editor?.getHTML() || "",
-        };
-        console.log("Task Data:", formData);
-        handleClose();
+    const onSubmit = async (data: TaskFormData) => {
+        try {
+            const formData = {
+                name: data.taskName,
+                statusId: taskStatus || undefined,
+                assignees: assignees.length > 0 ? assignees : undefined,
+                label: label || undefined,
+                startDate: startDate || undefined,
+                description: editor?.getHTML() || "",
+                projectId: projectId || undefined,
+                messageId,
+                subjectSnapshot,
+            };
+            // console.log("create task",formData)
+
+            await createTask(formData).unwrap();
+            
+            toast.success("Task created successfully!");
+            handleClose();
+        } catch (error: unknown) {
+            console.error("Failed to create task:", error);
+            const errorData = (error as { data?: { message?: string } })?.data;
+            toast.error(errorData?.message || "Failed to create task. Please try again.");
+        }
     };
+
+    const { data: statusesData } = useGetTaskStatusesQuery({});
+    const { data: membersData } = useGetMembersQuery({});
+    const { data: labelsData } = useGetTaskLabelsQuery({});
+
+    const labels = labelsData?.data || [];
+    const selectedLabelData = labels.find((l: { id: string; name: string; color: string; icon?: string }) => l.id === label);
+
+    const hexToRgba = (hex: string, opacity: number = 0.15) => {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    };
+
+    const SelectedLabelIcon = useMemo(() => {
+        if (!selectedLabelData?.icon) return null;
+        return getLibraryIcon(selectedLabelData.icon);
+    }, [selectedLabelData]);
 
     if (!isOpen) return null;
 
-    const selectedProject = projectOptions.find((p) => p.id === projectId);
-    const selectedStatusData = initialTaskStatuses.find(s => s.name === taskStatus);
-    const selectedAssigneeData = memberOptions.find(m => m.id === assignee);
-    const selectedLabelData = labelOptions.find(l => l.value === label);
+    const statuses = statusesData?.data || [];
+    const members = membersData?.data || [];
+
+    const selectedStatusData = statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus);
+    const selectedMembersData = members.filter((m: { id: string }) => assignees.includes(m.id));
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-sm">
@@ -111,16 +150,14 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 md:px-6 py-4 border-b border-gray-200">
                     <div className="flex items-center gap-2">
-                        {selectedProject && (
+                        {projectName && (
                             <>
-                                <Image
-                                    src={selectedProject.avatar}
-                                    alt={selectedProject.name}
-                                    width={20}
-                                    height={20}
-                                    className="rounded"
-                                />
-                                <span className="text-sm text-gray-600">{selectedProject.name}</span>
+                                {projectIcon && (
+                                    <div className="w-5 h-5 flex items-center justify-center">
+                                         {React.createElement(getLibraryIcon(projectIcon), { className: "w-4 h-4 text-blue-600" })}
+                                    </div>
+                                )}
+                                <span className="text-sm text-gray-600">{projectName}</span>
                                 <span><FaCaretRight className="text-gray-600" /></span>
                             </>
                         )}
@@ -168,11 +205,12 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                 onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
                                 className="flex items-center gap-2 hover:bg-gray-50 rounded-lg px-3 py-2 transition-colors border border-gray-200"
                             >
-                                {selectedStatusData && (
-                                    <div className={`w-3 h-3 rounded-full ${selectedStatusData.color}`} />
-                                )}
+                                <div 
+                                    className="w-3 h-3 rounded-full" 
+                                    style={{ backgroundColor: selectedStatusData?.color || '#D1D5DB' }} 
+                                />
                                 <span className="text-sm text-gray-700">
-                                    {taskStatus || "Status"}
+                                    {selectedStatusData?.name || "Status"}
                                 </span>
                             </button>
                             <TaskStatusDropdown
@@ -192,16 +230,14 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                 onClick={() => setIsAssigneeDropdownOpen(!isAssigneeDropdownOpen)}
                                 className="flex items-center gap-2 hover:bg-gray-50 rounded-lg px-3 py-2 transition-colors border border-gray-200"
                             >
-                                {selectedAssigneeData ? (
+                                {selectedMembersData.length > 0 ? (
                                     <>
-                                        <Image
-                                            src={selectedAssigneeData.avatar}
-                                            alt={selectedAssigneeData.name}
-                                            width={20}
-                                            height={20}
-                                            className="rounded-full"
-                                        />
-                                        <span className="text-sm text-gray-700">{selectedAssigneeData.name}</span>
+                                        <AssignMemberSVGComponent className="w-5 h-5" color="#09090b" />
+                                        <span className="text-sm text-gray-700">
+                                            {selectedMembersData.length === 1
+                                                ? selectedMembersData[0].displayName
+                                                : `${selectedMembersData.length} members`}
+                                        </span>
                                     </>
                                 ) : (
                                     <>
@@ -213,8 +249,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             <AssigneeDropdown
                                 isOpen={isAssigneeDropdownOpen}
                                 onClose={() => setIsAssigneeDropdownOpen(false)}
-                                selectedAssignee={assignee}
-                                onSelectAssignee={setAssignee}
+                                selectedAssignees={assignees}
+                                onSelectAssignees={setAssignees}
                                 buttonRef={assigneeButtonRef}
                             />
                         </div>
@@ -229,12 +265,29 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             >
                                 {selectedLabelData ? (
                                     <>
-                                        <LabelTagSVGComponent className="w-5 h-5" color="#09090b" />
-                                        <span className="text-sm text-gray-700">{selectedLabelData.label}</span>
+                                        <div 
+                                            className="w-6 h-6 rounded flex items-center justify-center"
+                                            style={{ backgroundColor: hexToRgba(selectedLabelData.color, 0.15) }}
+                                        >
+                                            {SelectedLabelIcon ? (
+                                                React.createElement(SelectedLabelIcon, { 
+                                                    className: "w-4 h-4",
+                                                    style: { color: selectedLabelData.color }
+                                                })
+                                            ) : (
+                                                <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: selectedLabelData.color }} />
+                                            )}
+                                        </div>
+                                        <span className="text-sm text-gray-700">{selectedLabelData.name}</span>
                                     </>
                                 ) : (
                                     <>
-                                        <LabelTagSVGComponent className="w-5 h-5" color="#09090b" />
+                                        {/* Default Label Icon */}
+                                        {getLibraryIcon("LuTag") ? (
+                                            React.createElement(getLibraryIcon("LuTag"), { className: "w-5 h-5 text-gray-900" })
+                                        ) : (
+                                            <div className="w-5 h-5 bg-gray-200 rounded-sm" />
+                                        )}
                                         <span className="text-sm text-gray-700">Label</span>
                                     </>
                                 )}
@@ -258,20 +311,25 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                         />
 
                         {/* More Options Button */}
-                        <button
+                        {/* <button
                             type="button"
                             className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1 transition-colors"
                         >
                             <BsThreeDotsVertical className="w-4 h-4 text-gray-700" />
-                        </button>
+                        </button> */}
                     </div>
 
                     {/* Submit Button */}
                     <button
                         type="submit"
-                        className="w-full h-11 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium transition-colors"
+                        disabled={isCreating}
+                        className="w-full h-11 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-lg text-white text-sm font-medium transition-colors flex items-center justify-center"
                     >
-                        Create
+                        {isCreating ? (
+                            <LoadingSpinner className="h-5" iconClassName="w-5 h-5 text-white" />
+                        ) : (
+                            "Create"
+                        )}
                     </button>
                 </form>
             </div>

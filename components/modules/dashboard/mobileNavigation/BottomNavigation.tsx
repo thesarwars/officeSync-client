@@ -15,8 +15,8 @@ import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 
 import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "@/lib/slice/userSlice";
-import { logout } from "@/services/authServices";
 import { RootState } from "@/lib/store";
+import { clearSession } from "@/helpers/sessionHelper";
 
 const BottomNavigation = () => {
     const [isProfileDropupOpen, setIsProfileDropupOpen] = useState(false);
@@ -52,7 +52,7 @@ const BottomNavigation = () => {
 
     const handleLogout = async () => {
         try {
-            await logout();
+            await clearSession();
             dispatch(removeUser());
             router.push("/login");
         } catch (error) {

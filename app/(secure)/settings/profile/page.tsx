@@ -5,16 +5,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-// import Underline from "@tiptap/extension-underline";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   TaskItem,
   TaskList,
-  // BulletList,
-  // OrderedList,
-  // ListItem,
 } from "@tiptap/extension-list";
-// import Heading from "@tiptap/extension-heading";
-// import Paragraph from "@tiptap/extension-paragraph";
 
 import {
   ProfileImageUpload,
@@ -29,6 +25,8 @@ import {
 } from "@/schemas/profileUpdateSchema";
 
 import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
+import {  useUpdateProfileSettingsMutation,useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
+
 
 const ProfilePage = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -38,30 +36,15 @@ const ProfilePage = () => {
     label: "(GMT+6:00) Astana, Dhaka",
   });
 
+  // Fetch initial profile settings
+  const { data: profileData, isLoading: isFetching } = useGetProfileSettingsQuery(undefined);
+  const [updateProfileSettings] = useUpdateProfileSettingsMutation();
+
+  // console.log("profileData", profileData);
+
   const editor = useEditor({
     extensions: [
       StarterKit,
-      // .configure({
-      //   heading: {
-      //     levels: [1, 2, 3],
-      //   },
-      //   bulletList: {
-      //     HTMLAttributes: {
-      //       class: "list-disc ml-3",
-      //     },
-      //   },
-      //   orderedList: {
-      //     HTMLAttributes: {
-      //       class: "list-decimal ml-3",
-      //     },
-      //   },
-      //   paragraph: {
-      //     HTMLAttributes: {
-      //       class: "",
-      //     },
-      //   },
-      // }),
-      // Underline,
       TaskList.configure({
         HTMLAttributes: {
           class: "list-none ml-0",
@@ -73,13 +56,6 @@ const ProfilePage = () => {
           class: "flex items-start gap-2",
         },
       }),
-      // BulletList,
-      // OrderedList,
-      // Paragraph,
-      // ListItem,
-      // Heading.configure({
-      //   levels: [1, 2, 3],
-      // }),
     ],
     content: "",
     immediatelyRender: false,
@@ -89,7 +65,7 @@ const ProfilePage = () => {
       },
     },
     onUpdate: ({ editor }) => {
-      setValue("emailSignature", editor.getHTML());
+      setValue("signature", editor.getHTML());
     },
   });
 
@@ -98,15 +74,45 @@ const ProfilePage = () => {
     handleSubmit: handleFormSubmit,
     setValue,
     formState: { errors },
+    reset,
   } = useForm<ProfileUpdateValues>({
     resolver: zodResolver(profileUpdateSchema),
     defaultValues: {
-      fullName: "Elegant IT Limited",
-      email: "elegantit1@gmail.com",
-      timezone: "Asia/Dhaka",
-      emailSignature: "",
+      displayName: "",
+      email: "",
+      timezone: "",
+      signature: "",
     },
   });
+
+  // Populate form with fetched data
+  useEffect(() => {
+    if (profileData?.data) {
+      const { displayName, email, timezone, signature, avatarUrl } = profileData.data;
+      
+      reset({
+        displayName: displayName || "",
+        email: email || "",
+        timezone: timezone || "Asia/Dhaka",
+        signature: signature || "",
+      });
+
+      if (avatarUrl) {
+        setProfileImage(avatarUrl);
+      }
+
+      if (timezone) {
+        setSelectedTimezone({
+          value: timezone,
+          label: timezone, // You might need a way to find the label from the value if strictly required, but for now using value is often acceptable or you'd need the timezone list
+        });
+      }
+
+      if (signature && editor && !editor.isDestroyed) {
+        editor.commands.setContent(signature);
+      }
+    }
+  }, [profileData, reset, editor]);
 
   // Synchronize timezone state with form value
   useEffect(() => {
@@ -114,20 +120,14 @@ const ProfilePage = () => {
   }, [setValue, selectedTimezone.value]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-      setValue("profileImage", file);
-    }
+    // Disabled as per user request
+    e.preventDefault();
   };
 
   const handleRemove = () => {
-    setProfileImage(null);
-    setValue("profileImage", undefined);
+    // Disabled as per user request
+    // setProfileImage(null);
+    // setValue("profileImage", undefined);
   };
 
   const handleSubmit = async (values: ProfileUpdateValues) => {
@@ -139,31 +139,33 @@ const ProfilePage = () => {
       // Remove trailing empty paragraphs
       emailSignature = emailSignature.replace(/(<p><\/p>\s*)+$/, "").trim();
 
-      const formData = new FormData();
-      if (values.profileImage instanceof File) {
-        formData.append("profileImage", values.profileImage);
-      }
-      if (values.fullName) formData.append("fullName", values.fullName);
-      if (values.email) formData.append("email", values.email);
-      if (values.timezone) formData.append("timezone", values.timezone);
-      if (emailSignature) formData.append("emailSignature", emailSignature);
+      const payload = {
+        timezone: values.timezone,
+        signature: emailSignature,
+      };
+      console.log("Form submitted:", payload);
 
-      // Replace with API call
-      // await updateProfile(formData).unwrap();
-      // onSuccess("Profile updated successfully");
-      console.log("Form submitted:", { ...values, emailSignature });
+      await updateProfileSettings(payload).unwrap();
+      toast.success("Profile updated successfully");
+      console.log("Form submitted:", payload);
     } catch (error: any) {
-      // onError(error?.data?.message || "Failed to update profile");
+      toast.error(error?.data?.message || "Failed to update profile");
       console.error("Failed to update profile:", error);
     } finally {
       setIsUpdating(false);
     }
   };
 
+  if (isFetching) {
+    return (
+      <div className="flex h-[50vh] w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
   return (
     <>
-
-
       <div className="flex flex-col gap-6  pb-24">
         <MobileBackButton title="Profile Settings" />
         <div className="px-4 lg:px-6 pt-2 lg:pt-6">
@@ -177,6 +179,8 @@ const ProfilePage = () => {
               profileImage={profileImage}
               onImageSelect={handleImageSelect}
               onRemove={handleRemove}
+              disabled={true}
+              userName={profileData?.data?.displayName}
             />
 
             <ProfileFormFields
@@ -185,6 +189,7 @@ const ProfilePage = () => {
               setValue={setValue}
               selectedTimezone={selectedTimezone}
               setSelectedTimezone={setSelectedTimezone}
+              disabled={true}
             />
 
             <EmailSignatureEditor editor={editor} />

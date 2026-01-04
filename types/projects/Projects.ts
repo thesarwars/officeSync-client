@@ -5,14 +5,14 @@ export interface FormData {
   projectName: string;
   status: string;
   team: string;
-  leads: string;
+  leads?: string;
   assignees: string;
   startDate: string;
   endDate: string;
   priority: string;
-  label: string;
-  budget: string;
-  description: string;
+  label?: string;
+  budget?: number;
+  description?: string;
 }
 
 export interface ReusableInputProps {
@@ -46,4 +46,59 @@ export interface ReusableSelectProps {
   selectClassName?: string;
   placeholder?: string;
   [key: string]: any;
+}
+export interface ProjectMember {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  email: string;
+  role?: string;
+}
+
+export interface ProjectStatus {
+  id: string;
+  name: string;
+  color: string;
+  order: number;
+}
+
+export interface Team{
+  id: string;
+  name: string;
+  identifier: string;
+  icon?: string;
+}
+
+export interface CreatedBy {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  email: string;
+  role: string;
+}
+
+export interface Project {
+  id: string;
+  identifier: string;
+  name: string;
+  shortSummary?: string;
+  description?: string;
+  icon: string | null;
+  priority: string;
+  budget?: number;
+  status: ProjectStatus;
+  lead?: ProjectMember;
+  assignees?: ProjectMember[];
+  startDate: string;
+  endDate?: string;
+  createdAt: string;
+  team?: Team;
+  createdBy?: CreatedBy;
+}
+
+export interface GroupedProject {
+  status: string;
+  statusId: string;
+  statusColor: string;
+  projects: any[]; // Using any here to allow flexible mapping if needed, or specific TableProject type
 }

@@ -4,7 +4,9 @@ import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWith
 import TaskContent from "@/components/modules/dashboard/allTasks/TaskContent";
 import TaskHeader from "@/components/modules/dashboard/allTasks/TaskHeader";
 import TaskToolbar from "@/components/modules/dashboard/allTasks/TaskToolbar";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 
 const TasksPage = () => {
   const [activeView, setActiveView] = useState("list");
@@ -14,6 +16,18 @@ const TasksPage = () => {
     "daily"
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchParams = useSearchParams();
+
+  // Get projectId from query parameters
+  const projectIdFromUrl = useMemo(() => {
+    return searchParams.get("projectId");
+  }, [searchParams]);
+
+  const { data: statusesData } = useGetTaskStatusesQuery({});
+  const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("New to Old");
 
   useEffect(() => {
     return () => {
@@ -31,17 +45,6 @@ const TasksPage = () => {
     setIsDrawerOpen(false);
   };
 
-  const handleFilter = () => {
-    console.log("Filter clicked");
-  };
-
-  const handleSort = () => {
-    console.log("Sort clicked");
-  };
-
-  const handleShare = () => {
-    console.log("Share clicked");
-  };
 
   const handleTodayClick = () => {
     // Switch to daily view and scroll to today
@@ -62,9 +65,11 @@ const TasksPage = () => {
       <TaskToolbar
         activeView={activeView}
         onViewChange={setActiveView}
-        onFilter={handleFilter}
-        onSort={handleSort}
-        onShare={handleShare}
+        onStatusChange={setStatusFilter}
+        currentStatus={statusFilter}
+        onSortChange={setSortBy}
+        currentSort={sortBy}
+        statuses={statuses}
         onTodayClick={handleTodayClick}
         onMonthlyClick={handleMonthlyClick}
         ganttViewMode={ganttViewMode}
@@ -76,6 +81,9 @@ const TasksPage = () => {
           onCreateTask={handleCreateTask}
           ganttScrollToToday={ganttScrollToToday}
           ganttViewMode={ganttViewMode}
+          projectIdFromUrl={projectIdFromUrl}
+          statusFilter={statusFilter}
+          sortBy={sortBy}
         />
       </div>
 

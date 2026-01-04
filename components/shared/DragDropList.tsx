@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { RxDragHandleDots2 } from "react-icons/rx";
 
 interface DragDropItem {
-  id: number;
+  id: string | number;
   order: number;
   [key: string]: any;
 }

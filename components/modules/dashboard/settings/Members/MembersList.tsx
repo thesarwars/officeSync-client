@@ -1,0 +1,246 @@
+"use client";
+import React from "react";
+import Image from "next/image";
+import { TiArrowSortedDown } from "react-icons/ti";
+import { GoArrowDown } from "react-icons/go";
+import { HiDotsVertical } from "react-icons/hi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { LuUser } from "react-icons/lu";
+import { UnifiedMember } from "./types";
+import { useDeleteMemberMutation } from "@/lib/api/membersApi";
+import { useResendInviteMutation, useCancelInviteMutation } from "@/lib/api/invitesApi";
+import { toast } from "sonner";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+
+interface MembersListProps {
+  isLoading: boolean;
+  isError: boolean;
+  groupedMembers: Record<string, UnifiedMember[]>;
+  expandedGroups: string[];
+  toggleGroup: (status: string) => void;
+  searchQuery: string;
+}
+
+const MembersList: React.FC<MembersListProps> = ({
+  isLoading,
+  isError,
+  groupedMembers,
+  expandedGroups,
+  toggleGroup,
+  searchQuery,
+}) => {
+  const [activeDropdownId, setActiveDropdownId] = React.useState<string | null>(null);
+  const [deleteModalId, setDeleteModalId] = React.useState<string | null>(null);
+  const dropdownRef = React.useRef<HTMLDivElement>(null);
+
+  const [deleteMember, { isLoading: isDeleting }] = useDeleteMemberMutation();
+  const [resendInvite, { isLoading: isResending }] = useResendInviteMutation();
+  const [cancelInvite, { isLoading: isCanceling }] = useCancelInviteMutation();
+
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setActiveDropdownId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleDelete = async () => {
+    if (!deleteModalId) return;
+    try {
+      await deleteMember(deleteModalId).unwrap();
+      toast.success("Member deleted successfully");
+      setDeleteModalId(null);
+    } catch (error) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err?.data?.message || "Failed to delete member");
+    }
+  };
+
+  const handleResend = async (id: string) => {
+    try {
+      await resendInvite(id).unwrap();
+      toast.success("Invitation resent successfully");
+      setActiveDropdownId(null);
+    } catch (error) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err?.data?.message || "Failed to resend invitation");
+    }
+  };
+
+  const handleCancel = async (id: string) => {
+    try {
+      await cancelInvite(id).unwrap();
+      toast.success("Invitation canceled successfully");
+      setActiveDropdownId(null);
+    } catch (error) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err?.data?.message || "Failed to cancel invitation");
+    }
+  };
+
+  return (
+    <div className="w-full bg-white overflow-x-auto min-h-[400px]">
+      {isLoading ? (
+        <LoadingSpinner />
+      ) : isError ? (
+        <div className="flex items-center justify-center h-64 text-red-500">
+          Failed to load members. Please try again.
+        </div>
+      ) : (
+        <div className="min-w-[700px]">
+          {/* Table Header */}
+          <div className="grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr_0.5fr] gap-4 px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center gap-1 text-sm font-medium text-gray-950 pl-6">
+              Name <GoArrowDown className="w-4 h-4" />
+            </div>
+            <div className="text-sm font-medium text-gray-950">Email</div>
+            <div className="text-sm font-medium text-gray-950">Role</div>
+            <div className="text-sm font-medium text-gray-950">Joined</div>
+            <div className="text-sm font-medium text-gray-950">Last seen</div>
+            <div className="text-sm font-medium text-gray-950 text-right">Actions</div>
+          </div>
+
+          {/* Table Body */}
+          {Object.keys(groupedMembers).length === 0 ? (
+            <div className="px-6 py-12 text-center text-gray-500 border-b border-gray-200">
+              <p className="text-sm">No members found</p>
+              {searchQuery && (
+                <p className="text-sm mt-2">Try adjusting your search or filter</p>
+              )}
+            </div>
+          ) : (
+            <>
+              {Object.entries(groupedMembers).map(([status, members]) => (
+                <div key={status}>
+                  <button
+                    onClick={() => toggleGroup(status)}
+                    className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
+                  >
+                    <TiArrowSortedDown
+                      className={`w-4 h-4 text-gray-500 transition-transform ${
+                        expandedGroups.includes(status) ? "" : "-rotate-90"
+                      }`}
+                    />
+                    <span className="text-sm font-medium text-gray-950">
+                      {status} ({members.length})
+                    </span>
+                  </button>
+
+                  {expandedGroups.includes(status) &&
+                    members.map((member, index) => (
+                      <div
+                        key={member.id}
+                        className={`grid grid-cols-[2fr_2fr_1.5fr_1fr_1fr_0.5fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
+                          index % 2 === 1 ? "bg-black/5" : ""
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 pl-6">
+                          {member.avatarUrl ? (
+                            <Image
+                              src={member.avatarUrl}
+                              alt={member.name}
+                              width={32}
+                              height={32}
+                              className="rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                              <LuUser className="w-4 h-4 text-gray-500" />
+                            </div>
+                          )}
+                          <span
+                            className="text-sm text-gray-950 truncate max-w-[150px]"
+                            title={member.name}
+                          >
+                            {member.name}
+                          </span>
+                        </div>
+
+                        <div
+                          className="text-sm text-gray-950 truncate"
+                          title={member.email}
+                        >
+                          {member.email}
+                        </div>
+                        <div className="text-sm text-gray-950">{member.role}</div>
+                        <div className="text-sm text-gray-950">{member.joined}</div>
+
+                        <div className="flex items-center gap-2">
+                          {member.lastSeen === "Online" ? (
+                            <>
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-sm text-green-600 font-medium">
+                                Online
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-sm text-gray-500">Offline</span>
+                          )}
+                        </div>
+
+                        <div className="relative flex justify-end" ref={activeDropdownId === member.id ? dropdownRef : null}>
+                          <button
+                            onClick={() => setActiveDropdownId(activeDropdownId === member.id ? null : member.id)}
+                            className="p-1 hover:bg-gray-200 rounded-full transition-colors"
+                            aria-label="Actions"
+                          >
+                            <HiDotsVertical className="w-5 h-5 text-gray-500" />
+                          </button>
+
+                          {activeDropdownId === member.id && (
+                            <div className="absolute right-0 top-8 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-[60] overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
+                              {member.status === "Active" ? (
+                                <button
+                                  onClick={() => {
+                                    setDeleteModalId(member.id);
+                                    setActiveDropdownId(null);
+                                  }}
+                                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium"
+                                >
+                                  Delete Member
+                                </button>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => handleResend(member.id)}
+                                    disabled={isResending}
+                                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                                  >
+                                    {isResending ? "Resending..." : "Resend Invitation"}
+                                  </button>
+                                  <button
+                                    onClick={() => handleCancel(member.id)}
+                                    disabled={isCanceling}
+                                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                                  >
+                                    {isCanceling ? "Canceling..." : "Cancel Invitation"}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ))}
+              <DeleteConfirmationModal
+                isOpen={!!deleteModalId}
+                onClose={() => setDeleteModalId(null)}
+                onConfirm={handleDelete}
+                isLoading={isDeleting}
+                title="Delete Member"
+                message="Are you sure you want to delete this member? They will lose access to all projects and teams."
+              />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default MembersList;

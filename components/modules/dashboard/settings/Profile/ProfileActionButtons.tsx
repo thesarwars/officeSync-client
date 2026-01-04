@@ -23,7 +23,7 @@ export const ProfileActionButtons: React.FC<ProfileActionButtonsProps> = ({
         disabled={isUpdating}
         aria-busy={isUpdating}
         aria-label={isUpdating ? "Saving changes" : "Save changes"}
-        className="w-[65px] h-10 px-[15px] py-2.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 text-sm"
+        className="flex items-center justify-center h-10 px-[15px] py-2.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 text-sm min-w-[65px]"
       >
         {isUpdating ? "Saving..." : "Save"}
       </button>

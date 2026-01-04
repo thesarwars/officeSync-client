@@ -1,5 +1,5 @@
 export interface Status {
-  id: number;
+  id: string | number;
   name: string;
   color?: string;
   icon?: string;

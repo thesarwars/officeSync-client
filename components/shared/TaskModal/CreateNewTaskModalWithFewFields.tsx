@@ -35,6 +35,7 @@ interface TaskFormData {
     assignees: string[]; // Array of member IDs
     label: string;
     startDate: string | null;
+    endDate: string | null;
     description: string;
 }
 
@@ -51,6 +52,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const [assignees, setAssignees] = useState<string[]>([]); // Array of member IDs
     const [label, setLabel] = useState("");
     const [startDate, setStartDate] = useState<string | null>(null);
+    const [endDate, setEndDate] = useState<string | null>(null);
     const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
     const [isLabelDropdownOpen, setIsLabelDropdownOpen] = useState(false);
     const [isAssigneeDropdownOpen, setIsAssigneeDropdownOpen] = useState(false);
@@ -87,6 +89,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         setAssignees([]);
         setLabel("");
         setStartDate(null);
+        setEndDate(null);
         onClose();
     };
 
@@ -98,7 +101,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 assignees: assignees.length > 0 ? assignees : undefined,
                 label: label || undefined,
                 startDate: startDate || undefined,
-                description: editor?.getHTML() || "",
+                endDate: endDate || undefined,
+                description: editor?.getHTML() || null,
                 projectId: projectId || undefined,
                 messageId,
                 subjectSnapshot,
@@ -301,11 +305,20 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             />
                         </div>
 
-                        {/* Date Picker */}
+                        {/* Start Date Picker */}
                         <SimpleDatePicker
                             value={startDate}
                             onDateChange={setStartDate}
                             placeholder="Start Date"
+                            iconColor="#09090b"
+                            className="border border-gray-200 rounded-lg p-0.5"
+                        />
+
+                        {/* End Date Picker */}
+                        <SimpleDatePicker
+                            value={endDate}
+                            onDateChange={setEndDate}
+                            placeholder="End Date"
                             iconColor="#09090b"
                             className="border border-gray-200 rounded-lg p-0.5"
                         />

@@ -7,13 +7,15 @@ interface EmailBodyEditorProps {
   onContentChange: (content: string) => void;
   onAttachmentsChange: (attachments: File[]) => void;
   onSend: () => void;
+  isLoading?: boolean;
 }
 
 const EmailBodyEditor: React.FC<EmailBodyEditorProps> = ({
   content,
   onContentChange,
   onAttachmentsChange,
-  onSend
+  onSend,
+  isLoading
 }) => {
   return (
     <ReuseableTipTapEditor
@@ -21,6 +23,7 @@ const EmailBodyEditor: React.FC<EmailBodyEditorProps> = ({
       onContentChange={onContentChange}
       onAttachmentsChange={onAttachmentsChange}
       onSend={onSend}
+      isLoading={isLoading}
     />
   );
 };

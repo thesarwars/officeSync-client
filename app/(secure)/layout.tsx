@@ -7,7 +7,7 @@ import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/Bo
 import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
 import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
@@ -22,7 +22,14 @@ export default function DashboardLayout({
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
   const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
-  const projects = projectsData || [];
+  const projects = useMemo(() => {
+    if (!projectsData || !Array.isArray(projectsData)) return [];
+    return [...projectsData]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 3);
+  }, [projectsData]);
+
+  // console.log("projects", projects);
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">

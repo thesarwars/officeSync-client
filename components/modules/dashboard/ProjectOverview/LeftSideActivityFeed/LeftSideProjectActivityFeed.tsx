@@ -34,7 +34,7 @@ const LeftSideActivityFeed = () => {
       {/* Header */}
       <div className="sm:p-6 p-3 shrink-0">
         <div className="flex items-center gap-4 mb-4 flex-wrap">
-          <h2 className="text-xl font-semibold">Activity Feed (2)</h2>
+          <h2 className="text-xl font-semibold">Activity Feed </h2>
           <div className="flex items-center gap-2 flex-wrap">
             <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
               <OfficeBagSVGComponent />
@@ -76,7 +76,7 @@ const LeftSideActivityFeed = () => {
 
       {/* Tab Content */}
       <div className="flex-1 overflow-hidden">
-        {activeTab === "all" && <AllActivitiesComponent />}
+        {activeTab === "all" && <AllActivitiesComponent  />}
         {activeTab === "emails" && (
           <AllEmailsComponent entityId={projectId} entityType="project" />
         )}

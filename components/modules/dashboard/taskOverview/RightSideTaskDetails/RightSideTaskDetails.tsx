@@ -69,7 +69,7 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
         <div className="pb-8">
           <TaskDetailsSection task={task} />
           <ResourcesSection />
-          <AssigneesSection assignees={task.assignees || []} />
+          <AssigneesSection assignees={task?.assignees || []} />
           <ActivityLogsSection />
         </div>
       </div>
@@ -80,29 +80,30 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
         entityType="task"
-        entityId={task.id}
+        entityId={task?.id}
+        projectId={task?.project?.id}
       />
       <AddNoteModal
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
         noteType="task"
-        entityId={task.id}
+        entityId={task?.id}
       />
 
       <div className="md:hidden">
         <CreateTaskDrawer
           isOpen={isTaskModalOpen}
           onClose={() => setIsTaskModalOpen(false)}
-          projectId={task.project.id}
-          parentTaskId={task.id}
+          projectId={task?.project?.id}
+          parentTaskId={task?.id}
         />
       </div>
       <div className="hidden md:block">
         <CreateTaskWithAllFieldsModal
           isOpen={isTaskModalOpen}
           onClose={() => setIsTaskModalOpen(false)}
-          projectId={task.project.id}
-          parentTaskId={task.id}
+          projectId={task?.project?.id}
+          parentTaskId={task?.id}
         />
       </div>
     </>

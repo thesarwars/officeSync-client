@@ -37,7 +37,7 @@ const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ tas
       <div className="p-3 sm:p-4 md:p-6 shrink-0">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-4">
           <h2 className="text-base sm:text-lg md:text-xl font-semibold whitespace-nowrap">
-            Activity Feed (2)
+            Activity Feed 
           </h2>
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide">
             <button className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-full border border-gray-200 shrink-0">

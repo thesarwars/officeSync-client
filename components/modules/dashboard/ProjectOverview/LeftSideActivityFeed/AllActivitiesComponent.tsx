@@ -249,6 +249,7 @@ const AllActivitiesComponent = () => {
       <CreateNewTaskModalWithFewFields
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
+        projectId={projectId}
       />
     </div>
   );

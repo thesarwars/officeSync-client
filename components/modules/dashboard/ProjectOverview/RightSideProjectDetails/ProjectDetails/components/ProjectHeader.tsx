@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { FiCheck, FiX } from "react-icons/fi";
 import RichTextEditorModal from "./RichTextEditorModal";
 import SafeHtml from "@/components/shared/SafeHtml";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
@@ -19,6 +20,12 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameText, setNameText] = useState(name);
+
+  useEffect(() => {
+    setNameText(name);
+  }, [name]);
 
   const ProjectIcon = useMemo(() => {
      if (!icon) return null;
@@ -37,6 +44,21 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
     onUpdate("shortSummary", content);
   };
 
+  const handleNameSave = () => {
+    if (nameText.trim() === "") {
+      setNameText(name);
+      setIsEditingName(false);
+      return;
+    }
+    onUpdate("name", nameText);
+    setIsEditingName(false);
+  };
+
+  const handleNameCancel = () => {
+    setNameText(name);
+    setIsEditingName(false);
+  };
+
   return (
     <>
       <div className="flex items-start gap-3">
@@ -51,7 +73,44 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
           )}
         </button>
         <div className="flex-1">
-          <h3 className="font-semibold text-gray-900">{name}</h3>
+          {isEditingName ? (
+            <div className="flex items-center gap-2 w-full mb-1">
+              <input
+                type="text"
+                value={nameText}
+                onChange={(e) => setNameText(e.target.value)}
+                className="text-lg font-semibold text-gray-900 border-b border-blue-600 outline-none flex-1 py-0 px-0 h-7"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleNameSave();
+                  if (e.key === "Escape") handleNameCancel();
+                }}
+              />
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleNameSave}
+                  className="p-1 rounded-full hover:bg-green-50 transition-colors"
+                  title="Save Name"
+                >
+                  <FiCheck className="w-4 h-4 text-green-600" />
+                </button>
+                <button
+                  onClick={handleNameCancel}
+                  className="p-1 rounded-full hover:bg-red-50 transition-colors"
+                  title="Cancel"
+                >
+                  <FiX className="w-4 h-4 text-red-600" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <h3 
+              className="font-semibold text-gray-900 cursor-pointer hover:text-gray-700 transition-colors"
+              onClick={() => setIsEditingName(true)}
+            >
+              {name}
+            </h3>
+          )}
 
           <button
             onClick={handleOpenModal}

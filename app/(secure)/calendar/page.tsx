@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useCallback } from "react";
@@ -22,13 +23,17 @@ interface CalendarEvent {
     attendees?: string[];
 }
 
+const now = new Date();
+const year = now.getFullYear();
+const month = now.getMonth();
+
 // Demo event data
 const demoEvents: CalendarEvent[] = [
     {
         id: 1,
         title: "Team Standup Meeting",
-        start: new Date(2025, 10, 20, 9, 0),
-        end: new Date(2025, 10, 20, 9, 30),
+        start: new Date(year, month, 5, 9, 0),
+        end: new Date(year, month, 5, 9, 30),
         type: "meeting",
         description: "Daily standup with development team",
         attendees: ["John Doe", "Jane Smith", "Mike Johnson"]
@@ -36,16 +41,16 @@ const demoEvents: CalendarEvent[] = [
     {
         id: 2,
         title: "Project Deadline: Q4 Report",
-        start: new Date(2025, 10, 22, 17, 0),
-        end: new Date(2025, 10, 22, 17, 30),
+        start: new Date(year, month, 22, 17, 0),
+        end: new Date(year, month, 22, 17, 30),
         type: "deadline",
         description: "Submit Q4 financial report"
     },
     {
         id: 3,
         title: "Client Presentation",
-        start: new Date(2025, 10, 21, 14, 0),
-        end: new Date(2025, 10, 21, 15, 30),
+        start: new Date(year, month, 21, 14, 0),
+        end: new Date(year, month, 21, 15, 30),
         type: "meeting",
         description: "Present new features to client stakeholders",
         attendees: ["Sarah Williams", "Tom Brown"]
@@ -53,16 +58,16 @@ const demoEvents: CalendarEvent[] = [
     {
         id: 4,
         title: "Code Review Session",
-        start: new Date(2025, 10, 20, 15, 0),
-        end: new Date(2025, 10, 20, 16, 0),
+        start: new Date(year, month, 5, 15, 0),
+        end: new Date(year, month, 5, 16, 0),
         type: "task",
         description: "Review pull requests from team members"
     },
     {
         id: 5,
         title: "Sprint Planning",
-        start: new Date(2025, 10, 25, 10, 0),
-        end: new Date(2025, 10, 25, 12, 0),
+        start: new Date(year, month, 25, 10, 0),
+        end: new Date(year, month, 25, 12, 0),
         type: "meeting",
         description: "Plan tasks for next sprint",
         attendees: ["Development Team", "Product Manager"]
@@ -70,24 +75,24 @@ const demoEvents: CalendarEvent[] = [
     {
         id: 6,
         title: "Design Workshop",
-        start: new Date(2025, 10, 23, 13, 0),
-        end: new Date(2025, 10, 23, 15, 0),
+        start: new Date(year, month, 23, 13, 0),
+        end: new Date(year, month, 23, 15, 0),
         type: "event",
         description: "Collaborative design session for new UI components"
     },
     {
         id: 7,
         title: "1-on-1 with Manager",
-        start: new Date(2025, 10, 24, 11, 0),
-        end: new Date(2025, 10, 24, 11, 30),
+        start: new Date(year, month, 24, 11, 0),
+        end: new Date(year, month, 24, 11, 30),
         type: "meeting",
         description: "Weekly check-in meeting"
     },
     {
         id: 8,
         title: "Bug Fixing Sprint",
-        start: new Date(2025, 10, 26, 9, 0),
-        end: new Date(2025, 10, 26, 17, 0),
+        start: new Date(year, month, 26, 9, 0),
+        end: new Date(year, month, 26, 17, 0),
         type: "task",
         description: "Focus day for resolving critical bugs"
     }

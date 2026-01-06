@@ -70,38 +70,38 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
         <div className="pb-8">
           <ProjectDetailsSection project={project} />
           <ResourcesSection />
-          <AssigneesSection assignees={project.assignees || []} />
+          <AssigneesSection assignees={project?.assignees || []} />
           <ActivityLogsSection />
         </div>
       </div>
 
       <NewEmailModal
-        key={project.id}
+        key={project?.id}
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
         entityType="project"
-        entityId={project.id}
+        entityId={project?.id}
       />
 
       <AddNoteModal
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
         noteType="project"
-        entityId={project.id}
+        entityId={project?.id}
       />
 
       <div className="md:hidden">
         <CreateTaskDrawer
           isOpen={isTaskModalOpen}
           onClose={() => setIsTaskModalOpen(false)}
-          projectId={project.id}
+          projectId={project?.id}
         />
       </div>
       <div className="hidden md:block">
         <CreateTaskWithAllFieldsModal
           isOpen={isTaskModalOpen}
           onClose={() => setIsTaskModalOpen(false)}
-          projectId={project.id}
+          projectId={project?.id}
         />
       </div>
     </>

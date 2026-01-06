@@ -20,9 +20,12 @@ import SafeHtml from "@/components/shared/SafeHtml";
 
 interface EmailDetailsComponentProps {
   conversationId: string;
+  hideActions?: boolean;
+  onBack?: () => void;
+  projectId?: string;
 }
 
-const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) => {
+const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, projectId }: EmailDetailsComponentProps) => {
   const router = useRouter();
   const [replyToMessageId, setReplyToMessageId] = useState<string | null>(null);
   const [replyType, setReplyType] = useState<"reply" | "reply-all" | null>(null);
@@ -124,7 +127,7 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
   }
 
   // No data state
-  if (!data || !data.messages || data.messages.length === 0) {
+  if (!data || !data?.messages || data.messages.length === 0) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-8">
         <p className="text-sm text-gray-500">No messages found in this conversation</p>
@@ -138,7 +141,7 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
     );
   }
 
-  const messages = data.messages;
+  const messages = data?.messages;
   const subject = messages[0]?.subject || "(No Subject)";
 
   // Show forward card if any message is being forwarded
@@ -170,18 +173,18 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
-      <EmailDetailsHeader subject={subject} conversationId={conversationId} />
+      <EmailDetailsHeader subject={subject} conversationId={conversationId} hideActions={hideActions} onBack={onBack} />
 
       {/* Scrollable Messages with thin scrollbar */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
         <div className="space-y-3 sm:space-y-4">
           {messages.map((message: ConversationMessage) => (
-            <div key={message.id}>
+            <div key={message?.id}>
               {/* Reply Card appears ABOVE the message being replied to */}
-              {replyToMessageId === message.id && replyType && (
+              {replyToMessageId === message?.id && replyType && (
                 <div className="bg-white border border-gray-200 rounded-lg mb-3">
                   <ReplyCard
-                    messageId={message.id}
+                    messageId={message?.id}
                     fromEmail={userEmail}
                     toEmail={getReplyRecipients(message, replyType).to}
                     ccEmail={getReplyRecipients(message, replyType).cc}
@@ -196,9 +199,9 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                 <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-gray-100">
                   <div className="flex items-start gap-2 sm:gap-3">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                      {message.from?.name ? (
+                      {message?.from?.name ? (
                         <span className="text-sm font-bold">
-                          {message.from.name[0].toUpperCase()}
+                          {message?.from?.name[0].toUpperCase()}
                         </span>
                       ) : (
                         <Image
@@ -212,20 +215,20 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                         <span className="font-medium text-sm sm:text-base text-gray-900 truncate">
-                          {message.from?.name || message.from?.email || "Unknown"}
+                          {message?.from?.name || message?.from?.email || "Unknown"}
                         </span>
                         <span className="text-xs sm:text-sm text-gray-500 truncate">
-                          &lt;{message.from?.email || "unknown@email.com"}&gt;
+                          &lt;{message?.from?.email || "unknown@email.com"}&gt;
                         </span>
                       </div>
                       <div className="text-xs sm:text-sm text-gray-600 mt-1">
                         <span className="font-medium">To:</span>{" "}
-                        {message.toRecipients.map((r: { email: string }) => r.email).join(", ") || "Unknown"}
+                        {message?.toRecipients?.map((r: { email: string }) => r.email).join(", ") || "Unknown"}
                       </div>
-                      {message.ccRecipients && message.ccRecipients.length > 0 && (
+                      {message?.ccRecipients && message?.ccRecipients.length > 0 && (
                         <div className="text-xs sm:text-sm text-gray-600 mt-1">
                           <span className="font-medium">Cc:</span>{" "}
-                          {message.ccRecipients.map((r: { email: string }) => r.email).join(", ")}
+                          {message?.ccRecipients.map((r: { email: string }) => r.email).join(", ")}
                         </div>
                       )}
                     </div>
@@ -248,7 +251,7 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                       onCreateTask={() => handleCreateTask(message.id, subject)}
                     />
                     <div className="text-[10px] sm:text-xs text-gray-500 whitespace-nowrap">
-                      {formatDateTime(message.receivedDateTime)}
+                      {formatDateTime(message?.receivedDateTime)}
                     </div>
                   </div>
                 </div>
@@ -257,9 +260,9 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
                 <div className="p-3 sm:p-4">
                   {(() => {
                     const emailContent = processEmailContent(
-                      message.body?.content || message.bodyPreview || ""
+                      message?.body?.content || message?.bodyPreview || ""
                     );
-                    const isExpanded = expandedQuotes.has(message.id);
+                    const isExpanded = expandedQuotes.has(message?.id);
 
                     return (
                       <>
@@ -314,6 +317,7 @@ const EmailDetailsComponent = ({ conversationId }: EmailDetailsComponentProps) =
         onClose={() => setIsTaskModalOpen(false)}
         messageId={selectedMessage?.id}
         subjectSnapshot={selectedMessage?.subject}
+        projectId={projectId}
       />
     </div>
   );

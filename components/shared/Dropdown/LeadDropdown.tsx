@@ -169,7 +169,7 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 w-[280px] sm:w-64"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[280px] lg:w-[220px] md:w-[240px] w-64 max-h-60 overflow-y-auto"
         >
             {/* Search Bar */}
             <div className="p-3 border-b border-gray-200">

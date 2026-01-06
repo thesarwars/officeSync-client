@@ -48,7 +48,7 @@ const TaskOverviewPage = () => {
   }
 
   return (
-    <div className="bg-gray-50 px-4 sm:px-6 pt-24 md:pt-6 lg:pt-0 flex flex-col">
+    <div className="bg-gray-50 px-4 sm:px-6 pt-24 md:pt-6 lg:pt-0 flex flex-col h-[calc(100vh-80px)]">
       {/* Breadcrumb Navigation */}
       <div className="flex items-center justify-between pb-5">
         <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
@@ -57,7 +57,7 @@ const TaskOverviewPage = () => {
             Tasks <FaAngleRight className="text-xs sm:text-sm" />
           </p>
           <div className="flex text-gray-950 items-center gap-1 font-medium whitespace-nowrap text-xs sm:text-sm md:text-base">
-            <p>{task.name}</p>
+            <p>{task?.name}</p>
           </div>
           <div className="flex text-gray-950 bg-gray-100 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 items-center gap-1 whitespace-nowrap text-xs sm:text-sm md:text-base">
             <OverviewSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -85,7 +85,7 @@ const TaskOverviewPage = () => {
         </div>
 
         {/* Right Side - Task Details (Hidden on md and sm, visible on lg+) */}
-        <div className="hidden lg:block lg:col-span-5">
+        <div className="hidden lg:block lg:col-span-5 h-full overflow-hidden">
           <RightSideTaskDetails task={task} />
         </div>
       </div>

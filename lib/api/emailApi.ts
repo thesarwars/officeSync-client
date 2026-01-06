@@ -42,7 +42,7 @@ const emailApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Email"],
+      invalidatesTags: ["Email","Project","Task"],
     }),
 
     getSingleMessage: builder.query({

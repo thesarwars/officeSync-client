@@ -108,14 +108,16 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
 
   const onSubmitHandler = async (data: any) => {
     const mappedData = {
-      name: data.title,
-      shortSummary: data.summary,
-      statusId: data.status,
+      name: data.title || null,
+      shortSummary: data.summary || null,
+      statusId: data.status || null,
       assignees: data.assignee ? [data.assignee] : [],
-      priority: data.priority,
-      label: data.label,
-      startDate: data.startDate,
-      endDate: data.endDate,
+      priority: data.priority || null,
+      label: data.label || null,
+      startDate: data.startDate || null,
+      endDate: data.endDate || null,
+      // projectId: task?.project?.id || null,
+      // parentTaskId: task?.id || null,
     };
     await onSubmit(mappedData);
   };

@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useMemo } from "react";
-import { FaCaretDown, FaPlus, FaSearch } from "react-icons/fa";
+import { FaCaretDown, FaSearch } from "react-icons/fa";
 import ProjectSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Project";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Tasks";
 import ReminderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Reminder";
@@ -108,12 +108,12 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
         <div className="absolute top-full mt-1 w-[275px] shadow-lg p-3.5 rounded-lg border border-gray-200 bg-white z-50">
           {type !== "reminder" && (
             <>
-              <div className="flex items-center gap-2 pb-3 border-b border-gray-100 mb-3 cursor-pointer hover:text-blue-600 text-gray-700">
+              {/* <div className="flex items-center gap-2 pb-3 border-b border-gray-100 mb-3 cursor-pointer hover:text-blue-600 text-gray-700">
                 <FaPlus className="w-3.5 h-3.5 text-blue-500" />
                 <span className="text-sm font-medium">
                   New {type === "project" ? "Project" : "Task"}
                 </span>
-              </div>
+              </div> */}
               <div className="flex items-center gap-2 mb-3 bg-gray-50 border border-gray-100 rounded-md px-2 py-1.5 focus-within:border-blue-300">
                 <FaSearch className="w-3.5 h-3.5 text-gray-400" />
                 <input

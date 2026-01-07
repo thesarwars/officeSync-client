@@ -23,7 +23,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import LibraryIconModal from "@/components/shared/Icons/LibraryIconModal";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
-import { getLabelIcon } from "@/components/shared/Labels/labelIcons";
+
 import SafeHtml from "@/components/shared/SafeHtml";
 import { toast } from "sonner";
 
@@ -153,7 +153,7 @@ const CreateProjectDrawer = ({
       value: label.id,
       label: label.name,
       color: label.color,
-      icon: getLabelIcon(label.icon || ""),
+      icon: getLibraryIcon(label.icon || ""),
     }));
   }, [labelsData]);
 
@@ -182,20 +182,20 @@ const CreateProjectDrawer = ({
   const onSubmit = async (data: FormData) => {
     try {
       const payload = {
-        name: data.projectName,
-        teamId: data.team,
-        statusId: data.status,
-        icon: selectedIconName || "",
-        shortSummary: projectSummary,
-        leadId: data.leads,
-        assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
-        priority: data.priority as 'low' | 'medium' | 'high',
-        budget: Number(data.budget),
-        description: data.description,
-        startDate: data.startDate,
-        endDate: data.endDate,
-        conversationId: conversationId,
-        subjectSnapshot: subjectSnapshot,
+        name: data.projectName || null,
+        teamId: data.team || null,
+        statusId: data.status || null,
+        icon: selectedIconName || null,
+        shortSummary: projectSummary || null,
+        leadId: data.leads || null,
+        assignees: Array.isArray(data.assignees) ? data.assignees : (data.assignees ? [data.assignees] : []),
+        priority: (data.priority as 'low' | 'medium' | 'high') || null,
+        budget: data.budget ? Number(data.budget) : null,
+        description: data.description || null,
+        startDate: data.startDate || null,
+        endDate: data.endDate || null,
+        conversationId: conversationId || null,
+        subjectSnapshot: subjectSnapshot || null,
       };
 
       // console.log(payload);

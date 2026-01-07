@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { IoChevronBackOutline } from "react-icons/io5";
 import Image from "next/image";
@@ -16,19 +17,29 @@ import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+
 const OpenSidebar = ({
   onToggle,
   onOpenCreateProject,
   projects,
+  isLoading,
+  isError,
   pathname,
   className = "",
 }: {
   onToggle: () => void;
   onOpenCreateProject: () => void;
-  projects: { id: number; name: string }[];
+  projects: any[];
+  isLoading: boolean;
+  isError: boolean;
   pathname: string;
   className?: string;
 }) => {
+  const truncateName = (name: string, limit: number = 18) => {
+    return name.length > limit ? name.substring(0, limit) + "..." : name;
+  };
+
   return (
     <aside
       className={`w-[250px] pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
@@ -124,22 +135,49 @@ const OpenSidebar = ({
               isActive={pathname === "/projects"}
               isCollapsed={false}
             />
-            {projects.map((project) => (
-              <Link key={project.id} href={`/projects/${project.id}`}>
-                <div
-                  className={`flex items-center justify-between h-12 px-3 cursor-pointer rounded-lg transition-colors ${
-                    pathname === `/projects/${project.id}`
-                      ? "bg-blue-50 text-blue-600"
-                      : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
-                  }`}
-                >
-                  <span className="text-base">{project.name}</span>
-                  <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
-                    <span className="text-lg">+</span>
+            
+            {isLoading ? (
+              <div className="flex flex-col gap-3 pt-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-3 h-12 px-3 animate-pulse">
+                    <div className="w-6 h-6 bg-gray-200 rounded" />
+                    <div className="h-4 bg-gray-200 rounded w-3/4" />
                   </div>
-                </div>
-              </Link>
-            ))}
+                ))}
+              </div>
+            ) : isError ? (
+              <div className="px-3 py-2 text-xs text-red-500">Error loading projects</div>
+            ) : projects.length > 0 ? (
+              projects.map((project) => {
+                const ProjectIcon = project.icon ? getLibraryIcon(project.icon) : null;
+                const projectPath = `/project/${project.id}`;
+                return (
+                  <Link key={project.id} href={projectPath}>
+                    <div
+                      className={`flex items-center gap-2 h-12 px-3 cursor-pointer rounded-lg transition-colors ${
+                        pathname === projectPath
+                          ? "bg-blue-50 text-blue-600"
+                          : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
+                      }`}
+                    >
+                      <div className="w-6 h-6 flex items-center justify-center">
+                        {ProjectIcon ? (
+                          React.createElement(ProjectIcon, { className: "w-5 h-5" })
+                        ) : (
+                          <div className="w-5 h-5 bg-gray-200 rounded" />
+                        )}
+                      </div>
+                      <span className="text-base truncate flex-1">
+                        {truncateName(project.name)}
+                      </span>
+                      <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
+                        <span className="text-lg">+</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })
+            ) : null}
           </div>
         </div>
       </div>

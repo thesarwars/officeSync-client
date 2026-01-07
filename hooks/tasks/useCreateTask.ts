@@ -139,20 +139,21 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
             }
 
             const payload = {
-                name: data.taskName,
-                shortSummary: taskSummary,
-                statusId: data.status,
-                teamId: data.team,
-                assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
-                projectId: data.project,
-                startDate: data.startDate,
-                endDate: data.endDate,
-                priority: data.priority as 'low' | 'medium' | 'high',
-                label: data.label,
+                name: data.taskName || null,
+                shortSummary: taskSummary || null,
+                statusId: data.status || null,
+                teamId: data.team || null,
+                // assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
+                assignees: Array.isArray(data.assignees) ? data.assignees : (data.assignees ? [data.assignees] : []),
+                projectId: data.project || null,
+                startDate: data.startDate || null,
+                endDate: data.endDate || null,
+                priority: data.priority || null,
+                label: data.label || null,
                 budget: data.budget ? Number(data.budget) : undefined,
-                description: "", 
+                // description: data.description || null, 
                 attachment: base64File,
-                parentTaskId: parentTaskId,
+                parentTaskId: parentTaskId || null,
             };
 
             await createTask(payload).unwrap();

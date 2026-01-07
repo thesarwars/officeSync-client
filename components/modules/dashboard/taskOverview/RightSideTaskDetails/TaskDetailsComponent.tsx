@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import EditableField from "../../ProjectOverview/RightSideProjectDetails/ProjectDetails/components/EditableField";
+import RichTextEditorModal from "../../ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
+import SafeHtml from "@/components/shared/SafeHtml";
 
 interface TaskDetailsComponentProps {
   task: Task;
@@ -28,6 +30,7 @@ interface TaskDetailsComponentProps {
 
 const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => {
   const [updateTask] = useUpdateTaskMutation();
+  const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
   // Dropdown state management
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
@@ -98,13 +101,13 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
             className="py-1 text-sm flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2"
           >
-            {task.status && (
+            {task?.status && (
               <div 
                 className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: task.status.color || "#9CA3AF" }}
+                style={{ backgroundColor: task?.status?.color || "#9CA3AF" }}
               />
             )}
-            {task.status?.name || "Select Status"}
+            {task?.status?.name || "Select Status"}
           </button>
           <TaskStatusDropdown
             isOpen={isStatusDropdownOpen}
@@ -130,7 +133,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
                 ) : (
                   <OfficeBagSVGComponent color="#2563eb" />
                 )}
-                <span>{task.team.name}</span>
+                <span>{task?.team?.name}</span>
               </>
             ) : (
               <>
@@ -156,22 +159,22 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             onClick={() => setIsMemberDropdownOpen(!isMemberDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {task.assignees && task.assignees.length > 0 ? (
+            {task?.assignees && task?.assignees?.length > 0 ? (
               <>
-                {task.assignees[0].avatarUrl ? (
+                {task?.assignees[0].avatarUrl ? (
                   <Image
-                    src={task.assignees[0].avatarUrl}
-                    alt={task.assignees[0].displayName}
+                    src={task?.assignees[0].avatarUrl}
+                    alt={task?.assignees[0].displayName}
                     width={22}
                     height={22}
                     className="rounded-full"
                   />
                 ) : (
                   <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-xs text-blue-600 font-bold">
-                    {task.assignees[0].displayName?.charAt(0) || "?"}
+                    {task?.assignees[0].displayName?.charAt(0) || "?"}
                   </div>
                 )}
-                {task.assignees[0].displayName}
+                {task?.assignees[0].displayName}
               </>
             ) : (
               "Add Member"
@@ -180,7 +183,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           <AssigneeDropdown
             isOpen={isMemberDropdownOpen}
             onClose={() => setIsMemberDropdownOpen(false)}
-            selectedAssignees={task.assignees?.map(a => a.id) || []}
+            selectedAssignees={task.assignees?.map((a: any) => a.id) || []}
             onSelectAssignees={(assigneeIds: string[]) => handleFieldUpdate("assignees", assigneeIds)}
             buttonRef={memberButtonRef}
           />
@@ -194,14 +197,14 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             onClick={() => setIsProjectDropdownOpen(!isProjectDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {task.project ? (
+            {task?.project ? (
               <>
                 {ProjectIcon ? (
                   React.createElement(ProjectIcon, { className: "w-5 h-5 text-gray-700" })
                 ) : (
                   <OfficeBagSVGComponent color="#2563eb" />
                 )}
-                <span>{task.project.name}</span>
+                <span>{task?.project?.name}</span>
               </>
             ) : (
               "Add Project"
@@ -210,7 +213,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           <ProjectsDropDown
             isOpen={isProjectDropdownOpen}
             onClose={() => setIsProjectDropdownOpen(false)}
-            selectedProject={task.project?.id || null}
+            selectedProject={task?.project?.id || null}
             onSelectProject={(value: string | null) => handleFieldUpdate("project", value)}
             buttonRef={projectButtonRef}
           />
@@ -220,14 +223,14 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
         <span className="text-sm text-gray-600 flex items-center">Dates</span>
         <div className="flex items-center gap-2 text-sm">
           <SimpleDatePicker
-            value={task.startDate}
-            onDateChange={(date) => handleFieldUpdate("startDate", date)}
+            value={task?.startDate || null}
+            onDateChange={(date: string) => handleFieldUpdate("startDate", date)}
             placeholder="Start Date"
           />
           <IoMdArrowForward />
           <SimpleDatePicker
-            value={task.endDate || ""}
-            onDateChange={(date) => handleFieldUpdate("endDate", date)}
+            value={task?.endDate || null}
+            onDateChange={(date: string) => handleFieldUpdate("endDate", date)}
             placeholder="End-Date"
           />
         </div>
@@ -282,7 +285,25 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             buttonRef={labelButtonRef}
           />
         </div>
+
+        {/* Description */}
+        <span className="text-sm text-gray-600 flex items-center">Description</span>
+        <button
+          onClick={() => setIsDescriptionModalOpen(true)}
+          className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-fit text-left cursor-pointer"
+        >
+          <SafeHtml html={task?.description || "Add Description"} />
+        </button>
       </div>
+
+      <RichTextEditorModal
+        isOpen={isDescriptionModalOpen}
+        onClose={() => setIsDescriptionModalOpen(false)}
+        onSave={(content) => handleFieldUpdate("description", content)}
+        initialContent={task?.description || ""}
+        title="Edit Description"
+        placeholder="Add Description"
+      />
     </div>
   );
 };

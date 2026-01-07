@@ -123,14 +123,14 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
               {nameText}
             </p>
           )}
-          {task.parentTaskIdentifier && (
+          {task?.parentTaskIdentifier && (
             <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span>{task.name} created from</span>
               <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
-              <span className="text-gray-500 font-medium">{task.parentTaskIdentifier}</span>
+              <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
             </p>
           )}
-          {!task.parentTaskIdentifier && (
+          {!task?.parentTaskIdentifier && (
             <p className="text-gray-500 text-xs sm:text-sm">
               Parent Task
             </p>

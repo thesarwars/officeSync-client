@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import Image from "next/image";
-import Alert from "@/public/assets/settings/Alert";
-import UploadsSVGComponent from "@/public/assets/settings/Uploads";
+// import Alert from "@/public/assets/settings/Alert";
+// import UploadsSVGComponent from "@/public/assets/settings/Uploads";
 
 interface ProfileImageUploadProps {
   profileImage: string | null;
@@ -13,7 +13,7 @@ interface ProfileImageUploadProps {
 
 export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
   profileImage,
-  onImageSelect,
+  // onImageSelect,
   onRemove,
   disabled = false,
   userName = "",
@@ -27,7 +27,7 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
   }, [userName]);
 
   return (
-    <div className="flex md:flex-row flex-col gap-4">
+    <div className="flex md:flex-row flex-col gap-4 pt-5">
       {/* Profile Image */}
       <div className="flex md:flex-col flex-row items-center justify-between gap-4">
         <div className="w-20 h-20 rounded-full overflow-hidden shrink-0 border border-gray-100">
@@ -63,7 +63,7 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
 
       <div className="flex flex-col gap-2 pt-1">
         <div className="flex items-center gap-2">
-          <label
+          {/* <label
             htmlFor="profile-upload"
             className={`md:w-[142px] w-full justify-center md:justify-start h-10 px-3.5 py-2.5 border border-gray-200 rounded-lg text-[14px] text-gray-500 flex items-center gap-2 ${
               disabled
@@ -81,10 +81,10 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
             onChange={onImageSelect}
             disabled={disabled}
             className="hidden"
-          />
+          /> */}
 
           {/* Desktop Remove Button */}
-          <div className="hidden md:block">
+          {/* <div className="hidden md:block">
             <button
               type="button"
               onClick={onRemove}
@@ -97,15 +97,15 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
             >
               Remove
             </button>
-          </div>
+          </div> */}
         </div>
 
-        <div className="flex gap-2 items-center h-5">
+        {/* <div className="flex gap-2 items-center h-5">
           <Alert className="w-5 h-5" />
           <span className="text-[14px] text-gray-500">
             Recommended size at least 256x256px
           </span>
-        </div>
+        </div> */}
       </div>
     </div>
   );

@@ -8,10 +8,18 @@ import { FaArrowRight } from "react-icons/fa";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
-import { Project } from "@/types/projects/Projects";
+import { Project, ProjectUpdate } from "@/types/projects/Projects";
 import { BsInfoSquare } from "react-icons/bs";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
-import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
+import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+import { useGetProjectUpdatesQuery } from "@/lib/api/projectsApi";
+
+const iconOptions = [
+  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
+  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
+  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
+];
 
 interface ProjectCardProps {
   project: Project;
@@ -28,6 +36,21 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 
   const { data: tasksData } = useGetAllTasksQuery({ projectId: project.id });
   const tasksCount = tasksData?.length || 0;
+  const { data: updatesData } = useGetProjectUpdatesQuery(project.id);
+
+  const latestUpdate = useMemo(() => {
+    const projectUpdates: ProjectUpdate[] = updatesData || [];
+    if (projectUpdates.length === 0) return null;
+    return [...projectUpdates].sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )[0];
+  }, [updatesData]);
+
+  const StatusIcon = useMemo(() => {
+    if (!latestUpdate) return null;
+    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
+    return option ? option.component : null;
+  }, [latestUpdate]);
 
   const style = transform
     ? {
@@ -47,6 +70,11 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     if (!project.icon) return null;
     return getLibraryIcon(project.icon);
   }, [project.icon]);
+
+  const LabelIcon = useMemo(() => {
+    if (!project.label?.icon) return null;
+     return getLibraryIcon(project.label.icon);
+  }, [project.label]);
 
   return (
     <div
@@ -96,28 +124,34 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="relative group">
-              {/* <Image
-                src="/assets/dashboard-svg/ProjectsIcon/priority.png"
-                alt={project.priority}
-                width={20}
-                height={20}
-                className="w-5 h-5 cursor-pointer"
-              /> */}
-               <BsInfoSquare className="w-4 h-4" color="#2563eb" />
+              <BsInfoSquare className="w-4 h-4" color="#2563eb" />
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 capitalize">
                 {project.priority}
               </div>
             </div>
-            
-            {/* <Image
-              src="/assets/dashboard-svg/ProjectsIcon/Stage.png"
-              alt="Stage"
-              width={16}
-              height={16}
-              className="w-4 h-4 "
-            /> */}
-              <LabelSVGComponent className="w-4 h-4" color="#2563eb" />
-              <AtRiskSVGComponent className="w-4 h-4"/>
+
+            {/* Label Icon with Tooltip */}
+            {LabelIcon && (
+              <div className="relative group">
+                {React.createElement(LabelIcon, {
+                  className: "w-4 h-4 cursor-help",
+                  style: { color: project.label?.color || "#2563eb" }
+                })}
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                  {project.label?.name}
+                </div>
+              </div>
+            )}
+
+            {/* Status Update Icon with Tooltip */}
+            {StatusIcon && (
+              <div className="relative group">
+                {React.createElement(StatusIcon, { className: "w-4 h-4 cursor-help" })}
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                  {latestUpdate?.updateType.name}
+                </div>
+              </div>
+            )}
           </div>
           
           <div className="flex -space-x-3">

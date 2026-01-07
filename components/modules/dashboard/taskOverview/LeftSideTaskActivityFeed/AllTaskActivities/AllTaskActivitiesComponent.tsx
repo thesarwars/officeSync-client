@@ -41,8 +41,8 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
       await updateTask({
         id: task.id,
         data: {
-          name: data.name,
-          shortSummary: data.summary,
+          name: data?.name || null,
+          shortSummary: data?.summary || null,
         },
       }).unwrap();
 
@@ -62,8 +62,8 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
 
       await createTask({
         ...data,
-        projectId: task.project.id,
-        parentTaskId: task.id,
+        projectId: task?.project?.id || null,
+        parentTaskId: task?.id || null,
       }).unwrap();
 
       toast.success("Subtask created successfully");

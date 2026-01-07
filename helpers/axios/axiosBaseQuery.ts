@@ -43,7 +43,8 @@ export const axiosBaseQuery =
       return {
         error: {
           status: err.statusCode || err.response?.status,
-          data: err.response?.data || err.message || err,
+          data: err.response?.data || err,
+          // data: err.response?.data || err.message || err,
         },
       };
     }

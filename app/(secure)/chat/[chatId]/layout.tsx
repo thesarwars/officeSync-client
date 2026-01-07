@@ -6,6 +6,7 @@ import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/Mobil
 import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
 export default function ChatLayout({
     children,
@@ -16,12 +17,8 @@ export default function ChatLayout({
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
-    // Mock projects data - will be replaced with API data
-    const projects = [
-        { id: 1, name: "Project 01" },
-        { id: 2, name: "Project 02" },
-        { id: 3, name: "Project 03" },
-    ];
+    const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
+    const projects = projectsData || [];
 
     return (
         <div className="flex flex-col h-screen bg-white">
@@ -43,6 +40,8 @@ export default function ChatLayout({
                 onClose={() => setIsMobileSidebarOpen(false)}
                 onOpenCreateProject={() => { }}
                 projects={projects}
+                isLoading={isLoading}
+                isError={isError}
                 pathname={pathname}
             />
 

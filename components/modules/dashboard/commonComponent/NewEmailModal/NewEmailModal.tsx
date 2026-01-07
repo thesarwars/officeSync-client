@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -7,18 +8,21 @@ import EmailForm from "./EmailForm";
 import EmailBodyEditor from "./EmailBodyEditor";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
+import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { toast } from "sonner";
 
 interface NewEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
   entityType: string; // "task" or "project"
   entityId: string;
+  projectId?: string;
 }
 
-const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityType, entityId }) => {
+const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityType, entityId, projectId }) => {
   const [formData, setFormData] = useState({
-    project: entityType === "project" ? entityId : "",
-    task: "",
+    project: entityType === "project" ? entityId : (projectId || ""),
+    task: entityType === "task" ? entityId : "",
     reminder: "",
     to: [] as string[],
     cc: [] as string[],
@@ -27,6 +31,10 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
     body: "",
     attachments: [] as File[],
   });
+  
+  const [resetKey, setResetKey] = useState(0);
+  
+  const [sendEmail, { isLoading: isSending }] = useSendEmailMutation();
 
   // Fetch Projects
   const { 
@@ -41,8 +49,8 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
     isLoading: isTasksLoading, 
     isError: isTasksError 
   } = useGetAllTasksQuery(
-    formData.project ? { project: formData.project } : { skip: !formData.project },
-    { skip: !formData.project }
+    formData.project ? { projectId: formData.project } : {},
+    {}
   );
 
   const projectOptions = useMemo(() => {
@@ -69,9 +77,72 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
     }));
   }, []);
 
-  const handleSubmit = () => {
-    console.log("Form Data:", formData);
-    // Add real submission logic here
+  const handleSubmit = async () => {
+    if (formData.to.length === 0) {
+      toast.error("Please add at least one recipient");
+      return;
+    }
+    if (!formData.subject.trim()) {
+      toast.error("Please enter a subject");
+      return;
+    }
+    if (!formData.body.trim()) {
+      toast.error("Please enter a message body");
+      return;
+    }
+
+    try {
+      let dueDateString: string | undefined = undefined;
+      if (formData.reminder) {
+        const days = parseInt(formData.reminder);
+        if (!isNaN(days)) {
+          const date = new Date();
+          date.setDate(date.getDate() + days);
+          dueDateString = date.toISOString();
+        }
+      }
+
+      const payload: Record<string, any> = {
+        toRecipients: formData.to.map((email) => ({ email })),
+        ccRecipients: formData.cc.map((email) => ({ email })),
+        bccRecipients: formData.bcc.map((email) => ({ email })),
+        subject: formData.subject,
+        body: formData.body,
+        bodyType: "HTML",
+        // importance: "normal",
+        projectId: formData?.project || undefined,
+        taskId: formData?.task || undefined,
+      };
+
+      if (dueDateString) {
+        payload.followUpReminder = { dueDateString };
+      }
+      // console.log("payload", payload);
+
+    await sendEmail(payload).unwrap();
+  //  console.log("res", res);
+      toast.success("Email sent successfully");
+      
+      // Reset form data and editor
+      setFormData({
+        project: entityType === "project" ? entityId : (projectId || ""),
+        task: entityType === "task" ? entityId : "",
+        reminder: "",
+        to: [],
+        cc: [],
+        bcc: [],
+        subject: "",
+        body: "",
+        attachments: [],
+      });
+      setResetKey(prev => prev + 1);
+
+      onClose();
+    } catch (error: unknown) {
+      console.error("Failed to send email:", error);
+      const apiError = error as { data?: { message?: string } };
+      toast.error(apiError?.data?.message || "Failed to send email");
+    }
   };
 
   if (!isOpen) return null;
@@ -155,6 +226,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
 
           {/* Email Body Editor */}
           <EmailBodyEditor
+            key={resetKey}
             content={formData.body}
             onContentChange={(body) =>
               setFormData((prev) => ({ ...prev, body }))
@@ -163,6 +235,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
               setFormData((prev) => ({ ...prev, attachments }))
             }
             onSend={handleSubmit}
+            isLoading={isSending}
           />
         </div>
       </div>

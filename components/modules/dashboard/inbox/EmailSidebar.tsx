@@ -273,8 +273,8 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
               >
                 <div className="flex items-start gap-2 sm:gap-3">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">
-                    {email.from?.name ? (
-                      <span className="text-sm font-bold">{email.from.name[0].toUpperCase()}</span>
+                    {email?.from?.name ? (
+                      <span className="text-sm font-bold">{email?.from?.name[0].toUpperCase()}</span>
                     ) : (
                       <Image
                         src={officesyncLogo}
@@ -287,27 +287,27 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <p
-                        className={`text-xs sm:text-sm truncate ${!email.isRead
+                        className={`text-xs sm:text-sm truncate ${!email?.isRead
                           ? "font-bold text-gray-900"
                           : "font-medium text-gray-700"
                           }`}
                       >
-                        {email.from?.name || email.from?.email || "Unknown"}
+                        {email?.from?.name || email?.from?.email || "Unknown"}
                       </p>
                       <span className="text-[10px] sm:text-xs text-gray-500 ml-2 shrink-0">
-                        {formatTime(email.receivedDateTime)}
+                        {formatTime(email?.receivedDateTime)}
                       </span>
                     </div>
                     <p
-                      className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
+                      className={`text-xs sm:text-sm mb-1 truncate ${!email?.isRead
                         ? "font-bold text-gray-900"
                         : "font-medium text-gray-800"
                         }`}
                     >
-                      {email.subject || "(No Subject)"}
+                      {email?.subject || "(No Subject)"}
                     </p>
                     <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                      {email.bodyPreview}
+                      {email?.bodyPreview}
                     </p>
                   </div>
                 </div>

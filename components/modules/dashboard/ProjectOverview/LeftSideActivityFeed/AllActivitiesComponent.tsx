@@ -10,12 +10,13 @@ import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTr
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
-import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
+
 import { useCreateProjectUpdateMutation } from "@/lib/api/projectsApi";
 import { useGetProjectUpdateTypesQuery } from "@/lib/api/settingsApi";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -248,6 +249,7 @@ const AllActivitiesComponent = () => {
       <CreateNewTaskModalWithFewFields
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
+        projectId={projectId}
       />
     </div>
   );

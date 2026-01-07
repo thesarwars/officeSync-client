@@ -7,8 +7,9 @@ import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/Bo
 import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
 import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
+import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
 export default function DashboardLayout({
   children,
@@ -20,18 +21,21 @@ export default function DashboardLayout({
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
-  // Mock projects data - will be replaced with API data
-  const projects = [
-    { id: 1, name: "Project 01" },
-    { id: 2, name: "Project 02" },
-    { id: 3, name: "Project 03" },
-  ];
+  const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
+  const projects = useMemo(() => {
+    if (!projectsData || !Array.isArray(projectsData)) return [];
+    return [...projectsData]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 3);
+  }, [projectsData]);
+
+  // console.log("projects", projects);
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Desktop Sidebar - Hidden on mobile/tablet */}
       <div className="hidden lg:block">
-        <Sidebar />
+        <Sidebar projects={projects} isLoading={isLoading} isError={isError} />
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -58,6 +62,8 @@ export default function DashboardLayout({
           onClose={() => setIsMobileSidebarOpen(false)}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
           projects={projects}
+          isLoading={isLoading}
+          isError={isError}
           pathname={pathname}
         />
 

@@ -31,6 +31,8 @@ const AuthCallbackPage = () => {
     { skip: !code || !state }
   );
 
+  // console.log("callback data", data);
+
   // Only fetch onboarding status AFTER tokens are successfully set
   const { 
     data: onboardingData, 

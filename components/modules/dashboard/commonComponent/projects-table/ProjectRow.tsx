@@ -1,0 +1,234 @@
+"use client";
+import React, { useState, useMemo } from "react";
+import Image from "next/image";
+import { FaCaretDown } from "react-icons/fa6";
+import { BsThreeDotsVertical } from "react-icons/bs";
+import { AiOutlineDelete } from "react-icons/ai";
+import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import TeamsSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Teams";
+import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
+import ProjectTasks from "./ProjectTasks";
+import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
+import { TableProject } from "../ProjectsTableLists";
+
+interface ProjectRowProps {
+    project: TableProject;
+    index: number;
+    onProjectClick: (id: string, e: React.MouseEvent) => void;
+    onToggleTasks: (name: string, e: React.MouseEvent) => void;
+    isExpanded: boolean;
+    onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
+    formatDate: (d: string | undefined) => string;
+    onDeleteProject: (id: string, name: string) => void;
+}
+
+const ProjectRow: React.FC<ProjectRowProps> = ({
+    project,
+    index,
+    onProjectClick,
+    onToggleTasks,
+    isExpanded,
+    onCreateTask,
+    formatDate,
+    onDeleteProject,
+}) => {
+    const { data: tasks } = useGetAllTasksQuery({ projectId: project.id });
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+    const ProjectIcon = useMemo(() => {
+        return project.icon ? getLibraryIcon(project.icon) : null;
+    }, [project.icon]);
+
+    const TeamIcon = useMemo(() => {
+        return project.team?.icon ? getTeamIcon(project.team.icon) : null;
+    }, [project.team]);
+
+    const isHex = project.status.color.startsWith("#");
+
+    const handleDeleteClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsDropdownOpen(false);
+        onDeleteProject(project.id, project.name);
+    };
+
+    return (
+        <div key={project.id}>
+            <div
+                onClick={(e) => onProjectClick(project.id, e)}
+                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
+                    index % 2 === 1 ? "bg-black/5" : ""
+                }`}
+            >
+                {/* Name Column with Caret */}
+                <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                        {tasks && tasks.length > 0 && (
+                            <button
+                                onClick={(e) => onToggleTasks(project.name, e)}
+                                className="task-toggle p-1 hover:bg-gray-200 rounded transition-colors"
+                            >
+                                <FaCaretDown
+                                    className={`w-3 h-3 text-gray-500 transition-transform ${
+                                        isExpanded ? "" : "-rotate-90"
+                                    }`}
+                                />
+                            </button>
+                        )}
+                    </div>
+                    <div className="w-5 h-5 flex items-center justify-center">
+                        {ProjectIcon ? (
+                            React.createElement(ProjectIcon, { className: "w-5 h-5 text-blue-600" })
+                        ) : (
+                            <div className="w-5 h-5 bg-gray-100 rounded" />
+                        )}
+                    </div>
+                    <span className="text-sm text-gray-950 truncate max-w-[200px]" title={project.name}>
+                        {project.name}
+                    </span>
+                </div>
+
+                {/* Team Column */}
+                <div className="flex items-center gap-2">
+                    {TeamIcon ? (
+                        React.createElement(TeamIcon as React.FC<{ className?: string }>, {
+                            className: "w-4 h-4 text-gray-500",
+                        })
+                    ) : (
+                        <TeamsSVGComponent />
+                    )}
+                    <span className="text-sm text-gray-950 truncate">{project.team?.name || "---"}</span>
+                </div>
+
+                {/* Priority Column */}
+                <div className="text-sm text-gray-950 capitalize">{project.priority}</div>
+
+                {/* Leads Column */}
+                <div className="flex items-center">
+                    {project.lead?.avatarUrl ? (
+                        <Image
+                            src={project.lead.avatarUrl}
+                            alt={project.lead.displayName}
+                            width={24}
+                            height={24}
+                            className="w-6 h-6 rounded-full"
+                        />
+                    ) : (
+                        <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center">
+                            <UserIconSVGComponent className="w-4 h-4 text-gray-400" />
+                        </div>
+                    )}
+                </div>
+
+                {/* Members Column */}
+                <div className="flex items-center -space-x-2">
+                    {project.assignees && project.assignees.length > 0 ? (
+                        <>
+                            {project.assignees.slice(0, 3).map((member) => (
+                                <div
+                                    key={member.id}
+                                    className="w-6 h-6 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center"
+                                >
+                                    {member.avatarUrl ? (
+                                        <Image
+                                            src={member.avatarUrl}
+                                            alt={member.displayName}
+                                            width={24}
+                                            height={24}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <UserIconSVGComponent className="w-4 h-4 text-gray-400" />
+                                    )}
+                                </div>
+                            ))}
+                            {project.assignees.length > 3 && (
+                                <div className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-medium text-gray-600">
+                                    +{project.assignees.length - 3}
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center">
+                            <UserIconSVGComponent className="w-4 h-4 text-gray-400" />
+                        </div>
+                    )}
+                </div>
+
+                {/* Start Date Column */}
+                <div className="flex items-center gap-2">
+                    <CalenderDateSVGComponent />
+                    <span className="text-sm text-gray-950 whitespace-nowrap">
+                        {formatDate(project.startDate)}
+                    </span>
+                </div>
+
+                {/* End Date Column */}
+                <div className="flex items-center gap-2">
+                    <CalenderDateSVGComponent />
+                    <span className="text-sm text-gray-950 whitespace-nowrap">
+                        {formatDate(project.endDate)}
+                    </span>
+                </div>
+
+                {/* Status Column */}
+                <div className="flex items-center gap-2">
+                    <div
+                        className={`w-3 h-3 rounded-full ${!isHex ? project.status.color : ""}`}
+                        style={isHex ? { backgroundColor: project.status.color } : {}}
+                    />
+                    <span className="text-sm text-gray-950 truncate">{project.status.name}</span>
+                </div>
+
+                {/* Actions Column */}
+                <div className="actions-menu relative flex items-center justify-center">
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setIsDropdownOpen(!isDropdownOpen);
+                        }}
+                        className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                    >
+                        <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                    </button>
+
+                    {/* Dropdown Menu */}
+                    {isDropdownOpen && (
+                        <>
+                            <div
+                                className="fixed inset-0 z-10"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsDropdownOpen(false);
+                                }}
+                            />
+                            <div className="absolute right-0 top-8 z-20 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
+                                <button
+                                    onClick={handleDeleteClick}
+                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                >
+                                    <AiOutlineDelete className="w-4 h-4" />
+                                    <span>Delete Project</span>
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </div>
+            </div>
+
+            {/* Expanded Tasks Section */}
+            <ProjectTasks
+                projectId={project.id}
+                projectName={project.name}
+                projectIcon={project.icon}
+                tasks={tasks || []}
+                isExpanded={isExpanded}
+                onToggleTasks={onToggleTasks}
+                onCreateTask={onCreateTask}
+            />
+        </div>
+    );
+};
+
+export default ProjectRow;

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
+import Image from "next/image";
 import { toast } from "sonner";
 import moment from "moment";
 
@@ -25,6 +26,13 @@ interface Note {
   id: string;
   body: string;
   authorId: string;
+  author: {
+    id: string;
+    displayName: string;
+    email: string;
+    avatarUrl: string | null;
+    role: string;
+  };
   createdAt: string;
   updatedAt: string;
   entityType: string;
@@ -149,15 +157,24 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
         {notes.map((note: Note) => (
           <div key={note.id} className="p-4 hover:bg-gray-50 transition-colors">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
+              <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden relative">
+                {note.author?.avatarUrl ? (
+                  <Image
+                    src={note.author.avatarUrl}
+                    alt={note.author.displayName || "Author"}
+                    fill
+                    className="object-cover"
+                  />
+                ) : (
+                  <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
+                )}
               </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-4 mb-2">
                   <div className="flex flex-col">
                     <h3 className="text-sm font-semibold text-gray-900">
-                      Author
+                      {note.author?.displayName || "Author"}
                     </h3>
                     <span className="text-xs text-gray-500">
                       {note.createdAt &&

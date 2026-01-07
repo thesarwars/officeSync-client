@@ -109,9 +109,9 @@ const ForwardEmailCard = ({
                 From:
               </span>
               <span className="text-sm text-gray-800">
-                {originalMessage.senderName}{" "}
+                {originalMessage?.senderName}{" "}
                 <span className="text-gray-500">
-                  &lt;{originalMessage.senderEmail}&gt;
+                  &lt;{originalMessage?.senderEmail}&gt;
                 </span>
               </span>
             </div>
@@ -121,7 +121,7 @@ const ForwardEmailCard = ({
                 Date:
               </span>
               <span className="text-sm text-gray-800">
-                {formatDateTime(originalMessage.dateTime)}
+                {formatDateTime(originalMessage?.dateTime)}
               </span>
             </div>
 
@@ -130,7 +130,7 @@ const ForwardEmailCard = ({
                 To:
               </span>
               <span className="text-sm text-gray-800">
-                {originalMessage.toEmail}
+                {originalMessage?.toEmail}
               </span>
             </div>
 
@@ -139,7 +139,7 @@ const ForwardEmailCard = ({
                 Subject:
               </span>
               <span className="text-sm text-gray-800 font-medium">
-                {originalMessage.subject}
+                {originalMessage?.subject}
               </span>
             </div>
           </div>
@@ -148,7 +148,7 @@ const ForwardEmailCard = ({
           <div className="px-4 pb-4">
             <div className="mt-3 pt-3 border-t border-gray-200">
               <SafeHtml 
-                html={originalMessage.body} 
+                html={originalMessage?.body} 
                 className="text-sm text-gray-800 leading-relaxed email-content"
               />
             </div>

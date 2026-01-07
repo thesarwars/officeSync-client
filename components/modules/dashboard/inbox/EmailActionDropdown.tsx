@@ -206,15 +206,15 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                         className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
                       >
                         <div className="flex items-center gap-2 w-full">
-                          {task.taskIdentifier && (
+                          {task?.taskIdentifier && (
                             <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
-                              {task.taskIdentifier}
+                              {task?.taskIdentifier}
                             </span>
                           )}
-                          <span className="font-medium truncate flex-1">{task.name || task.taskName}</span>
+                          <span className="font-medium truncate flex-1">{task?.name || task?.taskName}</span>
                         </div>
                         <span className="text-[10px] text-gray-400">
-                          {task.startDate ? new Date(task.startDate).toLocaleDateString("en-US", {
+                          {task?.startDate ? new Date(task?.startDate).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
                             year: "numeric"

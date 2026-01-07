@@ -6,6 +6,7 @@ import { BsThreeDotsVertical } from "react-icons/bs";
 import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
 import { getTeamIcon } from "../../../../shared/Teams/teamIcons";
+import { useRole } from "@/hooks/useRole";
 
 interface TeamRowProps {
   team: any;
@@ -18,6 +19,8 @@ const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const { isAdminOrOwner } = useRole();
 
   useLayoutEffect(() => {
     if (isMenuOpen && buttonRef.current && dropdownRef.current) {
@@ -56,7 +59,7 @@ const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
 
   return (
     <div
-      className={`grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
+      className={`grid grid-cols-[2fr_1fr_1fr_1fr_1fr_0.5fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
         index % 2 === 1 ? "bg-black/5" : ""
       }`}
     >
@@ -73,49 +76,56 @@ const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
       <div className="text-sm text-gray-950">{team.memberCount}</div>
       <div className="text-sm text-gray-950">{team.taskCount}</div>
 
-      <div className="flex items-center justify-between relative pl-0">
-        <span className="text-sm text-gray-950">
-          {new Date(team.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-          })}
-        </span>
+      <div className="text-sm text-gray-950">
+        {new Date(team.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        })}
+      </div>
+
+      <div className="flex items-center justify-end relative">
         <div className="actions-menu relative">
           <button
             ref={buttonRef}
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="p-1 hover:bg-gray-200 rounded transition-colors"
+            onClick={() => isAdminOrOwner && setIsMenuOpen(!isMenuOpen)}
+            disabled={!isAdminOrOwner}
+            className={`p-1 rounded transition-colors ${
+              isAdminOrOwner 
+                ? "hover:bg-gray-200" 
+                : "cursor-not-allowed opacity-50"
+            }`}
           >
             <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
           </button>
-          {isMenuOpen && createPortal(
-            <div 
-              ref={dropdownRef}
-              className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
-            >
-              <button
-                onClick={() => {
-                  onEdit(team);
-                  setIsMenuOpen(false);
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors"
+          {isAdminOrOwner && isMenuOpen &&
+            createPortal(
+              <div
+                ref={dropdownRef}
+                className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
               >
-                <FiEdit className="w-4 h-4" />
-                Edit
-              </button>
-              <button
-                onClick={() => {
-                  onDelete(team);
-                  setIsMenuOpen(false);
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-              >
-                <AiOutlineDelete className="w-4 h-4" />
-                Delete
-              </button>
-            </div>,
-            document.body
-          )}
+                <button
+                  onClick={() => {
+                    onEdit(team);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors"
+                >
+                  <FiEdit className="w-4 h-4" />
+                  Edit
+                </button>
+                <button
+                  onClick={() => {
+                    onDelete(team);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
+                >
+                  <AiOutlineDelete className="w-4 h-4" />
+                  Delete
+                </button>
+              </div>,
+              document.body
+            )}
         </div>
       </div>
     </div>

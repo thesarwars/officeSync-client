@@ -23,6 +23,7 @@ interface SelectDropdownProps {
   isLoading?: boolean;
   isError?: boolean;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 const SelectDropdown: React.FC<SelectDropdownProps> = ({
@@ -33,6 +34,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   isLoading,
   isError,
   placeholder,
+  disabled,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,8 +94,11 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   return (
     <div className="relative">
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="md:w-[275px] w-full h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white hover:bg-gray-50 transition-colors"
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
+        className={`md:w-[275px] w-full h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white transition-colors ${
+          disabled ? "cursor-not-allowed opacity-70" : "hover:bg-gray-50"
+        }`}
       >
         <div className="flex items-center gap-2 overflow-hidden">
           <span className="shrink-0">{getIcon()}</span>

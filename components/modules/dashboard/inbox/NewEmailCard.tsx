@@ -4,6 +4,7 @@ import React from "react";
 import { IoArrowBack } from "react-icons/io5";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { fileToBase64 } from "@/lib/utils/fileUtils";
 import { toast } from "sonner";
 import { useAppSelector } from "@/lib/hook";
@@ -16,6 +17,10 @@ interface NewEmailCardProps {
 const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
   const { user } = useAppSelector((state) => state.user);
   const [sendEmail, { isLoading }] = useSendEmailMutation();
+
+  const { data: profileSettings } = useGetProfileSettingsQuery({});
+  const signature = profileSettings?.data?.signature;
+  const signatureHtml = signature ? `<p><br></p><p><br></p>${signature}` : "";
 
   const handleSend = async (
     content: string,
@@ -77,6 +82,7 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
           from={fromEmail || user?.email || "user@example.com"}
           isSending={isLoading}
           className="pt-3.5"
+          initialContent={signatureHtml}
         />
       </div>
     </div>

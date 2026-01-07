@@ -2,7 +2,7 @@ import { baseApi } from "./baseApi";
 
 export const onboardingApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    setupTenant: builder.mutation({
+    setupOnboardingTenant: builder.mutation({
       query: (data) => ({
         url: "/onboarding/tenant",
         method: "POST",
@@ -10,7 +10,7 @@ export const onboardingApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Onboarding"],
     }),
-    createTeam: builder.mutation({
+    createOnboardingTeam: builder.mutation({
       query: (data) => ({
         url: "/onboarding/team",
         method: "POST",
@@ -18,7 +18,7 @@ export const onboardingApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Onboarding"],
     }),
-    inviteMembers: builder.mutation({
+    inviteOnboardingMembers: builder.mutation({
       query: (data) => ({
         url: "/onboarding/invite",
         method: "POST",
@@ -44,9 +44,9 @@ export const onboardingApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useSetupTenantMutation,
-  useCreateTeamMutation,
-  useInviteMembersMutation,
+  useSetupOnboardingTenantMutation,
+  useCreateOnboardingTeamMutation,
+  useInviteOnboardingMembersMutation,
   useStartTrialMutation,
   useGetOnboardingStatusQuery,
 } = onboardingApi;

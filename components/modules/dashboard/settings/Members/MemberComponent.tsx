@@ -3,7 +3,7 @@ import React, { useState,  useMemo } from "react";
 import { LuPlus } from "react-icons/lu";
 import { mkConfig, generateCsv, download } from "export-to-csv";
 
-import AddNewMemberModal from "@/components/modules/dashboard/settings/Members/AddNewMemberModal";
+import MemberModal from "@/components/modules/dashboard/settings/Members/MemberModal";
 import MobileBackButton from "../MobileBackButton";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetInvitesQuery } from "@/lib/api/invitesApi";
@@ -11,6 +11,7 @@ import MembersToolbar from "./MembersToolbar";
 import MembersList from "./MembersList";
 import { FilterStatus, UnifiedMember, Member, Invite } from "./types";
 import useDebounce from "@/hooks/useDebounce";
+import { useRole } from "@/hooks/useRole";
 
 // Define API response types to avoid 'any'
 interface ApiMember {
@@ -20,6 +21,10 @@ interface ApiMember {
   role: string;
   createdAt: string;
   avatarUrl: string | null;
+  team?: {
+    id: string;
+    name: string;
+  };
 }
 
 interface ApiInvite {
@@ -35,8 +40,11 @@ const MemberComponent = () => {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Invited"]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<UnifiedMember | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+
+  const { isAdminOrOwner } = useRole();
 
   // Fetch data
   const { 
@@ -62,6 +70,8 @@ const MemberComponent = () => {
       lastSeen: "Online", // Static for now as requested
       status: "Active",
       avatarUrl: m.avatarUrl,
+      teamId: m.team?.id,
+      teamName: m.team?.name,
     }));
 
     const invitedMembers: Invite[] = (invitesData?.data || []).map((i: ApiInvite) => ({
@@ -162,8 +172,13 @@ const MemberComponent = () => {
         title="Members"
         actionButton={
           <button
-            onClick={() => setIsModalOpen(true)}
-            className="w-[100px] h-10 px-2 py-3.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+            onClick={() => isAdminOrOwner && setIsModalOpen(true)}
+            disabled={!isAdminOrOwner}
+            className={`w-[100px] h-10 px-2 py-3.5 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+              isAdminOrOwner 
+                ? "bg-blue-600 hover:bg-blue-700" 
+                : "bg-blue-400 cursor-not-allowed opacity-70"
+            }`}
             aria-label="Invite Member"
           >
             <LuPlus className="w-5 h-5 text-white" />
@@ -182,7 +197,10 @@ const MemberComponent = () => {
           filterStatus={filterStatus}
           onFilterChange={handleFilterChange}
           onExport={handleExportCSV}
-          onInvite={() => setIsModalOpen(true)}
+          onInvite={() => {
+            setSelectedMember(null);
+            setIsModalOpen(true);
+          }}
         />
 
         <MembersList
@@ -192,6 +210,10 @@ const MemberComponent = () => {
           expandedGroups={expandedGroups}
           toggleGroup={toggleGroup}
           searchQuery={searchQuery}
+          onEdit={(member) => {
+            setSelectedMember(member);
+            setIsModalOpen(true);
+          }}
         />
 
         {/* Pagination Controls */}
@@ -218,7 +240,11 @@ const MemberComponent = () => {
         )}
       </div>
 
-      <AddNewMemberModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <MemberModal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        memberToEdit={selectedMember}
+      />
     </>
   );
 };

@@ -62,6 +62,24 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
 
+  // const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery(
+  //   // query parameters
+  //   {
+  //     folder: "inbox",
+  //     search: searchQuery,
+  //     filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
+  //     sort: urlSort,
+  //     top,
+  //     skip: searchQuery ? undefined : skip, 
+  //     unreadOnly: urlFilter === "Unread" ? true : undefined,
+  //   },
+  //   // options
+  //   {
+  //     refetchOnFocus: true,
+  //     refetchOnReconnect: true,
+  //   }
+  // );
+
   // console.log("Email data:", emailData);
 
   // Create a stable key from query parameters to detect changes

@@ -3,6 +3,7 @@
 import React from "react";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
 import { useReplyToEmailMutation } from "@/lib/api/emailApi";
+import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { fileToBase64 } from "@/lib/utils/fileUtils";
 import { toast } from "sonner";
 
@@ -26,6 +27,10 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
   onSuccess,
 }) => {
   const [replyToEmail, { isLoading }] = useReplyToEmailMutation();
+
+  const { data: profileSettings } = useGetProfileSettingsQuery({});
+  const signature = profileSettings?.data?.signature;
+  const signatureHtml = signature ? `<p><br></p><p><br></p>${signature}` : "";
 
   const handleSend = async (
     content: string,
@@ -74,6 +79,7 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
         editorType="reply"
         isSending={isLoading}
         initialCc={ccEmail}
+        initialContent={signatureHtml}
       />
     </div>
   );

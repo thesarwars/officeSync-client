@@ -11,6 +11,7 @@ import { getTeamIcon } from "../../../../shared/Teams/teamIcons";
 import teamIconDefault from "@/public/assets/onboarding/team.png";
 import { useCreateTeamMutation, useUpdateTeamMutation } from "@/lib/api/teamsApi";
 
+
 interface TeamFormProps {
   team?: any;
   onSuccess: () => void;

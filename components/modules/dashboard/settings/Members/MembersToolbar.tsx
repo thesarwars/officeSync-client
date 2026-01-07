@@ -4,6 +4,7 @@ import { LuSearch, LuPlus } from "react-icons/lu";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { IoDownloadOutline } from "react-icons/io5";
 import { FilterStatus } from "./types";
+import { useRole } from "@/hooks/useRole";
 
 interface MembersToolbarProps {
   searchQuery: string;
@@ -24,6 +25,8 @@ const MembersToolbar: React.FC<MembersToolbarProps> = ({
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const { isAdminOrOwner } = useRole();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -99,7 +102,12 @@ const MembersToolbar: React.FC<MembersToolbarProps> = ({
 
         <button
           onClick={onInvite}
-          className="w-[100px] h-10 px-2.5 py-3.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+          disabled={!isAdminOrOwner}
+          className={`w-[100px] h-10 px-2.5 py-3.5 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+            isAdminOrOwner 
+              ? "bg-blue-600 hover:bg-blue-700" 
+              : "bg-blue-400 cursor-not-allowed opacity-70"
+          }`}
         >
           <LuPlus className="w-5 h-5" />
           <span>Invite</span>

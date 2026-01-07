@@ -9,6 +9,7 @@ import EmailBodyEditor from "./EmailBodyEditor";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { toast } from "sonner";
 
 interface NewEmailModalProps {
@@ -33,8 +34,13 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   });
   
   const [resetKey, setResetKey] = useState(0);
+  const [hasSetSignature, setHasSetSignature] = useState(false);
   
   const [sendEmail, { isLoading: isSending }] = useSendEmailMutation();
+
+  // Fetch Profile Settings for signature
+  const { data: profileSettings } = useGetProfileSettingsQuery({});
+  const signature = profileSettings?.data?.signature;
 
   // Fetch Projects
   const { 
@@ -110,17 +116,17 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
         body: formData.body,
         bodyType: "HTML",
         // importance: "normal",
-        projectId: formData?.project || undefined,
+        ...(entityType !== "task" && { projectId: formData?.project || undefined }),
         taskId: formData?.task || undefined,
       };
 
       if (dueDateString) {
         payload.followUpReminder = { dueDateString };
       }
-      // console.log("payload", payload);
+      console.log("payload", payload);
 
-    await sendEmail(payload).unwrap();
-  //  console.log("res", res);
+   const res= await sendEmail(payload).unwrap();
+   console.log("res", res);
       toast.success("Email sent successfully");
       
       // Reset form data and editor
@@ -144,6 +150,22 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
       toast.error(apiError?.data?.message || "Failed to send email");
     }
   };
+
+  // Set default signature when modal opens
+  React.useEffect(() => {
+    if (isOpen && signature && !hasSetSignature) {
+      const signatureHtml = `<p><br></p><p><br></p>${signature}`;
+      setFormData((prev) => ({ ...prev, body: signatureHtml }));
+      setHasSetSignature(true);
+    }
+  }, [isOpen, signature, hasSetSignature]);
+
+  // Reset signature toggle when modal closes
+  React.useEffect(() => {
+    if (!isOpen) {
+      setHasSetSignature(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -183,6 +205,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
                 options={projectOptions}
                 isLoading={isProjectsLoading}
                 isError={isProjectsError}
+                disabled={entityType === "task"}
                 onChange={(value) =>
                   setFormData((prev) => ({ ...prev, project: value, task: "" }))
                 }

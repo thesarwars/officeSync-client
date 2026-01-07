@@ -1,5 +1,5 @@
-"use client";
-import React, { useState, useMemo } from "react";
+import React, { useMemo } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
 import { BsThreeDotsVertical } from "react-icons/bs";
@@ -12,6 +12,8 @@ import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon
 import ProjectTasks from "./ProjectTasks";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { TableProject } from "../ProjectsTableLists";
+
+import { useDropdown } from "@/hooks/useDropdown";
 
 interface ProjectRowProps {
     project: TableProject;
@@ -35,7 +37,14 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     onDeleteProject,
 }) => {
     const { data: tasks } = useGetAllTasksQuery({ projectId: project.id });
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const {
+        isDropdownOpen,
+        dropdownPosition,
+        buttonRef,
+        dropdownRef,
+        toggleDropdown,
+        closeDropdown,
+    } = useDropdown();
 
     const ProjectIcon = useMemo(() => {
         return project.icon ? getLibraryIcon(project.icon) : null;
@@ -49,7 +58,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
 
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsDropdownOpen(false);
+        closeDropdown();
         onDeleteProject(project.id, project.name);
     };
 
@@ -184,35 +193,35 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 {/* Actions Column */}
                 <div className="actions-menu relative flex items-center justify-center">
                     <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setIsDropdownOpen(!isDropdownOpen);
-                        }}
+                        ref={buttonRef}
+                        onClick={toggleDropdown}
                         className="p-1.5 hover:bg-gray-200 rounded transition-colors"
                     >
                         <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
                     </button>
 
-                    {/* Dropdown Menu */}
-                    {isDropdownOpen && (
-                        <>
-                            <div
-                                className="fixed inset-0 z-10"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsDropdownOpen(false);
-                                }}
-                            />
-                            <div className="absolute right-0 top-8 z-20 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
-                                <button
-                                    onClick={handleDeleteClick}
-                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                                >
-                                    <AiOutlineDelete className="w-4 h-4" />
-                                    <span>Delete Project</span>
-                                </button>
-                            </div>
-                        </>
+                    {/* Dropdown Menu - Portaled */}
+                    {isDropdownOpen && dropdownPosition && createPortal(
+                        <div 
+                            ref={dropdownRef}
+                            style={{ 
+                                position: 'absolute', 
+                                top: dropdownPosition.top + 4, 
+                                left: dropdownPosition.left,
+                                zIndex: 9999 
+                            }}
+                            className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <button
+                                onClick={handleDeleteClick}
+                                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                                <AiOutlineDelete className="w-4 h-4" />
+                                <span>Delete Project</span>
+                            </button>
+                        </div>,
+                        document.body
                     )}
                 </div>
             </div>

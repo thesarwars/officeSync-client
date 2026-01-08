@@ -3,7 +3,7 @@ import GanttTaskList from "./gantt/GanttTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
-import { tasksData } from "./gantt/tasksData";
+import { ganttChartTaskData } from "./gantt/TaskGanttChartData";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -20,9 +20,6 @@ interface TaskContentProps {
   sortBy: string;
 }
 
-interface SelectedTask {
-  taskId: number;
-}
 
 const TaskContent = ({
   activeView,
@@ -32,8 +29,7 @@ const TaskContent = ({
   statusFilter,
   sortBy,
 }: TaskContentProps) => {
-  const [expandedTasks, setExpandedTasks] = useState<number[]>([]);
-  const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
+  const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
 
   // Pagination State
   const [page, setPage] = useState(1);
@@ -97,19 +93,6 @@ const TaskContent = ({
 
   const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
 
-  // Sync expanded state between task list and view
-  const handleTaskExpand = (taskIds: number[]) => {
-    setExpandedTasks(taskIds);
-  };
-
-  // Handle task selection
-  const handleTaskSelect = (taskId: number) => {
-    if (selectedTask?.taskId === taskId) {
-      setSelectedTask(null);
-    } else {
-      setSelectedTask({ taskId });
-    }
-  };
 
   if (tasksLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -163,20 +146,16 @@ const TaskContent = ({
                 <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttTaskList
-                      tasks={tasksData}
-                      onExpandChange={handleTaskExpand}
+                      tasks={filteredTasks as Task[]}
+                      onExpandChange={(ids) => setExpandedTasks(ids)}
                       expandedTasks={expandedTasks}
-                      selectedTask={selectedTask}
-                      onTaskSelect={handleTaskSelect}
                     />
                   </div>
                   <div className="overflow-hidden">
                     <GanttView
-                      tasks={tasksData}
-                      expandedTasks={expandedTasks}
+                      data={expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.taskId ? [ganttChartTaskData] : []}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
-                      selectedStandaloneTask={selectedTask}
                     />
                   </div>
                 </div>

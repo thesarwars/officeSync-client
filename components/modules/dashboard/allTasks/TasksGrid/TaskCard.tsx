@@ -1,17 +1,16 @@
 "use client";
-import React, { useMemo } from "react";
+import React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import Image from "next/image";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 import { FaArrowRight } from "react-icons/fa";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useGetSubTasksQuery } from "@/lib/api/tasksApi";
-import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWork";
 import { BsInfoSquare } from "react-icons/bs";
-import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
 
 interface TaskCardProps {
   task: Task;
@@ -43,17 +42,8 @@ const TaskCard: React.FC<TaskCardProps> = ({
     });
   };
 
-  const ProjectIcon = useMemo(() => {
-    const iconName = task.project?.icon;
-    if (!iconName) return null;
-    return getLibraryIcon(iconName);
-  }, [task.project?.icon]);
-
-  const TeamIcon = useMemo(() => {
-    const iconName = task?.team?.icon;
-    if (!iconName) return null;
-    return getTeamIcon(iconName);
-  }, [task.team?.icon]);
+  const ProjectIcon = useGetLibraryIcon(task.project?.icon);
+  const TeamIcon = useGetTeamIcon(task.team?.icon);
 
   return (
     <div

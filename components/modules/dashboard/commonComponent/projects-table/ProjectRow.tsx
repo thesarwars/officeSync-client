@@ -1,11 +1,10 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineDelete } from "react-icons/ai";
-import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
-import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
 import TeamsSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Teams";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
@@ -46,13 +45,8 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
         closeDropdown,
     } = useDropdown();
 
-    const ProjectIcon = useMemo(() => {
-        return project.icon ? getLibraryIcon(project.icon) : null;
-    }, [project.icon]);
-
-    const TeamIcon = useMemo(() => {
-        return project.team?.icon ? getTeamIcon(project.team.icon) : null;
-    }, [project.team]);
+    const ProjectIcon = useGetLibraryIcon(project.icon);
+    const TeamIcon = useGetTeamIcon(project.team?.icon);
 
     const isHex = project.status.color.startsWith("#");
 

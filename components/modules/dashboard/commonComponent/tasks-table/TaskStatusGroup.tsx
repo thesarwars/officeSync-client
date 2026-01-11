@@ -28,6 +28,8 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
     getStatusBgColor,
     onDeleteTask,
 }) => {
+    console.log("tasks", tasks);
+    console.log("tasks", `${statusName} ${tasks.length}`);
     return (
         <div key={statusName}>
             {/* Status Header Row */}

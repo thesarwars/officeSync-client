@@ -15,6 +15,7 @@ export async function proxy(request: NextRequest) {
     }
     // Redirect everything else to login
     return NextResponse.redirect(new URL("/login", request.url));
+    // return NextResponse.next(); // Allow proceeding to see the error page/logs
   }
 
   // 2. Access Token Available

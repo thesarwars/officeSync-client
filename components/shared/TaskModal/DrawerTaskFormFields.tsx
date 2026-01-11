@@ -1,5 +1,5 @@
 import React from "react";
-import { RiLink } from "react-icons/ri";
+// import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
@@ -188,14 +188,14 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
             <div className="flex flex-col gap-2">
                 <p className="text-sm sm:text-base">Attachments</p>
                 <div className="flex flex-col gap-2">
-                    <div className="relative w-full">
+                    {/* <div className="relative w-full">
                         <RiLink className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                         <input
                             {...register("documentUrl")}
                             placeholder="Enter Document URL"
                             className="w-full h-12 pl-10 pr-3 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                         />
-                    </div>
+                    </div> */}
 
                     <div className="border border-dashed border-gray-300 rounded-lg p-4 hover:bg-gray-50 transition-colors w-full">
                         <input

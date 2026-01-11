@@ -7,9 +7,9 @@ import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 // import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 import ProjectDetailsSection from "./ProjectDetailsSection";
-import ResourcesSection from "./ResourcesSection";
+import ResourcesSection from "../../commonComponent/ResourcesSection";
 import ActivityLogsSection from "./ActivityLogsSection";
-import AssigneesSection from "./AssigneesSection";
+import AssigneesSection from "../../commonComponent/AssigneesSection";
 
 import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
 import { Project } from "@/types/projects/Projects";
@@ -69,7 +69,10 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
         {/* Collapsible Sections */}
         <div className="pb-8">
           <ProjectDetailsSection project={project} />
-          <ResourcesSection />
+          <ResourcesSection 
+            source="project"
+            projectId={project?.id}
+          />
           <AssigneesSection assignees={project?.assignees || []} />
           <ActivityLogsSection />
         </div>

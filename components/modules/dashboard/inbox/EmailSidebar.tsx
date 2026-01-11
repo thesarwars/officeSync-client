@@ -2,14 +2,16 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 // import { BiSortAlt2 } from "react-icons/bi";
 import {
   MdOutlineMarkEmailUnread,
+  MdOutlineMarkEmailRead,
 } from "react-icons/md";
 import { IoFilterOutline, IoCheckmark } from "react-icons/io5";
 import { AiOutlineMail } from "react-icons/ai";
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useListEmailMessagesQuery } from "@/lib/api/emailApi";
+import { useListEmailMessagesQuery, useMarkAsReadMutation, useMarkAsUnreadMutation } from "@/lib/api/emailApi";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -61,6 +63,27 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
     skip: searchQuery ? undefined : skip, // Skip is not supported with search
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
+
+  const [markAsRead] = useMarkAsReadMutation();
+  const [markAsUnread] = useMarkAsUnreadMutation();
+
+  const handleToggleReadStatus = async (e: React.MouseEvent, email: Message) => {
+    e.stopPropagation();
+    try {
+      if (email.isRead) {
+        await markAsUnread(email.id).unwrap();
+        toast.success("Email marked as unread");
+      } else {
+        await markAsRead(email.id).unwrap();
+        toast.success("Email marked as read");
+      }
+    } catch (err) {
+      toast.error("Failed to update status");
+      console.error(err);
+    }
+  };
+
+  // console.log("Email data:", emailData);
 
   // const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery(
   //   // query parameters
@@ -312,9 +335,22 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
                       >
                         {email?.from?.name || email?.from?.email || "Unknown"}
                       </p>
-                      <span className="text-[10px] sm:text-xs text-gray-500 ml-2 shrink-0">
-                        {formatTime(email?.receivedDateTime)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <div
+                           className="group/toggle flex items-center justify-center p-1 hover:bg-white/50 rounded-full transition-all duration-200"
+                           onClick={(e) => handleToggleReadStatus(e, email)}
+                           title={email.isRead ? "Mark as unread" : "Mark as read"}
+                        >
+                           {email.isRead ? (
+                             <MdOutlineMarkEmailUnread className="w-3.5 h-3.5 text-gray-400 group-hover/toggle:text-blue-500 transition-colors" />
+                           ) : (
+                             <MdOutlineMarkEmailRead className="w-3.5 h-3.5 text-blue-600 hover:text-blue-700 transition-colors" />
+                           )}
+                        </div>
+                        <span className="text-[10px] sm:text-xs text-gray-500 shrink-0">
+                          {formatTime(email?.receivedDateTime)}
+                        </span>
+                      </div>
                     </div>
                     <p
                       className={`text-xs sm:text-sm mb-1 truncate ${!email?.isRead

@@ -153,7 +153,7 @@ const TaskContent = ({
                   </div>
                   <div className="overflow-hidden">
                     <GanttView
-                      data={expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.taskId ? [ganttChartTaskData] : []}
+                      projectData={expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.project.id ? ganttChartTaskData : null}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
                     />

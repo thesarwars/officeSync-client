@@ -2,7 +2,13 @@ import React, { useState } from "react";
 import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
 import ResourcesComponent from "./ResourcesComponent";
 
-const ResourcesSection = () => {
+interface ResourcesSectionProps {
+  source?: string;
+  projectId?: string;
+  taskId?: string;
+}
+
+const ResourcesSection = ({ source, projectId, taskId }: ResourcesSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -14,7 +20,13 @@ const ResourcesSection = () => {
         <span className="font-semibold text-gray-900">Resources</span>
         {isOpen ? <FaCaretDown /> : <FaCaretRight />}
       </button>
-      {isOpen && <ResourcesComponent />}
+      {isOpen && (
+        <ResourcesComponent 
+          source={source}
+          projectId={projectId}
+          taskId={taskId}
+        />
+      )}
     </div>
   );
 };

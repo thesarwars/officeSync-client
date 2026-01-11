@@ -1,16 +1,15 @@
 export const ganttChartTaskData = {
-  projectId: "5bfdbb7d-d476-46f1-bc91-0a53c6f68b8a",
-  taskId: "6c7e885e-7408-4d4f-a62f-1298261473e8",
-  name: "First Task-OfficeSync",
-  status: "To Do",
-  color: "#3B82F6",
-  startTime: "2026-01-06T09:00:00Z",
-  endTime: "2026-01-08T17:00:00Z",
+  project: {
+    id: "6c7e885e-7408-4d4f-a62f-1298261473e8",
+    name: "First Task-OfficeSync",
+    status: {
+      color: "#3B82F6",
+    }
+  },
   
-  // সাব-টাস্ক অ্যারে
-  subtasks: [
+  tasks: [
     {
-      id: "531e3fb3-c76c-4efb-8db4-6a116c95ef07",
+      taskId: "531e3fb3-c76c-4efb-8db4-6a116c95ef07",
       name: "Subtask01-OS",
       status: "Brainstorm",
       color: "#8B5CF6",    

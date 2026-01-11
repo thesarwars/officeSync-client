@@ -38,12 +38,22 @@ const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({
       //   // Handle file upload
       // }
 
+      const payload: any = {};
+      if (data.name !== undefined && data.name !== task.name) {
+        payload.name = data.name;
+      }
+      if (data.summary !== undefined && data.summary !== task.shortSummary) {
+        payload.shortSummary = data.summary;
+      }
+
+      // Check if there are any changes to avoid redundant API calls
+      if (Object.keys(payload).length === 0 && data.files.length === 0) {
+        return;
+      }
+
       await updateTask({
         id: task.id,
-        data: {
-          name: data?.name || null,
-          shortSummary: data?.summary || null,
-        },
+        data: payload,
       }).unwrap();
 
       toast.success("Task updated successfully");

@@ -92,7 +92,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
   return (
     <div className="px-4 pb-4 space-y-4">
       {/* Grid Layout for aligned fields */}
-      <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-4">
+      <div className="grid grid-cols-[120px_1fr] gap-y-4 gap-x-2 md:gap-x-3 lg:gap-x-4 items-center">
         {/* Status */}
         <span className="text-sm text-gray-600 flex items-center">Status</span>
         <div>
@@ -287,12 +287,18 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
         </div>
 
         {/* Description */}
-        <span className="text-sm text-gray-600 flex items-center">Description</span>
+        <span className="text-sm text-gray-600">Description</span>
         <button
           onClick={() => setIsDescriptionModalOpen(true)}
           className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-fit text-left cursor-pointer"
         >
-          <SafeHtml html={task?.description || "Add Description"} />
+          <SafeHtml 
+            html={
+              (task?.description && task.description.replace(/<[^>]*>/g, "").trim() !== "") 
+                ? task.description 
+                : "Add Description"
+            } 
+          />
         </button>
       </div>
 

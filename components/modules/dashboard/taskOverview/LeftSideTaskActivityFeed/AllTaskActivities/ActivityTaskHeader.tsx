@@ -26,13 +26,11 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameText, setNameText] = useState(task.name);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const [showSummaryActions, setShowSummaryActions] = useState(false);
 
   const editor = useTipTapEditor({
     initialContent: existingSummary,
     onUpdate: (content) => {
       setSummaryText(content);
-      setShowSummaryActions(true);
     },
     minHeight: "120px",
     maxHeight: "200px",
@@ -40,15 +38,11 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
 
   const handleSummaryClick = () => {
     setIsEditingSummary(true);
-    setShowSummaryActions(true);
   };
 
   const removeFile = (index: number) => {
     const newFiles = attachedFiles.filter((_, i) => i !== index);
     setAttachedFiles(newFiles);
-    if (newFiles.length === 0 && !isEditingSummary && (!editor || editor.isEmpty)) {
-      setShowSummaryActions(false);
-    }
   };
 
   const handleNameSave = () => {
@@ -61,17 +55,20 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
     setIsEditingName(false);
   };
 
-  const handleSummarySave = () => {
-    onUpdateTask({ summary: summaryText, files: attachedFiles });
-    setIsEditingSummary(false);
-    setShowSummaryActions(false);
+  const handleSummarySave = async () => {
+    try {
+      await onUpdateTask({ summary: summaryText, files: attachedFiles });
+      setIsEditingSummary(false);
+    } catch (error) {
+      // Error is handled in the parent via toast
+      console.error("Summary update failed", error);
+    }
   };
 
   const handleSummaryCancel = () => {
     setSummaryText(existingSummary);
     setAttachedFiles([]);
     setIsEditingSummary(false);
-    setShowSummaryActions(false);
     if (editor) {
       editor.commands.setContent(existingSummary);
     }
@@ -205,12 +202,12 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           </div>
         )}
 
-        {showSummaryActions && (
+        {isEditingSummary && (
           <div className="flex gap-2">
             <button
               onClick={handleSummarySave}
               disabled={isUpdating}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[80px] gap-2"
             >
               {isUpdating ? (
                 <>

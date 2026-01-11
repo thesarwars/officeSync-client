@@ -75,7 +75,7 @@ const LeftSideActivityFeed = () => {
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
         {activeTab === "all" && <AllActivitiesComponent  />}
         {activeTab === "emails" && (
           <AllEmailsComponent entityId={projectId} entityType="project" />

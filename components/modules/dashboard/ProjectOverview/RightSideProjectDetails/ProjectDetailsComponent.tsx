@@ -304,7 +304,13 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
           onClick={() => setIsDescriptionModalOpen(true)}
           className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-fit text-left cursor-pointer"
         >
-          <SafeHtml html={project.description || "Add Description"} />
+        <SafeHtml 
+          html={
+            (project?.description && project.description.replace(/<[^>]*>/g, "").trim() !== "") 
+              ? project.description 
+              : "Add Description"
+          } 
+        />
         </button>
       </div>
 

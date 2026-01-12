@@ -19,12 +19,13 @@ export const axiosBaseQuery =
       // meta?: IMeta;
       contentType?: string;
       withCredentials?: boolean;
+      responseType?: AxiosRequestConfig["responseType"];
     },
     unknown,
     unknown
   > =>
    
-  async ({ url, method, data, params, contentType, withCredentials = false }) => {
+  async ({ url, method, data, params, contentType, withCredentials = false, responseType }) => {
     try {
       const result = await axiosInstance({
         url: baseUrl + url,
@@ -35,6 +36,7 @@ export const axiosBaseQuery =
           "Content-Type": contentType || "application/json",
         },
         withCredentials,
+        responseType,
       });
 
       return { data: result.data };

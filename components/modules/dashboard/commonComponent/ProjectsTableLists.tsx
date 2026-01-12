@@ -18,9 +18,11 @@ export interface TableProject extends Omit<Project, 'team'> {
 
 interface ProjectsTableProps {
     data: (Omit<ProjectGroup, 'projects'> & { projects: TableProject[] })[];
+    hideActions?: boolean;
+    hideTasks?: boolean;
 }
 
-const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
+const ProjectsTable: React.FC<ProjectsTableProps> = ({ data, hideActions, hideTasks }) => {
     const router = useRouter();
     const [expandedGroups, setExpandedGroups] = useState<string[]>(
         data.map((group) => group.status)
@@ -94,7 +96,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
     return (
         <div className="w-full overflow-x-auto">
             <div className="min-w-[1200px]">
-                <ProjectsTableHeader />
+                <ProjectsTableHeader hideActions={hideActions} />
 
                 {/* Table Body */}
                 {data.map((group) => (
@@ -109,6 +111,8 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data }) => {
                         handleCreateTask={handleCreateTask}
                         handleDeleteProject={handleDeleteProject}
                         formatDate={formatDate}
+                        hideActions={hideActions}
+                        hideTasks={hideTasks}
                     />
                 ))}
 

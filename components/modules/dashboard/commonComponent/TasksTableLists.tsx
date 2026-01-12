@@ -10,11 +10,12 @@ import TaskStatusGroup from "./tasks-table/TaskStatusGroup";
 
 interface TasksTableProps {
     data: Task[];
+    hideActions?: boolean;
 }
 
-const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
-    console.log("TasksTable data", data);
-    console.log("TasksTable data length", data.length);
+const TasksTable: React.FC<TasksTableProps> = ({ data, hideActions }) => {
+    // console.log("TasksTable data", data);
+    // console.log("TasksTable data length", data.length);
     // Group tasks by status
     const groupedTasks = data.reduce((acc, task) => {
         const statusName = task.status?.name || "Unassigned";
@@ -95,6 +96,7 @@ const TasksTable: React.FC<TasksTableProps> = ({ data }) => {
                     getStatusDotColor={getStatusDotColor}
                     getStatusBgColor={getStatusBgColor}
                     onDeleteTask={handleDeleteTask}
+                    hideActions={hideActions}
                 />
             ))}
 

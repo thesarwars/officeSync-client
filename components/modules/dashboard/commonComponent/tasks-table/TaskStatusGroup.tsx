@@ -15,6 +15,7 @@ interface TaskStatusGroupProps {
     getStatusDotColor: (color: string) => { backgroundColor: string };
     getStatusBgColor: (color: string) => { backgroundColor: string };
     onDeleteTask: (id: string, name: string) => void;
+    hideActions?: boolean;
 }
 
 const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
@@ -27,9 +28,10 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
     getStatusDotColor,
     getStatusBgColor,
     onDeleteTask,
+    hideActions,
 }) => {
-    console.log("tasks", tasks);
-    console.log("tasks", `${statusName} ${tasks.length}`);
+    // console.log("tasks", tasks);
+    // console.log("tasks", `${statusName} ${tasks.length}`);
     return (
         <div key={statusName}>
             {/* Status Header Row */}
@@ -64,6 +66,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
                         formatDate={formatDate}
                         getStatusDotColor={getStatusDotColor}
                         onDelete={onDeleteTask}
+                        hideActions={hideActions}
                     />
                 ))}
         </div>

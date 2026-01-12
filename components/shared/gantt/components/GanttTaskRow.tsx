@@ -9,6 +9,7 @@ interface GanttTaskRowProps {
   draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
+  optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
 const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
@@ -18,9 +19,14 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   draggingType,
   getPosition,
   handleMouseDown,
+  optimisticUpdate,
 }) => {
-  const currentStart = new Date(task.startTime);
-  const currentEnd = new Date(task.endTime);
+  // Use optimistic update if available, otherwise use task data
+  const baseStart = optimisticUpdate ? optimisticUpdate.startTime : new Date(task.startTime);
+  const baseEnd = optimisticUpdate ? optimisticUpdate.endTime : new Date(task.endTime);
+  
+  const currentStart = new Date(baseStart);
+  const currentEnd = new Date(baseEnd);
 
   if (isDragging) {
     if (draggingType === "move") {

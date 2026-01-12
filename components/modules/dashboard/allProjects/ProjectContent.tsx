@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import ProjectListTable from "./ProjectListTable";
@@ -30,6 +30,7 @@ const ProjectContent = ({
   onMonthlyClick,
 }: ProjectContentProps) => {
   const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
+  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Filter and Sort State
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -133,6 +134,31 @@ const ProjectContent = ({
     };
   }, [expandedProjectId, processedProjects, ganttApiData]);
 
+  const onStatusFilterChange = useCallback((status: string) => {
+    setStatusFilter(status);
+    setPage(1);
+  }, []);
+
+  const onSortChange = useCallback((sort: string) => {
+    setSortBy(sort);
+    setPage(1);
+  }, []);
+
+  const onExpandChange = useCallback((ids: string[]) => {
+    setExpandedProjects(ids);
+  }, []);
+
+  const ganttData = useMemo(() => {
+    if (!expandedProjectId) return undefined;
+    return {
+      projectId: expandedProjectId,
+      tasks: expandedProjectId === ganttChartProjectData.projectId && 
+             (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length)
+        ? ganttChartProjectData.tasks
+        : (ganttApiData?.tasks || [])
+    };
+  }, [expandedProjectId, ganttApiData]);
+
   if (projectsLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
   }
@@ -150,15 +176,9 @@ const ProjectContent = ({
       <ProjectToolbar
         activeView={activeView}
         onViewChange={onViewChange}
-        onStatusFilterChange={(status) => {
-          setStatusFilter(status);
-          setPage(1);
-        }}
+        onStatusFilterChange={onStatusFilterChange}
         currentStatusFilter={statusFilter}
-        onSortChange={(sort) => {
-          setSortBy(sort);
-          setPage(1);
-        }}
+        onSortChange={onSortChange}
         currentSort={sortBy}
         statuses={statuses}
         onTodayClick={onTodayClick}
@@ -188,21 +208,14 @@ const ProjectContent = ({
 
           {activeView === "gantt" && (
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto h-[650px]">
+              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
                 <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttProjectsTaskList
                       projects={processedProjects as Project[]}
-                      onExpandChange={(ids) => setExpandedProjects(ids as any)}
-                      expandedProjects={expandedProjects as any}
-                      ganttData={expandedProjectId ? {
-                        projectId: expandedProjectId,
-                        // Only pass tasks to task list, exclude labels
-                        tasks: expandedProjectId === ganttChartProjectData.projectId && 
-                               (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length)
-                          ? ganttChartProjectData.tasks
-                          : (ganttApiData?.tasks || [])
-                      } : undefined}
+                      onExpandChange={onExpandChange}
+                      expandedProjects={expandedProjects}
+                      ganttData={ganttData}
                     />
                   </div>
                   <div className="overflow-hidden">
@@ -210,6 +223,7 @@ const ProjectContent = ({
                       projectData={expandedProjectData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
+                      externalScrollRef={ganttScrollContainerRef}
                     />
                   </div>
                 </div>

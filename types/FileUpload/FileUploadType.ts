@@ -21,6 +21,7 @@ export interface AllMediaComponentProps {
 export interface RawFile {
   id: string;
   originalName?: string;
+  key?: string;
   name?: string;
   url: string;
   sizeBytes?: number;

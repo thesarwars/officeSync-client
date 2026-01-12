@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback, useMemo } from "react";
 import { useUpdateTaskDurationMutation } from "@/lib/api/projectsApi";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
@@ -14,10 +14,14 @@ const GanttView: React.FC<GanttViewProps> = ({
   projectData,
   viewMode = "daily",
   scrollToToday = false,
+  externalScrollRef,
 }) => {
   const [updateTaskDuration] = useUpdateTaskDurationMutation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
+  
+  // Use external scroll ref if provided, otherwise use internal ref
+  const activeScrollRef = externalScrollRef || scrollContainerRef;
 
   const {
     timelineDates,
@@ -30,15 +34,44 @@ const GanttView: React.FC<GanttViewProps> = ({
     draggingTask,
     daysOffset,
     handleMouseDown,
-  } = useGanttInteractions(projectData, updateTaskDuration, expandTimelineIfNeeded);
+    optimisticUpdates,
+  } = useGanttInteractions(projectData, updateTaskDuration, expandTimelineIfNeeded, activeScrollRef);
+
+  const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const scrollLeft = e.currentTarget.scrollLeft;
+    requestAnimationFrame(() => {
+      if (headerScrollRef.current) {
+        headerScrollRef.current.scrollLeft = scrollLeft;
+      }
+    });
+  }, []);
 
   useEffect(() => {
-    if (scrollToToday && scrollContainerRef.current) {
+    if (scrollToToday && activeScrollRef.current) {
         const today = new Date();
         const left = getPosition(today) - 400;
-        scrollContainerRef.current.scrollLeft = Math.max(0, left);
+        activeScrollRef.current.scrollLeft = Math.max(0, left);
     }
-  }, [scrollToToday, getPosition]);
+  }, [scrollToToday, getPosition, activeScrollRef]);
+
+  const projectBarStyle = useMemo(() => {
+    if (!projectData) return {};
+    const start = projectData.project.startDate || new Date();
+    const end = projectData.project.endDate || new Date();
+    const color = projectData.project.status?.color || '#3B82F6';
+    return {
+      left: `${getPosition(start)}px`,
+      width: `${Math.max(100, (getPosition(end) - getPosition(start)) + 44)}px`,
+      backgroundColor: `${color}15`,
+      borderColor: color,
+      zIndex: 5,
+    };
+  }, [projectData, getPosition]);
+
+  const projectTitleStyle = useMemo(() => {
+    if (!projectData) return {};
+    return { color: projectData.project.status?.color || '#3B82F6' };
+  }, [projectData]);
 
   return (
     <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">
@@ -49,13 +82,9 @@ const GanttView: React.FC<GanttViewProps> = ({
       />
 
       <div 
-        ref={scrollContainerRef}
+        ref={externalScrollRef ? undefined : scrollContainerRef}
         className="flex-1 overflow-auto relative scrollbar-thin"
-        onScroll={(e) => {
-            if (headerScrollRef.current) {
-                headerScrollRef.current.scrollLeft = e.currentTarget.scrollLeft;
-            }
-        }}
+        onScroll={onScroll}
       >
         <GanttGrid timelineDates={timelineDates} />
 
@@ -65,15 +94,9 @@ const GanttView: React.FC<GanttViewProps> = ({
                 <div className="h-[44px] relative flex items-center">
                     <div 
                         className="absolute h-[36px] rounded-lg border flex items-center px-4 shadow-sm transition-all"
-                        style={{ 
-                            left: `${getPosition(projectData.project.startDate || new Date())}px`,
-                            width: `${Math.max(100, (getPosition(projectData.project.endDate || new Date()) - getPosition(projectData.project.startDate || new Date())) + 44)}px`,
-                            backgroundColor: `${projectData.project.status?.color || '#3B82F6'}15`,
-                            borderColor: projectData.project.status?.color || '#3B82F6',
-                            zIndex: 5,
-                        }}
+                        style={projectBarStyle}
                     >
-                        <span className="text-sm font-semibold truncate" style={{ color: projectData.project.status?.color || '#3B82F6' }}>
+                        <span className="text-sm font-semibold truncate" style={projectTitleStyle}>
                             {projectData.project.name}
                         </span>
                     </div>
@@ -89,6 +112,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                         draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
                         getPosition={getPosition}
                         handleMouseDown={handleMouseDown}
+                        optimisticUpdate={optimisticUpdates.get(task.taskId)}
                     />
                 ))}
 
@@ -104,6 +128,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                             draggingType={draggingTask?.taskId === `${label.labelId}-${event.eventId}` ? draggingTask?.type : null}
                             getPosition={getPosition}
                             handleMouseDown={handleMouseDown}
+                            optimisticUpdate={optimisticUpdates.get(`${label.labelId}-${event.eventId}`)}
                         />
                     ))
                 ))}

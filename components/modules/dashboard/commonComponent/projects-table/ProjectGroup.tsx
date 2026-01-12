@@ -19,6 +19,8 @@ interface ProjectGroupProps {
     handleCreateTask: (project: { id: string; name: string; icon: string | null }, event: React.MouseEvent) => void;
     handleDeleteProject: (id: string, name: string) => void;
     formatDate: (dateString: string | undefined) => string;
+    hideActions?: boolean;
+    hideTasks?: boolean;
 }
 
 const ProjectGroup: React.FC<ProjectGroupProps> = ({
@@ -31,6 +33,8 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
     handleCreateTask,
     handleDeleteProject,
     formatDate,
+    hideActions,
+    hideTasks,
 }) => {
     const isHex = group.statusColor.startsWith("#");
 
@@ -67,6 +71,8 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
                         onCreateTask={handleCreateTask}
                         formatDate={formatDate}
                         onDeleteProject={handleDeleteProject}
+                        hideActions={hideActions}
+                        hideTasks={hideTasks}
                     />
                 ))}
         </div>

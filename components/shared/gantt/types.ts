@@ -10,6 +10,7 @@ export interface DraggingTask {
   initialEndTime: Date;
   type: "move" | "resize-start" | "resize-end";
   startX: number;
+  initialScrollLeft: number;
 }
 
 export interface GanttTask {
@@ -52,6 +53,7 @@ export interface GanttViewProps {
   projectData: GanttProjectData | null;
   viewMode?: "daily" | "monthly";
   scrollToToday?: boolean;
+  externalScrollRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export interface TimelineMonth {

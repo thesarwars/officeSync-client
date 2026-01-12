@@ -68,6 +68,14 @@ const fileApi = baseApi.injectEndpoints({
         responseType: "blob", // Important for file downloads
       }),
     }),
+
+    viewFile: builder.query({
+      query: (id: string) => ({
+        url: `/files/${id}/view`,
+        method: "GET",
+        responseType: "blob",
+      }),
+    }),
   }),
 });
 
@@ -79,4 +87,6 @@ export const {
   useDeleteFileMutation,
   useDownloadFileQuery,
   useLazyDownloadFileQuery,
+  useViewFileQuery,
+  useLazyViewFileQuery,
 } = fileApi;

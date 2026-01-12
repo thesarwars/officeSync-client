@@ -17,6 +17,7 @@ interface TaskRowProps {
     formatDate: (dateString?: string) => string | null;
     getStatusDotColor: (color: string) => { backgroundColor: string };
     onDelete: (id: string, name: string) => void;
+    hideActions?: boolean;
 }
 
 const TaskRow: React.FC<TaskRowProps> = ({
@@ -25,6 +26,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
     formatDate,
     getStatusDotColor,
     onDelete,
+    hideActions,
 }) => {
     const {
         isDropdownOpen,
@@ -168,39 +170,41 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 </div>
 
                 {/* Actions Menu */}
-                <div className="relative ml-2">
-                    <button
-                        ref={buttonRef}
-                        onClick={toggleDropdown}
-                        className="p-1.5 hover:bg-gray-200 rounded transition-colors"
-                    >
-                        <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
-                    </button>
-
-                    {/* Dropdown Menu - Portaled */}
-                    {isDropdownOpen && dropdownPosition && createPortal(
-                        <div 
-                            ref={dropdownRef}
-                            style={{ 
-                                position: 'absolute', 
-                                top: dropdownPosition.top + 4, 
-                                left: dropdownPosition.left,
-                                zIndex: 9999 
-                            }}
-                            className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
-                            onClick={(e) => e.stopPropagation()}
+                {!hideActions && (
+                    <div className="relative ml-2">
+                        <button
+                            ref={buttonRef}
+                            onClick={toggleDropdown}
+                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
                         >
-                            <button
-                                onClick={handleDeleteClick}
-                                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                        </button>
+
+                        {/* Dropdown Menu - Portaled */}
+                        {isDropdownOpen && dropdownPosition && createPortal(
+                            <div 
+                                ref={dropdownRef}
+                                style={{ 
+                                    position: 'absolute', 
+                                    top: dropdownPosition.top + 4, 
+                                    left: dropdownPosition.left,
+                                    zIndex: 9999 
+                                }}
+                                className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                                onClick={(e) => e.stopPropagation()}
                             >
-                                <AiOutlineDelete className="w-4 h-4" />
-                                <span>Delete Task</span>
-                            </button>
-                        </div>,
-                        document.body
-                    )}
-                </div>
+                                <button
+                                    onClick={handleDeleteClick}
+                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                >
+                                    <AiOutlineDelete className="w-4 h-4" />
+                                    <span>Delete Task</span>
+                                </button>
+                            </div>,
+                            document.body
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

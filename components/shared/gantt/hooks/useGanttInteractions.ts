@@ -1,16 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { DraggingTask, GanttProjectData } from "../types";
 import { COLUMN_WIDTH } from "./useGanttTimeline";
 
+interface OptimisticUpdate {
+  startTime: Date;
+  endTime: Date;
+}
+
 export const useGanttInteractions = (
   projectData: GanttProjectData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => { unwrap: () => Promise<any> },
-  expandTimelineIfNeeded: (date: Date) => void
+  expandTimelineIfNeeded: (date: Date) => void,
+  scrollContainerRef: React.RefObject<HTMLDivElement | null>
 ) => {
   const [draggingTask, setDraggingTask] = useState<DraggingTask | null>(null);
   const [daysOffset, setDaysOffset] = useState(0);
+  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
+
+  // Refs for stable access in event listeners
+  const draggingTaskRef = useRef<DraggingTask | null>(null);
+  const daysOffsetRef = useRef(0);
+  const previousScrollWidth = useRef<number>(0);
 
   const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
     e.stopPropagation();
@@ -18,26 +30,35 @@ export const useGanttInteractions = (
       ? projectData?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}-${ev.eventId}` === taskId)
       : projectData?.tasks.find((t) => t.taskId === taskId);
 
-    if (!task) return;
+    if (!task || !scrollContainerRef.current) return;
 
-    setDraggingTask({
+    const initialDraggingState: DraggingTask = {
       taskId,
       isLabel,
       initialStartTime: new Date(isLabel ? (task as any).activeFrom : (task as any).startTime),
       initialEndTime: new Date(isLabel ? (task as any).activeTo : (task as any).endTime),
       type,
       startX: e.clientX,
-    });
+      initialScrollLeft: scrollContainerRef.current.scrollLeft,
+    };
+
+    draggingTaskRef.current = initialDraggingState;
+    daysOffsetRef.current = 0;
+    setDraggingTask(initialDraggingState);
     setDaysOffset(0);
-  }, [projectData]);
+  }, [projectData, scrollContainerRef]);
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!draggingTask) return;
+    const draggingTask = draggingTaskRef.current;
+    if (!draggingTask || !scrollContainerRef.current) return;
 
-    const deltaX = e.clientX - draggingTask.startX;
+    // Adjust deltaX to account for scroll changes
+    const scrollDelta = scrollContainerRef.current.scrollLeft - draggingTask.initialScrollLeft;
+    const deltaX = (e.clientX - draggingTask.startX) + scrollDelta;
     const offset = Math.round(deltaX / COLUMN_WIDTH);
 
-    if (offset !== daysOffset) {
+    if (offset !== daysOffsetRef.current) {
+      daysOffsetRef.current = offset;
       setDaysOffset(offset);
       
       const newStart = new Date(draggingTask.initialStartTime);
@@ -54,36 +75,84 @@ export const useGanttInteractions = (
         if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
       }
 
+      // Store current scroll width before potential expansion
+      previousScrollWidth.current = scrollContainerRef.current.scrollWidth;
+
       expandTimelineIfNeeded(newStart);
       expandTimelineIfNeeded(newEnd);
+      
+      // Auto-scroll during resize to keep task visible
+      requestAnimationFrame(() => {
+        if (!scrollContainerRef.current) return;
+        
+        const container = scrollContainerRef.current;
+        const scrollWidthDiff = container.scrollWidth - previousScrollWidth.current;
+        
+        if (scrollWidthDiff > 0) {
+          container.scrollLeft += scrollWidthDiff;
+        }
+        
+        const taskRightEdge = (draggingTask.type === "resize-end" || draggingTask.type === "move") 
+          ? e.clientX - container.getBoundingClientRect().left + container.scrollLeft
+          : 0;
+        
+        if (taskRightEdge > 0) {
+          const viewportRight = container.scrollLeft + container.clientWidth;
+          const scrollThreshold = 100;
+          
+          if (taskRightEdge > viewportRight - scrollThreshold) {
+            const scrollAmount = taskRightEdge - (viewportRight - scrollThreshold);
+            container.scrollLeft += scrollAmount;
+          }
+        }
+        
+        previousScrollWidth.current = container.scrollWidth;
+      });
     }
-  }, [draggingTask, daysOffset, expandTimelineIfNeeded]);
+  }, [expandTimelineIfNeeded, scrollContainerRef]);
 
-  const handleMouseUp = useCallback(async (e: MouseEvent) => {
+  const handleMouseUp = useCallback(async () => {
+    const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;
 
-    const deltaX = e.clientX - draggingTask.startX;
-    const finalOffset = Math.round(deltaX / COLUMN_WIDTH);
+    const offset = daysOffsetRef.current;
 
     const newStart = new Date(draggingTask.initialStartTime);
     const newEnd = new Date(draggingTask.initialEndTime);
 
     if (draggingTask.type === "move") {
-      newStart.setDate(newStart.getDate() + finalOffset);
-      newEnd.setDate(newEnd.getDate() + finalOffset);
+      newStart.setDate(newStart.getDate() + offset);
+      newEnd.setDate(newEnd.getDate() + offset);
     } else if (draggingTask.type === "resize-start") {
-      newStart.setDate(newStart.getDate() + finalOffset);
+      newStart.setDate(newStart.getDate() + offset);
       if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
     } else if (draggingTask.type === "resize-end") {
-      newEnd.setDate(newEnd.getDate() + finalOffset);
+      newEnd.setDate(newEnd.getDate() + offset);
       if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
     }
 
-    const currentDraggingTask = draggingTask;
+    const currentDraggingTask = { ...draggingTask };
+    
+    // Apply optimistic update BEFORE clearing drag state
+    if (offset !== 0) {
+      setOptimisticUpdates(prev => {
+        const newMap = new Map(prev);
+        newMap.set(currentDraggingTask.taskId, {
+          startTime: newStart,
+          endTime: newEnd,
+        });
+        return newMap;
+      });
+    }
+
+    // Clear drag state
+    draggingTaskRef.current = null;
+    daysOffsetRef.current = 0;
     setDraggingTask(null);
     setDaysOffset(0);
+    previousScrollWidth.current = 0;
 
-    if (finalOffset !== 0 && projectData) {
+    if (offset !== 0 && projectData) {
       try {
         if (!currentDraggingTask.isLabel) {
            await updateTaskDuration({
@@ -94,14 +163,26 @@ export const useGanttInteractions = (
               endTime: newEnd.toISOString(),
             },
           }).unwrap();
+          
+          setOptimisticUpdates(prev => {
+            const newMap = new Map(prev);
+            newMap.delete(currentDraggingTask.taskId);
+            return newMap;
+          });
+          
           toast.success("Task updated");
         }
       } catch (error) {
         console.error("Failed to update task duration:", error);
+        setOptimisticUpdates(prev => {
+          const newMap = new Map(prev);
+          newMap.delete(currentDraggingTask.taskId);
+          return newMap;
+        });
         toast.error("Failed to update task");
       }
     }
-  }, [draggingTask, projectData, updateTaskDuration]);
+  }, [projectData, updateTaskDuration]);
 
   useEffect(() => {
     if (draggingTask) {
@@ -121,5 +202,7 @@ export const useGanttInteractions = (
     draggingTask,
     daysOffset,
     handleMouseDown,
+    optimisticUpdates,
   };
 };
+

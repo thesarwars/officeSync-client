@@ -11,6 +11,7 @@ interface GanttLabelRowProps {
   draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel: boolean) => void;
+  optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
 const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
@@ -21,10 +22,16 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   draggingType,
   getPosition,
   handleMouseDown,
+  optimisticUpdate,
 }) => {
   const taskId = `${label.labelId}-${event.eventId}`;
-  const currentStart = new Date(event.activeFrom);
-  const currentEnd = new Date(event.activeTo);
+  
+  // Use optimistic update if available, otherwise use event data
+  const baseStart = optimisticUpdate ? optimisticUpdate.startTime : new Date(event.activeFrom);
+  const baseEnd = optimisticUpdate ? optimisticUpdate.endTime : new Date(event.activeTo);
+  
+  const currentStart = new Date(baseStart);
+  const currentEnd = new Date(baseEnd);
 
   if (isDragging) {
     if (draggingType === "move") {

@@ -82,7 +82,7 @@ const ProjectToolbar = ({
                 <span className="text-sm font-medium text-gray-700">{(!currentSort || currentSort === "Date Created" || currentSort === "All") ? "Sort" : currentSort}</span>
               </button>
               {showSortDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
                   {sortOptions.map((option) => (
                     <button
                       key={option}
@@ -136,7 +136,7 @@ const ProjectToolbar = ({
                 <span className="text-sm font-medium text-gray-700">{currentStatusFilter === "All" ? "Filter" : currentStatusFilter}</span>
               </button>
               {showFilterDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10 transition-all">
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 transition-all">
                   <button
                     onClick={() => {
                       onStatusFilterChange?.("All");
@@ -176,7 +176,7 @@ const ProjectToolbar = ({
                 <span className="text-sm font-medium text-gray-700">{(!currentSort || currentSort === "Date Created" || currentSort === "All") ? "Sort" : currentSort}</span>
               </button>
               {showSortDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
                   {sortOptions.map((option) => (
                     <button
                       key={option}

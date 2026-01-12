@@ -23,6 +23,8 @@ interface ProjectRowProps {
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
     formatDate: (d: string | undefined) => string;
     onDeleteProject: (id: string, name: string) => void;
+    hideActions?: boolean;
+    hideTasks?: boolean;
 }
 
 const ProjectRow: React.FC<ProjectRowProps> = ({
@@ -34,6 +36,8 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     onCreateTask,
     formatDate,
     onDeleteProject,
+    hideActions,
+    hideTasks,
 }) => {
     const { data: tasks } = useGetAllTasksQuery({ projectId: project.id });
     const {
@@ -60,14 +64,14 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
         <div key={project.id}>
             <div
                 onClick={(e) => onProjectClick(project.id, e)}
-                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
+                className={`grid ${hideActions ? "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr]" : "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px]"} gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
                     index % 2 === 1 ? "bg-black/5" : ""
                 }`}
             >
                 {/* Name Column with Caret */}
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 flex items-center justify-center">
-                        {tasks && tasks.length > 0 && (
+                        {!hideTasks && tasks && tasks.length > 0 && (
                             <button
                                 onClick={(e) => onToggleTasks(project.name, e)}
                                 className="task-toggle p-1 hover:bg-gray-200 rounded transition-colors"
@@ -185,51 +189,55 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 </div>
 
                 {/* Actions Column */}
-                <div className="actions-menu relative flex items-center justify-center">
-                    <button
-                        ref={buttonRef}
-                        onClick={toggleDropdown}
-                        className="p-1.5 hover:bg-gray-200 rounded transition-colors"
-                    >
-                        <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
-                    </button>
-
-                    {/* Dropdown Menu - Portaled */}
-                    {isDropdownOpen && dropdownPosition && createPortal(
-                        <div 
-                            ref={dropdownRef}
-                            style={{ 
-                                position: 'absolute', 
-                                top: dropdownPosition.top + 4, 
-                                left: dropdownPosition.left,
-                                zIndex: 9999 
-                            }}
-                            className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
-                            onClick={(e) => e.stopPropagation()}
+                {!hideActions && (
+                    <div className="actions-menu relative flex items-center justify-center">
+                        <button
+                            ref={buttonRef}
+                            onClick={toggleDropdown}
+                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
                         >
-                            <button
-                                onClick={handleDeleteClick}
-                                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                        </button>
+
+                        {/* Dropdown Menu - Portaled */}
+                        {isDropdownOpen && dropdownPosition && createPortal(
+                            <div 
+                                ref={dropdownRef}
+                                style={{ 
+                                    position: 'absolute', 
+                                    top: dropdownPosition.top + 4, 
+                                    left: dropdownPosition.left,
+                                    zIndex: 9999 
+                                }}
+                                className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                                onClick={(e) => e.stopPropagation()}
                             >
-                                <AiOutlineDelete className="w-4 h-4" />
-                                <span>Delete Project</span>
-                            </button>
-                        </div>,
-                        document.body
-                    )}
-                </div>
+                                <button
+                                    onClick={handleDeleteClick}
+                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                >
+                                    <AiOutlineDelete className="w-4 h-4" />
+                                    <span>Delete Project</span>
+                                </button>
+                            </div>,
+                            document.body
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Expanded Tasks Section */}
-            <ProjectTasks
-                projectId={project.id}
-                projectName={project.name}
-                projectIcon={project.icon}
-                tasks={tasks || []}
-                isExpanded={isExpanded}
-                onToggleTasks={onToggleTasks}
-                onCreateTask={onCreateTask}
-            />
+            {!hideTasks && (
+                <ProjectTasks
+                    projectId={project.id}
+                    projectName={project.name}
+                    projectIcon={project.icon}
+                    tasks={tasks || []}
+                    isExpanded={isExpanded}
+                    onToggleTasks={onToggleTasks}
+                    onCreateTask={onCreateTask}
+                />
+            )}
         </div>
     );
 };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useCallback } from "react";
 import GanttTaskList from "./gantt/GanttTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import TaskBoard from "./TasksGrid/TaskBoard";
@@ -30,6 +30,7 @@ const TaskContent = ({
   sortBy,
 }: TaskContentProps) => {
   const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
+  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Pagination State
   const [page, setPage] = useState(1);
@@ -37,11 +38,8 @@ const TaskContent = ({
 
   // Data Fetching
   const queryParams = useMemo(() => {
-    const params: Record<string, string> = {};
-    if (projectIdFromUrl) {
-      params.projectId = projectIdFromUrl;
-    }
-    return params;
+    if (!projectIdFromUrl) return {};
+    return { projectId: projectIdFromUrl };
   }, [projectIdFromUrl]);
 
   const { data: tasks, isLoading: tasksLoading, error: tasksError } = useGetAllTasksQuery(queryParams);
@@ -94,6 +92,16 @@ const TaskContent = ({
   const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
 
 
+  const onExpandChange = useCallback((ids: string[]) => {
+    setExpandedTasks(ids);
+  }, []);
+
+  const ganttData = useMemo(() => {
+    return (expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.project.id) 
+      ? ganttChartTaskData 
+      : null;
+  }, [expandedTasks, filteredTasks]);
+
   if (tasksLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
   }
@@ -142,20 +150,21 @@ const TaskContent = ({
 
           {activeView === "gantt" && (
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto h-[650px]">
+              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
                 <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttTaskList
                       tasks={filteredTasks as Task[]}
-                      onExpandChange={(ids) => setExpandedTasks(ids)}
+                      onExpandChange={onExpandChange}
                       expandedTasks={expandedTasks}
                     />
                   </div>
                   <div className="overflow-hidden">
                     <GanttView
-                      projectData={expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.project.id ? ganttChartTaskData : null}
+                      projectData={ganttData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
+                      externalScrollRef={ganttScrollContainerRef}
                     />
                   </div>
                 </div>

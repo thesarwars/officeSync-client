@@ -38,6 +38,29 @@ const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
+      async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
+        const patchResultById = dispatch(
+          tasksApi.util.updateQueryData("getTaskById", id.toString(), (draft) => {
+            Object.assign(draft, data);
+          })
+        );
+        const patchResultAll = dispatch(
+          tasksApi.util.updateQueryData("getAllTasks", undefined, (draft: any[]) => {
+            if (Array.isArray(draft)) {
+              const task = draft.find((t) => t.id === id);
+              if (task) {
+                Object.assign(task, data);
+              }
+            }
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResultById.undo();
+          patchResultAll.undo();
+        }
+      },
       invalidatesTags: ["Task"],
     }),
 

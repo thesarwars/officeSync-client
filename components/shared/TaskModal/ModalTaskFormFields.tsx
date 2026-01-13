@@ -10,6 +10,7 @@ import SafeHtml from "@/components/shared/SafeHtml";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { priorityOptions } from "@/components/shared/Teams/constants";
 import { TaskFormData } from "@/types/tasks/Tasks";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 export interface SelectOption {
     value: string | number;
@@ -71,7 +72,7 @@ const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     onClick={handleOpenEditorModal}
                     className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                 >
-                    {taskSummary ? (
+                    {!isHtmlEmpty(taskSummary) ? (
                         <SafeHtml html={taskSummary} className="text-xs text-gray-500" />
                     ) : (
                         "Write a task short summary"

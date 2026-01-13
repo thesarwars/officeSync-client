@@ -26,6 +26,7 @@ import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
 import SafeHtml from "@/components/shared/SafeHtml";
 import { toast } from "sonner";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;
@@ -293,7 +294,7 @@ const CreateProjectDrawer = ({
                   onClick={handleOpenEditorModal}
                   className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                 >
-                  {projectSummary ? (
+                  {!isHtmlEmpty(projectSummary) ? (
                     <SafeHtml html={projectSummary} className="text-xs text-gray-500" />
                   ) : (
                     "Write a short summary"

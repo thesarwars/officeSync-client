@@ -5,6 +5,7 @@ import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import SafeHtml from "@/components/shared/SafeHtml";
 import { Task } from "@/types/tasks/Tasks";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 interface TaskHeaderProps {
   task: Task;
@@ -19,6 +20,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   onUpdateTask,
   isUpdating,
 }) => {
+ 
   const existingSummary = task.shortSummary || "";
 
   const [isEditingSummary, setIsEditingSummary] = useState(false);
@@ -57,7 +59,8 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
 
   const handleSummarySave = async () => {
     try {
-      await onUpdateTask({ summary: summaryText, files: attachedFiles });
+      const cleanedSummary = isHtmlEmpty(summaryText) ? "" : summaryText;
+      await onUpdateTask({ summary: cleanedSummary, files: attachedFiles });
       setIsEditingSummary(false);
     } catch (error) {
       // Error is handled in the parent via toast
@@ -175,7 +178,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             onClick={handleSummaryClick}
             className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
           >
-            {existingSummary ? (
+            {!isHtmlEmpty(existingSummary) ? (
               <SafeHtml html={existingSummary} />
             ) : (
               <span className="text-gray-500">Add a short Summary</span>

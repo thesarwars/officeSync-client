@@ -24,6 +24,7 @@ import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { createPortal } from "react-dom";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -109,7 +110,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const onSubmitHandler = async (data: any) => {
     const mappedData = {
       name: data.title || null,
-      shortSummary: data.summary || null,
+      shortSummary: isHtmlEmpty(data.summary) ? "" : data.summary,
       statusId: data.status || null,
       assignees: data.assignee ? [data.assignee] : [],
       priority: data.priority || null,

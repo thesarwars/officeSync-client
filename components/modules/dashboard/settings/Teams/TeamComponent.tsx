@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import React, { useState, useMemo } from "react";
 import { LuPlus, LuSearch } from "react-icons/lu";
-import { TiArrowSortedDown } from "react-icons/ti";
+import FilterComponent from "@/components/shared/FilterComponent";
 import { toast } from "sonner";
 
 import CreateTeamModal from "@/components/modules/dashboard/settings/Teams/CreateTeamModal";
@@ -28,9 +27,6 @@ const TeamComponent = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const filterButtonRef = useRef<HTMLButtonElement>(null);
-  const filterDropdownRef = useRef<HTMLDivElement>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
@@ -38,36 +34,6 @@ const TeamComponent = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const { isAdminOrOwner } = useRole();
-
-  useLayoutEffect(() => {
-    if (isDropdownOpen && filterButtonRef.current && filterDropdownRef.current) {
-      const buttonRect = filterButtonRef.current.getBoundingClientRect();
-      Object.assign(filterDropdownRef.current.style, {
-        position: "fixed",
-        top: `${buttonRect.bottom + 4}px`,
-        left: `${buttonRect.left}px`,
-        width: `${buttonRect.width}px`,
-        minWidth: "98px",
-        zIndex: "9999",
-      });
-    }
-  }, [isDropdownOpen]);
-
-  useEffect(() => {
-    if (!isDropdownOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        filterDropdownRef.current && 
-        !filterDropdownRef.current.contains(event.target as Node) &&
-        filterButtonRef.current &&
-        !filterButtonRef.current.contains(event.target as Node)
-      ) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isDropdownOpen]);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -170,38 +136,15 @@ const TeamComponent = () => {
               />
             </div>
 
-            <div className="relative">
-              <button
-                ref={filterButtonRef}
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="w-full sm:w-[98px] h-10 px-3.5 py-2.5 bg-gray-100 rounded-lg text-gray-950 text-sm font-medium flex items-center justify-between hover:bg-gray-200 transition-colors"
-              >
-                <span>{filterStatus}</span>
-                <TiArrowSortedDown className="w-4 h-4" />
-              </button>
-
-              {isDropdownOpen && createPortal(
-                <div 
-                  ref={filterDropdownRef}
-                  className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
-                >
-                  {["All", "Active", "Inactive"].map((status) => (
-                    <button
-                      key={status}
-                      onClick={() => {
-                        setFilterStatus(status as FilterStatus);
-                        setIsDropdownOpen(false);
-                        setCurrentPage(1);
-                      }}
-                      className="w-full px-3.5 py-2 text-left text-sm text-gray-950 hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg transition-colors"
-                    >
-                      {status}
-                    </button>
-                  ))}
-                </div>,
-                document.body
-              )}
-            </div>
+            <FilterComponent
+              value={filterStatus}
+              options={["All", "Active", "Inactive"]}
+              onSelect={(status) => {
+                setFilterStatus(status as FilterStatus);
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-[98px]"
+            />
           </div>
 
           <div className="hidden lg:block">

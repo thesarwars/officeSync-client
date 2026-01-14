@@ -3,9 +3,8 @@
 import { CiCircleList } from "react-icons/ci";
 import { BsGrid } from "react-icons/bs";
 import { LuChartGantt } from "react-icons/lu";
-import FilterSVGComponent from "@/public/assets/dashboard-svg/Filter";
-import SortSVGComponent from "@/public/assets/dashboard-svg/Sort";
-import { useState } from "react";
+import ToolbarFilterDropdown from "@/components/shared/ToolbarFilterDropdown";
+import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
 
 interface ProjectToolbarProps {
   activeView: string;
@@ -40,9 +39,6 @@ const ProjectToolbar = ({
     { id: "gantt", icon: LuChartGantt, label: "Gantt" },
   ];
 
-  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-  const [showSortDropdown, setShowSortDropdown] = useState(false);
-
   const sortOptions = ["All", "Low", "Medium", "High", "New to Old", "Old to New"];
 
   return (
@@ -70,34 +66,11 @@ const ProjectToolbar = ({
         {activeView === "gantt" && (
           <>
             {/* Sort Dropdown for Gantt */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowSortDropdown(!showSortDropdown);
-                  setShowFilterDropdown(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-              >
-                <SortSVGComponent color="#71717A" /> 
-                <span className="text-sm font-medium text-gray-700">{(!currentSort || currentSort === "Date Created" || currentSort === "All") ? "Sort" : currentSort}</span>
-              </button>
-              {showSortDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                  {sortOptions?.map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => {
-                        onSortChange?.(option);
-                        setShowSortDropdown(false);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentSort === option ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ToolbarSortDropdown 
+              currentSort={currentSort}
+              onSortChange={(sort) => onSortChange?.(sort)}
+              options={sortOptions} 
+            />
 
             {/* Today Button */}
             <button
@@ -124,74 +97,19 @@ const ProjectToolbar = ({
         {activeView !== "gantt" && (
           <>
             {/* Filter Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowFilterDropdown(!showFilterDropdown);
-                  setShowSortDropdown(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-              >
-                <FilterSVGComponent color="#71717A" />
-                <span className="text-sm font-medium text-gray-700">{currentStatusFilter === "All" ? "Filter" : currentStatusFilter}</span>
-              </button>
-              {showFilterDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 transition-all">
-                  <button
-                    onClick={() => {
-                      onStatusFilterChange?.("All");
-                      setShowFilterDropdown(false);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === "All" ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                  >
-                    All
-                  </button>
-                  {statuses.map((status: any) => (
-                    <button
-                      key={status.id}
-                      onClick={() => {
-                        onStatusFilterChange?.(status.name);
-                        setShowFilterDropdown(false);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === status.name ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                    >
-                      {status.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ToolbarFilterDropdown
+              currentStatus={currentStatusFilter}
+              onStatusChange={(status) => onStatusFilterChange?.(status)}
+              statuses={statuses}
+              label="Filter"
+            />
 
             {/* Sort Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowSortDropdown(!showSortDropdown);
-                  setShowFilterDropdown(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-                title="Sort Projects"
-              >
-                <SortSVGComponent color="#71717A" />
-                <span className="text-sm font-medium text-gray-700">{(!currentSort || currentSort === "Date Created" || currentSort === "All") ? "Sort" : currentSort}</span>
-              </button>
-              {showSortDropdown && (
-                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                  {sortOptions?.map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => {
-                        onSortChange?.(option);
-                        setShowSortDropdown(false);
-                      }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentSort === option ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ToolbarSortDropdown
+              currentSort={currentSort}
+              onSortChange={(sort) => onSortChange?.(sort)}
+              options={sortOptions}
+            />
           </>
         )}
       </div>

@@ -34,7 +34,7 @@ const ProjectContent = ({
 
   // Filter and Sort State
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [sortBy, setSortBy] = useState<string>("");
+  const [sortBy, setSortBy] = useState<string>("New to Old");
   const [page, setPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -65,14 +65,14 @@ const ProjectContent = ({
         return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
       }
       if (sortBy === "High") {
-        return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
+        return (priorityOrder[b.priority.toLowerCase()] || 0) - (priorityOrder[a.priority.toLowerCase()] || 0);
       }
       if (sortBy === "Low") {
-        return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
+        return (priorityOrder[a.priority.toLowerCase()] || 0) - (priorityOrder[b.priority.toLowerCase()] || 0);
       }
       if (sortBy === "Medium") {
         const mediumSizedOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
-        return (mediumSizedOrder[b.priority] || 0) - (mediumSizedOrder[a.priority] || 0);
+        return (mediumSizedOrder[b.priority.toLowerCase()] || 0) - (mediumSizedOrder[a.priority.toLowerCase()] || 0);
       }
       if (sortBy === "Name (A-Z)") {
         return a.name.localeCompare(b.name);

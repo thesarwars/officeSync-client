@@ -1,8 +1,8 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import { LuSearch, LuPlus } from "react-icons/lu";
-import { TiArrowSortedDown } from "react-icons/ti";
 import { IoDownloadOutline } from "react-icons/io5";
+import FilterComponent from "@/components/shared/FilterComponent";
 import { FilterStatus } from "./types";
 import { useRole } from "@/hooks/useRole";
 
@@ -23,27 +23,10 @@ const MembersToolbar: React.FC<MembersToolbarProps> = ({
   onExport,
   onInvite,
 }) => {
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
   const { isAdminOrOwner } = useRole();
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const handleStatusSelect = (status: FilterStatus) => {
     onFilterChange(status);
-    setIsDropdownOpen(false);
   };
 
   return (
@@ -65,29 +48,12 @@ const MembersToolbar: React.FC<MembersToolbarProps> = ({
         </div>
 
         {/* Status Filter Dropdown */}
-        <div className="relative" ref={dropdownRef}>
-          <button
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="w-full sm:w-auto min-w-[73px] h-10 px-3.5 py-2.5 bg-gray-100 rounded-lg text-gray-950 text-sm font-medium flex items-center justify-between hover:bg-gray-200 transition-colors"
-          >
-            <span>{filterStatus}</span>
-            <TiArrowSortedDown className="w-4 h-4 ml-2" />
-          </button>
-
-          {isDropdownOpen && (
-            <div className="absolute top-12 md:left-0 left-[-20px] w-full sm:w-auto min-w-[98px] bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-              {(["All", "Active", "Invited"] as FilterStatus[]).map((status) => (
-                <button
-                  key={status}
-                  onClick={() => handleStatusSelect(status)}
-                  className="w-full px-3.5 py-2 text-left text-sm text-gray-950 hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg"
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <FilterComponent
+          value={filterStatus}
+          options={["All", "Active", "Invited"]}
+          onSelect={handleStatusSelect}
+          className="w-full sm:w-auto"
+        />
       </div>
 
       {/* Desktop Buttons */}

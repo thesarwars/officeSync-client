@@ -36,10 +36,10 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
     hideActions,
     hideTasks,
 }) => {
-    const isHex = group.statusColor.startsWith("#");
+    const isHex = group?.statusColor?.startsWith("#");
 
     return (
-        <div key={group.statusId}>
+        <div key={group?.statusId}>
             {/* Group Header */}
             <button
                 onClick={() => toggleGroup(group.status)}
@@ -52,22 +52,22 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
                     }`}
                 />
                 <div
-                    className={`w-3 h-3 rounded-full ${!isHex ? group.statusColor : ""}`}
-                    style={isHex ? { backgroundColor: group.statusColor } : {}}
+                    className={`w-3 h-3 rounded-full ${!isHex ? group?.statusColor : ""}`}
+                    style={isHex ? { backgroundColor: group?.statusColor } : {}}
                 />
-                <span className="text-sm font-medium text-gray-950">{group.status}</span>
+                <span className="text-sm font-medium text-gray-950">{group?.status}</span>
             </button>
 
             {/* Project Rows */}
             {expandedGroups.includes(group.status) &&
-                group.projects.map((project, index) => (
+                group?.projects?.map((project, index) => (
                     <ProjectRow
-                        key={project.id}
+                        key={project?.id}
                         project={project}
                         index={index}
                         onProjectClick={handleProjectClick}
                         onToggleTasks={toggleProjectTasks}
-                        isExpanded={expandedProjects.includes(project.name)}
+                        isExpanded={expandedProjects.includes(project?.name)}
                         onCreateTask={handleCreateTask}
                         formatDate={formatDate}
                         onDeleteProject={handleDeleteProject}

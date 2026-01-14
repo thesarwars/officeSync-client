@@ -39,18 +39,18 @@ const AttachmentPreview = ({
   return (
     <div className="border-t border-gray-200 p-3 bg-gray-50 rounded-md">
       <div className="flex flex-wrap gap-2">
-        {attachments.map((attachment) => (
+        {attachments?.map((attachment) => (
           <div
             key={attachment.id}
             className="flex items-center gap-2 bg-white border border-gray-200 rounded-md p-2 text-sm"
           >
-            {getFileIcon(attachment.type)}
+            {getFileIcon(attachment?.type)}
             <div className="flex-1 min-w-0">
               <div className="truncate font-medium text-gray-900">
-                {attachment.name}
+                {attachment?.name}
               </div>
               <div className="text-xs text-gray-500">
-                {formatFileSize(attachment.size)}
+                {formatFileSize(attachment?.size)}
               </div>
             </div>
             <button

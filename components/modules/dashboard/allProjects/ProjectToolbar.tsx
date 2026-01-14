@@ -49,7 +49,7 @@ const ProjectToolbar = ({
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
       {/* View Toggle - Horizontal Scroll on Mobile */}
       <div className="flex items-center gap-4 md:gap-6 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
-        {views.map(({ id, icon: Icon, label }) => (
+        {views?.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => onViewChange(id)}
@@ -83,7 +83,7 @@ const ProjectToolbar = ({
               </button>
               {showSortDropdown && (
                 <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                  {sortOptions.map((option) => (
+                  {sortOptions?.map((option) => (
                     <button
                       key={option}
                       onClick={() => {
@@ -177,7 +177,7 @@ const ProjectToolbar = ({
               </button>
               {showSortDropdown && (
                 <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                  {sortOptions.map((option) => (
+                  {sortOptions?.map((option) => (
                     <button
                       key={option}
                       onClick={() => {

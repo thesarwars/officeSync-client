@@ -51,7 +51,7 @@ const ProjectContent = ({
 
     // Status Filter
     if (statusFilter !== "All") {
-      filtered = filtered.filter((p: Project) => p.status?.name === statusFilter);
+      filtered = filtered?.filter((p: Project) => p.status?.name === statusFilter);
     }
 
     // Sorting
@@ -186,7 +186,7 @@ const ProjectContent = ({
         ganttViewMode={ganttViewMode}
       />
 
-      {processedProjects.length === 0 ? (
+      {processedProjects?.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
           <p>No projects found matching your criteria.</p>
         </div>

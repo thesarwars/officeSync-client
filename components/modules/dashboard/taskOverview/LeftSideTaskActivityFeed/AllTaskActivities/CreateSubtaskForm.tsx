@@ -277,7 +277,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                     />
                   ) : (
                     <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px]">
-                      {selectedMember.displayName.slice(0, 1)}
+                      {selectedMember?.displayName.slice(0, 1)}
                     </div>
                   )}
                 </>
@@ -289,7 +289,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               isOpen={isAssigneeOpen}
               onClose={() => setIsAssigneeOpen(false)}
               selectedAssignees={currentAssignee ? [currentAssignee] : []}
-              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? assigneeIds[0] : null)}
+              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null)}
               buttonRef={assigneeButtonRef}
             />
 

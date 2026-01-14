@@ -11,11 +11,11 @@ interface ProjectListTableProps {
 
 const ProjectListTable: React.FC<ProjectListTableProps> = ({ projects, statuses }) => {
   const groupedData = useMemo(() => {
-    return statuses.map((status: StatusData) => {
-      const statusProjects = projects.filter((p: Project) => p.status?.id === status.id);
+    return statuses?.map((status: StatusData) => {
+      const statusProjects = projects?.filter((p: Project) => p.status?.id === status.id);
       
       // Map API project to Table project format
-      const mappedProjects = statusProjects.map((p: Project) => ({
+      const mappedProjects = statusProjects?.map((p: Project) => ({
         id: p.id,
         icon: p.icon,
         name: p.name,

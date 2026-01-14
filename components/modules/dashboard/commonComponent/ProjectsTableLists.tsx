@@ -99,7 +99,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data, hideActions, hideTa
                 <ProjectsTableHeader hideActions={hideActions} />
 
                 {/* Table Body */}
-                {data.map((group) => (
+                {data?.map((group) => (
                     <ProjectGroupItem
                         key={group.statusId}
                         group={group}

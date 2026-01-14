@@ -46,7 +46,7 @@ const TaskToolbar = ({
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
       {/* View Toggle - Horizontal Scroll on Mobile */}
       <div className="flex items-center gap-4 md:gap-6 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
-        {views.map(({ id, icon: Icon, label }) => (
+        {views?.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => onViewChange(id)}
@@ -146,20 +146,20 @@ const TaskToolbar = ({
                   >
                     All
                   </button>
-                  {statuses.map((status) => (
+                  {statuses?.map((status) => (
                     <button
-                      key={status.id}
+                      key={status?.id}
                       onClick={() => {
-                        onStatusChange(status.name);
+                        onStatusChange(status?.name);
                         setShowFilterDropdown(false);
                       }}
-                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 ${currentStatus === status.name ? "bg-blue-50 text-blue-600 font-medium" : "text-gray-700"}`}
+                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 ${currentStatus === status?.name ? "bg-blue-50 text-blue-600 font-medium" : "text-gray-700"}`}
                     >
                       <span
                         className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: status.color }}
+                        style={{ backgroundColor: status?.color }}
                       ></span>
-                      {status.name}
+                      {status?.name}
                     </button>
                   ))}
                 </div>

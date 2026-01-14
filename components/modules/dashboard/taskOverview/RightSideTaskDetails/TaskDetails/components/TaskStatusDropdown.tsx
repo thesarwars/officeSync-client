@@ -48,17 +48,17 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
 
       {isOpen && (
         <div className="absolute top-full left-0 mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50 min-w-[140px]">
-          {statuses.map((status) => (
+          {statuses?.map((status) => (
             <div
               key={status.id}
               onClick={() => {
-                onSelect(status.name.toLowerCase().replace(/[^a-z]/g, ''));
+                onSelect(status?.name.toLowerCase().replace(/[^a-z]/g, ''));
                 setIsOpen(false);
               }}
               className="flex items-center gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer first:rounded-t-lg last:rounded-b-lg"
             >
-              <span className={`w-3 h-3 ${status.color} rounded-full`}></span>
-              {status.name}
+              <span className={`w-3 h-3 ${status?.color} rounded-full`}></span>
+              {status?.name}
             </div>
           ))}
         </div>

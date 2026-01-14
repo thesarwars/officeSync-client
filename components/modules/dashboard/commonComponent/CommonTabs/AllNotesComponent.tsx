@@ -154,14 +154,14 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
   return (
     <div className="bg-white">
       <div className="divide-y divide-gray-100">
-        {notes.map((note: Note) => (
-          <div key={note.id} className="p-4 hover:bg-gray-50 transition-colors">
+        {notes?.map((note: Note) => (
+          <div key={note?.id} className="p-4 hover:bg-gray-50 transition-colors">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden relative">
-                {note.author?.avatarUrl ? (
+                {note?.author?.avatarUrl ? (
                   <Image
-                    src={note.author.avatarUrl}
-                    alt={note.author.displayName || "Author"}
+                    src={note?.author?.avatarUrl}
+                    alt={note?.author?.displayName || "Author"}
                     fill
                     className="object-cover"
                   />
@@ -174,11 +174,11 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                 <div className="flex items-center justify-between gap-4 mb-2">
                   <div className="flex flex-col">
                     <h3 className="text-sm font-semibold text-gray-900">
-                      {note.author?.displayName || "Author"}
+                      {note?.author?.displayName || "Author"}
                     </h3>
                     <span className="text-xs text-gray-500">
-                      {note.createdAt &&
-                        moment(note.createdAt).format("ddd, MMM D, hh:mm A")}
+                      {note?.createdAt &&
+                        moment(note?.createdAt).format("ddd, MMM D, hh:mm A")}
                     </span>
                   </div>
 
@@ -186,7 +186,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                     <button
                       onClick={() =>
                         setActiveDropdown(
-                          activeDropdown === note.id ? null : note.id
+                          activeDropdown === note?.id ? null : note.id
                         )
                       }
                       className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
@@ -194,7 +194,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                       <BsThreeDotsVertical className="w-4 h-4" />
                     </button>
 
-                    {activeDropdown === note.id && (
+                    {activeDropdown === note?.id && (
                       <>
                         <div
                           className="fixed inset-0 z-10"
@@ -203,7 +203,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                         <div className="absolute right-0 mt-1 z-20 w-36 bg-white rounded-lg shadow-lg border border-gray-200 py-1 overflow-hidden">
                           <button
                             onClick={() =>
-                              openEditModal({ id: note.id, body: note.body })
+                              openEditModal({ id: note?.id, body: note?.body })
                             }
                             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                           >
@@ -212,7 +212,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                           </button>
                           <button
                             onClick={() =>
-                              openDeleteModal({ id: note.id, body: note.body })
+                              openDeleteModal({ id: note?.id, body: note?.body })
                             }
                             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
                           >
@@ -226,7 +226,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                 </div>
 
                 <div className="text-sm text-gray-700 leading-relaxed max-w-none">
-                  <SafeHtml html={note.body} />
+                  <SafeHtml html={note?.body} />
                 </div>
               </div>
             </div>

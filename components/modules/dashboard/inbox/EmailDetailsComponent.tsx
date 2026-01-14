@@ -178,7 +178,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
       {/* Scrollable Messages with thin scrollbar */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
         <div className="space-y-3 sm:space-y-4">
-          {messages.map((message: ConversationMessage) => (
+          {messages?.map((message: ConversationMessage) => (
             <div key={message?.id}>
               {/* Reply Card appears ABOVE the message being replied to */}
               {replyToMessageId === message?.id && replyType && (
@@ -237,18 +237,18 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                   {/* Action buttons */}
                   <div className="flex items-center justify-between">
                     <EmailMessageActions
-                      messageId={message.id}
+                      messageId={message?.id}
                       subject={subject}
                       onReply={() => {
-                        setReplyToMessageId(message.id);
+                        setReplyToMessageId(message?.id);
                         setReplyType("reply");
                       }}
                       onReplyAll={() => {
-                        setReplyToMessageId(message.id);
+                        setReplyToMessageId(message?.id);
                         setReplyType("reply-all");
                       }}
-                      onForward={() => setForwardMessageId(message.id)}
-                      onCreateTask={() => handleCreateTask(message.id, subject)}
+                      onForward={() => setForwardMessageId(message?.id)}
+                      onCreateTask={() => handleCreateTask(message?.id, subject)}
                     />
                     <div className="text-[10px] sm:text-xs text-gray-500 whitespace-nowrap">
                       {formatDateTime(message?.receivedDateTime)}
@@ -268,12 +268,12 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                       <>
                         {/* Main email content */}
                         <SafeHtml 
-                          html={emailContent.mainContent} 
+                          html={emailContent?.mainContent} 
                           className="text-sm sm:text-base text-gray-800 email-content"
                         />
 
                         {/* Quoted content toggle */}
-                        {emailContent.quotedContent && (
+                        {emailContent?.quotedContent && (
                           <div className="mt-3">
                             <button
                               onClick={() => toggleQuotedContent(message.id)}

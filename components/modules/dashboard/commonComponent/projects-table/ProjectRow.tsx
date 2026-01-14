@@ -71,9 +71,9 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 {/* Name Column with Caret */}
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 flex items-center justify-center">
-                        {!hideTasks && tasks && tasks.length > 0 && (
+                        {!hideTasks && tasks && tasks?.length > 0 && (
                             <button
-                                onClick={(e) => onToggleTasks(project.name, e)}
+                                onClick={(e) => onToggleTasks(project?.name, e)}
                                 className="task-toggle p-1 hover:bg-gray-200 rounded transition-colors"
                             >
                                 <FaCaretDown
@@ -91,8 +91,8 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                             <div className="w-5 h-5 bg-gray-100 rounded" />
                         )}
                     </div>
-                    <span className="text-sm text-gray-950 truncate max-w-[200px]" title={project.name}>
-                        {project.name}
+                    <span className="text-sm text-gray-950 truncate max-w-[200px]" title={project?.name}>
+                        {project?.name}
                     </span>
                 </div>
 
@@ -105,18 +105,18 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                     ) : (
                         <TeamsSVGComponent />
                     )}
-                    <span className="text-sm text-gray-950 truncate">{project.team?.name || "---"}</span>
+                    <span className="text-sm text-gray-950 truncate">{project?.team?.name || "---"}</span>
                 </div>
 
                 {/* Priority Column */}
-                <div className="text-sm text-gray-950 capitalize">{project.priority}</div>
+                <div className="text-sm text-gray-950 capitalize">{project?.priority}</div>
 
                 {/* Leads Column */}
                 <div className="flex items-center">
-                    {project.lead?.avatarUrl ? (
+                    {project?.lead?.avatarUrl ? (
                         <Image
-                            src={project.lead.avatarUrl}
-                            alt={project.lead.displayName}
+                            src={project?.lead?.avatarUrl}
+                            alt={project?.lead?.displayName}
                             width={24}
                             height={24}
                             className="w-6 h-6 rounded-full"
@@ -130,17 +130,17 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
 
                 {/* Members Column */}
                 <div className="flex items-center -space-x-2">
-                    {project.assignees && project.assignees.length > 0 ? (
+                    {project?.assignees && project?.assignees?.length > 0 ? (
                         <>
-                            {project.assignees.slice(0, 3).map((member) => (
+                            {project?.assignees?.slice(0, 3).map((member) => (
                                 <div
-                                    key={member.id}
+                                    key={member?.id}
                                     className="w-6 h-6 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center"
                                 >
-                                    {member.avatarUrl ? (
+                                    {member?.avatarUrl ? (
                                         <Image
-                                            src={member.avatarUrl}
-                                            alt={member.displayName}
+                                            src={member?.avatarUrl}
+                                            alt={member?.displayName}
                                             width={24}
                                             height={24}
                                             className="w-full h-full object-cover"
@@ -150,9 +150,9 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                                     )}
                                 </div>
                             ))}
-                            {project.assignees.length > 3 && (
+                            {project?.assignees?.length > 3 && (
                                 <div className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-medium text-gray-600">
-                                    +{project.assignees.length - 3}
+                                    +{project?.assignees?.length - 3}
                                 </div>
                             )}
                         </>
@@ -167,7 +167,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 <div className="flex items-center gap-2">
                     <CalenderDateSVGComponent />
                     <span className="text-sm text-gray-950 whitespace-nowrap">
-                        {formatDate(project.startDate)}
+                        {formatDate(project?.startDate)}
                     </span>
                 </div>
 
@@ -175,17 +175,17 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 <div className="flex items-center gap-2">
                     <CalenderDateSVGComponent />
                     <span className="text-sm text-gray-950 whitespace-nowrap">
-                        {formatDate(project.endDate)}
+                        {formatDate(project?.endDate)}
                     </span>
                 </div>
 
                 {/* Status Column */}
                 <div className="flex items-center gap-2">
                     <div
-                        className={`w-3 h-3 rounded-full ${!isHex ? project.status.color : ""}`}
-                        style={isHex ? { backgroundColor: project.status.color } : {}}
+                        className={`w-3 h-3 rounded-full ${!isHex ? project?.status?.color : ""}`}
+                        style={isHex ? { backgroundColor: project?.status?.color } : {}}
                     />
-                    <span className="text-sm text-gray-950 truncate">{project.status.name}</span>
+                    <span className="text-sm text-gray-950 truncate">{project?.status?.name}</span>
                 </div>
 
                 {/* Actions Column */}

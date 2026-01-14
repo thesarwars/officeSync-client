@@ -197,28 +197,28 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                     <div className="px-4 py-3 text-xs text-red-500 text-center">
                         Failed to load projects
                     </div>
-                ) : filteredProjects.length > 0 ? (
-                    filteredProjects.map((project: Project) => (
+                ) : filteredProjects?.length > 0 ? (
+                    filteredProjects?.map((project: Project) => (
                         <button
-                            key={project.id}
+                            key={project?.id}
                             type="button"
-                            onClick={() => handleSelect(project.id)}
+                            onClick={() => handleSelect(project?.id)}
                             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                         >
                             <div className="flex items-center gap-3">
                                 {/* Project Icon/Initials */}
                                 <div className="w-8 h-8 rounded bg-blue-50 flex items-center justify-center text-blue-600">
                                     {(() => {
-                                        const icon = project.icon;
-                                        if (!icon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        const icon = project?.icon;
+                                        if (!icon) return <span className="text-xs font-semibold">{project?.identifier || getInitials(project?.name)}</span>;
                                         const FoundIcon = getLibraryIcon(icon);
-                                        if (!FoundIcon) return <span className="text-xs font-semibold">{project.identifier || getInitials(project.name)}</span>;
+                                        if (!FoundIcon) return <span className="text-xs font-semibold">{project?.identifier || getInitials(project?.name)}</span>;
                                         return React.createElement(FoundIcon, { className: "w-5 h-5" });
                                     })()}
                                 </div>
-                                <span className="text-sm text-gray-900">{project.name}</span>
+                                <span className="text-sm text-gray-900">{project?.name}</span>
                             </div>
-                            {selectedProject === project.id && (
+                            {selectedProject === project?.id && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

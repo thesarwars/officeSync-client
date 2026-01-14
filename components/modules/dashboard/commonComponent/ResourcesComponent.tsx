@@ -84,9 +84,9 @@ const ResourcesComponent = ({ source, projectId, taskId }: ResourcesComponentPro
 
         {file && !isUploading && (
           <div className="p-3 bg-gray-50 rounded-lg animate-in fade-in slide-in-from-top-1">
-            <p className="text-sm text-gray-700 font-medium truncate">{file.name}</p>
+            <p className="text-sm text-gray-700 font-medium truncate">{file?.name}</p>
             <p className="text-xs text-gray-500">
-              {(file.size / 1024).toFixed(1)} KB
+              {(file?.size / 1024).toFixed(1)} KB
             </p>
           </div>
         )}

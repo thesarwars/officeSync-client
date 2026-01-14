@@ -33,24 +33,24 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div
           className="flex items-center gap-2 px-3 py-1 rounded-full border"
-          style={{ backgroundColor: `${status.color}15`, borderColor: `${status.color}30` }}
+          style={{ backgroundColor: `${status?.color}15`, borderColor: `${status?.color}30` }}
         >
           <div
             className="w-3 h-3 rounded-full border-2"
-            style={{ backgroundColor: status.color, borderColor: `${status.color}30` }}
+            style={{ backgroundColor: status?.color, borderColor: `${status?.color}30` }}
           >
-            <div className="w-full h-full rounded-full" style={{ backgroundColor: status.color }} />
+            <div className="w-full h-full rounded-full" style={{ backgroundColor: status?.color }} />
           </div>
           <span
             className="text-sm font-semibold flex items-center gap-2"
-            style={{ color: status.color }}
+            style={{ color: status?.color }}
           >
-            {status.name}
+            {status?.name}
             <span
               className="text-white rounded-full w-5 h-5 text-xs flex items-center justify-center font-bold"
-              style={{ backgroundColor: status.color }}
+              style={{ backgroundColor: status?.color }}
             >
-              {tasks.length}
+              {tasks?.length}
             </span>
           </span>
         </div>
@@ -64,8 +64,8 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
 
       {/* tasks */}
       <div className="space-y-3">
-        {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} status={status} />
+        {tasks?.map((task) => (
+          <TaskCard key={task?.id} task={task} status={status} />
         ))}
       </div>
 
@@ -74,7 +74,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         <CreateTaskModal
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status.id}
+          initialStatusId={status?.id}
         />
       </div>
 
@@ -83,7 +83,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         <CreateTaskDrawer
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status.id}
+          initialStatusId={status?.id}
         />
       </div>
     </div>

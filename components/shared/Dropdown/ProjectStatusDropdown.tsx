@@ -140,22 +140,22 @@ const ProjectStatusDropdown: React.FC<ProjectStatusDropdownProps> = ({
                     <div className="px-4 py-3 text-xs text-red-500 text-center">
                         Failed to load statuses
                     </div>
-                ) : statuses.length > 0 ? (
-                    statuses.map((status: Status) => (
+                ) : statuses?.length > 0 ? (
+                    statuses?.map((status: Status) => (
                         <button
-                            key={status.id}
+                            key={status?.id}
                             type="button"
-                            onClick={() => handleSelect(status.id)}
+                            onClick={() => handleSelect(status?.id)}
                             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                         >
                             <div className="flex items-center gap-3">
                                 <div 
                                     className="w-3 h-3 rounded-full" 
-                                    style={{ backgroundColor: status.color }} 
+                                    style={{ backgroundColor: status?.color }} 
                                 />
-                                <span className="text-sm text-gray-900">{status.name}</span>
+                                <span className="text-sm text-gray-900">{status?.name}</span>
                             </div>
-                            {selectedStatus === status.id && (
+                            {selectedStatus === status?.id && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

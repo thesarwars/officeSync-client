@@ -53,7 +53,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   };
 
   const handleNameCancel = () => {
-    setNameText(task.name);
+    setNameText(task?.name);
     setIsEditingName(false);
   };
 
@@ -125,7 +125,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           )}
           {task?.parentTaskIdentifier && (
             <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span>{task.name} created from</span>
+              <span>{task?.name} created from</span>
               <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
               <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
             </p>
@@ -186,14 +186,14 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           </div>
         )}
 
-        {attachedFiles.length > 0 && (
+        {attachedFiles?.length > 0 && (
           <div className="space-y-1">
-            {attachedFiles.map((file, index) => (
+            {attachedFiles?.map((file, index) => (
               <div
                 key={index}
                 className="flex items-center gap-2 text-sm text-gray-600"
               >
-                <span>{file.name}</span>
+                <span>{file?.name}</span>
                 <button
                   onClick={() => removeFile(index)}
                   className="text-red-500 hover:text-red-700"

@@ -15,28 +15,28 @@ const AssigneesComponent: React.FC<AssigneesComponentProps> = ({ assignees }) =>
 
   return (
     <div className="px-4 pb-4 space-y-2">
-      {assignees.map((member) => (
+      {assignees?.map((member) => (
         <div
-          key={member.id}
+          key={member?.id}
           className="flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2"
         >
           <div className="flex items-center gap-3">
-            {member.avatarUrl ? (
+            {member?.avatarUrl ? (
               <Image
-                src={member.avatarUrl}
-                alt={member.displayName}
+                src={member?.avatarUrl}
+                alt={member?.displayName}
                 width={32}
                 height={32}
                 className="rounded-full"
               />
             ) : (
                 <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600">
-                    {member.displayName?.charAt(0) || "U"}
+                    {member?.displayName?.charAt(0) || "U"}
                 </div>
             )}
-            <span className="text-sm text-gray-900">{member.displayName}</span>
+            <span className="text-sm text-gray-900">{member?.displayName}</span>
           </div>
-          <span className="text-sm text-gray-500">{member.role}</span>
+          <span className="text-sm text-gray-500">{member?.role}</span>
         </div>
       ))}
     </div>

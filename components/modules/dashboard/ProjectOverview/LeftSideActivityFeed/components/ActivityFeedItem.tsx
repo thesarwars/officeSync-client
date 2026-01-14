@@ -79,7 +79,7 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
               className="flex items-center gap-2 bg-white px-2 py-1 rounded border border-gray-200 hover:bg-gray-50 transition-colors text-xs text-gray-600"
             >
               <AttachmentSVGComponent className="w-3 h-3" />
-              <span className="max-w-[150px] truncate">{file.originalName}</span>
+              <span className="max-w-[150px] truncate">{file?.originalName}</span>
               <FiDownload className="w-3 h-3 text-gray-400" />
             </button>
           ))}
@@ -107,10 +107,10 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-              {update.author?.avatarUrl ? (
+              {update?.author?.avatarUrl ? (
                 <Image
-                  src={update.author.avatarUrl}
-                  alt={update.author.displayName}
+                  src={update?.author?.avatarUrl}
+                  alt={update?.author?.displayName}
                   width={24}
                   height={24}
                   className="object-cover"
@@ -120,14 +120,14 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
               )}
             </div>
             <span className="text-xs sm:text-sm font-medium text-gray-700 whitespace-nowrap">
-              {update.author?.displayName}
+              {update?.author?.displayName}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-gray-400">•</span>
           <span className="text-xs sm:text-sm whitespace-nowrap">
-            {moment(update.createdAt).format("MMM D, YYYY")}
+            {moment(update?.createdAt).format("MMM D, YYYY")}
           </span>
         </div>
       </div>

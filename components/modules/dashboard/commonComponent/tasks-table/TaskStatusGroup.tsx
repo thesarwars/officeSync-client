@@ -60,7 +60,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
             {isExpanded &&
                 tasks.map((task) => (
                     <TaskRow
-                        key={task.id}
+                        key={task?.id}
                         task={task}
                         color={color}
                         formatDate={formatDate}

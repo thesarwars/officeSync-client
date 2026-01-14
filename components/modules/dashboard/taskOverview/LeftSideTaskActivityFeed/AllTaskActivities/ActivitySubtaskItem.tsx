@@ -82,7 +82,7 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
         {task?.startDate && (
           <div className="flex items-center gap-1.5 sm:gap-2 border border-gray-200 hover:bg-blue-50 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm md:text-base text-gray-950 whitespace-nowrap shrink-0">
             <DateSVGComponent className="w-4 h-4" />
-            <span>{formatDate(task.startDate)}</span>
+            <span>{formatDate(task?.startDate)}</span>
           </div>
         )}
 

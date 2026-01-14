@@ -307,10 +307,10 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
           <>
             {allMessages.map((email, index) => (
               <div
-                key={email.id}
+                key={email?.id}
                 ref={index === allMessages.length - 1 ? lastEmailElementRef : null}
-                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email.isRead ? "bg-blue-50/30" : ""}`}
-                onClick={() => handleEmailClick(email.conversationId)}
+                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email?.isRead ? "bg-blue-50/30" : ""}`}
+                onClick={() => handleEmailClick(email?.conversationId)}
               >
                 <div className="flex items-start gap-2 sm:gap-3">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">

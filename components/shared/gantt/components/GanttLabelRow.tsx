@@ -66,7 +66,7 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
           className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
           style={{ backgroundColor: label.color }}
         >
-          {label.icon ? React.createElement(getLibraryIcon(label.icon) || 'div', { className: "w-4 h-4", color: "white" }) : (
+          {label?.icon ? React.createElement(getLibraryIcon(label.icon) || 'div', { className: "w-4 h-4", color: "white" }) : (
             <div className="w-2 h-2 rounded-full bg-white" />
           )}
         </div>

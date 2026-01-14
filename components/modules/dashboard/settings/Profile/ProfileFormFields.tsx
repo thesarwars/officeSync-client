@@ -36,7 +36,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
           }`}
         />
         {errors.displayName && (
-          <p className="text-sm text-red-600">{errors.displayName.message}</p>
+          <p className="text-sm text-red-600">{errors.displayName?.message}</p>
         )}
       </div>
 
@@ -54,7 +54,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
           }`}
         />
         {errors.email && (
-          <p className="text-sm text-red-600">{errors.email.message}</p>
+          <p className="text-sm text-red-600">{errors.email?.message}</p>
         )}
       </div>
 
@@ -88,7 +88,7 @@ export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
           </div>
         </div>
         {errors.timezone && (
-          <p className="text-sm text-red-600">{errors.timezone.message}</p>
+          <p className="text-sm text-red-600">{errors.timezone?.message}</p>
         )}
       </div>
     </>

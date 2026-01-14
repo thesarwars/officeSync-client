@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { FiCheck, FiX } from "react-icons/fi";
-import RichTextEditorModal from "./RichTextEditorModal";
+
 import SafeHtml from "@/components/shared/SafeHtml";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import LibraryIconModal from "@/components/shared/Icons/LibraryIconModal";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
+import RichTextEditorModal from "@/components/shared/DetailsOverview/RichTextEditorModal";
 
 interface ProjectHeaderProps {
   name: string;

@@ -86,10 +86,10 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
         </div>
 
         {/* File Preview */}
-        {attachedFiles.length > 0 && (
+        {attachedFiles?.length > 0 && (
           <div className="px-4 py-2 border-b border-gray-200">
             <div className="flex flex-wrap gap-2">
-              {attachedFiles.map((file, index) => (
+              {attachedFiles?.map((file, index) => (
                 <div
                   key={index}
                   className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md"

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
@@ -8,14 +9,26 @@ import SortSVGComponent from "@/public/assets/dashboard-svg/Sort";
 interface AssignedToolbarProps {
     activeView: "projects" | "tasks";
     onViewChange: (view: "projects" | "tasks") => void;
+    onStatusFilterChange: (status: string) => void;
+    currentStatusFilter: string;
+    onSortChange: (sort: string) => void;
+    currentSort: string;
+    statuses: any[];
 }
 
 const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
     activeView,
     onViewChange,
+    onStatusFilterChange,
+    currentStatusFilter,
+    onSortChange,
+    currentSort,
+    statuses,
 }) => {
     const [showFilterDropdown, setShowFilterDropdown] = useState(false);
     const [showSortDropdown, setShowSortDropdown] = useState(false);
+
+    const sortOptions = ["All", "Low", "Medium", "High", "New to Old", "Old to New"];
 
     return (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
@@ -59,19 +72,33 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
                         className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
                     >
                         <FilterSVGComponent color="#71717A" />
-                        <span className="text-sm font-medium text-gray-700">Filter</span>
+                        <span className="text-sm font-medium text-gray-700">
+                            {currentStatusFilter === "All" ? "Filter" : currentStatusFilter}
+                        </span>
                     </button>
                     {showFilterDropdown && (
                         <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                All
+                            <button 
+                                onClick={() => {
+                                    onStatusFilterChange("All");
+                                    setShowFilterDropdown(false);
+                                }}
+                                className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === "All" ? "text-blue-600 font-medium" : "text-gray-700"}`}
+                            >
+                                All Status
                             </button>
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                Active
-                            </button>
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                Completed
-                            </button>
+                            {statuses.map((status) => (
+                                <button 
+                                    key={status.id}
+                                    onClick={() => {
+                                        onStatusFilterChange(status.name);
+                                        setShowFilterDropdown(false);
+                                    }}
+                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === status.name ? "text-blue-600 font-medium" : "text-gray-700"}`}
+                                >
+                                    {status.name}
+                                </button>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -86,22 +113,24 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
                         className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
                     >
                         <SortSVGComponent color="#71717A" />
-                        <span className="text-sm font-medium text-gray-700">Sort</span>
+                        <span className="text-sm font-medium text-gray-700">
+                            {currentSort === "" || currentSort === "All" ? "Sort" : currentSort}
+                        </span>
                     </button>
                     {showSortDropdown && (
                         <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                Name (A-Z)
-                            </button>
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                Name (Z-A)
-                            </button>
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                Date Created
-                            </button>
-                            <button className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                                End Date
-                            </button>
+                            {sortOptions.map((option) => (
+                                <button 
+                                    key={option}
+                                    onClick={() => {
+                                        onSortChange(option);
+                                        setShowSortDropdown(false);
+                                    }}
+                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentSort === option ? "text-blue-600 font-medium" : "text-gray-700"}`}
+                                >
+                                    {option}
+                                </button>
+                            ))}
                         </div>
                     )}
                 </div>

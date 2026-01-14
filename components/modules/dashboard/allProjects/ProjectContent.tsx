@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
-
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
-import { projectsData } from "./gantt/ganttData";
-import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import { ganttChartProjectData } from "./gantt/projectGanttChartData";
+import { useGetAllProjectsQuery, useGetGanttChartDataQuery } from "@/lib/api/projectsApi";
 import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ProjectToolbar from "./ProjectToolbar";
@@ -22,11 +21,6 @@ interface ProjectContentProps {
   onMonthlyClick?: () => void;
 }
 
-interface SelectedTask {
-  projectId: number;
-  taskIndex: number;
-}
-
 const ProjectContent = ({
   activeView,
   onViewChange,
@@ -35,8 +29,8 @@ const ProjectContent = ({
   onTodayClick,
   onMonthlyClick,
 }: ProjectContentProps) => {
-  const [expandedProjects, setExpandedProjects] = useState<number[]>([]);
-  const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
+  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Filter and Sort State
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -77,7 +71,6 @@ const ProjectContent = ({
         return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
       }
       if (sortBy === "Medium") {
-        // Putting medium first, then high, then low
         const mediumSizedOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
         return (mediumSizedOrder[b.priority] || 0) - (mediumSizedOrder[a.priority] || 0);
       }
@@ -104,24 +97,67 @@ const ProjectContent = ({
 
   const totalPages = Math.ceil(processedProjects.length / itemsPerPage);
 
-  // Sync expanded state between task list and view
-  const handleProjectExpand = (projectIds: number[]) => {
-    setExpandedProjects(projectIds);
-  };
+  // Get current expanded project data
+  const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
+  
+  // Fetch gantt data for the expanded project
+  const { data: ganttApiData } = useGetGanttChartDataQuery(
+    expandedProjectId as string,
+    { skip: !expandedProjectId }
+  );
 
-  // Handle task selection
-  const handleTaskSelect = (projectId: number, taskIndex: number) => {
-    if (
-      selectedTask?.projectId === projectId &&
-      selectedTask?.taskIndex === taskIndex
-    ) {
-      // Deselect if clicking the same task
-      setSelectedTask(null);
-    } else {
-      // Select new task
-      setSelectedTask({ projectId, taskIndex });
-    }
-  };
+  const expandedProjectData = useMemo(() => {
+    if (!expandedProjectId) return null;
+    
+    const project = processedProjects.find(p => p.id === expandedProjectId);
+    if (!project) return null;
+    
+    // Use fallback data if API returns empty arrays and project ID matches
+    const shouldUseFallback = 
+      expandedProjectId === ganttChartProjectData.projectId &&
+      (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length);
+    
+    // console.log('🔍 Gantt Debug:', {
+    //   expandedProjectId,
+    //   projectName: project.name,
+    //   ganttApiData,
+    //   tasks: shouldUseFallback ? ganttChartProjectData.tasks : (ganttApiData?.tasks || []),
+    //   labels: shouldUseFallback ? ganttChartProjectData.labels : (ganttApiData?.labels || []),
+    //   usingFallback: shouldUseFallback
+    // });
+    
+    // Use API data if available, otherwise use fallback data
+    return {
+      project,
+      tasks: shouldUseFallback ? ganttChartProjectData.tasks : (ganttApiData?.tasks || []),
+      labels: shouldUseFallback ? ganttChartProjectData.labels : (ganttApiData?.labels || [])
+    };
+  }, [expandedProjectId, processedProjects, ganttApiData]);
+
+  const onStatusFilterChange = useCallback((status: string) => {
+    setStatusFilter(status);
+    setPage(1);
+  }, []);
+
+  const onSortChange = useCallback((sort: string) => {
+    setSortBy(sort);
+    setPage(1);
+  }, []);
+
+  const onExpandChange = useCallback((ids: string[]) => {
+    setExpandedProjects(ids);
+  }, []);
+
+  const ganttData = useMemo(() => {
+    if (!expandedProjectId) return undefined;
+    return {
+      projectId: expandedProjectId,
+      tasks: expandedProjectId === ganttChartProjectData.projectId && 
+             (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length)
+        ? ganttChartProjectData.tasks
+        : (ganttApiData?.tasks || [])
+    };
+  }, [expandedProjectId, ganttApiData]);
 
   if (projectsLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -134,25 +170,15 @@ const ProjectContent = ({
       </div>
     );
   }
-  // console.log("processedProjects", processedProjects);
-  // console.log("statusFilter", statusFilter);
-  // console.log("sortBy", sortBy);
 
   return (
     <div className="space-y-4">
       <ProjectToolbar
         activeView={activeView}
         onViewChange={onViewChange}
-        // Custom sort/filter handlers
-        onStatusFilterChange={(status) => {
-          setStatusFilter(status);
-          setPage(1);
-        }}
+        onStatusFilterChange={onStatusFilterChange}
         currentStatusFilter={statusFilter}
-        onSortChange={(sort) => {
-          setSortBy(sort);
-          setPage(1);
-        }}
+        onSortChange={onSortChange}
         currentSort={sortBy}
         statuses={statuses}
         onTodayClick={onTodayClick}
@@ -182,24 +208,22 @@ const ProjectContent = ({
 
           {activeView === "gantt" && (
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto h-[650px]">
+              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
                 <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttProjectsTaskList
-                      projects={projectsData}
-                      onExpandChange={handleProjectExpand}
+                      projects={processedProjects as Project[]}
+                      onExpandChange={onExpandChange}
                       expandedProjects={expandedProjects}
-                      selectedTask={selectedTask}
-                      onTaskSelect={handleTaskSelect}
+                      ganttData={ganttData}
                     />
                   </div>
                   <div className="overflow-hidden">
                     <GanttView
-                      projects={projectsData}
-                      expandedProjects={expandedProjects}
+                      projectData={expandedProjectData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
-                      selectedTask={selectedTask}
+                      externalScrollRef={ganttScrollContainerRef}
                     />
                   </div>
                 </div>

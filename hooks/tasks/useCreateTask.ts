@@ -5,7 +5,7 @@ import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settin
 import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
-import { fileToBase64 } from "@/lib/utils/fileUtils";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { toast } from "sonner";
@@ -39,6 +39,7 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
     
     // Mutation
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
+    const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
     const {
         register,
@@ -132,18 +133,11 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
 
     const onSubmit = async (data: TaskFormData) => {
         try {
-            let base64File = "";
-            if (uploadedFile) {
-                const converted = await fileToBase64(uploadedFile);
-                base64File = converted.base64Data;
-            }
-
             const payload = {
                 name: data.taskName || null,
                 shortSummary: taskSummary || null,
                 statusId: data.status || null,
                 teamId: data.team || null,
-                // assignees: Array.isArray(data.assignees) ? data.assignees : [data.assignees],
                 assignees: Array.isArray(data.assignees) ? data.assignees : (data.assignees ? [data.assignees] : []),
                 projectId: data.project || null,
                 startDate: data.startDate || null,
@@ -151,20 +145,38 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
                 priority: data.priority || null,
                 label: data.label || null,
                 budget: data.budget ? Number(data.budget) : undefined,
-                // description: data.description || null, 
-                attachment: base64File,
                 parentTaskId: parentTaskId || null,
             };
 
-            await createTask(payload).unwrap();
-            toast.success("Task created successfully");
+            const response = await createTask(payload).unwrap();
+            const taskId = response?.data?.id || response?.id;
+
+            if (uploadedFile && taskId) {
+                try {
+                    const formData = new FormData();
+                    formData.append("file", uploadedFile);
+                    formData.append("source", "task");
+                    formData.append("taskId", taskId);
+                    
+                    await uploadFile(formData).unwrap();
+                    toast.success("Task created and file uploaded successfully");
+                } catch (uploadError: unknown) {
+                    console.error("File upload error:", uploadError);
+                    toast.error("Task created, but file upload failed");
+                }
+            } else {
+                toast.success("Task created successfully");
+            }
+
             reset();
             setTaskSummary("");
             setUploadedFile(null);
             onClose();
         } catch (error: unknown) {
-            const err = error as { data?: { message?: string } };
-            toast.error(err.data?.message || "Failed to create task");
+            console.error("Task creation error:", error);
+            const err = error as { data?: { message?: string }; message?: string };
+            const errorMessage = err.data?.message || err.message || "Failed to create task";
+            toast.error(errorMessage);
         }
     };
 
@@ -174,7 +186,7 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
         handleSubmit,
         errors,
         isLoadingData,
-        isCreating,
+        isCreating: isCreating || isUploading,
         statusOptions,
         teamOptions,
         memberOptions,

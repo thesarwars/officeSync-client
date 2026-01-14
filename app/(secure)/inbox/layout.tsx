@@ -52,7 +52,7 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
-    <div className="h-full bg-gray-50 pt-20 pb-16 lg:pt-0 lg:pb-0 p-2 sm:p-4 flex flex-col overflow-hidden">
+    <div className="h-full bg-gray-50 pt-20 pb-4 lg:pt-0 lg:pb-0 p-2 sm:p-4 flex flex-col overflow-hidden">
       {/* Fixed Email Topbar - Hidden on mobile when showing NewEmail */}
       <div className={`shrink-0 ${showNewEmail ? "lg:block hidden" : ""}`}>
         <EmailTopbar

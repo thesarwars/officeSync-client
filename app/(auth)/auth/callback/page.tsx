@@ -48,7 +48,7 @@ const AuthCallbackPage = () => {
     if (isProcessed.current) return;
 
     if (data && data.success) {
-      // console.log("callback data", data);
+      console.log("callback data", data);
       const { accessToken, refreshToken, user } = data.data;
 
       const setupAuth = async () => {

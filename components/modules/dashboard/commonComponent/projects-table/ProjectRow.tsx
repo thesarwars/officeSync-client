@@ -1,17 +1,18 @@
-"use client";
-import React, { useState, useMemo } from "react";
+import React from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineDelete } from "react-icons/ai";
-import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
-import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
+import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
 import TeamsSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Teams";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import ProjectTasks from "./ProjectTasks";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { TableProject } from "../ProjectsTableLists";
+
+import { useDropdown } from "@/hooks/useDropdown";
 
 interface ProjectRowProps {
     project: TableProject;
@@ -22,6 +23,8 @@ interface ProjectRowProps {
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
     formatDate: (d: string | undefined) => string;
     onDeleteProject: (id: string, name: string) => void;
+    hideActions?: boolean;
+    hideTasks?: boolean;
 }
 
 const ProjectRow: React.FC<ProjectRowProps> = ({
@@ -33,23 +36,27 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     onCreateTask,
     formatDate,
     onDeleteProject,
+    hideActions,
+    hideTasks,
 }) => {
     const { data: tasks } = useGetAllTasksQuery({ projectId: project.id });
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const {
+        isDropdownOpen,
+        dropdownPosition,
+        buttonRef,
+        dropdownRef,
+        toggleDropdown,
+        closeDropdown,
+    } = useDropdown();
 
-    const ProjectIcon = useMemo(() => {
-        return project.icon ? getLibraryIcon(project.icon) : null;
-    }, [project.icon]);
-
-    const TeamIcon = useMemo(() => {
-        return project.team?.icon ? getTeamIcon(project.team.icon) : null;
-    }, [project.team]);
+    const ProjectIcon = useGetLibraryIcon(project.icon);
+    const TeamIcon = useGetTeamIcon(project.team?.icon);
 
     const isHex = project.status.color.startsWith("#");
 
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsDropdownOpen(false);
+        closeDropdown();
         onDeleteProject(project.id, project.name);
     };
 
@@ -57,14 +64,14 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
         <div key={project.id}>
             <div
                 onClick={(e) => onProjectClick(project.id, e)}
-                className={`grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
+                className={`grid ${hideActions ? "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr]" : "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px]"} gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
                     index % 2 === 1 ? "bg-black/5" : ""
                 }`}
             >
                 {/* Name Column with Caret */}
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 flex items-center justify-center">
-                        {tasks && tasks.length > 0 && (
+                        {!hideTasks && tasks && tasks.length > 0 && (
                             <button
                                 onClick={(e) => onToggleTasks(project.name, e)}
                                 className="task-toggle p-1 hover:bg-gray-200 rounded transition-colors"
@@ -182,28 +189,29 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 </div>
 
                 {/* Actions Column */}
-                <div className="actions-menu relative flex items-center justify-center">
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setIsDropdownOpen(!isDropdownOpen);
-                        }}
-                        className="p-1.5 hover:bg-gray-200 rounded transition-colors"
-                    >
-                        <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
-                    </button>
+                {!hideActions && (
+                    <div className="actions-menu relative flex items-center justify-center">
+                        <button
+                            ref={buttonRef}
+                            onClick={toggleDropdown}
+                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                        >
+                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                        </button>
 
-                    {/* Dropdown Menu */}
-                    {isDropdownOpen && (
-                        <>
-                            <div
-                                className="fixed inset-0 z-10"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsDropdownOpen(false);
+                        {/* Dropdown Menu - Portaled */}
+                        {isDropdownOpen && dropdownPosition && createPortal(
+                            <div 
+                                ref={dropdownRef}
+                                style={{ 
+                                    position: 'absolute', 
+                                    top: dropdownPosition.top + 4, 
+                                    left: dropdownPosition.left,
+                                    zIndex: 9999 
                                 }}
-                            />
-                            <div className="absolute right-0 top-8 z-20 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
+                                className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <button
                                     onClick={handleDeleteClick}
                                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
@@ -211,22 +219,25 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                                     <AiOutlineDelete className="w-4 h-4" />
                                     <span>Delete Project</span>
                                 </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+                            </div>,
+                            document.body
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Expanded Tasks Section */}
-            <ProjectTasks
-                projectId={project.id}
-                projectName={project.name}
-                projectIcon={project.icon}
-                tasks={tasks || []}
-                isExpanded={isExpanded}
-                onToggleTasks={onToggleTasks}
-                onCreateTask={onCreateTask}
-            />
+            {!hideTasks && (
+                <ProjectTasks
+                    projectId={project.id}
+                    projectName={project.name}
+                    projectIcon={project.icon}
+                    tasks={tasks || []}
+                    isExpanded={isExpanded}
+                    onToggleTasks={onToggleTasks}
+                    onCreateTask={onCreateTask}
+                />
+            )}
         </div>
     );
 };

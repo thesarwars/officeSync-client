@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useCallback } from "react";
 import GanttTaskList from "./gantt/GanttTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
-import { tasksData } from "./gantt/tasksData";
+import { ganttChartTaskData } from "./gantt/TaskGanttChartData";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -20,9 +20,6 @@ interface TaskContentProps {
   sortBy: string;
 }
 
-interface SelectedTask {
-  taskId: number;
-}
 
 const TaskContent = ({
   activeView,
@@ -32,8 +29,8 @@ const TaskContent = ({
   statusFilter,
   sortBy,
 }: TaskContentProps) => {
-  const [expandedTasks, setExpandedTasks] = useState<number[]>([]);
-  const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
+  const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
+  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Pagination State
   const [page, setPage] = useState(1);
@@ -41,11 +38,8 @@ const TaskContent = ({
 
   // Data Fetching
   const queryParams = useMemo(() => {
-    const params: Record<string, string> = {};
-    if (projectIdFromUrl) {
-      params.projectId = projectIdFromUrl;
-    }
-    return params;
+    if (!projectIdFromUrl) return {};
+    return { projectId: projectIdFromUrl };
   }, [projectIdFromUrl]);
 
   const { data: tasks, isLoading: tasksLoading, error: tasksError } = useGetAllTasksQuery(queryParams);
@@ -97,19 +91,16 @@ const TaskContent = ({
 
   const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
 
-  // Sync expanded state between task list and view
-  const handleTaskExpand = (taskIds: number[]) => {
-    setExpandedTasks(taskIds);
-  };
 
-  // Handle task selection
-  const handleTaskSelect = (taskId: number) => {
-    if (selectedTask?.taskId === taskId) {
-      setSelectedTask(null);
-    } else {
-      setSelectedTask({ taskId });
-    }
-  };
+  const onExpandChange = useCallback((ids: string[]) => {
+    setExpandedTasks(ids);
+  }, []);
+
+  const ganttData = useMemo(() => {
+    return (expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.project.id) 
+      ? ganttChartTaskData 
+      : null;
+  }, [expandedTasks, filteredTasks]);
 
   if (tasksLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -159,24 +150,21 @@ const TaskContent = ({
 
           {activeView === "gantt" && (
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto h-[650px]">
+              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
                 <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttTaskList
-                      tasks={tasksData}
-                      onExpandChange={handleTaskExpand}
+                      tasks={filteredTasks as Task[]}
+                      onExpandChange={onExpandChange}
                       expandedTasks={expandedTasks}
-                      selectedTask={selectedTask}
-                      onTaskSelect={handleTaskSelect}
                     />
                   </div>
                   <div className="overflow-hidden">
                     <GanttView
-                      tasks={tasksData}
-                      expandedTasks={expandedTasks}
+                      projectData={ganttData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
-                      selectedStandaloneTask={selectedTask}
+                      externalScrollRef={ganttScrollContainerRef}
                     />
                   </div>
                 </div>

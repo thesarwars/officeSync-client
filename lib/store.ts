@@ -4,6 +4,7 @@ import authReducer from "./slice/authSlice";
 import userReducer from "./slice/userSlice";
 import onboardingReducer from "./slice/onboardingSlice";
 import storage from "redux-persist/lib/storage";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import {
   persistReducer,
   persistStore,
@@ -44,10 +45,13 @@ export const store = configureStore({
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {
-        ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
+        ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER, "baseApi/executeQuery/fulfilled"],
+        ignoredPaths: ["baseApi.queries"],
       },
     }).concat(baseApi.middleware),
 });
+
+setupListeners(store.dispatch);
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

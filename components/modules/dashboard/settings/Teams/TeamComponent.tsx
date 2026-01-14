@@ -20,6 +20,7 @@ import EmptyStateComponent from "@/components/shared/EmptyStateComponent";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import useDebounce from "@/hooks/useDebounce";
 import { Team } from "@/types/TeamType";
+import { useRole } from "@/hooks/useRole";
 
 type FilterStatus = "All" | "Active" | "Inactive";
 
@@ -35,6 +36,8 @@ const TeamComponent = () => {
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const { isAdminOrOwner } = useRole();
 
   useLayoutEffect(() => {
     if (isDropdownOpen && filterButtonRef.current && filterDropdownRef.current) {
@@ -130,8 +133,13 @@ const TeamComponent = () => {
         title="Teams"
         actionButton={
           <button
-            onClick={() => setIsModalOpen(true)}
-            className="w-[127px] h-10 px-2 py-3.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+            onClick={() => isAdminOrOwner && setIsModalOpen(true)}
+            disabled={!isAdminOrOwner}
+            className={`w-[127px] h-10 px-2 py-3.5 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+              isAdminOrOwner 
+                ? "bg-blue-600 hover:bg-blue-700" 
+                : "bg-blue-400 cursor-not-allowed opacity-70"
+            }`}
           >
             <LuPlus className="w-5 h-5 text-white" />
             <span>New Team</span>
@@ -198,8 +206,13 @@ const TeamComponent = () => {
 
           <div className="hidden lg:block">
             <button
-              onClick={() => setIsModalOpen(true)}
-              className="w-[127px] h-10 px-2.5 py-3.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+              onClick={() => isAdminOrOwner && setIsModalOpen(true)}
+              disabled={!isAdminOrOwner}
+              className={`w-[127px] h-10 px-2.5 py-3.5 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+                isAdminOrOwner 
+                  ? "bg-blue-600 hover:bg-blue-700" 
+                  : "bg-blue-400 cursor-not-allowed opacity-70"
+              }`}
             >
               <LuPlus className="w-5 h-5" />
               <span>New Team</span>

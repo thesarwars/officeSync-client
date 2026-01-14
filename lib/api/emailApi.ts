@@ -95,6 +95,40 @@ const emailApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Email"],
     }),
+
+    markAsRead: builder.mutation({
+      query: (id: string) => ({
+        url: `/email/messages/${id}/read`,
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Email"],
+    }),
+
+    markAsUnread: builder.mutation({
+      query: (id: string) => ({
+        url: `/email/messages/${id}/unread`,
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Email"],
+    }),
+
+    markMultipleAsRead: builder.mutation({
+      query: (data: { messageIds: string[] }) => ({
+        url: "/email/messages/mark-read",
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: ["Email"],
+    }),
+
+    markMultipleAsUnread: builder.mutation({
+      query: (data: { messageIds: string[] }) => ({
+        url: "/email/messages/mark-unread",
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: ["Email"],
+    }),
   }),
 });
 
@@ -107,4 +141,8 @@ export const {
   useReplyToEmailMutation,
   useForwardEmailMutation,
   useSetFollowUpReminderMutation,
+  useMarkAsReadMutation,
+  useMarkAsUnreadMutation,
+  useMarkMultipleAsReadMutation,
+  useMarkMultipleAsUnreadMutation,
 } = emailApi;

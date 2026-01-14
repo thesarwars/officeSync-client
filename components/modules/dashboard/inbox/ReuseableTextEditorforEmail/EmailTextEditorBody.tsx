@@ -1,4 +1,5 @@
 "use client";
+import  { useEffect } from "react";
 
 import { EditorContent } from "@tiptap/react";
 
@@ -26,6 +27,12 @@ const EmailTextEditorBody = ({
     minHeight,
     maxHeight,
   });
+
+  useEffect(() => {
+    if (editor && initialContent && editor.isEmpty) {
+      editor.commands.setContent(initialContent);
+    }
+  }, [initialContent, editor]);
 
   if (!editor) {
     return (

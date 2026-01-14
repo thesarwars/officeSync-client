@@ -35,7 +35,7 @@ const TeamTable: React.FC<TeamTableProps> = ({ teams, onEdit, onDelete }) => {
     <div className="w-full bg-white overflow-x-auto">
       <div className="min-w-[600px]">
         {/* Table Header */}
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 px-6 py-4 border-b border-gray-200 bg-white sticky top-0 z-10">
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_0.5fr] gap-4 px-6 py-4 border-b border-gray-200 bg-white sticky top-0 z-10">
           <div className="flex items-center gap-1 text-sm font-medium text-gray-950 pl-6 cursor-pointer hover:text-blue-600 transition-colors">
             Name
             <GoArrowDown className="w-4 h-4" />
@@ -44,6 +44,7 @@ const TeamTable: React.FC<TeamTableProps> = ({ teams, onEdit, onDelete }) => {
           <div className="text-sm font-medium text-gray-950">Members</div>
           <div className="text-sm font-medium text-gray-950">Tasks</div>
           <div className="text-sm font-medium text-gray-950">Created</div>
+          <div className="text-sm font-medium text-gray-950 text-right">Action</div>
         </div>
 
         {/* Table Body */}

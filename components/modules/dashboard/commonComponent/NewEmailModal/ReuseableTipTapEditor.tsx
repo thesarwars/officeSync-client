@@ -33,6 +33,12 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
     maxHeight: "280px",
   });
 
+  React.useEffect(() => {
+    if (editor && content && editor.isEmpty) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
+
   // const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   //   const files = Array.from(e.target.files || []);
   //   const newAttachments: AttachedFile[] = files.map((file) => ({

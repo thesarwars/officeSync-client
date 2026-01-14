@@ -1,5 +1,5 @@
-"use client";
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { BsInfoSquare, BsThreeDotsVertical } from "react-icons/bs";
@@ -9,12 +9,15 @@ import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import { Task } from "@/types/tasks/Tasks";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
+import { useDropdown } from "@/hooks/useDropdown";
+
 interface TaskRowProps {
     task: Task;
     color: string;
     formatDate: (dateString?: string) => string | null;
     getStatusDotColor: (color: string) => { backgroundColor: string };
     onDelete: (id: string, name: string) => void;
+    hideActions?: boolean;
 }
 
 const TaskRow: React.FC<TaskRowProps> = ({
@@ -23,8 +26,17 @@ const TaskRow: React.FC<TaskRowProps> = ({
     formatDate,
     getStatusDotColor,
     onDelete,
+    hideActions,
 }) => {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const {
+        isDropdownOpen,
+        dropdownPosition,
+        buttonRef,
+        dropdownRef,
+        toggleDropdown,
+        closeDropdown,
+    } = useDropdown();
+    
     const router = useRouter();
   
     const ProjectIcon = useMemo(() => {
@@ -33,15 +45,13 @@ const TaskRow: React.FC<TaskRowProps> = ({
 
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsDropdownOpen(false);
+        closeDropdown();
         onDelete(task.id, task.name);
     };
 
     const handleRowClick = () => {
         router.push(`/task/${task.id}`);
     };
-
-  
 
     return (
         <div
@@ -160,28 +170,29 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 </div>
 
                 {/* Actions Menu */}
-                <div className="relative ml-2">
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setIsDropdownOpen(!isDropdownOpen);
-                        }}
-                        className="p-1.5 hover:bg-gray-200 rounded transition-colors"
-                    >
-                        <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
-                    </button>
+                {!hideActions && (
+                    <div className="relative ml-2">
+                        <button
+                            ref={buttonRef}
+                            onClick={toggleDropdown}
+                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                        >
+                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                        </button>
 
-                    {/* Dropdown Menu */}
-                    {isDropdownOpen && (
-                        <>
-                            <div
-                                className="fixed inset-0 z-10"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsDropdownOpen(false);
+                        {/* Dropdown Menu - Portaled */}
+                        {isDropdownOpen && dropdownPosition && createPortal(
+                            <div 
+                                ref={dropdownRef}
+                                style={{ 
+                                    position: 'absolute', 
+                                    top: dropdownPosition.top + 4, 
+                                    left: dropdownPosition.left,
+                                    zIndex: 9999 
                                 }}
-                            />
-                            <div className="absolute right-0 top-8 z-20 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
+                                className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <button
                                     onClick={handleDeleteClick}
                                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
@@ -189,10 +200,11 @@ const TaskRow: React.FC<TaskRowProps> = ({
                                     <AiOutlineDelete className="w-4 h-4" />
                                     <span>Delete Task</span>
                                 </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+                            </div>,
+                            document.body
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

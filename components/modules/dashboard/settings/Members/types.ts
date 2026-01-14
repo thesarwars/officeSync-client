@@ -9,6 +9,8 @@ export interface Member {
   lastSeen: string;
   status: "Active";
   avatarUrl: string | null;
+  teamId?: string;
+  teamName?: string;
 }
 
 export interface Invite {
@@ -20,6 +22,7 @@ export interface Invite {
   lastSeen: string;
   status: "Invited";
   avatarUrl: null;
+  teamId?: string;
 }
 
 export type UnifiedMember = Member | Invite;

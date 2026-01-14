@@ -1,225 +1,156 @@
+
 "use client";
-import { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 import AssignedToolbar from "./AssignedToolbar";
-import ProjectsTable from "../commonComponent/ProjectsTableLists";
+import ProjectsTable, { TableProject } from "../commonComponent/ProjectsTableLists";
 import TasksTable from "../commonComponent/TasksTableLists";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
-
-// Demo data for projects (will be replaced with API call)
-const demoProjectsData = [
-    {
-        status: "Brainstorm",
-        statusId: "brainstorm-id",
-        statusColor: "bg-purple-500",
-        statusBgColor: "bg-purple-50",
-        projects: [
-            {
-                id: "1",
-                identifier: "PROJ-1",
-                icon: "Briefcase",
-                name: "Project name 1",
-                team: {
-                    id: "team1",
-                    name: "TEM1",
-                    identifier: "T1",
-                },
-                priority: "medium",
-                leads: 0,
-                members: 0,
-                startDate: "2024-06-25",
-                endDate: "2024-06-25",
-                createdAt: "2024-06-25",
-                status: {
-                    id: "s1",
-                    name: "Brainstorm",
-                    color: "#A855F7",
-                    order: 1,
-                },
-            },
-        ],
-    },
-    {
-        status: "To-do",
-        statusId: "todo-id",
-        statusColor: "bg-green-500",
-        statusBgColor: "bg-green-50",
-        projects: [
-            {
-                id: "2",
-                identifier: "PROJ-2",
-                icon: "Layers",
-                name: "Project name 2",
-                team: {
-                    id: "team1",
-                    name: "TEM1",
-                    identifier: "T1",
-                },
-                priority: "high",
-                leads: 0,
-                members: 0,
-                startDate: "2024-06-25",
-                endDate: "2024-06-25",
-                createdAt: "2024-06-25",
-                status: {
-                    id: "s2",
-                    name: "To-do",
-                    color: "#22C55E",
-                    order: 2,
-                },
-            },
-        ],
-    },
-    {
-        status: "On-hold",
-        statusId: "on-hold-id",
-        statusColor: "bg-red-500",
-        statusBgColor: "bg-red-50",
-        projects: [
-            {
-                id: "3",
-                identifier: "PROJ-3",
-                icon: "AlertCircle",
-                name: "Project name 3",
-                team: {
-                    id: "team1",
-                    name: "TEM1",
-                    identifier: "T1",
-                },
-                priority: "low",
-                leads: 0,
-                members: 0,
-                startDate: "2024-06-25",
-                endDate: "2024-06-25",
-                createdAt: "2024-06-25",
-                status: {
-                    id: "s3",
-                    name: "On-hold",
-                    color: "#EF4444",
-                    order: 3,
-                },
-            },
-        ],
-    },
-];
-
-// Demo data for tasks (will be replaced with API call)
-const demoTaskData = [
-    {
-        id: "1",
-        taskIdentifier: "TSK-1",
-        name: "1st task created",
-        project: {
-            id: "proj2",
-            name: "Project 2",
-            identifier: "P2",
-            icon: "Briefcase",
-        },
-        priority: "medium",
-        startDate: "2024-01-15",
-        endDate: "2024-03-20",
-        status: {
-            id: "t1",
-            name: "To-do",
-            color: "#A3E635",
-            order: 1,
-        },
-        parentTaskIdentifier: "",
-        assignees: [
-            {
-                id: "m1",
-                displayName: "Member 1",
-                email: "m1@example.com",
-                avatarUrl: null,
-                role: "Member",
-            },
-        ],
-    },
-    {
-        id: "2",
-        taskIdentifier: "TSK-2",
-        name: "2nd task created",
-        project: {
-            id: "proj2",
-            name: "Project 2",
-            identifier: "P2",
-            icon: "Briefcase",
-        },
-        priority: "high",
-        startDate: "2024-01-15",
-        endDate: "2024-03-20",
-        status: {
-            id: "t1",
-            name: "To-do",
-            color: "#A3E635",
-            order: 1,
-        },
-        parentTaskIdentifier: "1st task created",
-        assignees: [
-            {
-                id: "m1",
-                displayName: "Member 1",
-                email: "m1@example.com",
-                avatarUrl: null,
-                role: "Member",
-            },
-        ],
-    },
-    {
-        id: "3",
-        taskIdentifier: "TSK-3",
-        name: "3rd task created",
-        project: {
-            id: "proj2",
-            name: "Project 2",
-            identifier: "P2",
-            icon: "Briefcase",
-        },
-        priority: "low",
-        startDate: "2024-01-15",
-        endDate: "2024-07-30",
-        status: {
-            id: "t2",
-            name: "Brainstorm",
-            color: "#C084FC",
-            order: 2,
-        },
-        parentTaskIdentifier: "",
-        assignees: [
-            {
-                id: "m1",
-                displayName: "Member 1",
-                email: "m1@example.com",
-                avatarUrl: null,
-                role: "Member",
-            },
-        ],
-    },
-];
+import { useGetMyProjectsQuery, useGetMyTasksQuery } from "@/lib/api/myApi";
+import { useGetProjectStatusesQuery, useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import Pagination from "@/components/shared/Pagination/Pagination";
+import { Project, GroupedProject } from "@/types/projects/Projects";
+import { Task } from "@/types/tasks/Tasks";
 
 const AssignedComponent = () => {
     const [activeView, setActiveView] = useState<"projects" | "tasks">("projects");
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
 
-    const handleCreateProject = () => {
-        setIsDrawerOpen(true);
+    // Filter and Sort State
+    const [statusFilter, setStatusFilter] = useState<string>("All");
+    const [sortBy, setSortBy] = useState<string>("");
+    const [page, setPage] = useState(1);
+    const itemsPerPage = activeView === "projects" ? 10 : 8;
+
+    // Data Fetching
+    const { data: projects, isLoading: projectsLoading } = useGetMyProjectsQuery({}, { skip: activeView !== "projects" });
+    const { data: tasks, isLoading: tasksLoading } = useGetMyTasksQuery({}, { skip: activeView !== "tasks" });
+    const { data: projectStatusesData } = useGetProjectStatusesQuery({});
+    const { data: taskStatusesData } = useGetTaskStatusesQuery({});
+
+    const projectStatuses = useMemo(() => projectStatusesData?.data || [], [projectStatusesData]);
+    const taskStatuses = useMemo(() => taskStatusesData?.data || [], [taskStatusesData]);
+
+    const handleViewChange = (view: "projects" | "tasks") => {
+        setActiveView(view);
+        setPage(1);
+        setStatusFilter("All");
+        setSortBy("");
     };
 
-    const handleCreateTask = () => {
-        setIsTaskModalOpen(true);
-    };
+    // Projects Processing Logic
+    const processedProjects = useMemo(() => {
+        if (!projects) return [];
+        let filtered = [...projects];
 
-    const handleCloseDrawer = () => {
-        setIsDrawerOpen(false);
-    };
+        if (statusFilter !== "All") {
+            filtered = filtered.filter((p: Project) => p.status?.name === statusFilter);
+        }
 
-    const handleCloseTaskModal = () => {
-        setIsTaskModalOpen(false);
-    };
+        filtered.sort((a: Project, b: Project) => {
+            const priorityOrder: { [key: string]: number } = { high: 3, medium: 2, low: 1 };
+            
+            if (sortBy === "New to Old" || sortBy === "All") {
+                return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+            }
+            if (sortBy === "Old to New") {
+                return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+            }
+            if (sortBy === "High") {
+                return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
+            }
+            if (sortBy === "Low") {
+                return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
+            }
+            if (sortBy === "Medium") {
+                const mediumOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
+                return (mediumOrder[b.priority] || 0) - (mediumOrder[a.priority] || 0);
+            }
+            return 0;
+        });
+
+        return filtered;
+    }, [projects, statusFilter, sortBy]);
+
+    // Tasks Processing Logic
+    const processedTasks = useMemo(() => {
+        if (!tasks) return [];
+        let filtered = [...tasks];
+
+        if (statusFilter !== "All") {
+            filtered = filtered.filter((t: Task) => t.status?.name === statusFilter);
+        }
+
+        filtered.sort((a: Task, b: Task) => {
+            const priorityOrder: { [key: string]: number } = { high: 3, medium: 2, low: 1 };
+            
+            if (sortBy === "New to Old" || sortBy === "All") {
+                return new Date(b.startDate || 0).getTime() - new Date(a.startDate || 0).getTime();
+            }
+            if (sortBy === "Old to New") {
+                return new Date(a.startDate || 0).getTime() - new Date(b.startDate || 0).getTime();
+            }
+            if (sortBy === "High") {
+                return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
+            }
+            if (sortBy === "Low") {
+                return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
+            }
+            if (sortBy === "Medium") {
+                const mediumOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
+                return (mediumOrder[b.priority] || 0) - (mediumOrder[a.priority] || 0);
+            }
+            return 0;
+        });
+
+        return filtered;
+    }, [tasks, statusFilter, sortBy]);
+
+    // Pagination Logic
+    const paginatedProjects = useMemo(() => {
+        const start = (page - 1) * itemsPerPage;
+        return processedProjects.slice(start, start + itemsPerPage);
+    }, [processedProjects, page, itemsPerPage]);
+
+    const paginatedTasks = useMemo(() => {
+        const start = (page - 1) * itemsPerPage;
+        return processedTasks.slice(start, start + itemsPerPage);
+    }, [processedTasks, page, itemsPerPage]);
+
+    const totalPages = Math.ceil(
+        (activeView === "projects" ? processedProjects.length : processedTasks.length) / itemsPerPage
+    );
+
+    // Grouping helper for projects (ProjectTable expects grouped data)
+    const groupedProjects = useMemo((): (Omit<GroupedProject, "projects"> & { projects: TableProject[]; })[] => {
+        const groupedMap = paginatedProjects.reduce((acc, project) => {
+            const statusName = project.status?.name || "Unknown";
+            if (!acc[statusName]) {
+                acc[statusName] = {
+                    status: statusName,
+                    statusId: project.status?.id || statusName,
+                    statusColor: project.status?.color || "#94a3b8",
+                    projects: [],
+                };
+            }
+            acc[statusName].projects.push(project as TableProject);
+            return acc;
+        }, {} as Record<string, Omit<GroupedProject, "projects"> & { projects: TableProject[]; }>);
+
+        return Object.values(groupedMap);
+    }, [paginatedProjects]);
+
+    const handleCreateProject = () => setIsDrawerOpen(true);
+    const handleCreateTask = () => setIsTaskModalOpen(true);
+    const handleCloseDrawer = () => setIsDrawerOpen(false);
+    const handleCloseTaskModal = () => setIsTaskModalOpen(false);
+
+    const isLoading = projectsLoading || tasksLoading;
 
     return (
         <div>
@@ -237,31 +168,55 @@ const AssignedComponent = () => {
                 </div>
             </div>
 
-            <AssignedToolbar activeView={activeView} onViewChange={setActiveView} />
+            <AssignedToolbar 
+                activeView={activeView} 
+                onViewChange={handleViewChange} 
+                onStatusFilterChange={(status) => { setStatusFilter(status); setPage(1); }}
+                currentStatusFilter={statusFilter}
+                onSortChange={(sort) => { setSortBy(sort); setPage(1); }}
+                currentSort={sortBy}
+                statuses={activeView === "projects" ? projectStatuses : taskStatuses}
+            />
 
-            {/* Conditional rendering based on active view - Horizontal Scroll Only */}
-            {activeView === "projects" ? (
-                <div className="bg-white rounded-lg w-full h-screen overflow-x-auto py-4">
-                    <div className="min-w-[850px]">
-                        <ProjectsTable data={demoProjectsData} />
-                    </div>
+            {isLoading ? (
+                <LoadingSpinner className="h-[400px]" />
+            ) : (activeView === "projects" && processedProjects.length === 0) || (activeView === "tasks" && processedTasks.length === 0) ? (
+                <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
+                    <p>No {activeView} found matching your criteria.</p>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg w-full h-screen overflow-x-auto">
-                    <div className="min-w-[850px]">
-                        <TasksTable data={demoTaskData} />
-                    </div>
+                <div className="space-y-4">
+                    {activeView === "projects" ? (
+                        <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
+                            <div className="min-w-[850px]">
+                                <ProjectsTable data={groupedProjects} hideActions={true} hideTasks={true} />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
+                            <div className="min-w-[850px]">
+                                <TasksTable data={paginatedTasks} hideActions={true} />
+                            </div>
+                        </div>
+                    )}
+
+                    <Pagination
+                        currentPage={page}
+                        totalPages={totalPages}
+                        totalItems={activeView === "projects" ? processedProjects.length : processedTasks.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setPage}
+                        itemName={activeView}
+                    />
                 </div>
             )}
 
             <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
 
-            {/* Task Drawer for sm and xs screens */}
             <div className="block md:hidden">
                 <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
             </div>
 
-            {/* Task Modal for md and lg screens */}
             <div className="hidden md:block">
                 <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
             </div>

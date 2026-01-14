@@ -3,6 +3,7 @@
 import React from "react";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
 import { useForwardEmailMutation } from "@/lib/api/emailApi";
+import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { fileToBase64 } from "@/lib/utils/fileUtils";
 import { toast } from "sonner";
 import SafeHtml from "@/components/shared/SafeHtml";
@@ -28,6 +29,10 @@ const ForwardEmailCard = ({
   originalMessage,
 }: ForwardEmailCardProps) => {
   const [forwardEmail, { isLoading }] = useForwardEmailMutation();
+
+  const { data: profileSettings } = useGetProfileSettingsQuery({});
+  const signature = profileSettings?.data?.signature;
+  const signatureHtml = signature ? `<p><br></p><p><br></p>${signature}` : "";
 
   const handleSend = async (content: string, emailData: {
     to: string[];
@@ -85,6 +90,7 @@ const ForwardEmailCard = ({
         from={fromEmail || "user@example.com"}
         isSending={isLoading}
         className="pt-3.5"
+        initialContent={signatureHtml}
       />
 
       {/* Divider */}

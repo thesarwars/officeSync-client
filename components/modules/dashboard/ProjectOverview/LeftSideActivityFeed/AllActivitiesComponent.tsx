@@ -1,11 +1,11 @@
 import React, { useState, useRef } from "react";
 import { FaPlus } from "react-icons/fa6";
-import { HiOutlineDotsVertical /* , HiX */ } from "react-icons/hi";
+import { HiOutlineDotsVertical, HiX } from "react-icons/hi";
 import Image from "next/image";
 import atRiskIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/atRiskIcon.png";
 import member1 from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/member1.png";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
-/* import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment"; */
+import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
@@ -17,6 +17,7 @@ import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -29,16 +30,17 @@ const AllActivitiesComponent = () => {
   const projectId = params?.id as string;
 
   const [updateText, setUpdateText] = useState("");
-  // const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [selectedUpdate, setSelectedUpdate] = useState(""); 
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
-  // const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
 
   const { data: updateTypesResponse, isLoading: isLoadingTypes } = useGetProjectUpdateTypesQuery(undefined);
   const [createProjectUpdate, { isLoading: isCreating }] = useCreateProjectUpdateMutation();
+  const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
   const updateTypes = React.useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
 
@@ -61,7 +63,7 @@ const AllActivitiesComponent = () => {
     }
 
     try {
-        await createProjectUpdate({
+        const response = await createProjectUpdate({
             id: projectId,
             data: {
                 updateTypeId: selectedUpdate,
@@ -69,8 +71,28 @@ const AllActivitiesComponent = () => {
             }
         }).unwrap();
         
+        const projectUpdateId = response.data?.id || response.id;
+
+        if (attachedFiles.length > 0 && projectUpdateId) {
+            for (const file of attachedFiles) {
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("source", "project_update");
+                formData.append("projectId", projectId);
+                formData.append("projectUpdateId", projectUpdateId);
+                
+                try {
+                    await uploadFile(formData).unwrap();
+                } catch (uploadErr) {
+                    console.error(`Failed to upload file ${file.name}:`, uploadErr);
+                    toast.error(`Failed to upload ${file.name}`);
+                }
+            }
+        }
+        
         toast.success("Project update posted successfully!");
         setUpdateText("");
+        setAttachedFiles([]);
         setIsInputFocused(false);
     } catch (error: unknown) {
         const errorMessage = (error as { data?: { message?: string } })?.data?.message || "Failed to post update.";
@@ -79,14 +101,18 @@ const AllActivitiesComponent = () => {
     }
   };
 
-  /* const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
     setAttachedFiles((prev) => [...prev, ...files]);
+    // Reset input value to allow selecting the same file again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const removeFile = (index: number) => {
     setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
-  }; */
+  };
 
   const currentUpdateType = updateTypes.find((t: { id: string }) => t.id === selectedUpdate);
   const IconComponent = iconOptions.find(opt => opt.value === currentUpdateType?.icon)?.component || AtRiskSVGComponent;
@@ -166,7 +192,7 @@ const AllActivitiesComponent = () => {
           </div>
 
           {/* File Preview */}
-          {/* {attachedFiles.length > 0 && (
+          {attachedFiles.length > 0 && (
             <div className="px-4 py-2 border-b border-gray-200">
               <div className="flex flex-wrap gap-2">
                 {attachedFiles.map((file, index) => (
@@ -174,7 +200,7 @@ const AllActivitiesComponent = () => {
                     key={index}
                     className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md"
                   >
-                    <span className="text-sm text-gray-700">{file.name}</span>
+                    <span className="text-sm text-gray-700 max-w-[200px] truncate">{file.name}</span>
                     <button
                       onClick={() => removeFile(index)}
                       className="text-gray-500 hover:text-red-500"
@@ -185,7 +211,7 @@ const AllActivitiesComponent = () => {
                 ))}
               </div>
             </div>
-          )} */}
+          )}
 
           {/* Post Update Button */}
           <div className="flex items-center justify-between p-3">
@@ -218,9 +244,10 @@ const AllActivitiesComponent = () => {
                   buttonRef={statusButtonRef}
                 />
               </div>
-              {/* <button
+              <button
                 className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={isCreating || isUploading}
               >
                 <AttachmentSVGComponent />
               </button>
@@ -230,15 +257,15 @@ const AllActivitiesComponent = () => {
                 multiple
                 className="hidden"
                 onChange={handleFileUpload}
-              /> */}
+              />
             </div>
 
             <button
               className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               onClick={handlePostUpdate}
-              disabled={isCreating}
+              disabled={isCreating || isUploading}
             >
-              {isCreating && <LoadingSpinner className="h-auto" iconClassName="w-4 h-4 text-white" />}
+              {(isCreating || isUploading) && <LoadingSpinner className="h-auto" iconClassName="w-4 h-4 text-white" />}
               Post Update
             </button>
           </div>

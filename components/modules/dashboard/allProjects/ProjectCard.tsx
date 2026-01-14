@@ -1,25 +1,16 @@
 "use client";
-import React, { useMemo } from "react";
+import React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import Image from "next/image";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 import CalenderSVGComponent from "@/public/assets/dashboard-svg/Calender";
 import { FaArrowRight } from "react-icons/fa";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
-import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
-import { Project, ProjectUpdate } from "@/types/projects/Projects";
+import { Project } from "@/types/projects/Projects";
 import { BsInfoSquare } from "react-icons/bs";
-import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
-import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
-import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
-import { useGetProjectUpdatesQuery } from "@/lib/api/projectsApi";
-
-const iconOptions = [
-  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
-  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
-  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
-];
+import { useProjectUpdate } from "@/hooks/projects/useProjectUpdate";
+import { useGetLibraryIcon } from "@/hooks/useIcon";
 
 interface ProjectCardProps {
   project: Project;
@@ -36,21 +27,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 
   const { data: tasksData } = useGetAllTasksQuery({ projectId: project.id });
   const tasksCount = tasksData?.length || 0;
-  const { data: updatesData } = useGetProjectUpdatesQuery(project.id);
-
-  const latestUpdate = useMemo(() => {
-    const projectUpdates: ProjectUpdate[] = updatesData || [];
-    if (projectUpdates.length === 0) return null;
-    return [...projectUpdates].sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )[0];
-  }, [updatesData]);
-
-  const StatusIcon = useMemo(() => {
-    if (!latestUpdate) return null;
-    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
-    return option ? option.component : null;
-  }, [latestUpdate]);
+  
+  const { latestUpdate, StatusIcon } = useProjectUpdate(project.id);
 
   const style = transform
     ? {
@@ -66,15 +44,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     });
   };
 
-  const ProjectIcon = useMemo(() => {
-    if (!project.icon) return null;
-    return getLibraryIcon(project.icon);
-  }, [project.icon]);
-
-  const LabelIcon = useMemo(() => {
-    if (!project.label?.icon) return null;
-     return getLibraryIcon(project.label.icon);
-  }, [project.label]);
+  const ProjectIcon = useGetLibraryIcon(project.icon);
+  const LabelIcon = useGetLibraryIcon(project.label?.icon);
 
   return (
     <div

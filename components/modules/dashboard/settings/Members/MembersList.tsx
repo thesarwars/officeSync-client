@@ -4,6 +4,7 @@ import Image from "next/image";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { GoArrowDown } from "react-icons/go";
 import { HiDotsVertical } from "react-icons/hi";
+import { FiEdit } from "react-icons/fi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { LuUser } from "react-icons/lu";
 import { UnifiedMember } from "./types";
@@ -12,6 +13,7 @@ import { useResendInviteMutation, useCancelInviteMutation } from "@/lib/api/invi
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { AiOutlineDelete } from "react-icons/ai";
+import { useRole } from "@/hooks/useRole";
 
 interface MembersListProps {
   isLoading: boolean;
@@ -20,6 +22,7 @@ interface MembersListProps {
   expandedGroups: string[];
   toggleGroup: (status: string) => void;
   searchQuery: string;
+  onEdit: (member: UnifiedMember) => void;
 }
 
 interface MemberRowProps {
@@ -28,6 +31,7 @@ interface MemberRowProps {
   onDelete: (id: string) => void;
   onResend: (id: string) => void;
   onCancel: (id: string) => void;
+  onEdit: (member: UnifiedMember) => void;
   isResending: boolean;
   isCanceling: boolean;
 }
@@ -38,12 +42,15 @@ const MemberRow: React.FC<MemberRowProps> = ({
   onDelete, 
   onResend, 
   onCancel,
+  onEdit,
   isResending,
   isCanceling
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const { isAdminOrOwner } = useRole();
 
   useLayoutEffect(() => {
     if (isMenuOpen && buttonRef.current && dropdownRef.current) {
@@ -128,55 +135,72 @@ const MemberRow: React.FC<MemberRowProps> = ({
       <div className="relative flex justify-end">
         <button
           ref={buttonRef}
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="p-1 hover:bg-gray-200 rounded-full transition-colors"
+          onClick={() => isAdminOrOwner && setIsMenuOpen(!isMenuOpen)}
+          disabled={!isAdminOrOwner}
+          className={`p-1 rounded-full transition-colors ${
+            isAdminOrOwner 
+              ? "hover:bg-gray-200" 
+              : "cursor-not-allowed opacity-50"
+          }`}
           aria-label="Actions"
         >
           <HiDotsVertical className="w-5 h-5 text-gray-500" />
         </button>
 
-        {isMenuOpen && createPortal(
-          <div 
-            ref={dropdownRef}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
-          >
-            {member.status === "Active" ? (
-              <button
-                onClick={() => {
-                  onDelete(member.id);
-                  setIsMenuOpen(false);
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2"
-              >
-                <AiOutlineDelete className="w-4 h-4" /> Delete Member
-              </button>
-            ) : (
-              <>
-                <button
-                  onClick={() => {
-                    onResend(member.id);
-                    setIsMenuOpen(false);
-                  }}
-                  disabled={isResending}
-                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                >
-                  {isResending ? "Resending..." : "Resend Invitation"}
-                </button>
-                <button
-                  onClick={() => {
-                    onCancel(member.id);
-                    setIsMenuOpen(false);
-                  }}
-                  disabled={isCanceling}
-                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
-                >
-                  {isCanceling ? "Canceling..." : "Cancel Invitation"}
-                </button>
-              </>
-            )}
-          </div>,
-          document.body
-        )}
+        {isAdminOrOwner && isMenuOpen &&
+          createPortal(
+            <div
+              ref={dropdownRef}
+              className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
+            >
+              {member.status === "Active" ? (
+                <>
+                  <button
+                    onClick={() => {
+                      onEdit(member);
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors font-medium flex items-center gap-2"
+                  >
+                    <FiEdit className="w-4 h-4 text-gray-500" /> Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      onDelete(member.id);
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2 border-t border-gray-100"
+                  >
+                    <AiOutlineDelete className="w-4 h-4" /> Delete Member
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      onResend(member.id);
+                      setIsMenuOpen(false);
+                    }}
+                    disabled={isResending}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  >
+                    {isResending ? "Resending..." : "Resend Invitation"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      onCancel(member.id);
+                      setIsMenuOpen(false);
+                    }}
+                    disabled={isCanceling}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                  >
+                    {isCanceling ? "Canceling..." : "Cancel Invitation"}
+                  </button>
+                </>
+              )}
+            </div>,
+            document.body
+          )}
       </div>
     </div>
   );
@@ -189,6 +213,7 @@ const MembersList: React.FC<MembersListProps> = ({
   expandedGroups,
   toggleGroup,
   searchQuery,
+  onEdit,
 }) => {
   const [deleteModalId, setDeleteModalId] = React.useState<string | null>(null);
 
@@ -286,6 +311,7 @@ const MembersList: React.FC<MembersListProps> = ({
                         onDelete={setDeleteModalId}
                         onResend={handleResend}
                         onCancel={handleCancel}
+                        onEdit={onEdit}
                         isResending={isResending}
                         isCanceling={isCanceling}
                       />

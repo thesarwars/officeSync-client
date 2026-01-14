@@ -32,7 +32,7 @@ const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ tas
   ];
 
   return (
-    <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col overflow-auto">
+    <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
       {/* Header */}
       <div className="p-3 sm:p-4 md:p-6 shrink-0">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-4">
@@ -79,7 +79,7 @@ const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ tas
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1">
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
         {activeTab === "all" && <AllTaskActivitiesComponent task={task} />}
         {activeTab === "emails" && (
           <AllEmailsComponent entityId={task.id} entityType="task" />

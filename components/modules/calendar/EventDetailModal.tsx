@@ -3,7 +3,7 @@
 
 import React from "react";
 import moment from "moment";
-import { X, Clock, MapPin, User, FileText, Check, AlertCircle, Ban } from "lucide-react";
+import { X, Clock, MapPin, User, FileText, Check,  Ban } from "lucide-react";
 import { useRespondToEventInvitationMutation } from "@/lib/api/calendarApi";
 import { toast } from "sonner";
 
@@ -137,14 +137,14 @@ const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, isOpen, onCl
                   <Check size={20} />
                   <span className="text-sm font-semibold">Accept</span>
                 </button>
-                <button
+                {/* <button
                   onClick={() => handleResponse("tentative")}
                   disabled={isLoading}
                   className="flex flex-col items-center justify-center gap-2 p-3 rounded-lg bg-white border border-yellow-200 text-yellow-700 hover:bg-yellow-50 transition-colors disabled:opacity-50"
                 >
                   <AlertCircle size={20} />
                   <span className="text-sm font-semibold">Tentative</span>
-                </button>
+                </button> */}
                 <button
                   onClick={() => handleResponse("declined")}
                   disabled={isLoading}

@@ -67,100 +67,123 @@
 
 /* Agenda View Alignment Fixes */
 .professional-calendar .rbc-agenda-view {
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    overflow: hidden;
-    min-width: 650px;
+    border: none !important;
+    background: transparent !important;
 }
 
 .professional-calendar .rbc-agenda-table {
-    border: none !important;
-    border-collapse: collapse !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: white !important;
     width: 100% !important;
-    table-layout: fixed !important;
-    border-spacing: 0 !important;
 }
 
-.professional-calendar .rbc-agenda-table * {
-    box-sizing: border-box !important;
+.professional-calendar .rbc-agenda-table thead,
+.professional-calendar .rbc-agenda-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+}
+
+.professional-calendar .rbc-agenda-table thead tr,
+.professional-calendar .rbc-agenda-table tbody tr {
+    display: grid !important;
+    grid-template-columns: 160px 200px 1fr !important;
+    width: 100% !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    transition: background-color 0.2s;
+}
+
+.professional-calendar .rbc-agenda-table thead tr {
+    background: #f8fafc !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.professional-calendar .rbc-agenda-table tbody tr {
+    background-color: white !important; /* Force white to override eventStyleGetter */
+}
+
+.professional-calendar .rbc-agenda-table tbody tr:hover {
+    background-color: #fcfdfe !important;
 }
 
 .professional-calendar .rbc-agenda-table th,
 .professional-calendar .rbc-agenda-table td {
-    padding: 12px !important;
+    padding: 14px 20px !important;
     text-align: left !important;
-    vertical-align: top !important;
+    vertical-align: middle !important;
     border: none !important;
 }
 
-.professional-calendar .rbc-agenda-table thead>tr>th {
-    border-bottom: 2px solid #e2e8f0 !important;
-    font-weight: 600 !important;
+.professional-calendar .rbc-agenda-table th {
+    font-weight: 700 !important;
     color: #475569 !important;
-    background: #f8fafc !important;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
 }
 
-/* Column 1: Date */
-.professional-calendar .rbc-agenda-table thead th:nth-child(1),
 .professional-calendar .rbc-agenda-date-cell {
-    width: 130px !important;
-    min-width: 130px !important;
-    max-width: 130px !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.3) !important;
+    grid-column: 1 / 2;
+    font-weight: 700 !important;
+    color: #334155 !important; /* Dark slate */
+    display: flex;
+    align-items: center;
 }
 
-.professional-calendar .rbc-agenda-table thead th:nth-child(1) {
-    border-right: 1px solid #e5e7eb !important;
-}
-
-/* Column 2: Time */
-.professional-calendar .rbc-agenda-table thead th:nth-child(2),
 .professional-calendar .rbc-agenda-time-cell {
-    width: 180px !important;
-    min-width: 180px !important;
-    max-width: 180px !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.3) !important;
-}
-
-.professional-calendar .rbc-agenda-table thead th:nth-child(2) {
-    border-right: 1px solid #e5e7eb !important;
-}
-
-.professional-calendar .rbc-agenda-date-cell {
+    grid-column: 2 / 3;
     font-weight: 600 !important;
+    color: #64748b !important; /* Muted slate */
+    font-size: 13px;
+    display: flex;
+    align-items: center;
 }
 
-.professional-calendar .rbc-agenda-time-cell {
-    font-weight: 500 !important;
+/* Ensure time cell always lands in column 2 even if date is missing */
+.professional-calendar .rbc-agenda-table tbody tr td:first-child.rbc-agenda-time-cell {
+    grid-column: 2 / 3;
 }
 
 .professional-calendar .rbc-agenda-event-cell {
-    padding-left: 16px !important;
+    grid-column: 3 / 4;
+    padding-left: 10px !important;
 }
 
-/* Agenda Row and Text Colors */
-.professional-calendar .rbc-agenda-view .rbc-agenda-table tbody tr {
-    background-color: #3b82f6 !important;
+/* Professional Event Styling in Agenda */
+.professional-calendar .rbc-agenda-event-cell > div {
+    background: #f1f5f9 !important; /* Neutral light background */
+    color: #0f172a !important; /* Very dark text for maximum contrast */
+    padding: 12px 18px !important;
+    border-radius: 12px !important;
+    border-left: 5px solid #3b82f6 !important; /* Thick accent border */
+    font-weight: 700 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    display: block !important;
+    width: 100%;
 }
 
-.professional-calendar .rbc-agenda-date-cell,
-.professional-calendar .rbc-agenda-time-cell,
-.professional-calendar .rbc-agenda-event-cell,
-.professional-calendar .rbc-agenda-event-cell * {
-    color: white !important;
+.professional-calendar .rbc-agenda-table tbody tr:hover .rbc-agenda-event-cell > div {
+    background: #e2e8f0 !important;
+    transform: translateX(4px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-.professional-calendar .rbc-agenda-content {
-    border: none !important;
+/* Ensure the CustomEvent component inside has correct spacing and layout */
+.professional-calendar .rbc-agenda-event-cell div, 
+.professional-calendar .rbc-agenda-event-cell span {
+    color: #0f172a !important; /* Force visibility */
+    font-weight: 700 !important;
 }
 
-/* Style the actual event item in agenda row */
-.professional-calendar .rbc-agenda-event-cell .rbc-event {
-    margin: 0 !important;
-    padding: 0 !important;
-    min-height: auto !important;
-    height: auto !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: white !important;
+/* Hide the redundant time inside the event box in Agenda view */
+.professional-calendar .rbc-agenda-event-cell .flex.flex-col > .text-\[10px\] {
+    display: none !important;
 }

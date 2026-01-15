@@ -1,38 +1,13 @@
 "use client";
-import React from "react";
+import React, { memo } from "react";
 import { HiX } from "react-icons/hi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ProjectStatusIcon from "@/components/shared/ProjectStatusIcon";
 import ProjectUpdateDropdown from "@/components/shared/Dropdown/ProjectUpdateDropdown";
 import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
+import { ActivityUpdateInputProps } from "@/types/Timeline/TimelineType";
 
-import { UpdateType } from "../AllActivitiesComponent";
-
-interface ActivityUpdateInputProps {
-  updateText: string;
-  setUpdateText: (text: string) => void;
-  selectedUpdate: string;
-  setSelectedUpdate: (id: string) => void;
-  isEditing: boolean;
-  onCancelEdit: () => void;
-  onPostUpdate: () => void;
-  attachedFiles: File[];
-  removeFile: (index: number) => void;
-  onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  isInputFocused: boolean;
-  setIsInputFocused: (focused: boolean) => void;
-  updateTypes: UpdateType[];
-  isLoadingTypes: boolean;
-  isCreating: boolean;
-  isUpdating: boolean;
-  isUploading: boolean;
-  fileInputRef: React.RefObject<HTMLInputElement | null>;
-  statusButtonRef: React.RefObject<HTMLButtonElement | null>;
-  showStatusDropdown: boolean;
-  setShowStatusDropdown: (show: boolean) => void;
-}
-
-const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
+const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
   updateText,
   setUpdateText,
   selectedUpdate,
@@ -42,6 +17,8 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
   onPostUpdate,
   attachedFiles,
   removeFile,
+  currentFiles = [],
+  removeCurrentFile,
   onFileUpload,
   isInputFocused,
   setIsInputFocused,
@@ -86,15 +63,32 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
         </div>
 
         {/* File Preview */}
-        {attachedFiles?.length > 0 && (
+        {(attachedFiles?.length > 0 || currentFiles?.length > 0) && (
           <div className="px-4 py-2 border-b border-gray-200">
             <div className="flex flex-wrap gap-2">
+              {/* Current (Server) Files */}
+              {currentFiles?.map((file) => (
+                <div
+                  key={file.id}
+                  className="flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-md border border-blue-100"
+                >
+                  <span className="text-sm text-blue-700 max-w-[200px] truncate">{file.originalName}</span>
+                  <button
+                    onClick={() => removeCurrentFile?.(file.id)}
+                    className="text-blue-500 hover:text-red-500"
+                  >
+                    <HiX size={16} />
+                  </button>
+                </div>
+              ))}
+
+              {/* Newly Attached Files */}
               {attachedFiles?.map((file, index) => (
                 <div
                   key={index}
                   className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md"
                 >
-                  <span className="text-sm text-gray-700 max-w-[200px] truncate">{file.name}</span>
+                  <span className="text-sm text-gray-700 max-w-[200px] truncate">{file?.name}</span>
                   <button
                     onClick={() => removeFile(index)}
                     className="text-gray-500 hover:text-red-500"
@@ -107,7 +101,7 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
           </div>
         )}
 
-        {/* Post Update Button */}
+        {/* Post Update Button Area */}
         <div className="flex items-center justify-between p-3">
           <div className="flex items-center gap-2">
             {/* Project Status Dropdown */}
@@ -145,15 +139,14 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
                 buttonRef={statusButtonRef}
               />
             </div>
-            {!isEditing && (
-              <button
-                className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isProcessing}
-              >
-                <AttachmentSVGComponent />
-              </button>
-            )}
+            
+            <button
+              className="p-2 text-gray-600 rounded-md hover:bg-gray-100"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isProcessing}
+            >
+              <AttachmentSVGComponent />
+            </button>
             <input
               ref={fileInputRef}
               type="file"
@@ -175,6 +168,8 @@ const ActivityUpdateInput: React.FC<ActivityUpdateInputProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ActivityUpdateInput.displayName = "ActivityUpdateInput";
 
 export default ActivityUpdateInput;

@@ -8,8 +8,8 @@ import { AiOutlineDelete } from "react-icons/ai";
 import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
 import ProjectStatusIcon from "@/components/shared/ProjectStatusIcon";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import { ProjectUpdate, UpdateFile } from "@/types/Timeline/TimelineType";
 
-import { ProjectUpdate, UpdateFile } from "../AllActivitiesComponent";
 
 interface ActivityFeedItemProps {
   update: ProjectUpdate;
@@ -32,17 +32,17 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
     <div className="border border-gray-200 bg-[#f6f6f6] rounded-lg sm:p-5 p-3">
       <div className="flex justify-between mb-3">
         <p className="text-xs sm:text-sm text-gray-700 mb-3 sm:mb-4 whitespace-pre-wrap">
-          {update.body}
+          {update?.body}
         </p>
         <div className="relative">
           <button
-            onClick={() => setActiveDropdown(activeDropdown === update.id ? null : update.id)}
+            onClick={() => setActiveDropdown(activeDropdown === update?.id ? null : update?.id)}
             className="p-1 hover:bg-gray-200 rounded transition-colors text-gray-600"
           >
             <BsThreeDotsVertical className="text-sm sm:text-base" />
           </button>
 
-          {activeDropdown === update.id && (
+          {activeDropdown === update?.id && (
             <>
               <div
                 className="fixed inset-0 z-10"
@@ -57,7 +57,7 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
                   <span>Edit</span>
                 </button>
                 <button
-                  onClick={() => onDelete(update.id)}
+                  onClick={() => onDelete(update?.id)}
                   className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
                 >
                   <AiOutlineDelete className="w-4 h-4" />
@@ -70,11 +70,11 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
       </div>
 
       {/* Attachment Files */}
-      {update.files?.length > 0 && (
+      {update?.files?.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
-          {update.files.map((file) => (
+          {update?.files?.map((file:UpdateFile) => (
             <button
-              key={file.id}
+              key={file?.id}
               onClick={() => onDownload(file)}
               className="flex items-center gap-2 bg-white px-2 py-1 rounded border border-gray-200 hover:bg-gray-50 transition-colors text-xs text-gray-600"
             >
@@ -90,19 +90,19 @@ const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
         <div className="flex items-center gap-1.5 sm:gap-5">
           <div className="flex items-center gap-2">
             <ProjectStatusIcon
-              icon={update.updateType?.icon}
+              icon={update?.updateType?.icon}
               className="w-4 h-4 sm:w-5 sm:h-5"
-              color={update.updateType?.color}
+              color={update?.updateType?.color}
             />
             <span
               className="text-xs sm:text-sm font-medium px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border"
               style={{
-                backgroundColor: `${update.updateType?.color}10`,
-                borderColor: `${update.updateType?.color}40`,
-                color: update.updateType?.color,
+                backgroundColor: `${update?.updateType?.color}10`,
+                borderColor: `${update?.updateType?.color}40`,
+                color: update?.updateType?.color,
               }}
             >
-              {update.updateType?.name}
+              {update?.updateType?.name}
             </span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">

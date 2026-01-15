@@ -255,6 +255,16 @@ const projectsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Project"],
     }),
+
+    getProjectTimeline: builder.query({
+      query: ({ id, page = 1, limit = 10 }: { id: string | number; page?: number; limit?: number }) => ({
+        url: `/projects/${id}/timeline`,
+        method: "GET",
+        params: { page, limit },
+      }),
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Project","Task",],
+    }),
   }),
 });
 
@@ -284,4 +294,5 @@ export const {
   useCreateLabelEventMutation,
   useUpdateLabelEventMutation,
   useDeleteLabelEventMutation,
+  useGetProjectTimelineQuery,
 } = projectsApi;

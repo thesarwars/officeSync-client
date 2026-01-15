@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { memo } from "react";
 import { FaPlus } from "react-icons/fa6";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 
@@ -19,7 +19,7 @@ interface NoNewTasksCardProps {
   isLoading?: boolean;
 }
 
-const NoNewTasksCard: React.FC<NoNewTasksCardProps> = ({ 
+const NoNewTasksCard = memo<NoNewTasksCardProps>(({ 
   onNewTaskClick, 
   tasks = [], 
   isLoading 
@@ -78,6 +78,8 @@ const NoNewTasksCard: React.FC<NoNewTasksCardProps> = ({
       </button>
     </div>
   );
-};
+});
+
+NoNewTasksCard.displayName = "NoNewTasksCard";
 
 export default NoNewTasksCard;

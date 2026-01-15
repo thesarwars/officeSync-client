@@ -1,20 +1,28 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useState, memo } from "react";
 import EmptyStateComponent from "@/components/shared/EmptyStateComponent";
 import ErrorStateComponent from "@/components/shared/ErrorStateComponent";
 import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Attachment";
-import ActivityFeedItem from "./ActivityFeedItem";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { ProjectUpdate, TimelineEvent, UpdateFile } from "@/types/Timeline/TimelineType";
+import TimelineEventItem from "./TimelineEventItem";
 
-import { ProjectUpdate, UpdateFile } from "../AllActivitiesComponent";
+
 
 interface ActivityFeedListProps {
-  updates: ProjectUpdate[];
+  events: TimelineEvent[];
   isLoading: boolean;
   error: { data?: { message?: string } } | null;
   onRetry: () => void;
   onEditUpdate: (update: ProjectUpdate) => void;
   onDeleteUpdate: (updateId: string) => void;
   onDownloadFile: (file: UpdateFile) => void;
+  onEditNote: (note: any) => void;
+  onDeleteNote: (id: string) => void;
+  onDeleteTask: (id: string) => void;
+  observerRef?: React.RefObject<HTMLDivElement | null>;
+  isLoadingMore?: boolean;
 }
 
 const ActivityFeedItemSkeleton = () => (
@@ -37,14 +45,19 @@ const ActivityFeedItemSkeleton = () => (
   </div>
 );
 
-const ActivityFeedList: React.FC<ActivityFeedListProps> = ({
-  updates,
+const ActivityFeedList = memo<ActivityFeedListProps>(({
+  events,
   isLoading,
   error,
   onRetry,
   onEditUpdate,
   onDeleteUpdate,
   onDownloadFile,
+  onEditNote,
+  onDeleteNote,
+  onDeleteTask,
+  observerRef,
+  isLoadingMore,
 }) => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -62,11 +75,11 @@ const ActivityFeedList: React.FC<ActivityFeedListProps> = ({
     return <ErrorStateComponent onRetry={onRetry} />;
   }
 
-  if (updates.length === 0) {
+  if (events.length === 0) {
     return (
       <EmptyStateComponent
-        title="No updates yet"
-        message="Post your first project update using the input below."
+        title="No activities yet"
+        message="Keep working on the project to see your activity timeline here."
         icon={<AttachmentSVGComponent className="w-10 h-10" />}
       />
     );
@@ -74,19 +87,35 @@ const ActivityFeedList: React.FC<ActivityFeedListProps> = ({
 
   return (
     <div className="space-y-4">
-      {updates.map((update) => (
-        <ActivityFeedItem
-          key={update.id}
-          update={update}
-          onEdit={onEditUpdate}
-          onDelete={onDeleteUpdate}
-          onDownload={onDownloadFile}
+      {events.map((event) => (
+        <TimelineEventItem
+          key={event.id}
+          event={event}
+          onEditUpdate={onEditUpdate}
+          onDeleteUpdate={onDeleteUpdate}
+          onDownloadFile={onDownloadFile}
+          onEditNote={onEditNote}
+          onDeleteNote={onDeleteNote}
+          onDeleteTask={onDeleteTask}
           activeDropdown={activeDropdown}
           setActiveDropdown={setActiveDropdown}
         />
       ))}
+      
+      {/* Infinite scroll sentinel */}
+      {observerRef && <div ref={observerRef} className="h-1" />}
+      
+      {/* Loading indicator for infinite scroll */}
+      {isLoadingMore && (
+        <div className="flex items-center justify-center py-4">
+          <LoadingSpinner className="h-auto" iconClassName="w-6 h-6 text-blue-600" />
+          <span className="ml-2 text-sm text-gray-500">Loading more...</span>
+        </div>
+      )}
     </div>
   );
-};
+});
+
+ActivityFeedList.displayName = "ActivityFeedList";
 
 export default ActivityFeedList;

@@ -30,6 +30,11 @@ export const ganttChartTaskData = {
           eventId: "e1",
           activeFrom: "2026-01-06T10:00:00Z",
           activeTo: "2026-01-07T18:00:00Z"
+        },
+        {
+          eventId: "e1-2",
+          activeFrom: "2026-01-09T10:00:00Z",
+          activeTo: "2026-01-10T18:00:00Z"
         }
       ]
     },

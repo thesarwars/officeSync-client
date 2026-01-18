@@ -1,5 +1,5 @@
-"use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { IoClose } from "react-icons/io5";
 import { AiOutlineDownload } from "react-icons/ai";
@@ -20,39 +20,39 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   onClose,
   onDownload,
 }) => {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
-  
-  // Use the query hook directly with skip. This avoids the need for a simplified trigger effect.
+  // Use the query hook directly with skip
   const { data: blobData, isLoading, isError } = useViewFileQuery(file?.id || "", {
     skip: !isOpen || !file,
-    // Ensure we don't cache blobs unnecessarily if not needed, but RTK cache is fine.
-    // We treat the response as any because it's a blob.
   });
 
-  useEffect(() => {
+ 
+  const objectUrl = useMemo(() => {
     if (blobData && isOpen) {
-      // It is safe to cast here as we know the API returns a blob
       const url = URL.createObjectURL(blobData as Blob);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setObjectUrl(url);
       
-      return () => {
-        URL.revokeObjectURL(url);
-        // We can opt to clean the objectUrl state here, but it triggers re-render.
-        // It's cleaner to just let the functionality work.
-        // If the 'file' changes, this effect runs again, cleaning up the old one.
-      };
-    } else {
-        setObjectUrl(null);
+      // Cleanup function 
+      return url;
     }
+    return null;
   }, [blobData, isOpen]);
 
+
+  useEffect(() => {
+    return () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [objectUrl]);
+
+
+  if (typeof window === 'undefined') return null;
   if (!isOpen || !file) return null;
 
   const isImage = file.type.startsWith("image/");
   const isPdf = file.type === "application/pdf";
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
@@ -139,7 +139,8 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

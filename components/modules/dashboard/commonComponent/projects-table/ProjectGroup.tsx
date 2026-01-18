@@ -42,13 +42,13 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
         <div key={group?.statusId}>
             {/* Group Header */}
             <button
-                onClick={() => toggleGroup(group.status)}
+                onClick={() => toggleGroup(group?.status)}
                 className={`w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 hover:opacity-80 transition-all text-left group`}
-                style={isHex ? { backgroundColor: `${group.statusColor}15` } : {}}
+                style={isHex ? { backgroundColor: `${group?.statusColor}15` } : {}}
             >
                 <FaCaretDown
                     className={`w-4 h-4 text-gray-500 transition-transform ${
-                        expandedGroups.includes(group.status) ? "" : "-rotate-90"
+                        expandedGroups.includes(group?.status) ? "" : "-rotate-90"
                     }`}
                 />
                 <div
@@ -59,7 +59,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
             </button>
 
             {/* Project Rows */}
-            {expandedGroups.includes(group.status) &&
+            {expandedGroups.includes(group?.status) &&
                 group?.projects?.map((project, index) => (
                     <ProjectRow
                         key={project?.id}

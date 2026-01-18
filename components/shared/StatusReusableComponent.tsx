@@ -275,7 +275,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
                 />
               )}
 
-              {filteredStatuses.length === 0 && !showNewStatusInput ? (
+              {filteredStatuses?.length === 0 && !showNewStatusInput ? (
                 <div className="flex items-center justify-center h-40 text-gray-500 italic">
                   {emptyMessage}
                 </div>

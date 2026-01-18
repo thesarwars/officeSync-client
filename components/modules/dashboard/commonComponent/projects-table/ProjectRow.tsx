@@ -229,9 +229,9 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
             {/* Expanded Tasks Section */}
             {!hideTasks && (
                 <ProjectTasks
-                    projectId={project.id}
-                    projectName={project.name}
-                    projectIcon={project.icon}
+                    projectId={project?.id}
+                    projectName={project?.name}
+                    projectIcon={project?.icon}
                     tasks={tasks || []}
                     isExpanded={isExpanded}
                     onToggleTasks={onToggleTasks}

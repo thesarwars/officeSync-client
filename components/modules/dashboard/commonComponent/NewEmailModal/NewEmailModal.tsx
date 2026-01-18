@@ -123,10 +123,10 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
       if (dueDateString) {
         payload.followUpReminder = { dueDateString };
       }
-      console.log("payload", payload);
+      // console.log("payload", payload);
 
-   const res= await sendEmail(payload).unwrap();
-   console.log("res", res);
+    await sendEmail(payload).unwrap();
+  //  console.log("res", res);
       toast.success("Email sent successfully");
       
       // Reset form data and editor

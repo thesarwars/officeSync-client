@@ -17,7 +17,9 @@ const InboxPage = () => {
   const handleConnect = async () => {
     try {
       const response = await initiateIntegration({ type: "ms_outlook" }).unwrap();
-    router.push(response?.data?.authUrl);
+   if(response?.data?.authUrl){
+   router.push(response?.data?.authUrl);
+   }
     } catch (error: unknown) {
       console.error("Failed to initiate integration:", error);
       const errorMessage = (error as { data?: { message?: string } })?.data?.message || "Failed to initiate Outlook integration. Please try again.";

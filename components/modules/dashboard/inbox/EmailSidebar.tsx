@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
-// import { BiSortAlt2 } from "react-icons/bi";
+"use client";
+import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import {
   MdOutlineMarkEmailUnread,
   MdOutlineMarkEmailRead,
@@ -36,39 +36,81 @@ interface EmailSidebarProps {
   searchQuery?: string;
 }
 
-const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
+const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   
-  // const scsearchQuery = searchQuery ?? (searchParams.get("scsearchQuery") || "");
-  const urlFilter = searchParams.get("filter") || "All";
-  const urlSort = searchParams.get("sort") || "newest";
+  const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
+  const urlSort = useMemo(() => searchParams.get("sort") || "newest", [searchParams]);
 
-  // const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   
-  // Infinite scroll states
+  // Pagination state
   const [allMessages, setAllMessages] = useState<Message[]>([]);
   const [skip, setSkip] = useState(0);
   const top = 50;
-  const observer = useRef<IntersectionObserver | null>(null);
+  
+  // Refs for cleanup and tracking
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const isMountedRef = useRef(true);
 
-  const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery({
+  // Create stable query key
+  const queryKey = useMemo(() => 
+    `${searchQuery}|${urlFilter}|${urlSort}`, 
+    [searchQuery, urlFilter, urlSort]
+  );
+  
+  //  Track previous query to detect changes
+  const [prevQueryKey, setPrevQueryKey] = useState(queryKey);
+  if (queryKey !== prevQueryKey) {
+    setPrevQueryKey(queryKey);
+    setSkip(0);
+    setAllMessages([]);
+  }
+
+  //  Fetch emails with proper parameters
+  const { data: emailData, isLoading, isFetching } = useListEmailMessagesQuery({
     folder: "inbox",
-    search: searchQuery,
+    search: searchQuery || undefined,
     filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
     sort: urlSort,
     top,
-    skip: searchQuery ? undefined : skip, // Skip is not supported with search
+    skip: searchQuery ? undefined : skip,
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
+
+  // Accumulate messages when data changes (State adjustment during render)
+  const [prevEmailData, setPrevEmailData] = useState(emailData);
+  if (emailData !== prevEmailData) {
+    setPrevEmailData(emailData);
+    const data = emailData as ListMessagesResponse | undefined;
+
+    if (data?.messages) {
+      setAllMessages(prev => {
+        // If skip is 0, replace all messages (fresh start)
+        if (skip === 0) {
+          return data.messages;
+        }
+
+        // Otherwise, append new messages avoiding duplicates
+        const newMessages = data.messages.filter(
+          msg => !prev.some(p => p.id === msg.id)
+        );
+        return [...prev, ...newMessages];
+      });
+    }
+  }
 
   const [markAsRead] = useMarkAsReadMutation();
   const [markAsUnread] = useMarkAsUnreadMutation();
 
-  const handleToggleReadStatus = async (e: React.MouseEvent, email: Message) => {
+  //  Handle read/unread toggle
+  const handleToggleReadStatus = useCallback(async (e: React.MouseEvent, email: Message) => {
     e.stopPropagation();
+    
+    if (!isMountedRef.current) return;
+    
     try {
       if (email.isRead) {
         await markAsUnread(email.id).unwrap();
@@ -78,89 +120,43 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
         toast.success("Email marked as read");
       }
     } catch (err) {
-      toast.error("Failed to update status");
-      console.error(err);
-    }
-  };
-
-  // console.log("Email data:", emailData);
-
-  // const { data: emailData, isLoading, isFetching, error } = useListEmailMessagesQuery(
-  //   // query parameters
-  //   {
-  //     folder: "inbox",
-  //     search: searchQuery,
-  //     filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
-  //     sort: urlSort,
-  //     top,
-  //     skip: searchQuery ? undefined : skip, 
-  //     unreadOnly: urlFilter === "Unread" ? true : undefined,
-  //   },
-  //   // options
-  //   {
-  //     refetchOnFocus: true,
-  //     refetchOnReconnect: true,
-  //   }
-  // );
-
-  // console.log("Email data:", emailData);
-
-  // Create a stable key from query parameters to detect changes
-  const queryParamsKey = `${searchQuery}|${urlFilter}|${urlSort}`;
-  
-  // Use a ref to store the previous query key
-  const prevQueryParamsRef = useRef(queryParamsKey);
-  
-  // Determine if we need to reset (query params changed)
-  const shouldReset = prevQueryParamsRef.current !== queryParamsKey;
-  
-  // Update the ref after determining if we should reset
-  if (shouldReset) {
-    prevQueryParamsRef.current = queryParamsKey;
-  }
-
-  // Handle data updates - this responds to external data changes
-  useEffect(() => {
-    const data = emailData as ListMessagesResponse | undefined;
-    
-    if (!data?.messages) return;
-    
-    // If we should reset or skip is 0, replace all messages
-    if (shouldReset || skip === 0) {
-      setAllMessages(data.messages);
-      if (shouldReset && skip !== 0) {
-        setSkip(0);
+      if (isMountedRef.current) {
+        toast.error("Failed to update status");
+        console.error(err);
       }
-    } else {
-      // Append new messages for pagination
-      setAllMessages(prev => {
-        // Avoid duplicates
-        const newMessages = data.messages.filter(
-          (msg) => !prev.some(p => p.id === msg.id)
-        );
-        return [...prev, ...newMessages];
-      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emailData, skip]);
+  }, [markAsRead, markAsUnread]);
 
+  //  Intersection Observer with proper cleanup
   const lastEmailElementRef = useCallback(
-    (node: HTMLDivElement) => {
-      if (isLoading || isFetching) return;
-      if (observer.current) observer.current.disconnect();
+    (node: HTMLDivElement | null) => {
+      // Cleanup previous observer
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
       
-      observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && emailData?.nextLink) {
+      // Don't observe while loading
+      if (isLoading || isFetching) return;
+      
+      // Create new observer
+      observerRef.current = new IntersectionObserver((entries) => {
+        const data = emailData as ListMessagesResponse | undefined;
+        
+        if (entries[0].isIntersecting && data?.nextLink && isMountedRef.current) {
           setSkip(prev => prev + top);
         }
       });
       
-      if (node) observer.current.observe(node);
+      // Observe the node
+      if (node) {
+        observerRef.current.observe(node);
+      }
     },
-    [isLoading, isFetching, emailData?.nextLink]
+    [isLoading, isFetching, emailData]
   );
 
-  const updateUrl = (name: string, value: string) => {
+  //  Update URL parameters
+  const updateUrl = useCallback((name: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value && value !== "All") {
       params.set(name, value);
@@ -168,23 +164,27 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
       params.delete(name);
     }
     router.push(`${pathname}?${params.toString()}`);
-  };
+  }, [searchParams, pathname, router]);
 
-  const filterOptions = [
-    { label: "All", icon: AiOutlineMail },
-    { label: "Unread", icon: MdOutlineMarkEmailUnread },
-  ];
+  //  Handle email click
+  const handleEmailClick = useCallback(async (email: Message) => {
+    router.push(`/inbox/${email.conversationId}`);
+    
+    // Automatically mark as read if it's currently unread
+    if (!email.isRead) {
+      try {
+        await markAsRead(email.id).unwrap();
+      } catch (err) {
+        console.error("Failed to mark email as read on click:", err);
+      }
+    }
+  }, [router, markAsRead]);
 
-  const handleEmailClick = (conversationId: string) => {
-    router.push(`/inbox/${conversationId}`);
-  };
-
-
-  const formatTime = (dateTime: string) => {
+  //  Format time helper
+  const formatTime = useCallback((dateTime: string) => {
     const date = new Date(dateTime);
     const now = new Date();
     
-    // If today, show time
     if (date.toDateString() === now.toDateString()) {
       return date.toLocaleTimeString("en-US", {
         hour: "numeric",
@@ -192,21 +192,35 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
         hour12: true,
       });
     }
-    // Otherwise show date
     return date.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
     });
-  };
+  }, []);
+
+  //  Cleanup on unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    
+    return () => {
+      isMountedRef.current = false;
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
+
+  const filterOptions = useMemo(() => [
+    { label: "All", icon: AiOutlineMail },
+    { label: "Unread", icon: MdOutlineMarkEmailUnread },
+  ], []);
 
   return (
     <div className="w-full bg-white rounded-lg flex flex-col h-full overflow-hidden">
-      {/* Fixed Header with filter and sort */}
       <div className="shrink-0 flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 relative">
         <h2 className="text-base sm:text-lg font-semibold text-gray-900">Inbox</h2>
 
         <div className="flex items-center gap-1 sm:gap-2">
-          {/* Filter Dropdown */}
           <div className="relative">
             <div
               className="cursor-pointer hover:bg-gray-100 p-1.5 sm:p-2 rounded-md"
@@ -253,69 +267,28 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
               </div>
             )}
           </div>
-
-          {/* Sort Dropdown */}
-          {/* <div className="relative">
-            <div
-              className="cursor-pointer hover:bg-gray-100 p-1.5 sm:p-2 rounded-md"
-              onClick={() => setShowSortDropdown(!showSortDropdown)}
-            >
-              <BiSortAlt2 className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-
-            {showSortDropdown && (
-              <div className="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
-                <div
-                  className={`px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm flex items-center justify-between ${urlSort === "oldest" ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                  onClick={() => {
-                    updateUrl("sort", "oldest");
-                    setShowSortDropdown(false);
-                  }}
-                >
-                  Oldest on top
-                  {urlSort === "oldest" && <IoCheckmark className="w-4 h-4" />}
-                </div>
-                <div
-                  className={`px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm flex items-center justify-between ${urlSort === "newest" ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                  onClick={() => {
-                    updateUrl("sort", "newest");
-                    setShowSortDropdown(false);
-                  }}
-                >
-                  Newest on top
-                  {urlSort === "newest" && <IoCheckmark className="w-4 h-4" />}
-                </div>
-              </div>
-            )}
-          </div> */}
         </div>
       </div>
 
-      {/* Scrollable Email list with thin scrollbar */}
       <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin relative">
         {isLoading && skip === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
             <p className="text-sm text-gray-500">Loading emails...</p>
           </div>
-        ) : error ? (
-          <div className="p-8 text-center text-red-500">
-            <p className="text-sm font-medium">Failed to load emails</p>
-            <p className="text-xs mt-1">Please try refreshing the page</p>
-          </div>
         ) : (
           <>
             {allMessages.map((email, index) => (
               <div
-                key={email?.id}
+                key={email.id}
                 ref={index === allMessages.length - 1 ? lastEmailElementRef : null}
-                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email?.isRead ? "bg-blue-50/30" : ""}`}
-                onClick={() => handleEmailClick(email?.conversationId)}
+                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email.isRead ? "bg-blue-50/30" : ""}`}
+                onClick={() => handleEmailClick(email)}
               >
                 <div className="flex items-start gap-2 sm:gap-3">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">
-                    {email?.from?.name ? (
-                      <span className="text-sm font-bold">{email?.from?.name[0].toUpperCase()}</span>
+                    {email.from?.name ? (
+                      <span className="text-sm font-bold">{email.from.name[0].toUpperCase()}</span>
                     ) : (
                       <Image
                         src={officesyncLogo}
@@ -328,12 +301,12 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <p
-                        className={`text-xs sm:text-sm truncate ${!email?.isRead
+                        className={`text-xs sm:text-sm truncate ${!email.isRead
                           ? "font-bold text-gray-900"
                           : "font-medium text-gray-700"
                           }`}
                       >
-                        {email?.from?.name || email?.from?.email || "Unknown"}
+                        {email.from?.name || email.from?.email || "Unknown"}
                       </p>
                       <div className="flex items-center gap-2">
                         <div
@@ -348,24 +321,23 @@ const EmailSidebar = ({ searchQuery }: EmailSidebarProps) => {
                            )}
                         </div>
                         <span className="text-[10px] sm:text-xs text-gray-500 shrink-0">
-                          {formatTime(email?.receivedDateTime)}
+                          {formatTime(email.receivedDateTime)}
                         </span>
                       </div>
                     </div>
                     <p
-                      className={`text-xs sm:text-sm mb-1 truncate ${!email?.isRead
+                      className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
                         ? "font-bold text-gray-900"
                         : "font-medium text-gray-800"
                         }`}
                     >
-                      {email?.subject || "(No Subject)"}
+                      {email.subject || "(No Subject)"}
                     </p>
                     <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                      {email?.bodyPreview}
+                      {email.bodyPreview}
                     </p>
                   </div>
                 </div>
-
               </div>
             ))}
 

@@ -2,8 +2,8 @@
 import EmailSidebar from "@/components/modules/dashboard/inbox/EmailSidebar";
 import EmailTopbar from "@/components/modules/dashboard/inbox/EmailTopbar";
 import NewEmailCard from "@/components/modules/dashboard/inbox/NewEmailCard";
-import React, { useState, Suspense } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import React, { useState, Suspense, useCallback, useMemo } from "react";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
 import { Loader2 } from "lucide-react";
 import { useSelector } from "react-redux";
@@ -11,27 +11,47 @@ import { RootState } from "@/lib/store";
 
 const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(searchParams.get("scsearchQuery") || "");
-  const [showNewEmail, setShowNewEmail] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const user = useSelector((state: RootState) => state.user.user);
-  const userEmail = user?.email || "";
-
-  React.useEffect(() => {
-    setSearchQuery(searchParams.get("scsearchQuery") || "");
-  }, [searchParams]);
-
   
+  // Derived state - no useState needed for URL params
+  const searchQuery = useMemo(() => 
+    searchParams.get("scsearchQuery") || "", 
+    [searchParams]
+  );
+  
+  const userEmail = useMemo(() => user?.email || "", [user?.email]);
+  
+  const [showNewEmail, setShowNewEmail] = useState(false);
 
-  const handleNewEmail = () => {
+  // Memoized callbacks
+  const handleNewEmail = useCallback(() => {
     setShowNewEmail(true);
-  };
+  }, []);
 
-  const { data: statusData, isLoading } = useGetOutlookIntegrationStatusQuery({ type: "ms_outlook" });
+  const handleCloseNewEmail = useCallback(() => {
+    setShowNewEmail(false);
+  }, []);
+
+  const handleSearchChange = useCallback((query: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (query) {
+      params.set("scsearchQuery", query);
+    } else {
+      params.delete("scsearchQuery");
+    }
+    router.push(`${pathname}?${params.toString()}`);
+  }, [searchParams, pathname, router]);
+
+  // Fetch integration status
+  const { data: statusData, isLoading } = useGetOutlookIntegrationStatusQuery({ 
+    type: "ms_outlook" 
+  });
   const isConnected = statusData?.data?.connected;
-//  console.log("statusData",statusData);
-  // Check if we're on a dynamic route (e.g., /inbox/[id])
-  const isDetailRoute = pathname !== "/inbox";
+
+  // Check if we're on a dynamic route
+  const isDetailRoute = useMemo(() => pathname !== "/inbox", [pathname]);
 
   if (isLoading) {
     return (
@@ -55,9 +75,9 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
     <div className="h-full bg-gray-50 pt-20 pb-4 lg:pt-0 lg:pb-0 p-2 sm:p-4 flex flex-col overflow-hidden">
       {/* Fixed Email Topbar - Hidden on mobile when showing NewEmail */}
       <div className={`shrink-0 ${showNewEmail ? "lg:block hidden" : ""}`}>
-        <EmailTopbar
+       <EmailTopbar
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={handleSearchChange}
           onNewEmail={handleNewEmail}
         />
       </div>
@@ -72,7 +92,10 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
         {/* Content Area - Show on desktop always, show on mobile only when on detail route */}
         <div className={`${isDetailRoute ? "flex" : "hidden lg:flex"} flex-1 w-full bg-white rounded-lg overflow-hidden`}>
           {showNewEmail ? (
-            <NewEmailCard onClose={() => setShowNewEmail(false)} />
+             <NewEmailCard 
+              onClose={handleCloseNewEmail}
+              fromEmail={userEmail}
+            />
           ) : (
             children
           )}
@@ -82,7 +105,10 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
       {/* NewEmailCard - Full screen overlay on mobile, preserving navigation */}
       {showNewEmail && (
         <div className="lg:hidden fixed top-0 left-0 right-0 bottom-16 z-40 bg-white overflow-hidden">
-          <NewEmailCard onClose={() => setShowNewEmail(false)} fromEmail={userEmail} />
+        <NewEmailCard 
+            onClose={handleCloseNewEmail} 
+            fromEmail={userEmail} 
+          />
         </div>
       )}
     </div>

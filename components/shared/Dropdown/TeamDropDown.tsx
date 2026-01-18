@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useEffect, useLayoutEffect } from "react";
+import React, { useRef, useEffect, useLayoutEffect, useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoCheckmark } from "react-icons/io5";
 import { ImSpinner2 } from "react-icons/im";
@@ -20,6 +20,18 @@ interface Team {
     icon?: string;
 }
 
+interface DropdownPosition {
+    top: string;
+    left: string | number;
+    transform: string;
+}
+
+const TeamIcon = ({ name, className }: { name?: string; className?: string }) => {
+    if (!name) return null;
+    const Icon = getTeamIcon(name);
+    return Icon ? React.createElement(Icon, { className }) : null;
+};
+
 const TeamDropDown: React.FC<TeamDropdownProps> = ({
     isOpen,
     onClose,
@@ -28,11 +40,22 @@ const TeamDropDown: React.FC<TeamDropdownProps> = ({
     buttonRef,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+
+    // State adjustment during render to handle opening/closing transitions safely
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (!isOpen) {
+            setDropdownPosition(null);
+        }
+    }
+
     const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
-    
+
     // Calculate position when measuring
-    useLayoutEffect(() => {
-        if (isOpen && buttonRef?.current && dropdownRef.current) {
+    const updatePosition = useCallback(() => {
+        if (isOpen && buttonRef?.current) {
             const buttonRect = buttonRef.current.getBoundingClientRect();
             const dropdownHeight = 240; // max-h-60 = 240px
             const viewportWidth = window.innerWidth;
@@ -43,50 +66,62 @@ const TeamDropDown: React.FC<TeamDropdownProps> = ({
             const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
 
             // Determine horizontal positioning
-            let leftPosition: string | number = `${buttonRect.left}px`;
-            let transformValue: string = shouldOpenAbove ? "translateY(-100%)" : "none";
+            let leftPosition: string | number;
+            let transformValue: string;
 
             // On small screens, center with fixed width
             if (viewportWidth < 640) {
                 leftPosition = '50%';
                 transformValue = shouldOpenAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)';
+            } else {
+                leftPosition = `${buttonRect.left}px`;
+                transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
             }
 
-            // Apply styles directly to the DOM element to avoid state updates and re-renders
-            Object.assign(dropdownRef.current.style, {
-                position: "fixed",
+            setDropdownPosition({
                 top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
                 left: leftPosition,
                 transform: transformValue,
-                zIndex: "9999",
             });
         }
     }, [isOpen, buttonRef]);
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                dropdownRef.current &&
-                !dropdownRef.current.contains(event.target as Node) &&
-                buttonRef?.current &&
-                !buttonRef.current.contains(event.target as Node)
-            ) {
-                onClose();
-            }
-        };
+    // Initial positioning on mount/toggle
+    useLayoutEffect(() => {
+        if (isOpen) {
+            // Use rAF to ensure smooth positioning after Portal mount
+            const animationFrame = requestAnimationFrame(updatePosition);
+            return () => cancelAnimationFrame(animationFrame);
+        }
+    }, [isOpen, updatePosition]);
 
+    // Handle window resize to keep position in sync
+    useEffect(() => {
+        if (isOpen) {
+            window.addEventListener('resize', updatePosition);
+            return () => window.removeEventListener('resize', updatePosition);
+        }
+    }, [isOpen, updatePosition]);
+
+    const handleClickOutside = useCallback((event: MouseEvent) => {
+        if (
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.target as Node) &&
+            buttonRef?.current &&
+            !buttonRef.current.contains(event.target as Node)
+        ) {
+            onClose();
+        }
+    }, [onClose, buttonRef]);
+
+    useEffect(() => {
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
         }
+    }, [isOpen, handleClickOutside]);
 
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, [isOpen, onClose, buttonRef]);
-
-    if (!isOpen) return null;
-
-    const handleSelect = (teamValue: string) => {
+    const handleSelect = useCallback((teamValue: string) => {
         // Toggle: if already selected, deselect it
         if (selectedTeam === teamValue) {
             onSelectTeam("");
@@ -94,17 +129,26 @@ const TeamDropDown: React.FC<TeamDropdownProps> = ({
             onSelectTeam(teamValue);
         }
         onClose();
-    };
+    }, [selectedTeam, onSelectTeam, onClose]);
 
-    const TeamIcon = ({ name, className }: { name?: string; className?: string }) => {
-        if (!name) return null;
-        const Icon = getTeamIcon(name);
-        return Icon ? React.createElement(Icon, { className }) : null;
-    };
+    const dropdownStyle: React.CSSProperties = useMemo(() => {
+        if (!dropdownPosition) return {};
+
+        return {
+            position: "fixed",
+            top: dropdownPosition.top,
+            left: dropdownPosition.left,
+            transform: dropdownPosition.transform,
+            zIndex: 9999,
+        };
+    }, [dropdownPosition]);
+
+    if (!isOpen || !dropdownPosition) return null;
 
     return createPortal(
         <div
             ref={dropdownRef}
+            style={dropdownStyle}
             className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[240px] lg:w-[200px] md:w-[240px] w-56 max-h-60 overflow-y-auto"
         >
             <div className="py-2">

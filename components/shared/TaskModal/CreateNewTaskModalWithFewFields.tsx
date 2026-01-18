@@ -1,8 +1,7 @@
 "use client";
-import React, { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-// import { projectOptions } from "@/components/shared/Teams/constants";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useCreateTaskMutation } from "@/lib/api/tasksApi";
@@ -38,6 +37,15 @@ interface TaskFormData {
     endDate: string | null;
     description: string;
 }
+
+// Convert hex color to rgba with reduced opacity - moved outside to prevent recreation
+const hexToRgba = (hex: string, opacity: number = 0.15) => {
+    if (!hex || typeof hex !== 'string') return `rgba(0, 0, 0, ${opacity})`;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
 
 const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     isOpen,
@@ -81,8 +89,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         placeholder: "Add description...",
     });
 
-
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         reset();
         editor?.commands.setContent("");
         setTaskStatus("");
@@ -91,9 +98,9 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         setStartDate(null);
         setEndDate(null);
         onClose();
-    };
+    }, [reset, editor, onClose]);
 
-    const onSubmit = async (data: TaskFormData) => {
+    const onSubmit = useCallback(async (data: TaskFormData) => {
         try {
             const formData = {
                 name: data.taskName,
@@ -107,7 +114,6 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 messageId,
                 subjectSnapshot,
             };
-            // console.log("create task",formData)
 
             await createTask(formData).unwrap();
             
@@ -118,34 +124,41 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    };
+    }, [taskStatus, assignees, label, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose]);
 
+    // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({});
     const { data: membersData } = useGetMembersQuery({});
     const { data: labelsData } = useGetTaskLabelsQuery({});
 
-    const labels = labelsData?.data || [];
-    const selectedLabelData = labels.find((l: { id: string; name: string; color: string; icon?: string }) => l.id === label);
+    const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+    const members = useMemo(() => membersData?.data || [], [membersData]);
+    const labels = useMemo(() => labelsData?.data || [], [labelsData]);
 
-    const hexToRgba = (hex: string, opacity: number = 0.15) => {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-    };
+    const selectedStatusData = useMemo(() => 
+        statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus),
+    [statuses, taskStatus]);
+
+    const selectedMembersData = useMemo(() => 
+        members.filter((m: { id: string; displayName: string }) => assignees.includes(m.id)),
+    [members, assignees]);
+
+    const selectedLabelData = useMemo(() => 
+        labels.find((l: { id: string; name: string; color: string; icon?: string | null }) => l.id === label),
+    [labels, label]);
 
     const SelectedLabelIcon = useMemo(() => {
         if (!selectedLabelData?.icon) return null;
         return getLibraryIcon(selectedLabelData.icon);
     }, [selectedLabelData]);
 
+    // Handle project icon rendering
+    const ProjectIconComp = useMemo(() => {
+        if (!projectIcon) return null;
+        return getLibraryIcon(projectIcon);
+    }, [projectIcon]);
+
     if (!isOpen) return null;
-
-    const statuses = statusesData?.data || [];
-    const members = membersData?.data || [];
-
-    const selectedStatusData = statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus);
-    const selectedMembersData = members.filter((m: { id: string }) => assignees.includes(m.id));
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-sm">
@@ -156,9 +169,9 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                     <div className="flex items-center gap-2">
                         {projectName && (
                             <>
-                                {projectIcon && (
+                                {ProjectIconComp && (
                                     <div className="w-5 h-5 flex items-center justify-center">
-                                         {React.createElement(getLibraryIcon(projectIcon), { className: "w-4 h-4 text-blue-600" })}
+                                         {React.createElement(ProjectIconComp, { className: "w-4 h-4 text-blue-600" })}
                                     </div>
                                 )}
                                 <span className="text-sm text-gray-600">{projectName}</span>
@@ -239,7 +252,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                         <AssignMemberSVGComponent className="w-5 h-5" color="#09090b" />
                                         <span className="text-sm text-gray-700">
                                             {selectedMembersData.length === 1
-                                                ? selectedMembersData[0].displayName
+                                                ? (selectedMembersData[0] as { displayName: string }).displayName
                                                 : `${selectedMembersData.length} members`}
                                         </span>
                                     </>
@@ -322,14 +335,6 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             iconColor="#09090b"
                             className="border border-gray-200 rounded-lg p-0.5"
                         />
-
-                        {/* More Options Button */}
-                        {/* <button
-                            type="button"
-                            className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1 transition-colors"
-                        >
-                            <BsThreeDotsVertical className="w-4 h-4 text-gray-700" />
-                        </button> */}
                     </div>
 
                     {/* Submit Button */}

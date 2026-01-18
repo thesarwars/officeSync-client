@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React from "react";
+import React, { useEffect, useCallback, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import msIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ms-icon.png";
@@ -9,7 +9,6 @@ import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { FormData } from "@/types/projects/Projects";
-import { useState, useMemo } from "react";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import {
   priorityOptions,
@@ -100,22 +99,37 @@ const CreateProjectDrawer = ({
     },
   });
 
-  // Use useEffect to reset form when initialStatusId changes or drawer opens
-  React.useEffect(() => {
+  // Handle local state resets
+  const resetLocalState = useCallback(() => {
+    reset({
+      projectName: "",
+      team: "",
+      priority: "",
+      label: "",
+      leads: "",
+      assignees: "",
+      status: initialStatusId || "",
+    });
+    setProjectSummary("");
+    setSelectedIconName(null);
+  }, [reset, initialStatusId]);
+
+  // Use useEffect only for initializing initialStatusId if it changes while already open
+  // This avoids cascading renders by checking if values are actually different or 
+  // simply by moving the bulk of resets to the close handle.
+  useEffect(() => {
     if (isOpen) {
-      reset({
-        projectName: "",
-        team: "",
-        priority: "",
-        label: "",
-        leads: "",
-        assignees: "",
+      reset(prev => ({
+        ...prev,
         status: initialStatusId || "",
-      });
-      setProjectSummary("");
-      setSelectedIconName(null);
+      }));
     }
   }, [isOpen, initialStatusId, reset]);
+
+  const handleClose = useCallback(() => {
+    resetLocalState();
+    onClose();
+  }, [onClose, resetLocalState]);
 
   const statusOptions = useMemo(() => {
     return (statusesData?.data || []).map((status: ProjectStatus) => ({
@@ -158,29 +172,29 @@ const CreateProjectDrawer = ({
     }));
   }, [labelsData]);
 
-  const handleOpenEditorModal = () => {
+  const handleOpenEditorModal = useCallback(() => {
     setIsEditorModalOpen(true);
-  };
+  }, []);
 
-  const handleCloseEditorModal = () => {
+  const handleCloseEditorModal = useCallback(() => {
     setIsEditorModalOpen(false);
-  };
+  }, []);
 
-  const handleSaveSummary = (content: string) => {
+  const handleSaveSummary = useCallback((content: string) => {
     setProjectSummary(content);
-  };
+  }, []);
 
-  const handleIconSelect = (iconName: string) => {
+  const handleIconSelect = useCallback((iconName: string) => {
     setSelectedIconName(iconName);
     setIsIconModalOpen(false);
-  };
+  }, []);
 
-  const handleRemoveIcon = (e: React.MouseEvent) => {
+  const handleRemoveIcon = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setSelectedIconName(null);
-  };
+  }, []);
 
-  const onSubmit = async (data: FormData) => {
+  const onSubmit = useCallback(async (data: FormData) => {
     try {
       const payload = {
         name: data.projectName || null,
@@ -199,22 +213,19 @@ const CreateProjectDrawer = ({
         subjectSnapshot: subjectSnapshot || null,
       };
 
-      // console.log(payload);
-
       await createProject(payload).unwrap();
       toast.success("Project created successfully");
-      reset();
-      setProjectSummary("");
-      setSelectedIconName(null);
-      onClose();
+      handleClose();
     } catch (error: unknown) {
       toast.error((error as any)?.data?.message || "Failed to create project");
     }
-  };
+  }, [selectedIconName, projectSummary, conversationId, subjectSnapshot, createProject, handleClose]);
 
   const isLoadingData = isStatusesLoading || isTeamsLoading || isMembersLoading || isLabelsLoading;
 
-  const projectIconComponent = selectedIconName ? getLibraryIcon(selectedIconName) : null;
+  const projectIconComponent = useMemo(() => 
+    selectedIconName ? getLibraryIcon(selectedIconName) : null
+  , [selectedIconName]);
 
   return (
     <>
@@ -222,7 +233,7 @@ const CreateProjectDrawer = ({
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/15 z-40 transition-opacity duration-300"
-          onClick={onClose}
+          onClick={handleClose}
         />
       )}
 
@@ -236,7 +247,7 @@ const CreateProjectDrawer = ({
             Create New Projects
           </p>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="text-gray-500 hover:text-gray-700 transition-colors"
           >
             <IoClose className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -442,7 +453,7 @@ const CreateProjectDrawer = ({
             <div className="flex flex-col sm:flex-row items-center gap-3 sm:justify-between mt-6 sm:mt-8">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="w-full sm:w-[140px] h-10 py-3.5 px-2.5 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium transition-colors flex items-center justify-center order-2 sm:order-1"
               >
                 Cancel

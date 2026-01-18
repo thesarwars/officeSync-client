@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { 
@@ -85,7 +85,7 @@ const AllActivitiesComponent = () => {
   const [deleteFile] = useDeleteFileMutation();
   const [triggerDownload] = useLazyDownloadFileQuery();
 
-  const updateTypes: UpdateType[] = React.useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
+  const updateTypes: UpdateType[] = useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
   
   // Accumulate events from paginated responses
 

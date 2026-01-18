@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 
@@ -55,16 +55,21 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const { data: labelsData } = useGetTaskLabelsQuery({});
   const labels = useMemo(() => labelsData?.data || [], [labelsData]);
 
-  // const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-  const currentStatus = useWatch({ control, name: "status" });
-  const currentPriority = useWatch({ control, name: "priority" });
-  const currentAssignee = useWatch({ control, name: "assignee" });
-  const currentLabel = useWatch({ control, name: "label" });
-  const currentStartDate = useWatch({ control, name: "startDate" });
-  const currentEndDate = useWatch({ control, name: "endDate" });
+  // Consolidate watch calls to reduce hook overhead
+  const [
+    currentStatus,
+    currentPriority,
+    currentAssignee,
+    currentLabel,
+    currentStartDate,
+    currentEndDate
+  ] = useWatch({ 
+    control, 
+    name: ["status", "priority", "assignee", "label", "startDate", "endDate"] 
+  });
 
   // Set default status once data is loaded
-  React.useEffect(() => {
+  useEffect(() => {
     if (statuses.length > 0 && !currentStatus) {
       setValue("status", statuses[0].id);
     }
@@ -82,32 +87,19 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const assigneeButtonRef = useRef<HTMLButtonElement>(null);
   const labelButtonRef = useRef<HTMLButtonElement>(null);
 
+  const handleEditorUpdate = useCallback((content: string) => {
+    setValue("summary", content);
+  }, [setValue]);
+
   const editor = useTipTapEditor({
     initialContent: "",
-    onUpdate: (content) => {
-      setValue("summary", content);
-    },
+    onUpdate: handleEditorUpdate,
     minHeight: "100px",
     maxHeight: "150px",
     placeholder: "Add a short summary",
   });
 
-  /* 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    const newFiles = [...attachedFiles, ...files];
-    setAttachedFiles(newFiles);
-    setValue("files", newFiles as any);
-  };
-
-  const removeFile = (index: number) => {
-    const newFiles = attachedFiles.filter((_, i) => i !== index);
-    setAttachedFiles(newFiles);
-    setValue("files", newFiles as any);
-  };
-  */
-
-  const onSubmitHandler = async (data: any) => {
+  const onSubmitHandler = useCallback(async (data: any) => {
     const mappedData = {
       name: data.title || null,
       shortSummary: isHtmlEmpty(data.summary) ? "" : data.summary,
@@ -117,39 +109,43 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       label: data.label || null,
       startDate: data.startDate || null,
       endDate: data.endDate || null,
-      // projectId: task?.project?.id || null,
-      // parentTaskId: task?.id || null,
     };
     await onSubmit(mappedData);
-  };
+  }, [onSubmit]);
 
-  const handleCreateClick = () => {
+  const handleCreateClick = useCallback(() => {
     handleSubmit(onSubmitHandler)();
-  };
+  }, [handleSubmit, onSubmitHandler]);
 
-  // Helper function to get status color
-  const getStatusColor = (statusId: string) => {
-    const status = statuses.find((s: any) => s.id === statusId || s.name === statusId);
-    return status?.color || "#a3e634";
-  };
+  // Optimized status lookups with memoized Map
+  const statusMap = useMemo(() => {
+    const map = new Map<string, { name: string; color: string }>();
+    statuses.forEach((s: any) => {
+      map.set(s.id, { name: s.name, color: s.color });
+    });
+    return map;
+  }, [statuses]);
 
-  const getStatusName = (statusId: string) => {
-    const status = statuses.find((s: any) => s.id === statusId || s.name === statusId);
-    return status?.name || statusId;
-  };
+  const getStatusColor = useCallback((statusId: string) => {
+    return statusMap.get(statusId)?.color || "#a3e634";
+  }, [statusMap]);
+
+  const getStatusName = useCallback((statusId: string) => {
+    return statusMap.get(statusId)?.name || statusId;
+  }, [statusMap]);
 
   const icon = task.project?.icon;
   const teamIcon = task.team?.icon;
 
-    const ProjectIcon = useMemo(() => {
-       if (!icon) return null;
-       return getLibraryIcon(icon);
-    }, [icon]);
+  const ProjectIcon = useMemo(() => {
+    if (!icon) return null;
+    return getLibraryIcon(icon);
+  }, [icon]);
 
-    const TeamIcon = useMemo(() => {
-       if (!teamIcon) return null;
-       return getTeamIcon(teamIcon);
-    }, [teamIcon]);
+  const TeamIcon = useMemo(() => {
+    if (!teamIcon) return null;
+    return getTeamIcon(teamIcon);
+  }, [teamIcon]);
 
   const selectedMember = useMemo(() => 
     members.find((m: any) => m.id === currentAssignee),
@@ -166,6 +162,27 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     return getLibraryIcon(selectedLabelData.icon);
   }, [selectedLabelData]);
 
+  // Memoize stable callbacks for dropdowns
+  const handleToggleStatus = useCallback(() => setIsStatusOpen(prev => !prev), []);
+  const handleCloseStatus = useCallback(() => setIsStatusOpen(false), []);
+  const handleSelectStatus = useCallback((status: string) => setValue("status", status), [setValue]);
+
+  const handleTogglePriority = useCallback(() => setIsPriorityOpen(prev => !prev), []);
+  const handleClosePriority = useCallback(() => setIsPriorityOpen(false), []);
+  const handleSelectPriority = useCallback((priority: string) => setValue("priority", priority), [setValue]);
+
+  const handleToggleAssignee = useCallback(() => setIsAssigneeOpen(prev => !prev), []);
+  const handleCloseAssignee = useCallback(() => setIsAssigneeOpen(false), []);
+  const handleSelectAssignees = useCallback((assigneeIds: string[]) => {
+    setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null);
+  }, [setValue]);
+
+  const handleToggleLabel = useCallback(() => setIsLabelOpen(prev => !prev), []);
+  const handleCloseLabel = useCallback(() => setIsLabelOpen(false), []);
+  const handleSelectLabel = useCallback((label: string) => setValue("label", label), [setValue]);
+
+  const handleStartDateChange = useCallback((date: string | null) => setValue("startDate", date), [setValue]);
+  const handleEndDateChange = useCallback((date: string | null) => setValue("endDate", date), [setValue]);
 
   const formContent = (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
@@ -177,7 +194,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           {/* Status Dropdown */}
           <button
             ref={statusButtonRef}
-            onClick={() => setIsStatusOpen(!isStatusOpen)}
+            onClick={handleToggleStatus}
             className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-gray-50 text-gray-950 text-[10px] sm:text-xs md:text-sm whitespace-nowrap shrink-0"
           >
             <span
@@ -188,9 +205,9 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
           </button>
           <TaskStatusDropdown
             isOpen={isStatusOpen}
-            onClose={() => setIsStatusOpen(false)}
+            onClose={handleCloseStatus}
             selectedStatus={currentStatus}
-            onSelectStatus={(status) => setValue("status", status)}
+            onSelectStatus={handleSelectStatus}
             buttonRef={statusButtonRef}
           />
 
@@ -240,7 +257,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             {/* Priority Dropdown */}
             <button
               ref={priorityButtonRef}
-              onClick={() => setIsPriorityOpen(!isPriorityOpen)}
+              onClick={handleTogglePriority}
               className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg bg-gray-50 flex items-center justify-center gap-1.5 shrink-0"
             >
               {currentPriority ? (
@@ -253,16 +270,16 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             </button>
             <PriorityDropdown
               isOpen={isPriorityOpen}
-              onClose={() => setIsPriorityOpen(false)}
+              onClose={handleClosePriority}
               selectedPriority={currentPriority}
-              onSelectPriority={(priority) => setValue("priority", priority)}
+              onSelectPriority={handleSelectPriority}
               buttonRef={priorityButtonRef}
             />
 
             {/* Assign Dropdown */}
             <button
               ref={assigneeButtonRef}
-              onClick={() => setIsAssigneeOpen(!isAssigneeOpen)}
+              onClick={handleToggleAssignee}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
               {selectedMember ? (
@@ -287,16 +304,16 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             </button>
             <AssigneeDropdown
               isOpen={isAssigneeOpen}
-              onClose={() => setIsAssigneeOpen(false)}
+              onClose={handleCloseAssignee}
               selectedAssignees={currentAssignee ? [currentAssignee] : []}
-              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null)}
+              onSelectAssignees={handleSelectAssignees}
               buttonRef={assigneeButtonRef}
             />
 
             {/* Label Dropdown */}
             <button
               ref={labelButtonRef}
-              onClick={() => setIsLabelOpen(!isLabelOpen)}
+              onClick={handleToggleLabel}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
                 {selectedLabelData ? (
@@ -318,37 +335,28 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             </button>
             <LabelDropdown
               isOpen={isLabelOpen}
-              onClose={() => setIsLabelOpen(false)}
+              onClose={handleCloseLabel}
               selectedLabel={currentLabel}
-              onSelectLabel={(label) => setValue("label", label)}
+              onSelectLabel={handleSelectLabel}
               buttonRef={labelButtonRef}
             />
 
             <SimpleDatePicker
               value={currentStartDate}
-              onDateChange={(date) => setValue("startDate", date)}
+              onDateChange={handleStartDateChange}
               placeholder="Start Date"
               className="text-[10px] sm:text-xs md:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
             />
 
             <SimpleDatePicker
               value={currentEndDate}
-              onDateChange={(date) => setValue("endDate", date)}
+              onDateChange={handleEndDateChange}
               placeholder="End Date"
               className="text-[10px] sm:text-xs md:text-sm text-gray-700 bg-gray-50 hover:bg-gray-200 rounded-lg px-2 sm:px-3 py-1 sm:py-[5px] whitespace-nowrap shrink-0"
             />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* <label className="p-1.5 hover:bg-gray-100 rounded cursor-pointer shrink-0">
-              <AttachSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
-              <input
-                type="file"
-                onChange={handleFileChange}
-                className="hidden"
-                multiple
-              />
-            </label> */}
             <button
               type="button"
               onClick={onClose}

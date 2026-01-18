@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { useForm, useWatch } from "react-hook-form";
 import { IoCheckmark } from "react-icons/io5";
@@ -78,10 +78,10 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
     }
   }, [memberToEdit, setValue, reset]);
 
-  const selectedTeamData = teamsData?.data?.find((t: Team) => t.id === watchedTeamId);
+  const selectedTeamData = useMemo(() => teamsData?.data?.find((t: Team) => t.id === watchedTeamId), [teamsData, watchedTeamId]);
   const selectedTeamName = selectedTeamData?.name || "";
 
-  const onSubmit = async (data: MemberFormData) => {
+  const onSubmit = useCallback(async (data: MemberFormData) => {
     try {
       if (isUpdateMode && memberToEdit) {
         const payload = {
@@ -106,16 +106,32 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
       const error = err as { data?: { message?: string } };
       toast.error(error?.data?.message || `Failed to ${isUpdateMode ? 'update member' : 'send invitation'}`);
     }
-  };
+  }, [isUpdateMode, memberToEdit, updateMember, createInvite, onSuccess]);
 
   const isLoading = isCreating || isUpdating;
   const buttonText = isUpdateMode ? "Update Member" : "Send Invite";
   const loadingText = isUpdateMode ? "Updating..." : "Sending...";
 
-  const labelClass = variant === "desktop" ? "block text-sm font-normal text-gray-950" : "block text-base font-medium text-gray-950";
-  const inputHeight = variant === "desktop" ? "h-10 px-3.5" : "h-12 px-4";
-  const dropdownTop = variant === "desktop" ? "top-12" : "top-14";
-  const textSize = variant === "desktop" ? "text-sm" : "text-base";
+  const { labelClass, inputHeight, dropdownTop, textSize } = useMemo(() => ({
+    labelClass: variant === "desktop" ? "block text-sm font-normal text-gray-950" : "block text-base font-medium text-gray-950",
+    inputHeight: variant === "desktop" ? "h-10 px-3.5" : "h-12 px-4",
+    dropdownTop: variant === "desktop" ? "top-12" : "top-14",
+    textSize: variant === "desktop" ? "text-sm" : "text-base",
+  }), [variant]);
+
+  const handleToggleRoleDropdown = useCallback(() => setIsRoleDropdownOpen(prev => !prev), []);
+  const handleToggleTeamDropdown = useCallback(() => setIsTeamDropdownOpen(prev => !prev), []);
+
+  const handleRoleSelect = useCallback((role: string) => {
+    setValue("role", role);
+    setIsRoleDropdownOpen(false);
+  }, [setValue]);
+
+  const handleTeamSelect = useCallback((teamId: string) => {
+    const newValue = teamId === watchedTeamId ? "" : teamId;
+    setValue("team", newValue);
+    setIsTeamDropdownOpen(false);
+  }, [watchedTeamId, setValue]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={`space-y-6 ${variant === "desktop" ? "px-6 pb-6" : "p-4 pb-8"}`}>
@@ -141,7 +157,7 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
         <div className="relative">
           <button
             type="button"
-            onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
+            onClick={handleToggleRoleDropdown}
             className={`w-full ${inputHeight} bg-white border border-gray-200 rounded-lg ${textSize} text-gray-950 flex items-center justify-between hover:border-gray-300 transition-colors`}
           >
             <span>{watchedRole}</span>
@@ -154,10 +170,7 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
                 <button
                   key={role}
                   type="button"
-                  onClick={() => {
-                    setValue("role", role);
-                    setIsRoleDropdownOpen(false);
-                  }}
+                  onClick={() => handleRoleSelect(role)}
                   className={`w-full px-3.5 py-2.5 text-left ${textSize} text-gray-950 hover:bg-gray-50 transition-colors`}
                 >
                   {role}
@@ -176,7 +189,7 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
         <div className="relative">
           <button
             type="button"
-            onClick={() => setIsTeamDropdownOpen(!isTeamDropdownOpen)}
+            onClick={handleToggleTeamDropdown}
             className={`w-full ${inputHeight} bg-white border border-gray-200 rounded-lg ${textSize} text-gray-950 flex items-center justify-between hover:border-gray-300 transition-colors`}
           >
             <span className={watchedTeamId ? "text-gray-950 flex items-center gap-2" : "text-gray-500"}>
@@ -198,11 +211,7 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
                     <button
                       key={team.id}
                       type="button"
-                      onClick={() => {
-                        const newValue = team.id === watchedTeamId ? "" : team.id;
-                        setValue("team", newValue);
-                        setIsTeamDropdownOpen(false);
-                      }}
+                      onClick={() => handleTeamSelect(team.id)}
                       className={`w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors`}
                     >
                       <div className="flex items-center gap-3">

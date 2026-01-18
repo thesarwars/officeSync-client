@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import ProjectCard from "./ProjectCard";
@@ -12,6 +12,41 @@ interface ProjectColumnProps {
   borderColor: string;
 }
 
+const getColorClasses = (color: string) => {
+  if (!color) return {
+    bg: "bg-gray-100",
+    border: "border-gray-500",
+    text: "text-gray-700",
+    dot: "bg-gray-500",
+    lengthbg: "bg-gray-200",
+  };
+
+  const colorMap: Record<string, {
+    bg: string;
+    border: string;
+    text: string;
+    dot: string;
+    lengthbg: string;
+  }> = {
+    "bg-purple-500": { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-500", dot: "bg-purple-500", lengthbg: "bg-purple-200" },
+    "bg-lime-500": { bg: "bg-lime-100", border: "border-lime-500", text: "text-lime-500", dot: "bg-lime-500", lengthbg: "bg-lime-200" },
+    "bg-yellow-500": { bg: "bg-yellow-100", border: "border-yellow-500", text: "text-yellow-500", dot: "bg-yellow-500", lengthbg: "bg-yellow-200" },
+    "bg-fuchsia-500": { bg: "bg-fuchsia-100", border: "border-fuchsia-500", text: "text-fuchsia-500", dot: "bg-fuchsia-500", lengthbg: "bg-fuchsia-200" },
+    "bg-green-500": { bg: "bg-green-100", border: "border-green-500", text: "text-green-500", dot: "bg-green-500", lengthbg: "bg-green-200" },
+    "bg-red-500": { bg: "bg-red-100", border: "border-red-500", text: "text-red-500", dot: "bg-red-500", lengthbg: "bg-red-200" },
+  };
+
+  if (colorMap[color]) return colorMap[color];
+
+  return {
+    bg: "bg-gray-100",
+    border: "border-gray-500",
+    text: "text-gray-700",
+    dot: "bg-gray-500",
+    lengthbg: "bg-gray-200",
+  };
+};
+
 const ProjectColumn: React.FC<ProjectColumnProps> = ({
   status,
   projects,
@@ -19,43 +54,14 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { setNodeRef } = useDroppable({
-    id: status.id, // Use ID for droppable
+    id: status.id,
   });
 
-  const getColorClasses = (color: string) => {
-    // If it's a hex color, we'll use inline styles for the Dot and some other parts
-    // but we can still map some defaults if it's one of the demo classes
-    const colorMap: {
-      [key: string]: {
-        bg: string;
-        border: string;
-        text: string;
-        dot: string;
-        lengthbg: string;
-      };
-    } = {
-      "bg-purple-500": { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-500", dot: "bg-purple-500", lengthbg: "bg-purple-200" },
-      "bg-lime-500": { bg: "bg-lime-100", border: "border-lime-500", text: "text-lime-500", dot: "bg-lime-500", lengthbg: "bg-lime-200" },
-      "bg-yellow-500": { bg: "bg-yellow-100", border: "border-yellow-500", text: "text-yellow-500", dot: "bg-yellow-500", lengthbg: "bg-yellow-200" },
-      "bg-fuchsia-500": { bg: "bg-fuchsia-100", border: "border-fuchsia-500", text: "text-fuchsia-500", dot: "bg-fuchsia-500", lengthbg: "bg-fuchsia-200" },
-      "bg-green-500": { bg: "bg-green-100", border: "border-green-500", text: "text-green-500", dot: "bg-green-500", lengthbg: "bg-green-200" },
-      "bg-red-500": { bg: "bg-red-100", border: "border-red-500", text: "text-red-500", dot: "bg-red-500", lengthbg: "bg-red-200" },
-    };
+  const colorClasses = useMemo(() => getColorClasses(status.color), [status.color]);
+  const isHex = useMemo(() => status.color.startsWith("#"), [status.color]);
 
-    if (colorMap[color]) return colorMap[color];
-
-    // Fallback for hex colors - we'll compute some light version if possible or just use gray
-    return {
-      bg: "bg-gray-100",
-      border: "border-gray-500",
-      text: "text-gray-700",
-      dot: "bg-gray-500",
-      lengthbg: "bg-gray-200",
-    };
-  };
-
-  const colorClasses = getColorClasses(status.color);
-  const isHex = status.color.startsWith("#");
+  const handleOpenDrawer = useCallback(() => setIsDrawerOpen(true), []);
+  const handleCloseDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   return (
     <div
@@ -92,7 +98,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
           </span>
         </div>
         <button
-          onClick={() => setIsDrawerOpen(true)}
+          onClick={handleOpenDrawer}
           className="p-1 hover:bg-gray-100 rounded"
         >
           <FiPlus className="w-4 h-4 text-[#2563eb]" />
@@ -109,7 +115,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
       {/* CreateProjectDrawer */}
       <CreateProjectDrawer
         isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseDrawer}
         initialStatusId={status?.id}
       />
     </div>
@@ -117,3 +123,4 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 };
 
 export default ProjectColumn;
+

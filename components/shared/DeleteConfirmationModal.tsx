@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { ImSpinner2 } from "react-icons/im";
 
@@ -20,9 +21,9 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
   message = "Are you sure you want to delete this item? This action cannot be undone.",
   isLoading = false,
 }) => {
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
@@ -73,7 +74,8 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

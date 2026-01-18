@@ -46,7 +46,7 @@ const TeamComponent = () => {
 
   const filteredTeams = useMemo(() => {
     return teams.filter((team: Team) => {
-      const matchesSearch = team.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
+      const matchesSearch = team?.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
       const teamStatus = team.status || "Active"; // Fallback to Active
       const matchesFilter = filterStatus === "All" || teamStatus === filterStatus;
       return matchesSearch && matchesFilter;
@@ -164,7 +164,7 @@ const TeamComponent = () => {
         </div>
 
         <div className="flex-1">
-          {filteredTeams.length > 0 ? (
+          {filteredTeams?.length > 0 ? (
             <div className="bg-white rounded-t-lg">
               <TeamTable 
                 teams={paginatedTeams} 

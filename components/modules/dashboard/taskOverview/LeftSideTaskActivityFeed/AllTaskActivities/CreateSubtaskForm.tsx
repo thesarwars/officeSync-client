@@ -113,9 +113,9 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     await onSubmit(mappedData);
   }, [onSubmit]);
 
-  const handleCreateClick = useCallback(() => {
+  const handleCreateClick = () => {
     handleSubmit(onSubmitHandler)();
-  }, [handleSubmit, onSubmitHandler]);
+  };
 
   // Optimized status lookups with memoized Map
   const statusMap = useMemo(() => {
@@ -126,13 +126,13 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     return map;
   }, [statuses]);
 
-  const getStatusColor = useCallback((statusId: string) => {
+  const getStatusColor = (statusId: string) => {
     return statusMap.get(statusId)?.color || "#a3e634";
-  }, [statusMap]);
+  };
 
-  const getStatusName = useCallback((statusId: string) => {
+  const getStatusName = (statusId: string) => {
     return statusMap.get(statusId)?.name || statusId;
-  }, [statusMap]);
+  };
 
   const icon = task.project?.icon;
   const teamIcon = task.team?.icon;
@@ -162,27 +162,27 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     return getLibraryIcon(selectedLabelData.icon);
   }, [selectedLabelData]);
 
-  // Memoize stable callbacks for dropdowns
-  const handleToggleStatus = useCallback(() => setIsStatusOpen(prev => !prev), []);
-  const handleCloseStatus = useCallback(() => setIsStatusOpen(false), []);
-  const handleSelectStatus = useCallback((status: string) => setValue("status", status), [setValue]);
+  // Stable handles for dropdowns (no useCallback needed since children are not memoized)
+  const handleToggleStatus = () => setIsStatusOpen(prev => !prev);
+  const handleCloseStatus = () => setIsStatusOpen(false);
+  const handleSelectStatus = (status: string) => setValue("status", status);
 
-  const handleTogglePriority = useCallback(() => setIsPriorityOpen(prev => !prev), []);
-  const handleClosePriority = useCallback(() => setIsPriorityOpen(false), []);
-  const handleSelectPriority = useCallback((priority: string) => setValue("priority", priority), [setValue]);
+  const handleTogglePriority = () => setIsPriorityOpen(prev => !prev);
+  const handleClosePriority = () => setIsPriorityOpen(false);
+  const handleSelectPriority = (priority: string) => setValue("priority", priority);
 
-  const handleToggleAssignee = useCallback(() => setIsAssigneeOpen(prev => !prev), []);
-  const handleCloseAssignee = useCallback(() => setIsAssigneeOpen(false), []);
-  const handleSelectAssignees = useCallback((assigneeIds: string[]) => {
+  const handleToggleAssignee = () => setIsAssigneeOpen(prev => !prev);
+  const handleCloseAssignee = () => setIsAssigneeOpen(false);
+  const handleSelectAssignees = (assigneeIds: string[]) => {
     setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null);
-  }, [setValue]);
+  };
 
-  const handleToggleLabel = useCallback(() => setIsLabelOpen(prev => !prev), []);
-  const handleCloseLabel = useCallback(() => setIsLabelOpen(false), []);
-  const handleSelectLabel = useCallback((label: string) => setValue("label", label), [setValue]);
+  const handleToggleLabel = () => setIsLabelOpen(prev => !prev);
+  const handleCloseLabel = () => setIsLabelOpen(false);
+  const handleSelectLabel = (label: string) => setValue("label", label);
 
-  const handleStartDateChange = useCallback((date: string | null) => setValue("startDate", date), [setValue]);
-  const handleEndDateChange = useCallback((date: string | null) => setValue("endDate", date), [setValue]);
+  const handleStartDateChange = (date: string | null) => setValue("startDate", date);
+  const handleEndDateChange = (date: string | null) => setValue("endDate", date);
 
   const formContent = (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">

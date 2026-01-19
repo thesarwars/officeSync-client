@@ -87,7 +87,7 @@ const AllActivitiesComponent = () => {
 
   const updateTypes: UpdateType[] = useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
   
-  // Accumulate events from paginated responses
+
 
   // Synchronize timeline events with state during render to avoid cascading renders
   if (timelineData && timelineData !== prevTimelineData) {
@@ -158,17 +158,16 @@ const AllActivitiesComponent = () => {
                 }
             }).unwrap();
 
-            // Handle file deletions
+            // Handle file deletions in parallel
             if (filesToDelete.length > 0) {
-                for (const fileId of filesToDelete) {
-                    try {
-                        await deleteFile(fileId).unwrap();
-                    } catch (err) {
-                        console.error(`Failed to delete file ${fileId}:`, err);
-                    }
-                }
+                await Promise.allSettled(
+                    filesToDelete.map(fileId => 
+                        deleteFile(fileId).unwrap().catch(err => 
+                            console.error(`Failed to delete file ${fileId}:`, err)
+                        )
+                    )
+                );
             }
-            toast.success("Project update updated successfully!");
         } else {
             const response = await createProjectUpdate({
                 id: projectId,
@@ -181,14 +180,14 @@ const AllActivitiesComponent = () => {
             projectUpdateId = response.data?.id || response.id;
         }
 
-        // Handle new file uploads
+        // Handle new file uploads in parallel
         if (attachedFiles.length > 0 && projectUpdateId) {
-            for (const file of attachedFiles) {
+            const uploadPromises = attachedFiles.map(async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
                 formData.append("source", "project_update");
                 formData.append("projectId", projectId);
-                formData.append("projectUpdateId", projectUpdateId);
+                formData.append("projectUpdateId", projectUpdateId!);
                 
                 try {
                     await uploadFile(formData).unwrap();
@@ -196,12 +195,12 @@ const AllActivitiesComponent = () => {
                     console.error(`Failed to upload file ${file.name}:`, uploadErr);
                     toast.error(`Failed to upload ${file.name}`);
                 }
-            }
+            });
+
+            await Promise.allSettled(uploadPromises);
         }
 
-        if (!isEditing) {
-            toast.success("Project update posted successfully!");
-        }
+        toast.success(isEditing ? "Project update updated successfully!" : "Project update posted successfully!");
         
         resetForm();
         refetchTimeline();
@@ -229,7 +228,7 @@ const AllActivitiesComponent = () => {
     setFilesToDelete((prev) => [...prev, fileId]);
   }, []);
 
-  const handleDeleteConfirm = useCallback(async () => {
+  const handleDeleteConfirm = async () => {
     if (!deleteConfig.id || !deleteConfig.type) return;
     try {
         if (deleteConfig.type === "update") {
@@ -246,7 +245,7 @@ const AllActivitiesComponent = () => {
         toast.error(`Failed to delete ${deleteConfig.type}`);
         console.error(err);
     }
-  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, refetchTimeline]);
+  };
 
   const handleEditUpdate = useCallback((update: ProjectUpdate) => {
     setUpdateText(update.body);
@@ -289,17 +288,17 @@ const AllActivitiesComponent = () => {
     setIsTaskModalOpen(true);
   }, []);
 
-  const handleCloseDelete = useCallback(() => {
+  const handleCloseDelete = () => {
     setDeleteConfig({ isOpen: false, type: null, id: null });
-  }, []);
+  };
 
-  const handleCloseNote = useCallback(() => {
+  const handleCloseNote = () => {
     setNoteConfig({ isOpen: false });
-  }, []);
+  };
 
-  const handleCloseTask = useCallback(() => {
+  const handleCloseTask = () => {
     setIsTaskModalOpen(false);
-  }, []);
+  };
 
   // Infinite scroll hook
   const { observerRef, isLoadingMore } = useInfiniteScroll({

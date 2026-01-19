@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -26,7 +26,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
   const [updateTask] = useUpdateTaskMutation();
 
   // Keep internal state in sync with props
-  React.useEffect(() => {
+  useEffect(() => {
     setTasks(initialTasks);
   }, [initialTasks]);
 

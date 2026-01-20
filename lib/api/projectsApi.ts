@@ -202,7 +202,7 @@ const projectsApi = baseApi.injectEndpoints({
     }),
 
     // Gantt Chart
-    getGanttChartData: builder.query({
+    getProjectGanttChartData: builder.query({
       query: (id: string | number) => ({
         url: `/projects/${id}/gantt`,
         method: "GET",
@@ -211,13 +211,14 @@ const projectsApi = baseApi.injectEndpoints({
       providesTags: ["Project"],
     }),
 
-    updateTaskDuration: builder.mutation({
+    updateProjectTaskDuration: builder.mutation({
       query: ({ id, taskId, data }: { id: string | number; taskId: string | number; data: any }) => ({
         url: `/projects/${id}/gantt/tasks/${taskId}`,
         method: "PATCH",
         data,
       }),
       invalidatesTags: ["Project"],
+     
     }),
 
     // Label Events
@@ -239,16 +240,17 @@ const projectsApi = baseApi.injectEndpoints({
       invalidatesTags: ["Project"],
     }),
 
-    updateLabelEvent: builder.mutation({
+    updateProjectLabelEvent: builder.mutation({
       query: ({ id, labelId, eventId, data }: { id: string|number; labelId: string|number; eventId: string|number; data: any }) => ({
         url: `/projects/${id}/gantt/labels/${labelId}/events/${eventId}`,
         method: "PATCH",
         data,
       }),
       invalidatesTags: ["Project"],
+  
     }),
 
-    deleteLabelEvent: builder.mutation({
+    deleteProjectLabelEvent: builder.mutation({
       query: ({ id, labelId, eventId }: { id: string|number; labelId: string|number; eventId: string|number }) => ({
         url: `/projects/${id}/gantt/labels/${labelId}/events/${eventId}`,
         method: "DELETE",
@@ -265,8 +267,70 @@ const projectsApi = baseApi.injectEndpoints({
       transformResponse: (response: any) => response.data || response,
       providesTags: ["Project","Task",],
     }),
+
+    // Project Labels
+    getActiveProjectLabels: builder.query({
+      query: (id: string | number) => ({
+        url: `/projects/${id}/labels`,
+        method: "GET",
+      }),
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Project"],
+    }),
+
+    toggleProjectLabel: builder.mutation({
+      query: ({ projectId, labelId }: { projectId: string | number; labelId: string | number }) => ({
+        url: `/projects/${projectId}/labels/${labelId}/toggle`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Project"],
+    }),
+
+    getProjectActivities: builder.query({
+      query: ({
+        id,
+        page = 1,
+        limit = 15,
+        actionTypes,
+        actorId,
+        fromDate,
+        toDate,
+      }: {
+        id: string | number;
+        page?: number;
+        limit?: number;
+        actionTypes?: string[];
+        actorId?: string;
+        fromDate?: string;
+        toDate?: string;
+      }) => ({
+        url: `/projects/${id}/activities`,
+        method: "GET",
+        params: { page, limit, actionTypes, actorId, fromDate, toDate },
+      }),
+      serializeQueryArgs: ({ queryArgs }: { queryArgs: any }) => {
+        const { id, actionTypes, actorId, fromDate, toDate } = queryArgs;
+        return { id, actionTypes, actorId, fromDate, toDate };
+      },
+      merge: (currentCache: any, newItems: any, { arg }: { arg: any }) => {
+        if (arg.page === 1) {
+          return newItems;
+        }
+        return {
+          ...newItems,
+          data: [...(currentCache.data || []), ...newItems.data],
+        };
+      },
+      forceRefetch({ currentArg, previousArg }: { currentArg: any; previousArg: any }) {
+        return currentArg?.page !== previousArg?.page;
+      },
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Project"],
+    }),
+
   }),
 });
+
 
 export const {
   useCreateProjectMutation,
@@ -288,11 +352,14 @@ export const {
   useCreateProjectUpdateMutation,
   useUpdateProjectUpdateMutation,
   useDeleteProjectUpdateMutation,
-  useGetGanttChartDataQuery,
-  useUpdateTaskDurationMutation,
+  useGetProjectGanttChartDataQuery,
+  useUpdateProjectTaskDurationMutation,
   useGetLabelEventsQuery,
   useCreateLabelEventMutation,
-  useUpdateLabelEventMutation,
-  useDeleteLabelEventMutation,
+  useUpdateProjectLabelEventMutation,
+  useDeleteProjectLabelEventMutation,
   useGetProjectTimelineQuery,
+  useGetActiveProjectLabelsQuery,
+  useToggleProjectLabelMutation,
+  useGetProjectActivitiesQuery,
 } = projectsApi;

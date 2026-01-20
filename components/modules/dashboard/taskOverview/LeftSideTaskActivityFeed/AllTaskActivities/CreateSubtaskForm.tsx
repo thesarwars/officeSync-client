@@ -39,7 +39,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       status: "",
       priority: "medium",
       assignee: null as string | null,
-      label: "",
+      labelIds: [] as string[],
       startDate: null as string | null,
       endDate: null as string | null,
       files: [] as File[],
@@ -60,12 +60,12 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     currentStatus,
     currentPriority,
     currentAssignee,
-    currentLabel,
+    currentLabelIds,
     currentStartDate,
     currentEndDate
   ] = useWatch({ 
     control, 
-    name: ["status", "priority", "assignee", "label", "startDate", "endDate"] 
+    name: ["status", "priority", "assignee", "labelIds", "startDate", "endDate"] 
   });
 
   // Set default status once data is loaded
@@ -106,7 +106,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       statusId: data.status || null,
       assignees: data.assignee ? [data.assignee] : [],
       priority: data.priority || null,
-      label: data.label || null,
+      labelIds: data.labelIds || [],
       startDate: data.startDate || null,
       endDate: data.endDate || null,
     };
@@ -153,14 +153,10 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   );
 
   const selectedLabelData = useMemo(() => 
-    labels.find((l: any) => l.id === currentLabel),
-    [labels, currentLabel]
+    labels.filter((l: any) => currentLabelIds.includes(l.id)),
+    [labels, currentLabelIds]
   );
 
-  const selectedLabelIcon = useMemo(() => {
-    if (!selectedLabelData?.icon) return null;
-    return getLibraryIcon(selectedLabelData.icon);
-  }, [selectedLabelData]);
 
   // Stable handles for dropdowns (no useCallback needed since children are not memoized)
   const handleToggleStatus = () => setIsStatusOpen(prev => !prev);
@@ -179,7 +175,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
 
   const handleToggleLabel = () => setIsLabelOpen(prev => !prev);
   const handleCloseLabel = () => setIsLabelOpen(false);
-  const handleSelectLabel = (label: string) => setValue("label", label);
+  const handleSelectLabels = (labels: string[]) => setValue("labelIds", labels);
 
   const handleStartDateChange = (date: string | null) => setValue("startDate", date);
   const handleEndDateChange = (date: string | null) => setValue("endDate", date);
@@ -316,18 +312,28 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               onClick={handleToggleLabel}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-                {selectedLabelData ? (
-                  <div 
-                    className="w-5 h-5 rounded flex items-center justify-center bg-gray-100"
-                  >
-                    {selectedLabelIcon ? (
-                      React.createElement(selectedLabelIcon, {
-                        className: "w-3.5 h-3.5",
-                        style: { color: selectedLabelData.color }
-                      })
-                    ) : (
-                      <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: selectedLabelData.color }} />
-                    )}
+                {selectedLabelData.length > 0 ? (
+                  <div className="flex items-center -space-x-1">
+                    {selectedLabelData.map((label: any, idx: number) => {
+                      const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+                      return (
+                        <div 
+                          key={idx}
+                          className="w-6 h-6 rounded flex items-center justify-center bg-white border border-gray-100 shadow-sm"
+                          style={{ zIndex: selectedLabelData.length - idx }}
+                          title={label.name}
+                        >
+                          {Icon ? (
+                            React.createElement(Icon, {
+                              className: "w-3.5 h-3.5",
+                              style: { color: label.color }
+                            })
+                          ) : (
+                            <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: label.color }} />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                 <LabelSelectSVGComponent className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -336,8 +342,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <LabelDropdown
               isOpen={isLabelOpen}
               onClose={handleCloseLabel}
-              selectedLabel={currentLabel}
-              onSelectLabel={handleSelectLabel}
+              selectedLabels={currentLabelIds}
+              onSelectLabels={handleSelectLabels}
               buttonRef={labelButtonRef}
             />
 

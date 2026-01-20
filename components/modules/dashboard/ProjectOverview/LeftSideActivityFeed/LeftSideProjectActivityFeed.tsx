@@ -3,17 +3,12 @@ import React, { useState } from "react";
 import { useParams } from "next/navigation";
 
 import AllActivitiesComponent from "./AllActivitiesComponent";
-import DollarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Dollar";
-import MessageSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Message";
-import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/OfficeBag";
-import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
-import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Right";
-import ClockSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Clock";
 import AllEmailsComponent from "../../commonComponent/CommonTabs/AllEmailsComponent";
 import AllNotesComponent from "../../commonComponent/CommonTabs/AllNotesComponent";
 import AllMediaComponent from "../../commonComponent/CommonTabs/AllMediaComponent";
 import AllMeetingsComponent from "../../commonComponent/CommonTabs/AllMeetingsComponent";
 import AllExternalComponent from "../../commonComponent/CommonTabs/AllExternalComponent";
+import ProjectActivityFeedHeader from "./ProjectActivityFeedHeader";
 
 const LeftSideActivityFeed = () => {
   const [activeTab, setActiveTab] = useState("all");
@@ -33,29 +28,7 @@ const LeftSideActivityFeed = () => {
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">
       {/* Header */}
       <div className="sm:p-6 p-3 shrink-0">
-        <div className="flex items-center gap-4 mb-4 flex-wrap">
-          <h2 className="text-xl font-semibold">Activity Feed </h2>
-          <div className="flex items-center gap-2 flex-wrap">
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <OfficeBagSVGComponent />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <OverviewSVGComponent />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <DollarSVGComponent />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <ClockSVGComponent />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <RightSVGComponent />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
-              <MessageSVGComponent />
-            </button>
-          </div>
-        </div>
+        <ProjectActivityFeedHeader projectId={projectId} />
 
         {/* Tabs */}
         <div className="flex gap-2 overflow-x-auto flex-nowrap">

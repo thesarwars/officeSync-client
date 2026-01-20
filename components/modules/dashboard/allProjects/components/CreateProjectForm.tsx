@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { useFormContext, Controller } from "react-hook-form";
+import { useFormContext, Controller, FieldError } from "react-hook-form";
 import Image from "next/image";
 import { IoCloseCircle } from "react-icons/io5";
 import msIcon from "@/public/assets/dashboard-svg/ProjectsIcon/ms-icon.png";
@@ -211,14 +211,15 @@ const CreateProjectForm: React.FC<CreateProjectFormProps> = ({
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-        <p className="text-sm sm:text-base sm:w-[126px]">Label</p>
+        <p className="text-sm sm:text-base sm:w-[126px]">Labels</p>
         <ReusableSelect
           options={labelOptions}
           control={control}
-          name="label"
-          error={errors?.label}
+          name="labelIds"
+          error={errors?.labelIds as unknown as FieldError}
           showIcons
-          placeholder="Select label"
+          multiSelect
+          placeholder="Select labels"
           className="flex-1"
         />
       </div>

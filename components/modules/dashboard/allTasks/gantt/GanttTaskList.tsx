@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { AiOutlineDash } from "react-icons/ai";
 
 
@@ -9,47 +8,23 @@ import RemainderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Re
 
 import { Task } from "@/types/tasks/Tasks";
 
-interface SelectedTask {
-  taskId: string;
-}
-
 interface GanttTaskListProps {
   tasks: Task[];
-  onExpandChange?: (expandedIds: string[]) => void;
-  expandedTasks?: string[];
-  selectedTask?: SelectedTask | null;
+  selectedTaskId?: string | null;
   onTaskSelect?: (taskId: string) => void;
 }
 
 const GanttTaskList = ({
   tasks,
-  onExpandChange,
-  expandedTasks: controlledExpandedTasks,
-  selectedTask,
+  selectedTaskId,
   onTaskSelect,
 }: GanttTaskListProps) => {
-  const [internalExpandedTasks, setInternalExpandedTasks] = useState<string[]>([]);
-
-  const expandedTasks = controlledExpandedTasks ?? internalExpandedTasks;
-
-  const toggleTask = (taskId: string) => {
-    const newExpanded = expandedTasks.includes(taskId)
-      ? expandedTasks.filter((id) => id !== taskId)
-      : [...expandedTasks, taskId];
-
-    if (onExpandChange) {
-      onExpandChange(newExpanded);
-    } else {
-      setInternalExpandedTasks(newExpanded);
-    }
-  };
-
   const truncateText = (text: string, maxLength: number = 18) => {
     return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
   };
 
   const isTaskSelected = (taskId: string) => {
-    return selectedTask?.taskId === taskId;
+    return selectedTaskId === taskId;
   };
 
   return (
@@ -63,22 +38,20 @@ const GanttTaskList = ({
 
       <div className="flex-1 pb-10">
         {tasks?.map((task) => {
-          const isExpanded = expandedTasks.includes(task?.id);
           const isSelected = isTaskSelected(task?.id);
 
           return (
             <div key={task?.id} className="border-b border-gray-100">
               <div
-                className="h-[44px] flex items-center gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors"
+                className="h-[44px] flex items-center gap-2 px-3 cursor-pointer transition-colors hover:opacity-80"
                 style={{ backgroundColor: `${task?.status?.color}20` }}
                 onClick={() => {
-                  toggleTask(task?.id);
                   onTaskSelect?.(task?.id);
                 }}
               >
                 {/* Selection indicator */}
                 {isSelected ? (
-                  <div className="shrink-0 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                  <div className="shrink-0 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center">
                     <svg
                       className="w-3 h-3 text-white"
                       fill="none"
@@ -97,7 +70,7 @@ const GanttTaskList = ({
                   <div className="shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 bg-white"></div>
                 )}
 
-                <span className="text-sm text-gray-900 font-medium flex-1 min-w-0 truncate">
+                <span className="text-sm font-medium flex-1 min-w-0 truncate text-gray-900">
                   {truncateText(task?.name)}
                 </span>
 
@@ -111,7 +84,7 @@ const GanttTaskList = ({
 
                   <div className="flex items-center gap-1 shrink-0">
                     <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
-                      <EmailSVGComponent className="w-4 h-4" color={"#09090B"} />
+                      <EmailSVGComponent className="w-4 h-4" color="#09090B" />
                     </button>
                     <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
                       <RemainderSVGComponent className="w-4 h-4" />
@@ -122,14 +95,6 @@ const GanttTaskList = ({
                   </div>
                 </div>
               </div>
-
-              {isExpanded && (
-                <div className="bg-gray-50">
-                   <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-100 cursor-pointer transition-colors text-sm text-gray-500 italic">
-                    Loading subtasks...
-                  </div>
-                </div>
-              )}
             </div>
           );
         })}

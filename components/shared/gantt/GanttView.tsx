@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useEffect, useRef, useCallback, useMemo } from "react";
-import { useUpdateTaskDurationMutation, useUpdateLabelEventMutation } from "@/lib/api/projectsApi";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
@@ -15,9 +14,11 @@ const GanttView: React.FC<GanttViewProps> = ({
   viewMode = "daily",
   scrollToToday = false,
   externalScrollRef,
+  onUpdateTaskDuration,
+  onUpdateLabelEvent,
+  isLoading,
+  error,
 }) => {
-  const [updateTaskDuration] = useUpdateTaskDurationMutation();
-  const [updateLabelEvent] = useUpdateLabelEventMutation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
   
@@ -36,7 +37,13 @@ const GanttView: React.FC<GanttViewProps> = ({
     daysOffset,
     handleMouseDown,
     optimisticUpdates,
-  } = useGanttInteractions(projectData, updateTaskDuration, updateLabelEvent, expandTimelineIfNeeded, activeScrollRef);
+  } = useGanttInteractions(
+    projectData,
+    onUpdateTaskDuration as any,
+    onUpdateLabelEvent as any,
+    expandTimelineIfNeeded,
+    activeScrollRef
+  );
 
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const scrollLeft = e.currentTarget.scrollLeft;
@@ -87,10 +94,22 @@ const GanttView: React.FC<GanttViewProps> = ({
         className="flex-1 overflow-auto relative scrollbar-thin"
         onScroll={onScroll}
       >
-        <GanttGrid timelineDates={timelineDates} />
-
-        {projectData ? (
+        {isLoading ? (
+          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center bg-white/50 z-50">
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+              <span className="text-sm text-gray-500 font-medium">Loading Gantt data...</span>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
+            <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg border border-red-100 shadow-sm text-sm">
+              Error loading Gantt data. Please try again.
+            </div>
+          </div>
+        ) : projectData ? (
             <div className="relative pt-0 pb-20" style={{ width: `${timelineDates.length * 44}px` }}>
+                <GanttGrid timelineDates={timelineDates} />
                 {/* Project Row */}
                 <div className="h-[44px] relative flex items-center">
                     <div 
@@ -104,36 +123,47 @@ const GanttView: React.FC<GanttViewProps> = ({
                 </div>
 
                 {/* Task Rows */}
-                {projectData.tasks.map((task: any) => (
-                    <GanttTaskRow 
-                        key={task.taskId}
-                        task={task}
-                        isDragging={draggingTask?.taskId === task.taskId && !draggingTask?.isLabel}
-                        daysOffset={daysOffset}
-                        draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
-                        getPosition={getPosition}
-                        handleMouseDown={handleMouseDown}
-                        optimisticUpdate={optimisticUpdates.get(task.taskId)}
-                    />
-                ))}
+                {projectData.tasks.length > 0 ? (
+                  projectData.tasks.map((task: any) => (
+                      <GanttTaskRow 
+                          key={task.taskId}
+                          task={task}
+                          isDragging={draggingTask?.taskId === task.taskId && !draggingTask?.isLabel}
+                          daysOffset={daysOffset}
+                          draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
+                          getPosition={getPosition}
+                          handleMouseDown={handleMouseDown}
+                          optimisticUpdate={optimisticUpdates.get(task.taskId)}
+                      />
+                  ))
+                ) : projectData.labels.length === 0 ? (
+                  <div className="h-40 flex items-center justify-center sticky left-0 right-0 w-full pointer-events-none">
+                    <div className="bg-white/80 backdrop-blur-sm px-6 py-3 rounded-xl border border-gray-100 shadow-sm">
+                      <span className="text-gray-500 text-sm font-medium italic">No tasks or label events available</span>
+                    </div>
+                  </div>
+                ) : null}
 
                 {/* Label Event Rows */}
-                {projectData.labels.map((label: any) => (
-                    <GanttLabelRow 
-                        key={label.labelId}
-                        label={label}
-                        draggingTask={draggingTask}
-                        daysOffset={daysOffset}
-                        getPosition={getPosition}
-                        handleMouseDown={handleMouseDown}
-                        optimisticUpdates={optimisticUpdates}
-                    />
-                ))}
+                {projectData.labels.flatMap((label: any) => 
+                    label.events.map((event: any) => (
+                        <GanttLabelRow 
+                            key={`${label.labelId}___${event.eventId}`}
+                            label={label}
+                            event={event}
+                            draggingTask={draggingTask}
+                            daysOffset={daysOffset}
+                            getPosition={getPosition}
+                            handleMouseDown={handleMouseDown}
+                            optimisticUpdates={optimisticUpdates}
+                        />
+                    ))
+                )}
             </div>
         ) : (
             <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
                 <span className="text-gray-400 text-sm bg-white/80 px-4 py-2 rounded-full shadow-sm">
-                    Select a project to view Gantt chart
+                    Select an item to view Gantt chart
                 </span>
             </div>
         )}

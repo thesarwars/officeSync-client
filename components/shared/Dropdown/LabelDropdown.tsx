@@ -16,8 +16,8 @@ interface Label {
 interface LabelDropdownProps {
     isOpen: boolean;
     onClose: () => void;
-    selectedLabel: string; // Label ID
-    onSelectLabel: (labelId: string) => void;
+    selectedLabels: string[]; // Array of Label IDs
+    onSelectLabels: (labelIds: string[]) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
@@ -39,8 +39,8 @@ interface DropdownPosition {
 const LabelDropdown: React.FC<LabelDropdownProps> = ({
     isOpen,
     onClose,
-    selectedLabel,
-    onSelectLabel,
+    selectedLabels = [],
+    onSelectLabels,
     buttonRef,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -130,14 +130,19 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
 
     // Memoize handleSelect to prevent recreating on every render
     const handleSelect = useCallback((labelId: string) => {
-        // Toggle: if already selected, deselect it
-        if (selectedLabel === labelId) {
-            onSelectLabel("");
+        const newSelectedLabels = [...selectedLabels];
+        const index = newSelectedLabels.indexOf(labelId);
+        
+        if (index > -1) {
+            // Deselect
+            newSelectedLabels.splice(index, 1);
         } else {
-            onSelectLabel(labelId);
+            // Select
+            newSelectedLabels.push(labelId);
         }
-        onClose();
-    }, [selectedLabel, onSelectLabel, onClose]);
+        
+        onSelectLabels(newSelectedLabels);
+    }, [selectedLabels, onSelectLabels]);
 
     // Memoize dropdown style to prevent recreating object on every render
     const dropdownStyle: React.CSSProperties = useMemo(() => {
@@ -198,7 +203,7 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                                     </div>
                                 <span className="text-sm text-gray-900">{label?.name}</span>
                             </div>
-                            {selectedLabel === label.id && (
+                            {selectedLabels.includes(label.id) && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

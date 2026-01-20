@@ -176,8 +176,43 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                         </div>
                       )}
 
-                      {/* Show avatars for selected members (up to 5) */}
-                      {showAvatars && selectedCount > 0 ? (
+                      {/* Show icons for selected labels */}
+                      {showIcons && selectedCount > 0 ? (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {options
+                            .filter((opt) => selectedValues.includes(opt.id || opt.value))
+                            .map((opt, idx) => (
+                              <div
+                                key={idx}
+                                className="w-6 h-6 rounded flex items-center justify-center shrink-0"
+                                style={opt.color ? { backgroundColor: hexToRgba(opt.color, 0.15) } : { backgroundColor: "rgba(0,0,0,0.05)" }}
+                                title={opt.label || opt.name}
+                              >
+                                {opt.icon ? (
+                                  isImageIcon(opt.icon) ? (
+                                    <Image
+                                      src={opt.icon}
+                                      alt={opt.label}
+                                      width={14}
+                                      height={14}
+                                      className="rounded"
+                                    />
+                                  ) : (
+                                    React.createElement(opt.icon, {
+                                      className: "w-3.5 h-3.5",
+                                      style: { color: opt.color || "inherit" }
+                                    })
+                                  )
+                                ) : (
+                                  <div 
+                                    className="w-2.5 h-2.5 rounded-sm" 
+                                    style={{ backgroundColor: opt.color || "#e5e7eb" }} 
+                                  />
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      ) : showAvatars && selectedCount > 0 ? (
                         <div className="flex items-center gap-1">
                           <div className="flex -space-x-2">
                             {options

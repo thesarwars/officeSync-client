@@ -55,7 +55,7 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
             assignees: "",
             project: initialProjectId || "",
             priority: "",
-            label: "",
+            labelIds: [],
             budget: "",
             documentUrl: "",
         },
@@ -143,7 +143,7 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
                 startDate: data.startDate || null,
                 endDate: data.endDate || null,
                 priority: data.priority || null,
-                label: data.label || null,
+                labelIds: data.labelIds || [],
                 budget: data.budget ? Number(data.budget) : undefined,
                 parentTaskId: parentTaskId || null,
             };

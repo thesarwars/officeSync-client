@@ -32,7 +32,7 @@ interface TaskFormData {
     taskName: string;
     status: string;
     assignees: string[]; // Array of member IDs
-    label: string;
+    labelIds: string[];
     startDate: string | null;
     endDate: string | null;
     description: string;
@@ -58,7 +58,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
 }) => {
     const [taskStatus, setTaskStatus] = useState(""); // Stores status ID
     const [assignees, setAssignees] = useState<string[]>([]); // Array of member IDs
-    const [label, setLabel] = useState("");
+    const [labelIds, setLabelIds] = useState<string[]>([]);
     const [startDate, setStartDate] = useState<string | null>(null);
     const [endDate, setEndDate] = useState<string | null>(null);
     const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
@@ -94,7 +94,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         editor?.commands.setContent("");
         setTaskStatus("");
         setAssignees([]);
-        setLabel("");
+        setLabelIds([]);
         setStartDate(null);
         setEndDate(null);
         onClose();
@@ -106,7 +106,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 name: data.taskName,
                 statusId: taskStatus || undefined,
                 assignees: assignees.length > 0 ? assignees : undefined,
-                label: label || undefined,
+                labelIds: labelIds.length > 0 ? labelIds : undefined,
                 startDate: startDate || undefined,
                 endDate: endDate || undefined,
                 description: editor?.getHTML() || null,
@@ -124,7 +124,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    }, [taskStatus, assignees, label, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose]);
+    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose]);
 
     // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({});
@@ -144,13 +144,9 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     [members, assignees]);
 
     const selectedLabelData = useMemo(() => 
-        labels.find((l: { id: string; name: string; color: string; icon?: string | null }) => l.id === label),
-    [labels, label]);
+        labels.filter((l: { id: string; name: string; color: string; icon?: string | null }) => labelIds.includes(l.id)),
+    [labels, labelIds]);
 
-    const SelectedLabelIcon = useMemo(() => {
-        if (!selectedLabelData?.icon) return null;
-        return getLibraryIcon(selectedLabelData.icon);
-    }, [selectedLabelData]);
 
     // Handle project icon rendering
     const ProjectIconComp = useMemo(() => {
@@ -280,23 +276,29 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                 onClick={() => setIsLabelDropdownOpen(!isLabelDropdownOpen)}
                                 className="flex items-center gap-2 hover:bg-gray-50 rounded-lg px-3 py-2 transition-colors border border-gray-200"
                             >
-                                {selectedLabelData ? (
-                                    <>
-                                        <div 
-                                            className="w-6 h-6 rounded flex items-center justify-center"
-                                            style={{ backgroundColor: hexToRgba(selectedLabelData.color, 0.15) }}
-                                        >
-                                            {SelectedLabelIcon ? (
-                                                React.createElement(SelectedLabelIcon, { 
-                                                    className: "w-4 h-4",
-                                                    style: { color: selectedLabelData.color }
-                                                })
-                                            ) : (
-                                                <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: selectedLabelData.color }} />
-                                            )}
-                                        </div>
-                                        <span className="text-sm text-gray-700">{selectedLabelData.name}</span>
-                                    </>
+                                {selectedLabelData.length > 0 ? (
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        {selectedLabelData.map((label: { id: string; name: string; color: string; icon?: string | null }, idx: number) => {
+                                            const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+                                            return (
+                                                <div 
+                                                    key={idx}
+                                                    className="w-6 h-6 rounded flex items-center justify-center"
+                                                    style={{ backgroundColor: hexToRgba(label.color, 0.15) }}
+                                                    title={label.name}
+                                                >
+                                                    {Icon ? (
+                                                        React.createElement(Icon, { 
+                                                            className: "w-4 h-4",
+                                                            style: { color: label.color }
+                                                        })
+                                                    ) : (
+                                                        <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: label.color }} />
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 ) : (
                                     <>
                                         {/* Default Label Icon */}
@@ -312,8 +314,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                             <LabelDropdown
                                 isOpen={isLabelDropdownOpen}
                                 onClose={() => setIsLabelDropdownOpen(false)}
-                                selectedLabel={label}
-                                onSelectLabel={setLabel}
+                                selectedLabels={labelIds}
+                                onSelectLabels={setLabelIds}
                                 buttonRef={labelButtonRef}
                             />
                         </div>

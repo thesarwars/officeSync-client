@@ -30,12 +30,12 @@ export interface Subtask {
     identifier: string;
     icon: string;
   };
-  label?: {
+  labels?: Array<{
     id: string;
     name: string;
     color: string;
     icon: string;
-  };
+  }>;
   assignees: Array<{
     id: string;
     displayName: string;

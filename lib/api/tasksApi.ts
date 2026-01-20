@@ -207,6 +207,126 @@ const tasksApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Task"],
     }),
+
+    // Task Labels
+    getActiveTaskLabels: builder.query({
+      query: (id: string | number) => ({
+        url: `/tasks/${id}/labels`,
+        method: "GET",
+      }),
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Task"],
+    }),
+
+    toggleTaskLabel: builder.mutation({
+      query: ({ taskId, labelId }: { taskId: string | number; labelId: string | number }) => ({
+        url: `/tasks/${taskId}/labels/${labelId}/toggle`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Task"],
+    }),
+
+    getTaskActivities: builder.query({
+      query: ({
+        id,
+        page = 1,
+        limit = 15,
+        actionTypes,
+        actorId,
+        fromDate,
+        toDate,
+      }: {
+        id: string | number;
+        page?: number;
+        limit?: number;
+        actionTypes?: string[];
+        actorId?: string;
+        fromDate?: string;
+        toDate?: string;
+      }) => ({
+        url: `/tasks/${id}/activities`,
+        method: "GET",
+        params: { page, limit, actionTypes, actorId, fromDate, toDate },
+      }),
+      serializeQueryArgs: ({ queryArgs }: { queryArgs: any }) => {
+        const { id, actionTypes, actorId, fromDate, toDate } = queryArgs;
+        return { id, actionTypes, actorId, fromDate, toDate };
+      },
+      merge: (currentCache: any, newItems: any, { arg }: { arg: any }) => {
+        if (arg.page === 1) {
+          return newItems;
+        }
+        return {
+          ...newItems,
+          data: [...(currentCache.data || []), ...newItems.data],
+        };
+      },
+      forceRefetch({ currentArg, previousArg }: { currentArg: any; previousArg: any }) {
+        return currentArg?.page !== previousArg?.page;
+      },
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Task"],
+    }),
+
+
+
+
+    // Gantt Chart
+    getTaskGanttChartData: builder.query({
+      query: (id: string | number) => ({
+        url: `/tasks/${id}/gantt`,
+        method: "GET",
+      }),
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Task"],
+    }),
+
+    updateTaskDurationInGantt: builder.mutation({
+      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; data: any }) => ({
+        url: `/tasks/${id}/gantt/tasks/${taskId}`,
+        method: "PATCH",
+        data,
+      }),
+       invalidatesTags: ["Task"],
+     
+    }),
+
+    // Label Events
+    updateTaskLabelEvent: builder.mutation({
+      query: ({
+        id,
+        labelId,
+        eventId,
+        data,
+      }: {
+        id: string | number;
+        labelId: string | number;
+        eventId: string | number;
+        data: any;
+      }) => ({
+        url: `/tasks/${id}/gantt/labels/${labelId}/events/${eventId}`,
+        method: "PATCH",
+        data,
+      }),
+      invalidatesTags: ["Task"],
+     
+    }),
+
+    deleteTaskLabelEvent: builder.mutation({
+      query: ({
+        id,
+        labelId,
+        eventId,
+      }: {
+        id: string | number;
+        labelId: string | number;
+        eventId: string | number;
+      }) => ({
+        url: `/tasks/${id}/gantt/labels/${labelId}/events/${eventId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Task"],
+    }),
   }),
 });
 
@@ -231,4 +351,11 @@ export const {
   useGetTaskFilesQuery,
   useUploadTaskFileMutation,
   useDeleteTaskFileMutation,
+  useGetActiveTaskLabelsQuery,
+  useToggleTaskLabelMutation,
+  useGetTaskActivitiesQuery,
+  useGetTaskGanttChartDataQuery,
+  useUpdateTaskDurationInGanttMutation,
+  useUpdateTaskLabelEventMutation,
+  useDeleteTaskLabelEventMutation,
 } = tasksApi;

@@ -54,6 +54,10 @@ export interface GanttViewProps {
   viewMode?: "daily" | "monthly";
   scrollToToday?: boolean;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
+  onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
+  onUpdateLabelEvent?: (params: { id: string; labelId: string; eventId: string; data: { activeFrom: string; activeTo: string } }) => Promise<unknown>;
+  isLoading?: boolean;
+  error?: unknown;
 }
 
 export interface TimelineMonth {

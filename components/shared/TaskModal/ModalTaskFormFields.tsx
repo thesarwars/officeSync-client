@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
-import { Control, UseFormRegister, FieldErrors } from "react-hook-form";
+import { Control, UseFormRegister, FieldErrors, FieldError } from "react-hook-form";
 // import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
 import ReusableInput from "@/components/ui/ReusableInput";
@@ -200,15 +200,16 @@ const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                 {/* Label */}
                 <div className="flex flex-col gap-2">
                     <label className="text-sm font-medium text-gray-900">
-                        Label
+                        Labels
                     </label>
                     <ReusableSelect
                         options={labelOptionsMap}
                         control={control}
-                        name="label"
-                        error={errors.label}
+                        name="labelIds"
+                        error={errors.labelIds as unknown as FieldError}
                         showIcons
-                        placeholder="Select label"
+                        multiSelect
+                        placeholder="Select labels"
                     />
                 </div>
             </div>

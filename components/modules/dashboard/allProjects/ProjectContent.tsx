@@ -4,8 +4,7 @@ import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
-import { ganttChartProjectData } from "./gantt/projectGanttChartData";
-import { useGetAllProjectsQuery, useGetGanttChartDataQuery } from "@/lib/api/projectsApi";
+import { useGetAllProjectsQuery, useGetProjectGanttChartDataQuery, useUpdateProjectTaskDurationMutation, useUpdateProjectLabelEventMutation } from "@/lib/api/projectsApi";
 import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ProjectToolbar from "./ProjectToolbar";
@@ -30,6 +29,7 @@ const ProjectContent = ({
   onMonthlyClick,
 }: ProjectContentProps) => {
   const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
+  const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
   const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Filter and Sort State
@@ -97,42 +97,54 @@ const ProjectContent = ({
 
   const totalPages = Math.ceil(processedProjects.length / itemsPerPage);
 
-  // Get current expanded project data
-  const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
-  
   // Fetch gantt data for the expanded project
-  const { data: ganttApiData } = useGetGanttChartDataQuery(
+  const { 
+    data: ganttApiData, 
+    isLoading: ganttLoading, 
+    isFetching: ganttFetching,
+    error: ganttError 
+  } = useGetProjectGanttChartDataQuery(
     expandedProjectId as string,
     { skip: !expandedProjectId }
   );
 
+  const [updateTaskDuration] = useUpdateProjectTaskDurationMutation();
+  const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
+
   const expandedProjectData = useMemo(() => {
     if (!expandedProjectId) return null;
     
-    const project = processedProjects.find(p => p.id === expandedProjectId);
+    const project = paginatedProjects.find(p => p.id === expandedProjectId) || processedProjects.find(p => p.id === expandedProjectId);
     if (!project) return null;
     
-    // Use fallback data if API returns empty arrays and project ID matches
-    const shouldUseFallback = 
-      expandedProjectId === ganttChartProjectData.projectId &&
-      (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length);
+    // Verify that the data from the API strictly matches the current project
+    const isOurData = ganttApiData?.project?.id === expandedProjectId;
+    const currentGanttData = isOurData ? ganttApiData : null;
     
-    // console.log('🔍 Gantt Debug:', {
-    //   expandedProjectId,
-    //   projectName: project.name,
-    //   ganttApiData,
-    //   tasks: shouldUseFallback ? ganttChartProjectData.tasks : (ganttApiData?.tasks || []),
-    //   labels: shouldUseFallback ? ganttChartProjectData.labels : (ganttApiData?.labels || []),
-    //   usingFallback: shouldUseFallback
-    // });
-    
-    // Use API data if available, otherwise use fallback data
     return {
-      project,
-      tasks: shouldUseFallback ? ganttChartProjectData.tasks : (ganttApiData?.tasks || []),
-      labels: shouldUseFallback ? ganttChartProjectData.labels : (ganttApiData?.labels || [])
+      project: {
+        id: project.id,
+        name: project.name,
+        startDate: project.startDate,
+        endDate: project.endDate,
+        status: project.status
+      },
+      tasks: currentGanttData?.tasks || [],
+      labels: currentGanttData?.labels || []
     };
-  }, [expandedProjectId, processedProjects, ganttApiData]);
+  }, [expandedProjectId, processedProjects, paginatedProjects, ganttApiData]);
+
+  const ganttData = useMemo(() => {
+    if (!expandedProjectId) return undefined;
+    
+    // Check if the data belongs to the currently expanded project
+    const isOurData = ganttApiData?.project?.id === expandedProjectId;
+    
+    return {
+      projectId: expandedProjectId,
+      tasks: isOurData ? (ganttApiData?.tasks || []) : []
+    };
+  }, [expandedProjectId, ganttApiData]);
 
   const onStatusFilterChange = useCallback((status: string) => {
     setStatusFilter(status);
@@ -147,17 +159,6 @@ const ProjectContent = ({
   const onExpandChange = useCallback((ids: string[]) => {
     setExpandedProjects(ids);
   }, []);
-
-  const ganttData = useMemo(() => {
-    if (!expandedProjectId) return undefined;
-    return {
-      projectId: expandedProjectId,
-      tasks: expandedProjectId === ganttChartProjectData.projectId && 
-             (!ganttApiData?.tasks?.length && !ganttApiData?.labels?.length)
-        ? ganttChartProjectData.tasks
-        : (ganttApiData?.tasks || [])
-    };
-  }, [expandedProjectId, ganttApiData]);
 
   if (projectsLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -216,6 +217,9 @@ const ProjectContent = ({
                       onExpandChange={onExpandChange}
                       expandedProjects={expandedProjects}
                       ganttData={ganttData}
+                      // Show loading if it's the first load OR if we're fetching and the data we have is stale
+                      isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
+                      error={ganttError}
                     />
                   </div>
                   <div className="overflow-hidden">
@@ -224,6 +228,11 @@ const ProjectContent = ({
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
                       externalScrollRef={ganttScrollContainerRef}
+                      onUpdateTaskDuration={(params) => updateTaskDuration({ ...params, id: expandedProjectId! })}
+                      onUpdateLabelEvent={(params) => updateLabelEvent({ ...params, id: expandedProjectId! })}
+                      // Show loading if it's the first load OR if we're fetching and the data we have is stale
+                      isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
+                      error={ganttError}
                     />
                   </div>
                 </div>

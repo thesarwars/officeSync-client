@@ -5,8 +5,10 @@ import Image from "next/image";
 import { AiOutlineDash } from "react-icons/ai";
 import { FaCaretDown, FaCaretRight } from "react-icons/fa6";
 import React from "react";
+import { toast } from "sonner";
 
 import AssignedLeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AssignedLead";
+import ArrowReturnLeftSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ArrowReturnLeft";
 
 import { Project } from "@/types/projects/Projects";
 import { useGetLibraryIcon } from "@/hooks/useIcon";
@@ -127,15 +129,23 @@ const ProjectRow = ({
   );
 };
 
-const TaskRow = ({ task }: { task: any }) => {
+const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
   return (
-    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100">
+    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100 group">
       <div 
         className="w-3 h-3 rounded-full shrink-0" 
         style={{ backgroundColor: task?.color }}
       />
-      <span className="text-sm text-gray-700 truncate">{task?.name}</span>
-      <span className="ml-auto text-xs text-gray-400 whitespace-nowrap">{task?.status}</span>
+      <span className="text-sm text-gray-700 truncate flex-1">{task?.name}</span>
+      <button 
+        className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
+        onClick={(e) => {
+          e.stopPropagation();
+          onCopy(task?.taskId || task?.id);
+        }}
+      >
+        <ArrowReturnLeftSVGComponent className="w-4 h-4" />
+      </button>
     </div>
   );
 };
@@ -150,6 +160,13 @@ const GanttProjectsTaskList = ({
 }: GanttProjectsTaskListProps) => {
   const gData = ganttData as any;
   const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
+
+  const handleCopyTaskUrl = (taskId: string) => {
+    const url = `${window.location.origin}/task/${taskId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      toast.success("Task URL copied to clipboard");
+    });
+  };
 
   const expandedProjects = controlledExpandedProjects ?? internalExpandedProjects;
 
@@ -166,12 +183,14 @@ const GanttProjectsTaskList = ({
   };
 
   return (
-    <div className="w-full h-full overflow-y-auto overflow-x-hidden border-r border-gray-200 flex flex-col bg-white">
+    <div className="w-full h-full border-r border-gray-200 flex flex-col bg-white overflow-hidden">
       <div className="h-[60px] border-b border-gray-200 flex items-center justify-between px-4 py-4 bg-white sticky top-0 z-10">
         <h3 className="text-[16px] font-semibold text-gray-900">Project Name</h3>
       </div>
 
-      <div className="flex-1">
+      <div 
+        className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin"
+      >
         {projects.map((project) => {
           const isExpanded = expandedProjects.includes(project.id);
           const hasGanttData = project.id === gData?.projectId;
@@ -194,7 +213,7 @@ const GanttProjectsTaskList = ({
                   ) : hasGanttData && gData?.tasks?.length > 0 ? (
                     <>
                       {gData?.tasks?.map((task: any) => (
-                        <TaskRow key={task?.taskId} task={task} />
+                        <TaskRow key={task?.taskId} task={task} onCopy={handleCopyTaskUrl}  />
                       ))}
                     </>
                   ) : (

@@ -1,48 +1,51 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
 import { useGetAllProjectsQuery, useGetProjectGanttChartDataQuery, useUpdateProjectTaskDurationMutation, useUpdateProjectLabelEventMutation } from "@/lib/api/projectsApi";
-import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import ProjectToolbar from "./ProjectToolbar";
 import { Project } from "@/types/projects/Projects";
 import Pagination from "@/components/shared/Pagination/Pagination";
+import ProjectToolbar from "./ProjectToolbar";
 
 interface ProjectContentProps {
   activeView: string;
-  onViewChange: (view: string) => void;
   ganttScrollToToday?: boolean;
   ganttViewMode?: "daily" | "monthly";
-  onTodayClick?: () => void;
-  onMonthlyClick?: () => void;
+  statusFilter: string;
+  sortBy: string;
+  statuses: any[];
+  onViewChange: (view: string) => void;
+  onStatusFilterChange: (status: string) => void;
+  onSortChange: (sort: string) => void;
+  onTodayClick: () => void;
+  onMonthlyClick: () => void;
+ 
 }
 
 const ProjectContent = ({
   activeView,
-  onViewChange,
   ganttScrollToToday = false,
   ganttViewMode = "daily",
+  statusFilter,
+  sortBy,
+  statuses,
+  onViewChange,
+  onStatusFilterChange,
+  onSortChange,
   onTodayClick,
   onMonthlyClick,
 }: ProjectContentProps) => {
   const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
   const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
-  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Filter and Sort State
-  const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [sortBy, setSortBy] = useState<string>("New to Old");
   const [page, setPage] = useState(1);
   const itemsPerPage = 10;
 
   // Data Fetching
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useGetAllProjectsQuery({});
-  const { data: statusesData, isLoading: statusesLoading } = useGetProjectStatusesQuery({});
-
-  const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
 
   // Filtering and Sorting Logic
   const processedProjects = useMemo(() => {
@@ -112,9 +115,9 @@ const ProjectContent = ({
   const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
 
   const expandedProjectData = useMemo(() => {
-    if (!expandedProjectId) return null;
+    if (!expandedProjectId || !projects) return null;
     
-    const project = paginatedProjects.find(p => p.id === expandedProjectId) || processedProjects.find(p => p.id === expandedProjectId);
+    const project = projects.find((p: Project) => p.id === expandedProjectId);
     if (!project) return null;
     
     // Verify that the data from the API strictly matches the current project
@@ -132,7 +135,7 @@ const ProjectContent = ({
       tasks: currentGanttData?.tasks || [],
       labels: currentGanttData?.labels || []
     };
-  }, [expandedProjectId, processedProjects, paginatedProjects, ganttApiData]);
+  }, [expandedProjectId, projects, ganttApiData]);
 
   const ganttData = useMemo(() => {
     if (!expandedProjectId) return undefined;
@@ -146,21 +149,22 @@ const ProjectContent = ({
     };
   }, [expandedProjectId, ganttApiData]);
 
-  const onStatusFilterChange = useCallback((status: string) => {
-    setStatusFilter(status);
-    setPage(1);
-  }, []);
-
-  const onSortChange = useCallback((sort: string) => {
-    setSortBy(sort);
-    setPage(1);
-  }, []);
 
   const onExpandChange = useCallback((ids: string[]) => {
     setExpandedProjects(ids);
   }, []);
 
-  if (projectsLoading || statusesLoading) {
+  const handleUpdateTaskDuration = useCallback((params: any) => {
+    if (!expandedProjectId) return Promise.reject("No project expanded");
+    return updateTaskDuration({ ...params, id: expandedProjectId });
+  }, [expandedProjectId, updateTaskDuration]);
+
+  const handleUpdateLabelEvent = useCallback((params: any) => {
+    if (!expandedProjectId) return Promise.reject("No project expanded");
+    return updateLabelEvent({ ...params, id: expandedProjectId });
+  }, [expandedProjectId, updateLabelEvent]);
+
+  if (projectsLoading) {
     return <LoadingSpinner className="h-[400px]" />;
   }
 
@@ -173,45 +177,65 @@ const ProjectContent = ({
   }
 
   return (
-    <div className="space-y-4">
-      <ProjectToolbar
-        activeView={activeView}
-        onViewChange={onViewChange}
-        onStatusFilterChange={onStatusFilterChange}
-        currentStatusFilter={statusFilter}
-        onSortChange={onSortChange}
-        currentSort={sortBy}
-        statuses={statuses}
-        onTodayClick={onTodayClick}
-        onMonthlyClick={onMonthlyClick}
-        ganttViewMode={ganttViewMode}
-      />
-
+    <div className="flex flex-col h-full overflow-hidden">
       {processedProjects?.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
           <p>No projects found matching your criteria.</p>
         </div>
       ) : (
         <>
+          {/* Fixed Toolbar */}
+          <div className="flex-shrink-0 bg-gray-50 pb-4">
+            <ProjectToolbar
+              activeView={activeView}
+              onViewChange={onViewChange}
+              onStatusFilterChange={onStatusFilterChange}
+              currentStatusFilter={statusFilter}
+              onSortChange={onSortChange}
+              currentSort={sortBy}
+              statuses={statuses}
+              onTodayClick={onTodayClick}
+              onMonthlyClick={onMonthlyClick}
+              ganttViewMode={ganttViewMode}
+            />
+          </div>
+
+          {/* Scrollable Content Area */}
           {activeView === "list" && (
-            <div className="bg-white rounded-lg w-full overflow-x-auto h-full py-4">
-              <div className="min-w-[850px]">
-                <ProjectListTable projects={paginatedProjects as any} statuses={statuses as any} />
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+              <div className="flex-1 bg-white rounded-lg overflow-auto">
+                <div className="min-w-[850px] py-4">
+                  <ProjectListTable projects={paginatedProjects as any} statuses={statuses as any} />
+                </div>
+              </div>
+             
+              {/* Pagination Controls */}
+              <div className="mt-4 flex-shrink-0">
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  totalItems={processedProjects.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setPage}
+                  itemName="projects"
+                />
               </div>
             </div>
           )}
 
           {activeView === "grid" && (
-            <div className="py-4">
-              <ProjectBoard projects={processedProjects} statuses={statuses} />
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50">
+              <div className="flex-1 min-h-0 pb-4">
+                <ProjectBoard projects={processedProjects} statuses={statuses} />
+              </div>
             </div>
           )}
 
           {activeView === "gantt" && (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
-                <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
-                  <div className="overflow-hidden border-r border-gray-200">
+            <div className="flex-1 overflow-hidden min-h-0">
+              <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
+                <div className="flex-1 flex overflow-hidden min-h-0">
+                  <div className="w-[280px] xl:w-[340px] flex-shrink-0 border-r border-gray-200 h-full overflow-hidden">
                     <GanttProjectsTaskList
                       projects={processedProjects as Project[]}
                       onExpandChange={onExpandChange}
@@ -222,14 +246,13 @@ const ProjectContent = ({
                       error={ganttError}
                     />
                   </div>
-                  <div className="overflow-hidden">
+                  <div className="flex-1 h-full overflow-hidden">
                     <GanttView
                       projectData={expandedProjectData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
-                      externalScrollRef={ganttScrollContainerRef}
-                      onUpdateTaskDuration={(params) => updateTaskDuration({ ...params, id: expandedProjectId! })}
-                      onUpdateLabelEvent={(params) => updateLabelEvent({ ...params, id: expandedProjectId! })}
+                      onUpdateTaskDuration={handleUpdateTaskDuration}
+                      onUpdateLabelEvent={handleUpdateLabelEvent}
                       // Show loading if it's the first load OR if we're fetching and the data we have is stale
                       isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
                       error={ganttError}
@@ -238,18 +261,6 @@ const ProjectContent = ({
                 </div>
               </div>
             </div>
-          )}
-
-          {/* Pagination Controls */}
-          {activeView === "list" && (
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={processedProjects.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setPage}
-              itemName="projects"
-            />
           )}
         </>
       )}

@@ -3,11 +3,8 @@ import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFiel
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import TaskContent from "@/components/modules/dashboard/allTasks/TaskContent";
 import TaskHeader from "@/components/modules/dashboard/allTasks/TaskHeader";
-import TaskToolbar from "@/components/modules/dashboard/allTasks/TaskToolbar";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
-
 const TasksPage = () => {
   const [activeView, setActiveView] = useState("list");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -23,8 +20,7 @@ const TasksPage = () => {
     return searchParams.get("projectId");
   }, [searchParams]);
 
-  const { data: statusesData } = useGetTaskStatusesQuery({});
-  const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+  // statuses is no longer used here as it's passed/fetched in TaskContent
 
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortBy, setSortBy] = useState("New to Old");
@@ -59,31 +55,22 @@ const TasksPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50">
+    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
       <TaskHeader onCreateTask={handleCreateTask} />
 
-      <TaskToolbar
-        activeView={activeView}
-        onViewChange={setActiveView}
-        onStatusChange={setStatusFilter}
-        currentStatus={statusFilter}
-        onSortChange={setSortBy}
-        currentSort={sortBy}
-        statuses={statuses}
-        onTodayClick={handleTodayClick}
-        onMonthlyClick={handleMonthlyClick}
-        ganttViewMode={ganttViewMode}
-      />
-
-      <div className="w-full h-full overflow-x-auto mb-6">
+      <div className="flex-1 overflow-hidden">
         <TaskContent
           activeView={activeView}
-          onCreateTask={handleCreateTask}
+          onViewChange={setActiveView}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
           ganttScrollToToday={ganttScrollToToday}
           ganttViewMode={ganttViewMode}
+          onTodayClick={handleTodayClick}
+          onMonthlyClick={handleMonthlyClick}
           projectIdFromUrl={projectIdFromUrl}
-          statusFilter={statusFilter}
-          sortBy={sortBy}
         />
       </div>
 

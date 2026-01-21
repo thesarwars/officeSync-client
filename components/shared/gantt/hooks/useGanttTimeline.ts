@@ -3,9 +3,23 @@ import { TimelineRange, TimelineMonth, GanttProjectData } from "../types";
 
 export const COLUMN_WIDTH = 44;
 
+export const normalizeDate = (date: string | Date) => {
+  if (!date) return new Date();
+  if (typeof date === 'string') {
+    // Take only the date part to avoid timezone rollovers from 23:59:59Z
+    const datePart = date.includes('T') ? date.split('T')[0] : date;
+    const d = new Date(datePart + 'T00:00:00');
+    if (isNaN(d.getTime())) return new Date(date); // Fallback if parsing fails
+    return d;
+  }
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
 export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode: "daily" | "monthly") => {
   const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => {
-    const now = new Date();
+    const now = normalizeDate(new Date());
     return {
       start: new Date(now.getFullYear(), now.getMonth(), 1),
       end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
@@ -14,7 +28,7 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
 
   useEffect(() => {
     if (!projectData) {
-      const now = new Date();
+      const now = normalizeDate(new Date());
       setTimelineRange({
         start: new Date(now.getFullYear(), now.getMonth(), 1),
         end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
@@ -23,23 +37,23 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     }
 
     const allDates: Date[] = [];
-    if (projectData.project.startDate) allDates.push(new Date(projectData.project.startDate));
-    if (projectData.project.endDate) allDates.push(new Date(projectData.project.endDate));
+    if (projectData.project.startDate) allDates.push(normalizeDate(projectData.project.startDate));
+    if (projectData.project.endDate) allDates.push(normalizeDate(projectData.project.endDate));
 
     projectData.tasks.forEach((t) => {
-      allDates.push(new Date(t.startTime));
-      allDates.push(new Date(t.endTime));
+      allDates.push(normalizeDate(t.startTime));
+      allDates.push(normalizeDate(t.endTime));
     });
 
     projectData.labels.forEach((l) => {
       l.events.forEach((e) => {
-        allDates.push(new Date(e.activeFrom));
-        allDates.push(new Date(e.activeTo));
+        allDates.push(normalizeDate(e.activeFrom));
+        allDates.push(normalizeDate(e.activeTo));
       });
     });
 
     if (allDates.length === 0) {
-      const now = new Date();
+      const now = normalizeDate(new Date());
       allDates.push(new Date(now.getFullYear(), now.getMonth(), 1));
       allDates.push(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     }
@@ -47,17 +61,23 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     const minDate = new Date(Math.min(...allDates.map(d => d.getTime())));
     const maxDate = new Date(Math.max(...allDates.map(d => d.getTime())));
 
+    // Add buffers: 15 days on each side to ensure the timeline feels "roomy"
+    const BUFFER_DAYS = 15;
+    
     if (viewMode === "daily") {
-      const now = new Date();
+      const now = normalizeDate(new Date());
       const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
+      // Final start/end should be the min/max of current month VS data
+      // We only apply a buffer to the right for initial load to keep the left side clean
       const start = new Date(Math.min(minDate.getTime(), currentMonthStart.getTime()));
-      const end = new Date(Math.max(maxDate.getTime(), currentMonthEnd.getTime()));
       
-      // Ensure we start at the beginning of the day/month
+      const end = new Date(Math.max(maxDate.getTime(), currentMonthEnd.getTime()));
+      end.setDate(end.getDate() + BUFFER_DAYS);
+      
       start.setHours(0, 0, 0, 0);
-      end.setHours(23, 59, 59, 999);
+      end.setHours(0, 0, 0, 0);
 
       setTimelineRange({ start, end });
     } else {
@@ -102,17 +122,30 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
   }, [timelineDates]);
 
   const expandTimelineIfNeeded = useCallback((date: Date) => {
+    const d = normalizeDate(date);
+    const EXPANSION_DAYS = 15;
+    const THRESHOLD_DAYS = 5;
+
     setTimelineRange(prev => {
-      let newStart = prev.start;
-      let newEnd = prev.end;
+      const newStart = new Date(prev.start);
+      const newEnd = new Date(prev.end);
       let changed = false;
 
-      if (date < prev.start) {
-        newStart = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+      // Expand left if we are within the threshold of the start
+      const startThresholdDate = new Date(prev.start);
+      startThresholdDate.setDate(startThresholdDate.getDate() + THRESHOLD_DAYS);
+
+      if (d < startThresholdDate) {
+        newStart.setDate(newStart.getDate() - EXPANSION_DAYS);
         changed = true;
       }
-      if (date > prev.end) {
-        newEnd = new Date(date.getFullYear(), date.getMonth() + 1, new Date(date.getFullYear(), date.getMonth() + 2, 0).getDate());
+      
+      // Expand right if we are within the threshold of the end
+      const endThresholdDate = new Date(prev.end);
+      endThresholdDate.setDate(endThresholdDate.getDate() - THRESHOLD_DAYS);
+
+      if (d > endThresholdDate) {
+        newEnd.setDate(newEnd.getDate() + EXPANSION_DAYS);
         changed = true;
       }
 
@@ -121,10 +154,8 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
   }, []);
 
   const getPosition = useCallback((date: string | Date) => {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    const s = new Date(timelineRange.start);
-    s.setHours(0, 0, 0, 0);
+    const d = normalizeDate(date);
+    const s = normalizeDate(timelineRange.start);
     const diffTime = d.getTime() - s.getTime();
     const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     return diffDays * COLUMN_WIDTH;
@@ -137,4 +168,5 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     getPosition,
     expandTimelineIfNeeded,
   };
-};
+  };
+

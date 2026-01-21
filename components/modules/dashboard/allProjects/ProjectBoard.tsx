@@ -115,7 +115,7 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <div className="flex gap-4 overflow-x-auto h-full pb-4">
         {statuses?.map((status) => (
           <ProjectColumn
             key={status?.id}

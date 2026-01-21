@@ -1,35 +1,45 @@
-import { useMemo, useState, useRef, useCallback } from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useMemo, useState, useCallback } from "react";
 import GanttTaskList from "./gantt/GanttTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
-import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation } from "@/lib/api/tasksApi";
+import TaskToolbar from "./TaskToolbar";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
+import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/shared/Pagination/Pagination";
 import { Task } from "@/types/tasks/Tasks";
 
 interface TaskContentProps {
   activeView: string;
-  onCreateTask: () => void;
+  onViewChange: (view: string) => void;
+  statusFilter: string;
+  onStatusFilterChange: (status: string) => void;
+  sortBy: string;
+  onSortChange: (sort: string) => void;
   ganttScrollToToday?: boolean;
   ganttViewMode?: "daily" | "monthly";
+  onTodayClick: () => void;
+  onMonthlyClick: () => void;
   projectIdFromUrl?: string | null;
-  statusFilter: string;
-  sortBy: string;
 }
 
 
 const TaskContent = ({
   activeView,
+  onViewChange,
+  statusFilter,
+  onStatusFilterChange,
+  sortBy,
+  onSortChange,
   ganttScrollToToday = false,
   ganttViewMode = "daily",
+  onTodayClick,
+  onMonthlyClick,
   projectIdFromUrl,
-  statusFilter,
-  sortBy,
 }: TaskContentProps) => {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Pagination State
   const [page, setPage] = useState(1);
@@ -104,15 +114,24 @@ const TaskContent = ({
     selectedTaskId as string,
     { skip: !selectedTaskId }
   );
-
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
   const [updateLabelEvent] = useUpdateTaskLabelEventMutation();
 
+  const handleUpdateTaskDuration = useCallback((params: any) => {
+    if (!selectedTaskId) return Promise.reject("No task selected");
+    return updateTaskDuration({ ...params, id: selectedTaskId });
+  }, [selectedTaskId, updateTaskDuration]);
+
+  const handleUpdateLabelEvent = useCallback((params: any) => {
+    if (!selectedTaskId) return Promise.reject("No task selected");
+    return updateLabelEvent({ ...params, id: selectedTaskId });
+  }, [selectedTaskId, updateLabelEvent]);
+
   const ganttData = useMemo(() => {
-    if (!selectedTaskId || !ganttApiData) return null;
+    if (!selectedTaskId || !ganttApiData || !tasks) return null;
     
     // In TaskContent, the "project" in GanttProjectData is actually the task itself
-    const task = filteredTasks.find(t => t.id === selectedTaskId);
+    const task = tasks.find((t: Task) => t.id === selectedTaskId);
     if (!task) return null;
 
     return {
@@ -126,7 +145,7 @@ const TaskContent = ({
       tasks: ganttApiData.tasks || [],
       labels: ganttApiData.labels || []
     };
-  }, [selectedTaskId, ganttApiData, filteredTasks]);
+  }, [selectedTaskId, ganttApiData, tasks]);
 
   if (tasksLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -141,58 +160,77 @@ const TaskContent = ({
   }
 
   return (
-    <div className="space-y-4">
-
+    <div className="flex flex-col h-full overflow-hidden">
       {filteredTasks?.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
           <p>No tasks found matching your criteria.</p>
         </div>
       ) : (
         <>
+          {/* Fixed Toolbar */}
+          <div className="flex-shrink-0 bg-gray-50 pb-4">
+            <TaskToolbar
+              activeView={activeView}
+              onViewChange={onViewChange}
+              onStatusChange={onStatusFilterChange}
+              currentStatus={statusFilter}
+              onSortChange={onSortChange}
+              currentSort={sortBy}
+              statuses={statuses}
+              onTodayClick={onTodayClick}
+              onMonthlyClick={onMonthlyClick}
+              ganttViewMode={ganttViewMode}
+            />
+          </div>
+
+          {/* Scrollable Content Area */}
           {activeView === "list" && (
-            <div className="bg-white rounded-lg w-full overflow-x-auto h-full py-4 ">
-              <div className="min-w-[850px]">
-                <TaskTableList tasks={paginatedTasks} statuses={statuses} />
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+              <div className="flex-1 bg-white rounded-lg overflow-auto">
+                <div className="min-w-[850px] py-4">
+                  <TaskTableList tasks={paginatedTasks} statuses={statuses} />
+                </div>
+              </div>
+
+              <div className="mt-4 flex-shrink-0">
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  totalItems={filteredTasks.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setPage}
+                  itemName="tasks"
+                />
               </div>
             </div>
           )}
 
-          {activeView === "list" && (
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={filteredTasks.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setPage}
-              itemName="tasks"
-            />
-          )}
-
           {activeView === "grid" && (
-            <div className="py-4">
-              <TaskBoard tasks={filteredTasks} statuses={statuses} />
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50">
+              <div className="flex-1 min-h-0 pb-4">
+                <TaskBoard tasks={filteredTasks} statuses={statuses} />
+              </div>
             </div>
           )}
 
           {activeView === "gantt" && (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div ref={ganttScrollContainerRef} className="overflow-x-auto h-[650px]">
-                <div className="grid grid-cols-[280px_1fr] xl:grid-cols-[340px_1fr] h-full min-w-max">
-                  <div className="overflow-hidden border-r border-gray-200">
+            <div className="flex-1 overflow-hidden min-h-0">
+              <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
+                <div className="flex-1 flex overflow-hidden min-h-0">
+                  <div className="w-[280px] xl:w-[340px] flex-shrink-0 border-r border-gray-200 h-full overflow-hidden">
                     <GanttTaskList
                       tasks={filteredTasks as Task[]}
                       selectedTaskId={selectedTaskId}
                       onTaskSelect={onTaskSelect}
                     />
                   </div>
-                  <div className="overflow-hidden">
+                  <div className="flex-1 h-full overflow-hidden">
                     <GanttView
                       projectData={ganttData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
-                      externalScrollRef={ganttScrollContainerRef}
-                      onUpdateTaskDuration={(params) => updateTaskDuration({ ...params, id: selectedTaskId! })}
-                      onUpdateLabelEvent={(params) => updateLabelEvent({ ...params, id: selectedTaskId! })}
+                      onUpdateTaskDuration={handleUpdateTaskDuration}
+                      onUpdateLabelEvent={handleUpdateLabelEvent}
                       isLoading={ganttLoading}
                       error={ganttError}
                     />

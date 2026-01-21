@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
-import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
+import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { DraggingTask, GanttLabel, GanttLabelEvent } from "../types";
 
 interface GanttLabelRowProps {
@@ -26,9 +26,9 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   const isDragging = draggingTask?.taskId === taskId && !!draggingTask?.isLabel;
   const draggingType = isDragging ? draggingTask?.type : null;
   
-  // Use optimistic update if available, otherwise use event data
-  const baseStart = optimisticUpdate ? optimisticUpdate.startTime : new Date(event.activeFrom);
-  const baseEnd = optimisticUpdate ? optimisticUpdate.endTime : new Date(event.activeTo);
+  // Use normalized dates to prevent timezone rollovers
+  const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(event.activeFrom);
+  const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(event.activeTo);
   
   const currentStart = new Date(baseStart);
   const currentEnd = new Date(baseEnd);
@@ -47,26 +47,40 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   }
 
   const left = getPosition(currentStart);
-  const width = Math.max(COLUMN_WIDTH, (getPosition(currentEnd) - left) + COLUMN_WIDTH);
+  // Width calculation: (Days between end and start) + 1 column to make it inclusive
+  const daysDiff = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
+  const width = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
+
+  // Memoize style object to prevent unnecessary re-renders of children
+  const containerStyle = useMemo(() => ({ 
+    left: `${left}px`,
+    width: `${width}px`,
+    backgroundColor: `${label.color}10`,
+    borderColor: `${label.color}30`,
+    zIndex: isDragging ? 50 : 10,
+  }), [left, width, label.color, isDragging]);
+
+  const innerCircleStyle = useMemo(() => ({ backgroundColor: label.color }), [label.color]);
+
+  const IconComponent = useMemo(() => {
+    if (!label.icon) return null;
+    return getLibraryIcon(label.icon);
+  }, [label.icon]);
 
   return (
     <div className="h-[44px] relative flex items-center">
       <div 
         className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-opacity ${isDragging ? "opacity-40" : "hover:shadow-md"}`}
-        style={{ 
-          left: `${left}px`,
-          width: `${width}px`,
-          backgroundColor: `${label.color}10`,
-          borderColor: `${label.color}30`,
-          zIndex: isDragging ? 50 : 10,
-        }}
+        style={containerStyle}
         onMouseDown={(e) => handleMouseDown(e, taskId, "move", true)}
       >
         <div 
           className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-          style={{ backgroundColor: label.color }}
+          style={innerCircleStyle}
         >
-          {label?.icon ? React.createElement(getLibraryIcon(label.icon) || 'div', { className: "w-4 h-4", color: "white" }) : (
+          {IconComponent ? (
+            React.createElement(IconComponent, { className: "w-4 h-4", color: "white" })
+          ) : (
             <div className="w-2 h-2 rounded-full bg-white" />
           )}
         </div>
@@ -85,4 +99,22 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   );
 };
 
-export default React.memo(GanttLabelRow);
+export default React.memo(GanttLabelRow, (prev, next) => {
+  // Only re-render if:
+  // 1. Any prop other than daysOffset changes
+  // 2. It is currently being dragged OR its dragging status changed
+  const taskId = `${next.label.labelId}___${next.event.eventId}`;
+  const nextIsDragging = next.draggingTask?.taskId === taskId && !!next.draggingTask?.isLabel;
+  const prevIsDragging = prev.draggingTask?.taskId === taskId && !!prev.draggingTask?.isLabel;
+
+  if (prevIsDragging !== nextIsDragging) return false;
+  if (nextIsDragging) return prev.daysOffset === next.daysOffset;
+  
+  return (
+    prev.label === next.label &&
+    prev.event === next.event &&
+    prev.getPosition === next.getPosition &&
+    prev.handleMouseDown === next.handleMouseDown &&
+    prev.optimisticUpdate === next.optimisticUpdate
+  );
+});

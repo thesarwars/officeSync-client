@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useEffect, useRef, useMemo } from "react";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
@@ -21,11 +21,13 @@ const GanttView: React.FC<GanttViewProps> = ({
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
   
   // Use external scroll ref if provided, otherwise use internal ref
   const activeScrollRef = externalScrollRef || scrollContainerRef;
 
   const {
+    timelineRange,
     timelineDates,
     timelineMonths,
     getPosition,
@@ -42,24 +44,48 @@ const GanttView: React.FC<GanttViewProps> = ({
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
-    activeScrollRef
+    activeScrollRef,
+    { start: timelineRange.start, end: timelineRange.end }
   );
 
-  const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const scrollLeft = e.currentTarget.scrollLeft;
-    requestAnimationFrame(() => {
-      if (headerScrollRef.current) {
-        headerScrollRef.current.scrollLeft = scrollLeft;
+  useEffect(() => {
+    const container = activeScrollRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const scrollLeft = container.scrollLeft;
+      
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
       }
-    });
-  }, []);
+      
+      scrollRafRef.current = requestAnimationFrame(() => {
+        if (headerScrollRef.current) {
+          headerScrollRef.current.scrollLeft = scrollLeft;
+        }
+        scrollRafRef.current = null;
+      });
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, [activeScrollRef]);
+
+  const lastScrollToToday = useRef(false);
 
   useEffect(() => {
-    if (scrollToToday && activeScrollRef.current) {
+    // Only scroll if scrollToToday transitioned from false to true OR if it's true on record change
+    if (scrollToToday && !lastScrollToToday.current && activeScrollRef.current) {
         const today = new Date();
         const left = getPosition(today) - 400;
         activeScrollRef.current.scrollLeft = Math.max(0, left);
     }
+    lastScrollToToday.current = scrollToToday;
   }, [scrollToToday, getPosition, activeScrollRef]);
 
   const projectBarStyle = useMemo(() => {
@@ -90,24 +116,29 @@ const GanttView: React.FC<GanttViewProps> = ({
       />
 
       <div 
-        ref={externalScrollRef ? undefined : scrollContainerRef}
-        className="flex-1 overflow-auto relative scrollbar-thin"
-        onScroll={onScroll}
+        ref={activeScrollRef}
+        className="flex-1 relative overflow-auto scrollbar-thin"
       >
-        {isLoading ? (
-          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center bg-white/50 z-50">
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm text-gray-500 font-medium">Loading Gantt data...</span>
+        {/* Loading Overlay */}
+        {isLoading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[1px] z-50 transition-all pointer-events-none">
+            <div className="flex flex-col items-center gap-3 bg-white/80 p-4 rounded-xl shadow-lg border border-gray-100">
+              <div className="w-8 h-8 border-[3px] border-blue-500 border-t-transparent rounded-full animate-spin" />
+              <span className="text-sm text-gray-600 font-semibold">Updating...</span>
             </div>
           </div>
-        ) : error ? (
-          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
-            <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg border border-red-100 shadow-sm text-sm">
+        )}
+
+        {/* Error State */}
+        {!!error && !projectData && (
+          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none z-40">
+            <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg border border-red-100 shadow-sm text-sm pointer-events-auto">
               Error loading Gantt data. Please try again.
             </div>
           </div>
-        ) : projectData ? (
+        )}
+
+        {projectData ? (
             <div className="relative pt-0 pb-20" style={{ width: `${timelineDates.length * 44}px` }}>
                 <GanttGrid timelineDates={timelineDates} />
                 {/* Project Row */}

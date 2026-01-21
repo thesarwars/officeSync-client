@@ -143,7 +143,7 @@ export function useDetailsState<T extends Record<string, any>>({
       const serverIds = [...assigneeIds].sort().join(",");
       
       if (lastSyncedIds.current !== serverIds) {
-        // Defer update to avoid cascading render warning in React 18+
+        // Defer update to avoid cascading render 
         Promise.resolve().then(() => {
           setLocalAssignees(assigneeIds);
           lastSyncedIds.current = serverIds;

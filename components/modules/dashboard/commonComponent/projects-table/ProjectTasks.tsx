@@ -25,7 +25,7 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
     onToggleTasks,
     onCreateTask,
 }) => {
-    if (!isExpanded || !tasks || tasks.length === 0) return null;
+    if (!isExpanded || !tasks || tasks?.length === 0) return null;
 
     return (
         <div className="bg-gray-50/50">
@@ -59,13 +59,13 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
 
             {tasks.map((task, taskIndex) => (
                 <div
-                    key={task.id || taskIndex}
+                    key={task?.id || taskIndex}
                     className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-2.5 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center"
                 >
                     <div className="flex items-center gap-2 pl-12">
                         <div
-                            className={`w-2 h-2 rounded-full ${!task.status?.color?.startsWith("#") ? task.status?.color : ""}`}
-                            style={task.status?.color?.startsWith("#") ? { backgroundColor: task?.status?.color } : {}}
+                            className={`w-2 h-2 rounded-full ${!task?.status?.color?.startsWith("#") ? task?.status?.color : ""}`}
+                            style={task?.status?.color?.startsWith("#") ? { backgroundColor: task?.status?.color } : {}}
                         />
                         <span className="text-sm text-gray-700 truncate">{task?.name}</span>
                     </div>

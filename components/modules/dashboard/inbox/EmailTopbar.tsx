@@ -1,7 +1,7 @@
 "use client";
-import React from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { IoCreateOutline } from "react-icons/io5";
+import React, { useEffect, useState } from "react";
+import useDebounce from "@/hooks/useDebounce";
+import { IoCreateOutline, IoCloseCircle } from "react-icons/io5";
 import { LuSearch } from "react-icons/lu";
 
 interface EmailTopbarProps {
@@ -15,24 +15,29 @@ const EmailTopbar = ({
   onSearchChange,
   onNewEmail,
 }: EmailTopbarProps) => {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [localSearchQuery, setLocalSearchQuery] = React.useState(searchQuery);
+  const [localSearchQuery, setLocalSearchQuery] = useState(searchQuery);
+  const debouncedSearchQuery = useDebounce(localSearchQuery, 700);
 
-  // Keep local state in sync with prop (e.g. if URL changes)
-  React.useEffect(() => {
+  // Keep local state in sync with prop (e.g. if URL changes from outside)
+  useEffect(() => {
     setLocalSearchQuery(searchQuery);
   }, [searchQuery]);
 
-  const handleSearch = () => {
-    onSearchChange(localSearchQuery);
-    const params = new URLSearchParams(window.location.search);
-    if (localSearchQuery) {
-      params.set("scsearchQuery", localSearchQuery);
-    } else {
-      params.delete("scsearchQuery");
+  // Automatically trigger search when debounced value changes
+  useEffect(() => {
+    if (debouncedSearchQuery !== searchQuery) {
+      onSearchChange(debouncedSearchQuery);
     }
-    router.push(`${pathname}?${params.toString()}`);
+  }, [debouncedSearchQuery, onSearchChange, searchQuery]);
+
+  const handleSearch = () => {
+    // Force immediate search (e.g. for icon click)
+    onSearchChange(localSearchQuery);
+  };
+
+  const handleClearSearch = () => {
+    setLocalSearchQuery("");
+    onSearchChange("");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -65,8 +70,17 @@ const EmailTopbar = ({
           value={localSearchQuery}
           onChange={(e) => setLocalSearchQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 text-xs sm:text-sm"
+          className="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-9 sm:pr-10 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 text-xs sm:text-sm"
         />
+
+        {/* Clear Icon */}
+        {localSearchQuery && (
+          <IoCloseCircle
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer hover:text-gray-600 transition-colors"
+            size={18}
+            onClick={handleClearSearch}
+          />
+        )}
       </div>
     </div>
   );

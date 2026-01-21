@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import DesktopTeamModal from "./DesktopTeamModal";
 import MobileTeamSheet from "./MobileTeamSheet";
 
@@ -13,6 +13,7 @@ interface CreateTeamModalProps {
 const CreateTeamModal: React.FC<CreateTeamModalProps> = ({ isOpen, onClose, team }) => {
   const [isAnimating, setIsAnimating] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const checkDesktop = () => {
@@ -20,23 +21,31 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({ isOpen, onClose, team
     };
     checkDesktop();
     window.addEventListener("resize", checkDesktop);
-    return () => window.removeEventListener("resize", checkDesktop);
+    return () => {
+      window.removeEventListener("resize", checkDesktop);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
   }, []);
 
   useEffect(() => {
     if (isOpen) {
-      requestAnimationFrame(() => {
+      const frameId = requestAnimationFrame(() => {
         setIsAnimating(true);
       });
+      return () => cancelAnimationFrame(frameId);
     }
   }, [isOpen]);
 
-  const handleClose = () => {
+
+  const handleClose = useCallback(() => {
     setIsAnimating(false);
-    setTimeout(() => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    
+    timeoutRef.current = setTimeout(() => {
       onClose();
+      timeoutRef.current = null;
     }, 300);
-  };
+  }, [onClose]);
 
   if (!isOpen) return null;
 
@@ -62,3 +71,4 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({ isOpen, onClose, team
 };
 
 export default CreateTeamModal;
+

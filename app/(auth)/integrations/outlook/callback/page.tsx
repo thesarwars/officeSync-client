@@ -2,7 +2,7 @@
 
 import { useHandleOutlookCallbackMutation } from "@/lib/api/integrationApi";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -11,33 +11,62 @@ const OutlookCallbackPage = () => {
   const code = searchParams.get("code");
   const state = searchParams.get("state");
   const router = useRouter();
+  
+  // Refs to prevent duplicate processing and track mount status
   const isProcessed = useRef(false);
+  const isMountedRef = useRef(true);
 
-  const [handleCallback, { isLoading, isError,  isSuccess }] = useHandleOutlookCallbackMutation();
+  const [handleCallback, { isLoading, isError, isSuccess }] = useHandleOutlookCallbackMutation();
 
+  // Cleanup on unmount - defined first to ensure proper cleanup order
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Memoized navigation callback
+  const navigateToInbox = useCallback(() => {
+    if (isMountedRef.current) {
+      router.push("/inbox");
+    }
+  }, [router]);
+
+  // Handle Outlook callback
+  useEffect(() => {
+    // Prevent duplicate processing
+    if (isProcessed.current || !code || !state) return;
+
     const processCallback = async () => {
-      if (isProcessed.current || !code || !state) return;
-      
-      isProcessed.current = true;
       try {
         const response = await handleCallback({ code, state }).unwrap();
+        
+        // Only proceed if component is still mounted
+        if (!isMountedRef.current) return;
+        
         console.log(response);
         const status = response?.data?.status || response?.status;
+        
         if (status === "connected") {
           toast.success("Outlook Integration successful!");
-          router.push("/inbox");
+          navigateToInbox();
         }
       } catch (err: unknown) {
+        // Only show error and redirect if component is still mounted
+        if (!isMountedRef.current) return;
+        
         console.error("Outlook integration failed:", err);
         const errorMessage = (err as { data?: { message?: string } })?.data?.message || "Outlook integration failed. Please try again.";
         toast.error(errorMessage);
-        router.push("/inbox");
+        navigateToInbox();
       }
     };
 
+    // Mark as processed BEFORE starting async operation to prevent race conditions
+    isProcessed.current = true;
     processCallback();
-  }, [code, state, handleCallback, router]);
+  }, [code, state, handleCallback, navigateToInbox]);
 
   return (
     <div className="flex items-center justify-center min-h-[60vh] bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
@@ -80,7 +109,7 @@ const OutlookCallbackPage = () => {
             </p>
             {(!code || !state) && (
               <button 
-                onClick={() => router.push("/inbox")}
+                onClick={navigateToInbox}
                 className="text-blue-600 font-semibold hover:underline"
               >
                 Go back to Inbox

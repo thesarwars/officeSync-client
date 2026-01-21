@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
+
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import { IoClose } from "react-icons/io5";
@@ -37,12 +38,12 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
   const [updateTeam, { isLoading: isUpdating }] = useUpdateTeamMutation();
   const isLoading = isCreating || isUpdating;
 
-  const handleIconSelect = (iconName: string) => {
+  const handleIconSelect = useCallback((iconName: string) => {
     setSelectedIcon(iconName);
     setShowIconModal(false);
-  };
+  }, []);
 
-  const handleFormSubmit = async (data: TeamFormData) => {
+  const handleFormSubmit = useCallback(async (data: TeamFormData) => {
     if (!selectedIcon) {
       toast.error("Please select a team icon");
       return;
@@ -70,7 +71,20 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
       console.error("Failed to save team:", error);
       toast.error(error?.data?.message || `Failed to ${team ? "update" : "create"} team`);
     }
-  };
+  }, [selectedIcon, team, updateTeam, createTeam, onSuccess]);
+
+  const handleRemoveIcon = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedIcon("");
+  }, []);
+
+  const handleOpenIconModal = useCallback(() => {
+    setShowIconModal(true);
+  }, []);
+
+  const handleCloseIconModal = useCallback(() => {
+    setShowIconModal(false);
+  }, []);
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className={isMobile ? "space-y-6" : "space-y-10"}>
@@ -96,7 +110,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
           <div className="relative pr-1">
             <button
               type="button"
-              onClick={() => setShowIconModal(true)}
+              onClick={handleOpenIconModal}
               className="w-[46px] h-[46px] flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
             >
               {selectedIcon ? (
@@ -110,10 +124,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
             {selectedIcon && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedIcon("");
-                }}
+                onClick={handleRemoveIcon}
                 className="absolute -top-2 -right-2 bg-white rounded-full border border-gray-200 p-1 hover:bg-gray-50 transition-colors shadow-sm"
               >
                 <IoClose className="w-3 h-3 text-gray-500" />
@@ -121,12 +132,13 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
             )}
             <TeamIconsModal
               isOpen={showIconModal}
-              onClose={() => setShowIconModal(false)}
+              onClose={handleCloseIconModal}
               onSelect={handleIconSelect}
               selectedIcon={selectedIcon}
             />
           </div>
         </div>
+
 
         {/* Team Name */}
         <div className="flex flex-col gap-2">

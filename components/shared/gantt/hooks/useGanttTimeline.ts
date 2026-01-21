@@ -22,37 +22,45 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
       return;
     }
 
+    const allDates: Date[] = [];
+    if (projectData.project.startDate) allDates.push(new Date(projectData.project.startDate));
+    if (projectData.project.endDate) allDates.push(new Date(projectData.project.endDate));
+
+    projectData.tasks.forEach((t) => {
+      allDates.push(new Date(t.startTime));
+      allDates.push(new Date(t.endTime));
+    });
+
+    projectData.labels.forEach((l) => {
+      l.events.forEach((e) => {
+        allDates.push(new Date(e.activeFrom));
+        allDates.push(new Date(e.activeTo));
+      });
+    });
+
+    if (allDates.length === 0) {
+      const now = new Date();
+      allDates.push(new Date(now.getFullYear(), now.getMonth(), 1));
+      allDates.push(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    }
+
+    const minDate = new Date(Math.min(...allDates.map(d => d.getTime())));
+    const maxDate = new Date(Math.max(...allDates.map(d => d.getTime())));
+
     if (viewMode === "daily") {
       const now = new Date();
-      const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+      const start = new Date(Math.min(minDate.getTime(), currentMonthStart.getTime()));
+      const end = new Date(Math.max(maxDate.getTime(), currentMonthEnd.getTime()));
+      
+      // Ensure we start at the beginning of the day/month
+      start.setHours(0, 0, 0, 0);
+      end.setHours(23, 59, 59, 999);
+
       setTimelineRange({ start, end });
     } else {
-      const allDates: Date[] = [];
-      if (projectData.project.startDate) allDates.push(new Date(projectData.project.startDate));
-      if (projectData.project.endDate) allDates.push(new Date(projectData.project.endDate));
-
-      projectData.tasks.forEach((t) => {
-        allDates.push(new Date(t.startTime));
-        allDates.push(new Date(t.endTime));
-      });
-
-      projectData.labels.forEach((l) => {
-        l.events.forEach((e) => {
-          allDates.push(new Date(e.activeFrom));
-          allDates.push(new Date(e.activeTo));
-        });
-      });
-
-      if (allDates.length === 0) {
-        const now = new Date();
-        allDates.push(new Date(now.getFullYear(), now.getMonth(), 1));
-        allDates.push(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-      }
-
-      const minDate = new Date(Math.min(...allDates.map(d => d.getTime())));
-      const maxDate = new Date(Math.max(...allDates.map(d => d.getTime())));
-
       const start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
       const end = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
       setTimelineRange({ start, end });

@@ -23,6 +23,16 @@ interface LeadDropdownProps {
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
+// Generate initials from display name
+const getInitials = (name: string) => {
+    return name
+        .split(' ')
+        .map(word => word[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
+};
+
 interface DropdownPosition {
     top: string;
     left: string | number;
@@ -41,6 +51,16 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
     const [searchQuery, setSearchQuery] = useState("");
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 
+    // State adjustment during render to handle opening/closing transitions safely
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (!isOpen) {
+            setDropdownPosition(null);
+            setSearchQuery("");
+        }
+    }
+
     // Debounce search query for better performance
     const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
@@ -57,8 +77,8 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
         }
     }, [isOpen]);
 
-    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
-    useLayoutEffect(() => {
+    // Calculate dropdown position - using useCallback for reuse in resize handler
+    const updatePosition = useCallback(() => {
         if (isOpen && buttonRef?.current) {
             const buttonRect = buttonRef.current.getBoundingClientRect();
             const dropdownHeight = 360; // Approximate height with search bar
@@ -82,18 +102,30 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
                 transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
             }
 
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setDropdownPosition({
                 top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
                 left: leftPosition,
                 transform: transformValue,
             });
-        } else if (!isOpen) {
-            // Reset position when closed
-            setDropdownPosition(null);
-            setSearchQuery("");
         }
     }, [isOpen, buttonRef]);
+
+    // Initial positioning on mount/toggle
+    useLayoutEffect(() => {
+        if (isOpen) {
+            // Use rAF to ensure smooth positioning after Portal mount
+            const animationFrame = requestAnimationFrame(updatePosition);
+            return () => cancelAnimationFrame(animationFrame);
+        }
+    }, [isOpen, updatePosition]);
+
+    // Handle window resize to keep position in sync
+    useEffect(() => {
+        if (isOpen) {
+            window.addEventListener('resize', updatePosition);
+            return () => window.removeEventListener('resize', updatePosition);
+        }
+    }, [isOpen, updatePosition]);
 
     // Memoize click outside handler to prevent recreating on every render
     const handleClickOutside = useCallback((event: MouseEvent) => {
@@ -110,11 +142,8 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
     useEffect(() => {
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
         }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
     }, [isOpen, handleClickOutside]);
 
     // Memoize filtered members based on debounced search query
@@ -155,15 +184,6 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
 
     if (!isOpen || !dropdownPosition) return null;
 
-    // Generate initials from display name
-    const getInitials = (name: string) => {
-        return name
-            .split(' ')
-            .map(word => word[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2);
-    };
 
     return createPortal(
         <div

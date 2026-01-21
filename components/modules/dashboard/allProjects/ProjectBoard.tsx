@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -18,6 +18,23 @@ interface ProjectBoardProps {
   statuses: Status[];
 }
 
+const getBorderColor = (color: string) => {
+  if (!color) return "border-t-gray-500";
+  // If it's a hex color, return it directly for style or map if needed
+  // But here it's used in a class. Let's return a default if it's not a known class
+  if (color.startsWith("#")) return ""; // Will use inline style if needed, but the current UI uses classes
+  
+  const colorMap: Record<string, string> = {
+    "bg-purple-500": "border-t-purple-500",
+    "bg-lime-500": "border-t-lime-500",
+    "bg-yellow-500": "border-t-yellow-500",
+    "bg-fuchsia-500": "border-t-fuchsia-500",
+    "bg-green-500": "border-t-green-500",
+    "bg-red-500": "border-t-red-500",
+  };
+  return colorMap[color] || "border-t-gray-500";
+};
+
 const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, statuses }) => {
   const [localProjects, setLocalProjects] = useState<Project[]>(initialProjects);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
@@ -27,16 +44,19 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
     setLocalProjects(initialProjects);
   }, [initialProjects]);
 
-  const handleDragStart = (event: DragStartEvent) => {
+  const handleDragStart = useCallback((event: DragStartEvent) => {
     const { active } = event;
     const project = localProjects.find((p) => p.id === active.id);
     setActiveProject(project || null);
-  };
+  }, [localProjects]);
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (!over) return;
+    if (!over) {
+      setActiveProject(null);
+      return;
+    }
 
     const projectId = active.id as string;
     const overId = over.id as string;
@@ -69,7 +89,6 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
           id: projectId,
           data: { statusId: newStatus.id }
         }).unwrap();
-        // console.log("Project status updated:", response);
         toast.success("Project status updated");
       } catch (err) {
         // Rollback: if the API call fails, revert to the previous state
@@ -80,27 +99,15 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
     }
 
     setActiveProject(null);
-  };
+  }, [localProjects, statuses, activeProject, updateProject]);
 
-  const getProjectsByStatus = (statusId: string) => {
-    return localProjects?.filter((project) => project?.status?.id === statusId);
-  };
-
-  const getBorderColor = (color: string) => {
-    // If it's a hex color, return it directly for style or map if needed
-    // But here it's used in a class. Let's return a default if it's not a known class
-    if (color.startsWith("#")) return ""; // Will use inline style if needed, but the current UI uses classes
-    
-    const colorMap: { [key: string]: string } = {
-      "bg-purple-500": "border-t-purple-500",
-      "bg-lime-500": "border-t-lime-500",
-      "bg-yellow-500": "border-t-yellow-500",
-      "bg-fuchsia-500": "border-t-fuchsia-500",
-      "bg-green-500": "border-t-green-500",
-      "bg-red-500": "border-t-red-500",
-    };
-    return colorMap[color] || "border-t-gray-500";
-  };
+  const projectsByStatus = useMemo(() => {
+    const grouped: Record<string, Project[]> = {};
+    statuses.forEach((status) => {
+      grouped[status.id] = localProjects?.filter((project) => project?.status?.id === status.id) || [];
+    });
+    return grouped;
+  }, [localProjects, statuses]);
 
   return (
     <DndContext
@@ -113,7 +120,7 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
           <ProjectColumn
             key={status?.id}
             status={status}
-            projects={getProjectsByStatus(status?.id)}
+            projects={projectsByStatus[status.id] || []}
             borderColor={getBorderColor(status?.color)}
           />
         ))}
@@ -129,3 +136,4 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
 };
 
 export default ProjectBoard;
+

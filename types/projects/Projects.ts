@@ -10,7 +10,7 @@ export interface FormData {
   startDate: string;
   endDate: string;
   priority: string;
-  label?: string;
+  labelIds?: string[];
   budget?: number;
   description?: string;
 }
@@ -118,7 +118,8 @@ export interface Project {
   createdAt: string;
   team?: Team;
   createdBy?: CreatedBy;
-  label?: ProjectLabel;
+  labels?: ProjectLabel[];
+  latestUpdate?: ProjectUpdate;
 }
 
 export interface GroupedProject {

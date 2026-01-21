@@ -9,8 +9,16 @@ import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { Project } from "@/types/projects/Projects";
 import { BsInfoSquare } from "react-icons/bs";
-import { useProjectUpdate } from "@/hooks/projects/useProjectUpdate";
 import { useGetLibraryIcon } from "@/hooks/useIcon";
+import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
+import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+
+const iconOptions = [
+  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
+  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
+  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
+];
 
 interface ProjectCardProps {
   project: Project;
@@ -28,7 +36,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   const { data: tasksData } = useGetAllTasksQuery({ projectId: project.id });
   const tasksCount = tasksData?.length || 0;
   
-  const { latestUpdate, StatusIcon } = useProjectUpdate(project.id);
+  const latestUpdate = project.latestUpdate;
+  
+  const StatusIcon = React.useMemo(() => {
+    if (!latestUpdate) return null;
+    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
+    return option ? option.component : null;
+  }, [latestUpdate]);
 
   const style = transform
     ? {
@@ -45,7 +59,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   };
 
   const ProjectIcon = useGetLibraryIcon(project.icon);
-  const LabelIcon = useGetLibraryIcon(project.label?.icon);
+  const firstLabel = project.labels?.[0];
+  const LabelIcon = useGetLibraryIcon(firstLabel?.icon);
 
   return (
     <div
@@ -106,10 +121,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
               <div className="relative group">
                 {React.createElement(LabelIcon, {
                   className: "w-4 h-4 cursor-help",
-                  style: { color: project?.label?.color || "#2563eb" }
+                  style: { color: firstLabel?.color || "#2563eb" }
                 })}
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  {project?.label?.name}
+                  {firstLabel?.name}
                 </div>
               </div>
             )}

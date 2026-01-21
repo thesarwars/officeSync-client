@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo,  useCallback } from "react";
 import { FiCheck, FiX } from "react-icons/fi";
 
 import SafeHtml from "@/components/shared/SafeHtml";
@@ -23,11 +23,13 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
-  const [nameText, setNameText] = useState(name);
+const [prevName, setPrevName] = useState(name);
+const [nameText, setNameText] = useState(name);
 
-  useEffect(() => {
-    setNameText(name);
-  }, [name]);
+if (name !== prevName) {
+  setPrevName(name);
+  setNameText(name);
+}
 
   const ProjectIcon = useMemo(() => {
      if (!icon) return null;
@@ -42,19 +44,19 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
     setIsModalOpen(false);
   };
 
-  const handleSave = (content: string) => {
-    onUpdate("shortSummary", content);
-  };
+const handleSave = useCallback((content: string) => {
+  onUpdate("shortSummary", content);
+}, [onUpdate]);
 
-  const handleNameSave = () => {
-    if (nameText.trim() === "") {
-      setNameText(name);
-      setIsEditingName(false);
-      return;
-    }
-    onUpdate("name", nameText);
+const handleNameSave = useCallback(() => {
+  if (nameText.trim() === "") {
+    setNameText(name);
     setIsEditingName(false);
-  };
+    return;
+  }
+  onUpdate("name", nameText);
+  setIsEditingName(false);
+}, [name, nameText, onUpdate]);
 
   const handleNameCancel = () => {
     setNameText(name);

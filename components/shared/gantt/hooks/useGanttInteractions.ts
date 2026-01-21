@@ -11,14 +11,93 @@ interface OptimisticUpdate {
 
 export const useGanttInteractions = (
   projectData: GanttProjectData | null,
-  updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => { unwrap: () => Promise<any> },
-  updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => { unwrap: () => Promise<any> },
+  updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => Promise<any>,
+  updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => Promise<any>,
   expandTimelineIfNeeded: (date: Date) => void,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
 ) => {
   const [draggingTask, setDraggingTask] = useState<DraggingTask | null>(null);
   const [daysOffset, setDaysOffset] = useState(0);
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
+  const lastSeenData = useRef<GanttProjectData | null>(null);
+
+  const isMatch = useCallback((serverStart: string | Date, serverEnd: string | Date, optimistic: OptimisticUpdate) => {
+    const sStart = new Date(serverStart).getTime();
+    const sEnd = new Date(serverEnd).getTime();
+    const oStart = optimistic.startTime.getTime();
+    const oEnd = optimistic.endTime.getTime();
+    // Allow for slight differences in ISO strings if necessary, but getTime() is usually precise enough
+    return Math.abs(sStart - oStart) < 1000 && Math.abs(sEnd - oEnd) < 1000;
+  }, []);
+
+  useEffect(() => {
+    if (!projectData || optimisticUpdates.size === 0) {
+      lastSeenData.current = projectData;
+      return;
+    }
+
+    setOptimisticUpdates(prev => {
+      const newMap = new Map(prev);
+      let changed = false;
+
+      for (const [taskId, optimistic] of newMap.entries()) {
+        const isLabel = taskId.includes("___");
+        
+        let currentServerStart: string | Date | undefined;
+        let currentServerEnd: string | Date | undefined;
+        let lastServerStart: string | Date | undefined;
+        let lastServerEnd: string | Date | undefined;
+
+        if (!isLabel) {
+          const task = projectData.tasks.find(t => t.taskId === taskId);
+          const lastTask = lastSeenData.current?.tasks.find(t => t.taskId === taskId);
+          if (task) {
+            currentServerStart = task.startTime;
+            currentServerEnd = task.endTime;
+          }
+          if (lastTask) {
+            lastServerStart = lastTask.startTime;
+            lastServerEnd = lastTask.endTime;
+          }
+        } else {
+          const [labelId, eventId] = taskId.split("___");
+          const label = projectData.labels.find(l => l.labelId === labelId);
+          const event = label?.events.find(e => e.eventId === eventId);
+          const lastLabel = lastSeenData.current?.labels.find(l => l.labelId === labelId);
+          const lastEvent = lastLabel?.events.find(e => e.eventId === eventId);
+          if (event) {
+            currentServerStart = event.activeFrom;
+            currentServerEnd = event.activeTo;
+          }
+          if (lastEvent) {
+            lastServerStart = lastEvent.activeFrom;
+            lastServerEnd = lastEvent.activeTo;
+          }
+        }
+
+        if (currentServerStart && currentServerEnd) {
+          // 1. Match Case: Server now has our optimistic data
+          if (isMatch(currentServerStart, currentServerEnd, optimistic)) {
+            newMap.delete(taskId);
+            changed = true;
+            continue;
+          }
+
+          // 2. Conflict Case: Server data changed since we last saw it, but doesn't match our optimistic
+          if (lastServerStart && lastServerEnd) {
+            if (!isMatch(currentServerStart, currentServerEnd, { startTime: new Date(lastServerStart), endTime: new Date(lastServerEnd) })) {
+              newMap.delete(taskId);
+              changed = true;
+            }
+          }
+        }
+      }
+
+      return changed ? newMap : prev;
+    });
+
+    lastSeenData.current = projectData;
+  }, [projectData, optimisticUpdates, isMatch]);
 
   // Refs for stable access in event listeners
   const draggingTaskRef = useRef<DraggingTask | null>(null);
@@ -28,7 +107,7 @@ export const useGanttInteractions = (
   const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
     e.stopPropagation();
     const task = isLabel 
-      ? projectData?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}-${ev.eventId}` === taskId)
+      ? projectData?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
       : projectData?.tasks.find((t) => t.taskId === taskId);
 
     if (!task || !scrollContainerRef.current) return;
@@ -157,26 +236,25 @@ export const useGanttInteractions = (
     if (offset !== 0 && projectData) {
       try {
         if (!currentDraggingTask.isLabel) {
-           await updateTaskDuration({
+          const res = await updateTaskDuration({
             id: projectData?.project?.id,
             taskId: currentDraggingTask.taskId,
             data: {
               startTime: newStart.toISOString(),
               endTime: newEnd.toISOString(),
             },
-          }).unwrap();
-          
-          setOptimisticUpdates(prev => {
-            const newMap = new Map(prev);
-            newMap.delete(currentDraggingTask.taskId);
-            return newMap;
           });
+
+          if ((res as any)?.error) {
+            throw new Error((res as any).error?.data?.message || "Failed to update task");
+          }
           
           toast.success("Task updated");
         } else {
           // Label event update
-          const [labelId, eventId] = currentDraggingTask.taskId.split("-");
-          await updateLabelEvent({
+          const [labelId, eventId] = currentDraggingTask.taskId.split("___");
+          
+          const res = await updateLabelEvent({
             id: projectData?.project?.id,
             labelId,
             eventId,
@@ -184,24 +262,22 @@ export const useGanttInteractions = (
               activeFrom: newStart.toISOString(),
               activeTo: newEnd.toISOString(),
             },
-          }).unwrap();
-
-          setOptimisticUpdates(prev => {
-            const newMap = new Map(prev);
-            newMap.delete(currentDraggingTask.taskId);
-            return newMap;
           });
+
+          if ((res as any)?.error) {
+            throw new Error((res as any).error?.data?.message || "Failed to update label event");
+          }
 
           toast.success("Label event updated");
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to update duration:", error);
         setOptimisticUpdates(prev => {
           const newMap = new Map(prev);
           newMap.delete(currentDraggingTask.taskId);
           return newMap;
         });
-        toast.error(`Failed to update ${currentDraggingTask.isLabel ? "label event" : "task"}`);
+        toast.error(error?.message || `Failed to update ${currentDraggingTask.isLabel ? "label event" : "task"}`);
       }
     }
   }, [projectData, updateTaskDuration, updateLabelEvent]);
@@ -227,4 +303,3 @@ export const useGanttInteractions = (
     optimisticUpdates,
   };
 };
-

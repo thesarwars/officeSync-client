@@ -15,6 +15,16 @@ interface UpdateType {
     color: string;
 }
 
+// Map icon names to components
+const getIconComponent = (iconName: string) => {
+    const iconMap: { [key: string]: React.ComponentType<{ className?: string }> } = {
+        "on-track": OnTrackSVGComponent,
+        "at-risk": AtRiskSVGComponent,
+        "off-track": OffTrackSVGComponent,
+    };
+    return iconMap[iconName] || null;
+};
+
 interface ProjectUpdateDropdownProps {
     isOpen: boolean;
     onClose: () => void;
@@ -39,22 +49,22 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 
+    // State adjustment during render to handle opening/closing transitions safely
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (!isOpen) {
+            setDropdownPosition(null);
+        }
+    }
+
     // Fetch project update types from API
     const { data: updateTypesData, isLoading, error } = useGetProjectUpdateTypesQuery({});
     const updateTypes = updateTypesData?.data || [];
 
-    // Map icon names to components
-    const getIconComponent = (iconName: string) => {
-        const iconMap: { [key: string]: React.ComponentType<{ className?: string }> } = {
-            "on-track": OnTrackSVGComponent,
-            "at-risk": AtRiskSVGComponent,
-            "off-track": OffTrackSVGComponent,
-        };
-        return iconMap[iconName] || null;
-    };
 
-    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
-    useLayoutEffect(() => {
+    // Calculate dropdown position - using useCallback for reuse in resize handler
+    const updatePosition = useCallback(() => {
         if (isOpen && buttonRef?.current) {
             const buttonRect = buttonRef.current.getBoundingClientRect();
             const dropdownHeight = 240; // max-h-60 = 240px
@@ -78,17 +88,30 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
                 transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
             }
 
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setDropdownPosition({
                 top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
                 left: leftPosition,
                 transform: transformValue,
             });
-        } else if (!isOpen) {
-            // Reset position when closed
-            setDropdownPosition(null);
         }
     }, [isOpen, buttonRef]);
+
+    // Initial positioning on mount/toggle
+    useLayoutEffect(() => {
+        if (isOpen) {
+            // Use rAF to ensure smooth positioning after Portal mount
+            const animationFrame = requestAnimationFrame(updatePosition);
+            return () => cancelAnimationFrame(animationFrame);
+        }
+    }, [isOpen, updatePosition]);
+
+    // Handle window resize to keep position in sync
+    useEffect(() => {
+        if (isOpen) {
+            window.addEventListener('resize', updatePosition);
+            return () => window.removeEventListener('resize', updatePosition);
+        }
+    }, [isOpen, updatePosition]);
 
     // Memoize click outside handler to prevent recreating on every render
     const handleClickOutside = useCallback((event: MouseEvent) => {
@@ -105,11 +128,8 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
     useEffect(() => {
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
         }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
     }, [isOpen, handleClickOutside]);
 
     // Memoize handleSelect to prevent recreating on every render

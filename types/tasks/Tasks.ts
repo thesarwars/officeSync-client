@@ -11,7 +11,7 @@ export interface TaskFormData {
   startDate: string;
   endDate: string;
   priority: string;
-  label: string;
+  labelIds: string[];
   budget: string;
   documentUrl: string;
   file?: FileList;

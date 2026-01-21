@@ -75,8 +75,8 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
   }
 
   return (
-    <div className="w-full">
-      <div className="space-y-3">
+    <div className="w-full overflow-x-auto scrollbar-thin">
+      <div className="space-y-3 min-w-max pb-2">
         {displayedFiles.map((file: FileItem, index: number) => (
           <FileCard
             key={file.id}

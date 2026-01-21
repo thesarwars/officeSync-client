@@ -8,12 +8,12 @@ import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 import ProjectDetailsSection from "./ProjectDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
-import ActivityLogsSection from "./ActivityLogsSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
 
 import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
 import { Project } from "@/types/projects/Projects";
 import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
+import ProjectActivityLogs from "../ProjectActivityLogs";
 
 interface RightSideProjectDetailsProps {
   project: Project;
@@ -74,7 +74,7 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
             projectId={project?.id}
           />
           <AssigneesSection assignees={project?.assignees || []} />
-          <ActivityLogsSection />
+          <ProjectActivityLogs />
         </div>
       </div>
 

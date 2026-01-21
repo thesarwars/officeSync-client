@@ -58,7 +58,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
     const isHexColor = status.color?.startsWith("#");
     return (
       <div
-        className={`w-6 h-6 rounded-full ${!isHexColor ? (status.color || "bg-gray-300") : ""}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (status?.color || "bg-gray-300") : ""}`}
         style={isHexColor ? { backgroundColor: status.color } : {}}
       ></div>
     );
@@ -126,7 +126,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
           autoFocus
         />
       ) : (
-        <span className="text-gray-900 font-normal flex-1 min-w-0 truncate">{status.name}</span>
+        <span className="text-gray-900 font-normal flex-1 min-w-0 truncate">{status?.name}</span>
       )}
 
       <div className="flex items-center gap-2 shrink-0">
@@ -154,7 +154,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
               <BsThreeDotsVertical size={16} />
             </button>
             <button
-              onClick={() => onDelete(status.id)}
+              onClick={() => onDelete(status?.id)}
               className="text-red-500 hover:text-red-700 transition-colors"
             >
               <MdOutlineDelete size={20} />

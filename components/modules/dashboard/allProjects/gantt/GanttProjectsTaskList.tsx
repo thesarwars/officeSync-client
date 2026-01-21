@@ -10,13 +10,23 @@ import AssignedLeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon
 
 import { Project } from "@/types/projects/Projects";
 import { useGetLibraryIcon } from "@/hooks/useIcon";
-import { useProjectUpdate } from "@/hooks/projects/useProjectUpdate";
+import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
+import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
+import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+
+const iconOptions = [
+  { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
+  { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
+  { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
+];
 
 interface GanttProjectsTaskListProps {
   projects: Project[];
   onExpandChange?: (expandedIds: string[]) => void;
   expandedProjects?: string[];
-  ganttData?: any;
+  ganttData?: unknown;
+  isLoading?: boolean;
+  error?: unknown;
 }
 
 const ProjectRow = ({
@@ -29,7 +39,13 @@ const ProjectRow = ({
   toggleProject: (id: string) => void;
 }) => {
   const ProjectIcon = useGetLibraryIcon(project.icon);
-  const { StatusIcon, latestUpdate } = useProjectUpdate(project.id);
+  const latestUpdate = project.latestUpdate;
+  
+  const StatusIcon = React.useMemo(() => {
+    if (!latestUpdate) return null;
+    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
+    return option ? option.component : null;
+  }, [latestUpdate]);
 
   const truncateText = (text: string, maxLength: number = 18) => {
     return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
@@ -129,7 +145,10 @@ const GanttProjectsTaskList = ({
   onExpandChange,
   expandedProjects: controlledExpandedProjects,
   ganttData,
+  isLoading,
+  error,
 }: GanttProjectsTaskListProps) => {
+  const gData = ganttData as any;
   const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
 
   const expandedProjects = controlledExpandedProjects ?? internalExpandedProjects;
@@ -155,7 +174,7 @@ const GanttProjectsTaskList = ({
       <div className="flex-1">
         {projects.map((project) => {
           const isExpanded = expandedProjects.includes(project.id);
-          const hasGanttData = project.id === ganttData?.projectId;
+          const hasGanttData = project.id === gData?.projectId;
 
           return (
             <div key={project.id}>
@@ -163,14 +182,23 @@ const GanttProjectsTaskList = ({
 
               {isExpanded && (
                 <div className="bg-gray-50/30">
-                  {hasGanttData && ganttData?.tasks ? (
+                  {isLoading ? (
+                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-500 italic border-b border-gray-100">
+                      <div className="w-3 h-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+                      Loading tasks...
+                    </div>
+                  ) : error ? (
+                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-red-500 italic border-b border-gray-100 font-medium">
+                      Error loading tasks
+                    </div>
+                  ) : hasGanttData && gData?.tasks?.length > 0 ? (
                     <>
-                      {ganttData?.tasks?.map((task: any) => (
+                      {gData?.tasks?.map((task: any) => (
                         <TaskRow key={task?.taskId} task={task} />
                       ))}
                     </>
                   ) : (
-                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-500 italic border-b border-gray-100">
+                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-600 italic border-b border-gray-100 font-medium">
                       No tasks available
                     </div>
                   )}

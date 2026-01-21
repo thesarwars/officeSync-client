@@ -16,10 +16,19 @@ interface Label {
 interface LabelDropdownProps {
     isOpen: boolean;
     onClose: () => void;
-    selectedLabel: string; // Label ID
-    onSelectLabel: (labelId: string) => void;
+    selectedLabels: string[]; // Array of Label IDs
+    onSelectLabels: (labelIds: string[]) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
 }
+
+// Convert hex color to rgba with reduced opacity
+const hexToRgba = (hex: string, opacity: number = 0.15) => {
+    if (!hex) return `rgba(0, 0, 0, ${opacity})`;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
 
 interface DropdownPosition {
     top: string;
@@ -30,19 +39,28 @@ interface DropdownPosition {
 const LabelDropdown: React.FC<LabelDropdownProps> = ({
     isOpen,
     onClose,
-    selectedLabel,
-    onSelectLabel,
+    selectedLabels = [],
+    onSelectLabels,
     buttonRef,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 
+    // State adjustment during render to handle opening/closing transitions safely
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (!isOpen) {
+            setDropdownPosition(null);
+        }
+    }
+
     // Fetch labels from API
     const { data: labelsData, isLoading, error } = useGetTaskLabelsQuery({});
     const labels = labelsData?.data || [];
 
-    // Calculate dropdown position when it opens - using useLayoutEffect to avoid flicker
-    useLayoutEffect(() => {
+    // Calculate dropdown position - using useCallback for reuse in resize handler
+    const updatePosition = useCallback(() => {
         if (isOpen && buttonRef?.current) {
             const buttonRect = buttonRef.current.getBoundingClientRect();
             const dropdownHeight = 240; // max-h-60 = 240px
@@ -66,17 +84,30 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                 transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
             }
 
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setDropdownPosition({
                 top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
                 left: leftPosition,
                 transform: transformValue,
             });
-        } else if (!isOpen) {
-            // Reset position when closed
-            setDropdownPosition(null);
         }
     }, [isOpen, buttonRef]);
+
+    // Initial positioning on mount/toggle
+    useLayoutEffect(() => {
+        if (isOpen) {
+            // Use rAF to ensure smooth positioning after Portal mount
+            const animationFrame = requestAnimationFrame(updatePosition);
+            return () => cancelAnimationFrame(animationFrame);
+        }
+    }, [isOpen, updatePosition]);
+
+    // Handle window resize to keep position in sync
+    useEffect(() => {
+        if (isOpen) {
+            window.addEventListener('resize', updatePosition);
+            return () => window.removeEventListener('resize', updatePosition);
+        }
+    }, [isOpen, updatePosition]);
 
     // Memoize click outside handler to prevent recreating on every render
     const handleClickOutside = useCallback((event: MouseEvent) => {
@@ -93,23 +124,25 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
     useEffect(() => {
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
         }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
     }, [isOpen, handleClickOutside]);
 
     // Memoize handleSelect to prevent recreating on every render
     const handleSelect = useCallback((labelId: string) => {
-        // Toggle: if already selected, deselect it
-        if (selectedLabel === labelId) {
-            onSelectLabel("");
+        const newSelectedLabels = [...selectedLabels];
+        const index = newSelectedLabels.indexOf(labelId);
+        
+        if (index > -1) {
+            // Deselect
+            newSelectedLabels.splice(index, 1);
         } else {
-            onSelectLabel(labelId);
+            // Select
+            newSelectedLabels.push(labelId);
         }
-        onClose();
-    }, [selectedLabel, onSelectLabel, onClose]);
+        
+        onSelectLabels(newSelectedLabels);
+    }, [selectedLabels, onSelectLabels]);
 
     // Memoize dropdown style to prevent recreating object on every render
     const dropdownStyle: React.CSSProperties = useMemo(() => {
@@ -126,13 +159,6 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
 
     if (!isOpen || !dropdownPosition) return null;
 
-    // Convert hex color to rgba with reduced opacity
-    const hexToRgba = (hex: string, opacity: number = 0.15) => {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-    };
 
     return createPortal(
         <div
@@ -177,7 +203,7 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                                     </div>
                                 <span className="text-sm text-gray-900">{label?.name}</span>
                             </div>
-                            {selectedLabel === label.id && (
+                            {selectedLabels.includes(label.id) && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

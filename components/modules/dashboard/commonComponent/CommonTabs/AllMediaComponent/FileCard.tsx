@@ -70,7 +70,7 @@ const FileCard: React.FC<FileCardProps> = ({
   return (
     <div
       ref={lastFileElementRef}
-      className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-200"
+      className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-200 min-w-[320px] sm:min-w-[480px]"
     >
       <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 w-full">
      

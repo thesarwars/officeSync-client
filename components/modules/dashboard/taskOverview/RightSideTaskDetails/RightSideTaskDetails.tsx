@@ -7,12 +7,12 @@ import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
-import ActivityLogsSection from "../../ProjectOverview/RightSideProjectDetails/ActivityLogsSection";
 import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
 import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
 import { Task } from "@/types/tasks/Tasks";
 import CreateTaskWithAllFieldsModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
+import TaskActivityLogs from "../TaskActivityLogs";
 
 interface RightSideTaskDetailsProps {
   task: Task;
@@ -73,7 +73,7 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
             taskId={task?.id}
           />
           <AssigneesSection assignees={task?.assignees || []} />
-          <ActivityLogsSection />
+          <TaskActivityLogs />
         </div>
       </div>
 

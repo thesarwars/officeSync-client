@@ -3,8 +3,7 @@ import GanttTaskList from "./gantt/GanttTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
-import { ganttChartTaskData } from "./gantt/TaskGanttChartData";
-import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
+import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation } from "@/lib/api/tasksApi";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/shared/Pagination/Pagination";
@@ -29,7 +28,7 @@ const TaskContent = ({
   statusFilter,
   sortBy,
 }: TaskContentProps) => {
-  const [expandedTasks, setExpandedTasks] = useState<string[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const ganttScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Pagination State
@@ -92,15 +91,42 @@ const TaskContent = ({
   const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
 
 
-  const onExpandChange = useCallback((ids: string[]) => {
-    setExpandedTasks(ids);
+  const onTaskSelect = useCallback((taskId: string) => {
+    setSelectedTaskId(taskId);
   }, []);
 
+  // Fetch gantt data for the selected task
+  const { 
+    data: ganttApiData, 
+    isLoading: ganttLoading, 
+    error: ganttError 
+  } = useGetTaskGanttChartDataQuery(
+    selectedTaskId as string,
+    { skip: !selectedTaskId }
+  );
+
+  const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
+  const [updateLabelEvent] = useUpdateTaskLabelEventMutation();
+
   const ganttData = useMemo(() => {
-    return (expandedTasks.length > 0 && filteredTasks.find(t => t.id === expandedTasks[0])?.id === ganttChartTaskData.project.id) 
-      ? ganttChartTaskData 
-      : null;
-  }, [expandedTasks, filteredTasks]);
+    if (!selectedTaskId || !ganttApiData) return null;
+    
+    // In TaskContent, the "project" in GanttProjectData is actually the task itself
+    const task = filteredTasks.find(t => t.id === selectedTaskId);
+    if (!task) return null;
+
+    return {
+      project: {
+        id: task.id,
+        name: task.name,
+        startDate: task.startDate,
+        endDate: task.endDate,
+        status: task.status
+      },
+      tasks: ganttApiData.tasks || [],
+      labels: ganttApiData.labels || []
+    };
+  }, [selectedTaskId, ganttApiData, filteredTasks]);
 
   if (tasksLoading || statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -155,8 +181,8 @@ const TaskContent = ({
                   <div className="overflow-hidden border-r border-gray-200">
                     <GanttTaskList
                       tasks={filteredTasks as Task[]}
-                      onExpandChange={onExpandChange}
-                      expandedTasks={expandedTasks}
+                      selectedTaskId={selectedTaskId}
+                      onTaskSelect={onTaskSelect}
                     />
                   </div>
                   <div className="overflow-hidden">
@@ -165,6 +191,10 @@ const TaskContent = ({
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
                       externalScrollRef={ganttScrollContainerRef}
+                      onUpdateTaskDuration={(params) => updateTaskDuration({ ...params, id: selectedTaskId! })}
+                      onUpdateLabelEvent={(params) => updateLabelEvent({ ...params, id: selectedTaskId! })}
+                      isLoading={ganttLoading}
+                      error={ganttError}
                     />
                   </div>
                 </div>

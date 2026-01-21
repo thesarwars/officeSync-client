@@ -1,6 +1,7 @@
 import React from "react";
 // import { RiLink } from "react-icons/ri";
 import { MdClose } from "react-icons/md";
+import { FieldError } from "react-hook-form";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
@@ -159,16 +160,17 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                 />
             </div>
 
-            {/* Label */}
+            {/* Labels */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                <p className="text-sm sm:text-base sm:w-[126px]">Label</p>
+                <p className="text-sm sm:text-base sm:w-[126px]">Labels</p>
                 <ReusableSelect
                     options={labelOptionsMap}
                     control={control}
-                    name="label"
-                    error={errors.label}
+                    name="labelIds"
+                    error={errors.labelIds as unknown as FieldError}
                     showIcons
-                    placeholder="Select label"
+                    multiSelect
+                    placeholder="Select labels"
                     className="flex-1"
                 />
             </div>

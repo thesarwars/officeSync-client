@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import SortSVGComponent from "@/public/assets/dashboard-svg/Sort";
 
@@ -10,6 +10,12 @@ interface ToolbarSortDropdownProps {
   className?: string;
 }
 
+interface DropdownPosition {
+  top: string;
+  left: string | number;
+  shouldOpenAbove: boolean;
+}
+
 const ToolbarSortDropdown: React.FC<ToolbarSortDropdownProps> = ({
   currentSort,
   onSortChange,
@@ -18,67 +24,108 @@ const ToolbarSortDropdown: React.FC<ToolbarSortDropdownProps> = ({
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+  
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
+  // State adjustment during render to handle opening/closing transitions safely
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setDropdownPosition(null);
+    }
+  }
+
+  const updatePosition = useCallback(() => {
+    if (isOpen && buttonRef.current) {
+      const buttonRect = buttonRef.current.getBoundingClientRect();
+      const DROPDOWN_WIDTH = 192; // w-48
+      const DROPDOWN_HEIGHT = 160; // Approximate height for options
+      
+      const spaceBelow = window.innerHeight - buttonRect.bottom;
+      const spaceAbove = buttonRect.top;
+      
+      // Open above if not enough space below
+      const shouldOpenAbove = spaceBelow < DROPDOWN_HEIGHT && spaceAbove > spaceBelow;
+      
+      let leftPosition: string | number;
+      // Check if there is enough space on the right
+      if (buttonRect.left + DROPDOWN_WIDTH > window.innerWidth - 16) {
+         // Not enough space, align to the right of the button
+         leftPosition = `${buttonRect.right - DROPDOWN_WIDTH}px`;
+      } else {
+         // Enough space, align to the left of the button
+         leftPosition = `${buttonRect.left}px`;
       }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+
+      setDropdownPosition({
+        top: shouldOpenAbove ? `${buttonRect.top - 8}px` : `${buttonRect.bottom + 8}px`,
+        left: leftPosition,
+        shouldOpenAbove,
+      });
+    }
   }, [isOpen]);
 
   useLayoutEffect(() => {
-    if (isOpen && buttonRef.current && dropdownRef.current) {
-      const updatePosition = () => {
-        if (!buttonRef.current || !dropdownRef.current) return;
-        const buttonRect = buttonRef.current.getBoundingClientRect();
-        const DROPDOWN_WIDTH = 192; // w-48
-        
-        dropdownRef.current.style.position = "fixed";
-        dropdownRef.current.style.top = `${buttonRect.bottom + 8}px`;
-        dropdownRef.current.style.width = `${DROPDOWN_WIDTH}px`;
-        dropdownRef.current.style.zIndex = "9999";
-        
-        // Check if there is enough space on the right
-        if (buttonRect.left + DROPDOWN_WIDTH > window.innerWidth - 16) {
-           // Not enough space, align to the right of the button
-           dropdownRef.current.style.left = `${buttonRect.right - DROPDOWN_WIDTH}px`;
-        } else {
-           // Enough space, align to the left of the button
-           dropdownRef.current.style.left = `${buttonRect.left}px`;
-        }
-      };
+    if (isOpen) {
+      const animationFrame = requestAnimationFrame(updatePosition);
+      return () => cancelAnimationFrame(animationFrame);
+    }
+  }, [isOpen, updatePosition]);
 
-      updatePosition();
+  useEffect(() => {
+    if (isOpen) {
       window.addEventListener("scroll", updatePosition, true);
       window.addEventListener("resize", updatePosition);
-
       return () => {
         window.removeEventListener("scroll", updatePosition, true);
         window.removeEventListener("resize", updatePosition);
       };
     }
-  }, [isOpen]);
+  }, [isOpen, updatePosition]);
 
-  const handleSelect = (option: string) => {
+  const handleClickOutside = useCallback((event: MouseEvent) => {
+    if (
+      dropdownRef.current &&
+      !dropdownRef.current.contains(event.target as Node) &&
+      buttonRef.current &&
+      !buttonRef.current.contains(event.target as Node)
+    ) {
+      setIsOpen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [isOpen, handleClickOutside]);
+
+  const handleSelect = useCallback((option: string) => {
     onSortChange(option);
     setIsOpen(false);
-  };
+  }, [onSortChange]);
 
-  const displaySortText =
-    !currentSort || currentSort === "Date Created" || currentSort === "All"
+  const dropdownStyle: React.CSSProperties = useMemo(() => {
+    if (!dropdownPosition) return {};
+    return {
+      position: "fixed",
+      top: dropdownPosition.top,
+      left: dropdownPosition.left,
+      width: "192px", // w-48
+      transform: dropdownPosition.shouldOpenAbove ? "translateY(-100%)" : "none",
+      zIndex: 9999,
+    };
+  }, [dropdownPosition]);
+
+  const displaySortText = useMemo(() => {
+    return !currentSort || currentSort === "Date Created" || currentSort === "All"
       ? label
       : currentSort;
+  }, [currentSort, label]);
 
   return (
     <>
@@ -92,10 +139,11 @@ const ToolbarSortDropdown: React.FC<ToolbarSortDropdownProps> = ({
         <span className="text-sm font-medium text-gray-700">{displaySortText}</span>
       </button>
 
-      {isOpen &&
+      {isOpen && dropdownPosition &&
         createPortal(
           <div
             ref={dropdownRef}
+            style={dropdownStyle}
             className="bg-white rounded-lg shadow-lg border border-gray-200 py-2 animate-in fade-in zoom-in duration-200"
           >
             {options.map((option) => (
@@ -119,3 +167,4 @@ const ToolbarSortDropdown: React.FC<ToolbarSortDropdownProps> = ({
 };
 
 export default ToolbarSortDropdown;
+

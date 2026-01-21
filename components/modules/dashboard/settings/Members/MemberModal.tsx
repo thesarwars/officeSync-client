@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { IoClose } from "react-icons/io5";
 import MemberForm from "./MemberForm";
 import { UnifiedMember } from "./types";
@@ -15,9 +15,10 @@ const MemberModal: React.FC<MemberModalProps> = ({
   onClose,
   memberToEdit,
 }) => {
-  const isUpdateMode = !!memberToEdit && memberToEdit.status === "Active";
+  const isUpdateMode = useMemo(() => !!memberToEdit && memberToEdit.status === "Active", [memberToEdit]);
   const [isAnimating, setIsAnimating] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -26,7 +27,10 @@ const MemberModal: React.FC<MemberModalProps> = ({
 
     handleResize();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -36,12 +40,15 @@ const MemberModal: React.FC<MemberModalProps> = ({
     }
   }, [isOpen]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setIsAnimating(false);
-    setTimeout(() => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    timeoutRef.current = setTimeout(() => {
       onClose();
+      timeoutRef.current = null;
     }, 300);
-  };
+  }, [onClose]);
 
   if (!isOpen) return null;
 

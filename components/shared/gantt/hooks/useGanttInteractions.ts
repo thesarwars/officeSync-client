@@ -20,6 +20,14 @@ export const useGanttInteractions = (
   const [daysOffset, setDaysOffset] = useState(0);
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
   const lastSeenData = useRef<GanttProjectData | null>(null);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const isMatch = useCallback((serverStart: string | Date, serverEnd: string | Date, optimistic: OptimisticUpdate) => {
     const sStart = new Date(serverStart).getTime();
@@ -40,6 +48,13 @@ export const useGanttInteractions = (
       const newMap = new Map(prev);
       let changed = false;
 
+      // Pre-calculate maps for O(1) lookup
+      const taskMap = new Map(projectData.tasks.map(t => [t.taskId, t]));
+      const lastTaskMap = new Map(lastSeenData.current?.tasks.map(t => [t.taskId, t]) || []);
+      
+      const labelMap = new Map(projectData.labels.map(l => [l.labelId, l]));
+      const lastLabelMap = new Map(lastSeenData.current?.labels.map(l => [l.labelId, l]) || []);
+
       for (const [taskId, optimistic] of newMap.entries()) {
         const isLabel = taskId.includes("___");
         
@@ -49,8 +64,8 @@ export const useGanttInteractions = (
         let lastServerEnd: string | Date | undefined;
 
         if (!isLabel) {
-          const task = projectData.tasks.find(t => t.taskId === taskId);
-          const lastTask = lastSeenData.current?.tasks.find(t => t.taskId === taskId);
+          const task = taskMap.get(taskId);
+          const lastTask = lastTaskMap.get(taskId);
           if (task) {
             currentServerStart = task.startTime;
             currentServerEnd = task.endTime;
@@ -61,10 +76,11 @@ export const useGanttInteractions = (
           }
         } else {
           const [labelId, eventId] = taskId.split("___");
-          const label = projectData.labels.find(l => l.labelId === labelId);
+          const label = labelMap.get(labelId);
           const event = label?.events.find(e => e.eventId === eventId);
-          const lastLabel = lastSeenData.current?.labels.find(l => l.labelId === labelId);
+          const lastLabel = lastLabelMap.get(labelId);
           const lastEvent = lastLabel?.events.find(e => e.eventId === eventId);
+          
           if (event) {
             currentServerStart = event.activeFrom;
             currentServerEnd = event.activeTo;
@@ -271,6 +287,7 @@ export const useGanttInteractions = (
           toast.success("Label event updated");
         }
       } catch (error: any) {
+        if (!isMounted.current) return;
         console.error("Failed to update duration:", error);
         setOptimisticUpdates(prev => {
           const newMap = new Map(prev);

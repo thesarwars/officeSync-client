@@ -129,7 +129,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                           key={task.taskId}
                           task={task}
                           isDragging={draggingTask?.taskId === task.taskId && !draggingTask?.isLabel}
-                          daysOffset={daysOffset}
+                          daysOffset={draggingTask?.taskId === task.taskId ? daysOffset : 0}
                           draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
                           getPosition={getPosition}
                           handleMouseDown={handleMouseDown}
@@ -152,10 +152,10 @@ const GanttView: React.FC<GanttViewProps> = ({
                             label={label}
                             event={event}
                             draggingTask={draggingTask}
-                            daysOffset={daysOffset}
+                            daysOffset={draggingTask?.taskId === `${label.labelId}___${event.eventId}` ? daysOffset : 0}
                             getPosition={getPosition}
                             handleMouseDown={handleMouseDown}
-                            optimisticUpdates={optimisticUpdates}
+                            optimisticUpdate={optimisticUpdates.get(`${label.labelId}___${event.eventId}`)}
                         />
                     ))
                 )}

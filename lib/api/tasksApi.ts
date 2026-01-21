@@ -278,7 +278,7 @@ const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: ["Task","Project"],
     }),
 
     updateTaskDurationInGantt: builder.mutation({
@@ -287,7 +287,7 @@ const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-       invalidatesTags: ["Task"],
+       invalidatesTags: ["Task","Project"],
      
     }),
 

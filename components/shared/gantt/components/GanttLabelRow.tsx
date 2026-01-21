@@ -10,7 +10,7 @@ interface GanttLabelRowProps {
   daysOffset: number;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel: boolean) => void;
-  optimisticUpdates: Map<string, { startTime: Date; endTime: Date }>;
+  optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
 const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
@@ -20,12 +20,11 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   daysOffset,
   getPosition,
   handleMouseDown,
-  optimisticUpdates,
+  optimisticUpdate,
 }) => {
   const taskId = `${label.labelId}___${event.eventId}`;
   const isDragging = draggingTask?.taskId === taskId && !!draggingTask?.isLabel;
   const draggingType = isDragging ? draggingTask?.type : null;
-  const optimisticUpdate = optimisticUpdates.get(taskId);
   
   // Use optimistic update if available, otherwise use event data
   const baseStart = optimisticUpdate ? optimisticUpdate.startTime : new Date(event.activeFrom);

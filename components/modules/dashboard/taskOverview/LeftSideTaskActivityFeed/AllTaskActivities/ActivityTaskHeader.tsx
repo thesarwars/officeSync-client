@@ -5,6 +5,7 @@ import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import SafeHtml from "@/components/shared/SafeHtml";
 import { Task } from "@/types/tasks/Tasks";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 interface TaskHeaderProps {
   task: Task;
@@ -19,6 +20,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   onUpdateTask,
   isUpdating,
 }) => {
+ 
   const existingSummary = task.shortSummary || "";
 
   const [isEditingSummary, setIsEditingSummary] = useState(false);
@@ -51,13 +53,14 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   };
 
   const handleNameCancel = () => {
-    setNameText(task.name);
+    setNameText(task?.name);
     setIsEditingName(false);
   };
 
   const handleSummarySave = async () => {
     try {
-      await onUpdateTask({ summary: summaryText, files: attachedFiles });
+      const cleanedSummary = isHtmlEmpty(summaryText) ? "" : summaryText;
+      await onUpdateTask({ summary: cleanedSummary, files: attachedFiles });
       setIsEditingSummary(false);
     } catch (error) {
       // Error is handled in the parent via toast
@@ -122,7 +125,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           )}
           {task?.parentTaskIdentifier && (
             <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span>{task.name} created from</span>
+              <span>{task?.name} created from</span>
               <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
               <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
             </p>
@@ -175,7 +178,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             onClick={handleSummaryClick}
             className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
           >
-            {existingSummary ? (
+            {!isHtmlEmpty(existingSummary) ? (
               <SafeHtml html={existingSummary} />
             ) : (
               <span className="text-gray-500">Add a short Summary</span>
@@ -183,14 +186,14 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           </div>
         )}
 
-        {attachedFiles.length > 0 && (
+        {attachedFiles?.length > 0 && (
           <div className="space-y-1">
-            {attachedFiles.map((file, index) => (
+            {attachedFiles?.map((file, index) => (
               <div
                 key={index}
                 className="flex items-center gap-2 text-sm text-gray-600"
               >
-                <span>{file.name}</span>
+                <span>{file?.name}</span>
                 <button
                   onClick={() => removeFile(index)}
                   className="text-red-500 hover:text-red-700"

@@ -94,10 +94,10 @@ const MemberRow: React.FC<MemberRowProps> = ({
       }`}
     >
       <div className="flex items-center gap-2 pl-6">
-        {member.avatarUrl ? (
+        {member?.avatarUrl ? (
           <Image
-            src={member.avatarUrl}
-            alt={member.name}
+            src={member?.avatarUrl}
+            alt={member?.name}
             width={32}
             height={32}
             className="rounded-full object-cover"
@@ -109,20 +109,20 @@ const MemberRow: React.FC<MemberRowProps> = ({
         )}
         <span
           className="text-sm text-gray-950 truncate max-w-[150px]"
-          title={member.name}
+          title={member?.name}
         >
-          {member.name}
+          {member?.name}
         </span>
       </div>
 
-      <div className="text-sm text-gray-950 truncate" title={member.email}>
-        {member.email}
+      <div className="text-sm text-gray-950 truncate" title={member?.email}>
+        {member?.email}
       </div>
-      <div className="text-sm text-gray-950">{member.role}</div>
-      <div className="text-sm text-gray-950">{member.joined}</div>
+      <div className="text-sm text-gray-950">{member?.role}</div>
+      <div className="text-sm text-gray-950">{member?.joined}</div>
 
       <div className="flex items-center gap-2">
-        {member.lastSeen === "Online" ? (
+        {member?.lastSeen === "Online" ? (
           <>
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
             <span className="text-sm text-green-600 font-medium">Online</span>

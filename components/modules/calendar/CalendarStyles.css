@@ -1,0 +1,189 @@
+/* Custom Scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.professional-calendar .rbc-event {
+    min-height: 40px !important;
+    z-index: 5;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column;
+}
+
+@media (min-width: 640px) {
+    .professional-calendar .rbc-event {
+        min-height: 45px !important;
+    }
+}
+
+.professional-calendar .rbc-event-label {
+    display: none !important;
+}
+
+.professional-calendar .rbc-event-content {
+    font-size: 10px;
+    line-height: 1.2;
+    height: 100% !important;
+    width: 100% !important;
+    overflow: visible !important;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 640px) {
+    .professional-calendar .rbc-event-content {
+        font-size: 11px;
+    }
+}
+
+.professional-calendar .rbc-time-view .rbc-event {
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Increase slot height significantly to provide space */
+.professional-calendar .rbc-timeslot-group {
+    min-height: 80px !important;
+    /* 40px per 30-min slot */
+}
+
+@media (min-width: 640px) {
+    .professional-calendar .rbc-timeslot-group {
+        min-height: 100px !important;
+    }
+}
+
+.professional-calendar .rbc-time-view {
+    border-top: 1px solid #e5e7eb;
+}
+
+.professional-calendar .rbc-events-container {
+    width: 100% !important;
+}
+
+
+.professional-calendar .rbc-agenda-view {
+    border: none !important;
+    background: transparent !important;
+}
+
+.professional-calendar .rbc-agenda-table {
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: white !important;
+    width: 100% !important;
+}
+
+.professional-calendar .rbc-agenda-table thead,
+.professional-calendar .rbc-agenda-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+}
+
+.professional-calendar .rbc-agenda-table thead tr,
+.professional-calendar .rbc-agenda-table tbody tr {
+    display: grid !important;
+    grid-template-columns: 160px 200px 1fr !important;
+    width: 100% !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    transition: background-color 0.2s;
+}
+
+.professional-calendar .rbc-agenda-table thead tr {
+    background: #f8fafc !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.professional-calendar .rbc-agenda-table tbody tr {
+    background-color: white !important; /* Force white to override eventStyleGetter */
+}
+
+.professional-calendar .rbc-agenda-table tbody tr:hover {
+    background-color: #fcfdfe !important;
+}
+
+.professional-calendar .rbc-agenda-table th,
+.professional-calendar .rbc-agenda-table td {
+    padding: 14px 20px !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    border: none !important;
+}
+
+.professional-calendar .rbc-agenda-table th {
+    font-weight: 700 !important;
+    color: #475569 !important;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+}
+
+.professional-calendar .rbc-agenda-date-cell {
+    grid-column: 1 / 2;
+    font-weight: 700 !important;
+    color: #334155 !important; /* Dark slate */
+    display: flex;
+    align-items: center;
+}
+
+.professional-calendar .rbc-agenda-time-cell {
+    grid-column: 2 / 3;
+    font-weight: 600 !important;
+    color: #64748b !important; /* Muted slate */
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+}
+
+/* Ensure time cell always lands in column 2 even if date is missing */
+.professional-calendar .rbc-agenda-table tbody tr td:first-child.rbc-agenda-time-cell {
+    grid-column: 2 / 3;
+}
+
+.professional-calendar .rbc-agenda-event-cell {
+    grid-column: 3 / 4;
+    padding-left: 10px !important;
+}
+
+/* Professional Event Styling in Agenda */
+.professional-calendar .rbc-agenda-event-cell > div {
+    background: #f1f5f9 !important; /* Neutral light background */
+    color: #0f172a !important; /* Very dark text for maximum contrast */
+    padding: 12px 18px !important;
+    border-radius: 12px !important;
+    border-left: 5px solid #3b82f6 !important; /* Thick accent border */
+    font-weight: 700 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    display: block !important;
+    width: 100%;
+}
+
+.professional-calendar .rbc-agenda-table tbody tr:hover .rbc-agenda-event-cell > div {
+    background: #e2e8f0 !important;
+    transform: translateX(4px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* Ensure the CustomEvent component inside has correct spacing and layout */
+.professional-calendar .rbc-agenda-event-cell div, 
+.professional-calendar .rbc-agenda-event-cell span {
+    color: #0f172a !important; /* Force visibility */
+    font-weight: 700 !important;
+}
+
+/* Hide the redundant time inside the event box in Agenda view */
+.professional-calendar .rbc-agenda-event-cell .flex.flex-col > .text-\[10px\] {
+    display: none !important;
+}

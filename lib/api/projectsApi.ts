@@ -37,6 +37,33 @@ const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
+      async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
+        // We need to access the store to get the current list of statuses, users, etc. if we want to be super precise
+        // But for now, we can at least handle the basic fields and some nested ones if they are simple enough.
+        // For nested objects like status, lead, team, we might need to look them up or just update the ID and hope the UI handles it.
+        // However, if we want the UI to reflect the change *instantly* and the UI relies on project.status.name, we need to patch the whole object.       
+        const patchResultById = dispatch(
+          projectsApi.util.updateQueryData("getProjectById", id.toString(), (draft) => {
+        
+            Object.assign(draft, data);
+          
+          })
+        );
+        const patchResultAll = dispatch(
+          projectsApi.util.updateQueryData("getAllProjects", undefined, (draft: any[]) => {
+            const project = draft.find((p) => p.id === id);
+            if (project) {
+              Object.assign(project, data);
+            }
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResultById.undo();
+          patchResultAll.undo();
+        }
+      },
       invalidatesTags: ["Project"],
     }),
 
@@ -228,6 +255,16 @@ const projectsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Project"],
     }),
+
+    getProjectTimeline: builder.query({
+      query: ({ id, page = 1, limit = 10 }: { id: string | number; page?: number; limit?: number }) => ({
+        url: `/projects/${id}/timeline`,
+        method: "GET",
+        params: { page, limit },
+      }),
+      transformResponse: (response: any) => response.data || response,
+      providesTags: ["Project","Task",],
+    }),
   }),
 });
 
@@ -257,4 +294,5 @@ export const {
   useCreateLabelEventMutation,
   useUpdateLabelEventMutation,
   useDeleteLabelEventMutation,
+  useGetProjectTimelineQuery,
 } = projectsApi;

@@ -153,15 +153,15 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
                     <div className="px-4 py-3 text-xs text-red-500 text-center">
                         Failed to load update types
                     </div>
-                ) : updateTypes.length > 0 ? (
-                    updateTypes.map((updateType: UpdateType) => {
-                        const IconComponent = getIconComponent(updateType.icon);
+                ) : updateTypes?.length > 0 ? (
+                    updateTypes?.map((updateType: UpdateType) => {
+                        const IconComponent = getIconComponent(updateType?.icon);
                         
                         return (
                             <button
-                                key={updateType.id}
+                                key={updateType?.id}
                                 type="button"
-                                onClick={() => handleSelect(updateType.id)}
+                                onClick={() => handleSelect(updateType?.id)}
                                 className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                             >
                                 <div className="flex items-center gap-3">
@@ -170,12 +170,12 @@ const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
                                     ) : (
                                         <div 
                                             className="w-5 h-5 rounded-full" 
-                                            style={{ backgroundColor: updateType.color }} 
+                                            style={{ backgroundColor: updateType?.color }} 
                                         />
                                     )}
-                                    <span className="text-sm text-gray-900">{updateType.name}</span>
+                                    <span className="text-sm text-gray-900">{updateType?.name}</span>
                                 </div>
-                                {selectedUpdate === updateType.id && (
+                                {selectedUpdate === updateType?.id && (
                                     <IoCheckmark className="w-4 h-4 text-blue-600" />
                                 )}
                             </button>

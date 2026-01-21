@@ -62,18 +62,18 @@ const GanttTaskList = ({
       </div>
 
       <div className="flex-1 pb-10">
-        {tasks.map((task) => {
-          const isExpanded = expandedTasks.includes(task.id);
-          const isSelected = isTaskSelected(task.id);
+        {tasks?.map((task) => {
+          const isExpanded = expandedTasks.includes(task?.id);
+          const isSelected = isTaskSelected(task?.id);
 
           return (
-            <div key={task.id} className="border-b border-gray-100">
+            <div key={task?.id} className="border-b border-gray-100">
               <div
                 className="h-[44px] flex items-center gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors"
-                style={{ backgroundColor: `${task.status?.color}20` }}
+                style={{ backgroundColor: `${task?.status?.color}20` }}
                 onClick={() => {
-                  toggleTask(task.id);
-                  onTaskSelect?.(task.id);
+                  toggleTask(task?.id);
+                  onTaskSelect?.(task?.id);
                 }}
               >
                 {/* Selection indicator */}
@@ -98,14 +98,14 @@ const GanttTaskList = ({
                 )}
 
                 <span className="text-sm text-gray-900 font-medium flex-1 min-w-0 truncate">
-                  {truncateText(task.name)}
+                  {truncateText(task?.name)}
                 </span>
 
                 <div className="flex items-center gap-2">
                   <div className="shrink-0 relative group">
                     <AiOutlineDash className="w-5 h-5 text-gray-600" />
                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      {task.priority || "Normal"}
+                      {task?.priority || "Normal"}
                     </div>
                   </div>
 

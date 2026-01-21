@@ -65,9 +65,9 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                     <div className="flex items-center gap-2 pl-12">
                         <div
                             className={`w-2 h-2 rounded-full ${!task.status?.color?.startsWith("#") ? task.status?.color : ""}`}
-                            style={task.status?.color?.startsWith("#") ? { backgroundColor: task.status.color } : {}}
+                            style={task.status?.color?.startsWith("#") ? { backgroundColor: task?.status?.color } : {}}
                         />
-                        <span className="text-sm text-gray-700 truncate">{task.name}</span>
+                        <span className="text-sm text-gray-700 truncate">{task?.name}</span>
                     </div>
                     <div />
                     <div />
@@ -77,9 +77,9 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                     <div />
                     <div />
                     <div className="flex items-center justify-end">
-                        {task.assignedTo?.avatarUrl ? (
+                        {task?.assignedTo?.avatarUrl ? (
                             <Image
-                                src={task.assignedTo.avatarUrl}
+                                src={task?.assignedTo?.avatarUrl}
                                 alt="Assigned"
                                 width={20}
                                 height={20}

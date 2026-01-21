@@ -55,14 +55,14 @@ const MembersSelector: React.FC<MembersSelectorProps> = ({
         className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
       >
         <MembersSVGComponent color="#2563eb" />
-        {selectedMembers.length > 0
-          ? `${selectedMembers.length} Members`
+        {selectedMembers?.length > 0
+          ? `${selectedMembers?.length} Members`
           : "Add Members"}
       </button>
 
       {isOpen && (
         <div className="absolute top-full left-0 w-48 mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
-          {availableMembers.map((member) => (
+          {availableMembers?.map((member) => (
             <div
               key={member.id}
               onClick={() => toggleMember(member)}
@@ -75,13 +75,13 @@ const MembersSelector: React.FC<MembersSelectorProps> = ({
                 className="rounded border-gray-300"
               />
               <Image
-                src={member.avatar}
-                alt={member.name}
+                src={member?.avatar}
+                alt={member?.name}
                 width={20}
                 height={20}
                 className="rounded-full"
               />
-              {member.name}
+              {member?.name}
             </div>
           ))}
         </div>

@@ -49,8 +49,8 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
       
       // Optimistic update: move the card instantly in the local state
       setLocalProjects((prev) =>
-        prev.map((p) =>
-          p.id === projectId
+        prev?.map((p) =>
+          p?.id === projectId
             ? {
                 ...p,
                 status: {
@@ -83,7 +83,7 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
   };
 
   const getProjectsByStatus = (statusId: string) => {
-    return localProjects.filter((project) => project.status?.id === statusId);
+    return localProjects?.filter((project) => project?.status?.id === statusId);
   };
 
   const getBorderColor = (color: string) => {
@@ -109,12 +109,12 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
       onDragEnd={handleDragEnd}
     >
       <div className="flex gap-4 overflow-x-auto pb-4">
-        {statuses.map((status) => (
+        {statuses?.map((status) => (
           <ProjectColumn
-            key={status.id}
+            key={status?.id}
             status={status}
-            projects={getProjectsByStatus(status.id)}
-            borderColor={getBorderColor(status.color)}
+            projects={getProjectsByStatus(status?.id)}
+            borderColor={getBorderColor(status?.color)}
           />
         ))}
       </div>

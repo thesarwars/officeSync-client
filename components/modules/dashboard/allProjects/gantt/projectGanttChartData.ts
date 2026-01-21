@@ -44,6 +44,11 @@ export const ganttChartProjectData = {
           eventId: "event-001",
           activeFrom: "2026-01-07T09:00:00Z",
           activeTo: "2026-01-09T17:00:00Z"
+        },
+        {
+          eventId: "event-001-2",
+          activeFrom: "2026-01-11T09:00:00Z",
+          activeTo: "2026-01-13T17:00:00Z"
         }
       ]
     },

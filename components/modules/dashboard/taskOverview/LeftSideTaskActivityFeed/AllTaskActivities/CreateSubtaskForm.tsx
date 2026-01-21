@@ -24,6 +24,7 @@ import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { createPortal } from "react-dom";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -109,7 +110,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const onSubmitHandler = async (data: any) => {
     const mappedData = {
       name: data.title || null,
-      shortSummary: data.summary || null,
+      shortSummary: isHtmlEmpty(data.summary) ? "" : data.summary,
       statusId: data.status || null,
       assignees: data.assignee ? [data.assignee] : [],
       priority: data.priority || null,
@@ -276,7 +277,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                     />
                   ) : (
                     <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px]">
-                      {selectedMember.displayName.slice(0, 1)}
+                      {selectedMember?.displayName.slice(0, 1)}
                     </div>
                   )}
                 </>
@@ -288,7 +289,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               isOpen={isAssigneeOpen}
               onClose={() => setIsAssigneeOpen(false)}
               selectedAssignees={currentAssignee ? [currentAssignee] : []}
-              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds.length > 0 ? assigneeIds[0] : null)}
+              onSelectAssignees={(assigneeIds: string[]) => setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null)}
               buttonRef={assigneeButtonRef}
             />
 

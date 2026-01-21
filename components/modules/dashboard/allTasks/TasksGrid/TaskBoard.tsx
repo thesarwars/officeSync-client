@@ -94,19 +94,19 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
       onDragEnd={handleDragEnd}
     >
       <div className="flex gap-4 overflow-x-auto pb-4 ">
-        {statuses.map((status) => (
+        {statuses?.map((status) => (
           <TaskColumn
-            key={status.id}
+            key={status?.id}
             status={status}
-            tasks={getTaskByStatusId(status.id)}
-            style={getBorderColor(status.color)}
+            tasks={getTaskByStatusId(status?.id)}
+            style={getBorderColor(status?.color)}
           />
         ))}
       </div>
 
       <DragOverlay>
-        {activeTask && activeTask.status ? (
-          <TaskCard task={activeTask} status={activeTask.status} isDragging />
+        {activeTask && activeTask?.status ? (
+          <TaskCard task={activeTask} status={activeTask?.status} isDragging />
         ) : null}
       </DragOverlay>
     </DndContext>

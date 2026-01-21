@@ -1,8 +1,8 @@
 import React, { useState, useRef } from "react";
-
 import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import SharedFileList from "@/components/shared/FileManagement/SharedFileList";
 
 interface ResourcesComponentProps {
   source?: string;
@@ -11,17 +11,19 @@ interface ResourcesComponentProps {
 }
 
 const ResourcesComponent = ({ source, projectId, taskId }: ResourcesComponentProps) => {
-  const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [showActions, setShowActions] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
+  const entityId = projectId || taskId;
+  const entityType = projectId ? "project" : "task";
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0] || null;
     setFile(selectedFile);
-    setShowActions(selectedFile !== null || url.length > 0);
+    setShowActions(selectedFile !== null);
   };
 
   const handleSave = async () => {
@@ -47,7 +49,6 @@ const ResourcesComponent = ({ source, projectId, taskId }: ResourcesComponentPro
   };
 
   const handleCancel = () => {
-    setUrl("");
     setFile(null);
     setShowActions(false);
     if (fileInputRef.current) {
@@ -56,23 +57,8 @@ const ResourcesComponent = ({ source, projectId, taskId }: ResourcesComponentPro
   };
 
   return (
-    <div className="px-4 pb-4 pt-3 space-y-3">
-      {/* <div className="space-y-2">
-        <div className="relative">
-          <FaPlus
-            className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"
-            size={14}
-          />
-          <input
-            type="text"
-            placeholder="Enter Document URL"
-            value={url}
-            onChange={handleUrlChange}
-            className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
-          />
-        </div>
-      </div> */}
-
+    <div className="px-4 pb-4 pt-3 space-y-4">
+      {/* Upload Section */}
       <div className="space-y-2">
         <input
           ref={fileInputRef}
@@ -98,31 +84,42 @@ const ResourcesComponent = ({ source, projectId, taskId }: ResourcesComponentPro
 
         {file && !isUploading && (
           <div className="p-3 bg-gray-50 rounded-lg animate-in fade-in slide-in-from-top-1">
-            <p className="text-sm text-gray-700 font-medium truncate">{file.name}</p>
+            <p className="text-sm text-gray-700 font-medium truncate">{file?.name}</p>
             <p className="text-xs text-gray-500">
-              {(file.size / 1024).toFixed(1)} KB
+              {(file?.size / 1024).toFixed(1)} KB
             </p>
+          </div>
+        )}
+
+        {showActions && (
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={handleSave}
+              disabled={isUploading}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:bg-blue-300 transition-colors"
+            >
+              {isUploading && <Loader2 className="w-4 h-4 animate-spin" />}
+              Save
+            </button>
+            <button
+              onClick={handleCancel}
+              disabled={isUploading}
+              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors"
+            >
+              Cancel
+            </button>
           </div>
         )}
       </div>
 
-      {showActions && (
-        <div className="flex gap-2 pt-2">
-          <button
-            onClick={handleSave}
-            disabled={isUploading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:bg-blue-300 transition-colors"
-          >
-            {isUploading && <Loader2 className="w-4 h-4 animate-spin" />}
-            Save
-          </button>
-          <button
-            onClick={handleCancel}
-            disabled={isUploading}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors"
-          >
-            Cancel
-          </button>
+      {/* File List Section */}
+      {entityId && (
+        <div className="pt-2 border-t border-gray-100">
+          <SharedFileList 
+             entityId={entityId} 
+             entityType={entityType} 
+             hideView={true} 
+          />
         </div>
       )}
     </div>

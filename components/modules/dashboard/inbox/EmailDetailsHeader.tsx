@@ -21,8 +21,8 @@ interface EmailDetailsHeaderProps {
 }
 
 const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id: string) => void, isLinking: boolean }) => {
-  const icon = project.icon || "";
-  const identifier = project.identifier || "";
+  const icon = project?.icon || "";
+  const identifier = project?.identifier || "";
   
   const ProjectIcon = useMemo(() => {
     if (!icon) return null;
@@ -45,10 +45,10 @@ const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id
             {identifier}
           </span>
         )}
-        <span className="font-medium truncate flex-1">{project.name || project.projectName}</span>
+        <span className="font-medium truncate flex-1">{project?.name || project?.projectName}</span>
       </div>
       <span className="text-[10px] text-gray-400 ml-7">
-        {project.startDate ? new Date(project.startDate).toLocaleDateString("en-US", {
+        {project?.startDate ? new Date(project?.startDate).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
           year: "numeric"

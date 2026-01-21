@@ -78,17 +78,17 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
   return (
     <>
       <div className="divide-y divide-gray-200">
-        {emails.map((email) => (
+        {emails?.map((email) => (
           <div
-            key={email.id}
+            key={email?.id}
             className="py-4 hover:bg-gray-50 transition-colors"
           >
             <div className="flex items-start gap-3 px-4">
               <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
-                {email.linkedBy?.avatarUrl ? (
+                {email?.linkedBy?.avatarUrl ? (
                   <Image
-                    src={email.linkedBy.avatarUrl}
-                    alt={email.linkedBy.displayName}
+                    src={email?.linkedBy?.avatarUrl}
+                    alt={email?.linkedBy?.displayName}
                     width={40}
                     height={40}
                     className="w-full h-full object-cover"
@@ -103,17 +103,17 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-gray-900 truncate">
-                        {email.conversation.from?.name ||
-                          email.conversation.from?.email ||
+                        {email?.conversation?.from?.name ||
+                          email?.conversation?.from?.email ||
                           "Unknown Sender"}
                       </h3>
-                      {!email.conversation.isRead && (
+                      {!email?.conversation?.isRead && (
                         <span className="w-2 h-2 bg-blue-600 rounded-full shrink-0" />
                       )}
                     </div>
                     <span className="text-xs text-gray-500">
-                      {email.conversation.receivedDateTime &&
-                        moment(email.conversation.receivedDateTime).format(
+                      {email?.conversation?.receivedDateTime &&
+                        moment(email?.conversation?.receivedDateTime).format(
                           "ddd, MMM D, hh:mm A"
                         )}
                     </span>
@@ -123,8 +123,8 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
                     onClick={(e) => {
                       e.stopPropagation();
                       handleUnlinkClick(
-                        email.conversation.id,
-                        email.conversation.subject
+                        email?.conversation?.id,
+                        email?.conversation?.subject
                       );
                     }}
                     className="shrink-0 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200 hover:border-red-300"
@@ -135,14 +135,14 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
                 </div>
 
                 <div
-                  onClick={() => onEmailClick(email.conversation.id)}
+                  onClick={() => onEmailClick(email?.conversation?.id)}
                   className="cursor-pointer"
                 >
                   <h4 className="text-sm font-medium text-gray-900 mb-1 truncate">
-                    {email.conversation.subject || "(No Subject)"}
+                    {email?.conversation?.subject || "(No Subject)"}
                   </h4>
                   <p className="text-sm text-gray-600 leading-relaxed line-clamp-2">
-                    {email.conversation.preview}
+                    {email?.conversation?.preview}
                   </p>
                 </div>
               </div>

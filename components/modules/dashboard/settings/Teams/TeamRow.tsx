@@ -65,19 +65,19 @@ const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
     >
       <div className="flex items-center gap-2 pl-6">
         <div className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-600">
-          {React.createElement(getTeamIcon(team.icon || "") || "span", {
+          {React.createElement(getTeamIcon(team?.icon || "") || "span", {
             size: 16,
           })}
         </div>
-        <span className="text-sm text-gray-950">{team.name}</span>
+        <span className="text-sm text-gray-950">{team?.name}</span>
       </div>
 
-      <div className="text-sm text-gray-950">{team.projectCount}</div>
-      <div className="text-sm text-gray-950">{team.memberCount}</div>
-      <div className="text-sm text-gray-950">{team.taskCount}</div>
+      <div className="text-sm text-gray-950">{team?.projectCount}</div>
+      <div className="text-sm text-gray-950">{team?.memberCount}</div>
+      <div className="text-sm text-gray-950">{team?.taskCount}</div>
 
       <div className="text-sm text-gray-950">
-        {new Date(team.createdAt).toLocaleDateString("en-US", {
+        {new Date(team?.createdAt).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
         })}

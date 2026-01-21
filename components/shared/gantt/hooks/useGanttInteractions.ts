@@ -12,6 +12,7 @@ interface OptimisticUpdate {
 export const useGanttInteractions = (
   projectData: GanttProjectData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => { unwrap: () => Promise<any> },
+  updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => { unwrap: () => Promise<any> },
   expandTimelineIfNeeded: (date: Date) => void,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
 ) => {
@@ -59,6 +60,7 @@ export const useGanttInteractions = (
 
     if (offset !== daysOffsetRef.current) {
       daysOffsetRef.current = offset;
+      setDraggingTask(prev => prev ? { ...prev } : null); // Trigger re-render
       setDaysOffset(offset);
       
       const newStart = new Date(draggingTask.initialStartTime);
@@ -171,18 +173,38 @@ export const useGanttInteractions = (
           });
           
           toast.success("Task updated");
+        } else {
+          // Label event update
+          const [labelId, eventId] = currentDraggingTask.taskId.split("-");
+          await updateLabelEvent({
+            id: projectData?.project?.id,
+            labelId,
+            eventId,
+            data: {
+              activeFrom: newStart.toISOString(),
+              activeTo: newEnd.toISOString(),
+            },
+          }).unwrap();
+
+          setOptimisticUpdates(prev => {
+            const newMap = new Map(prev);
+            newMap.delete(currentDraggingTask.taskId);
+            return newMap;
+          });
+
+          toast.success("Label event updated");
         }
       } catch (error) {
-        console.error("Failed to update task duration:", error);
+        console.error("Failed to update duration:", error);
         setOptimisticUpdates(prev => {
           const newMap = new Map(prev);
           newMap.delete(currentDraggingTask.taskId);
           return newMap;
         });
-        toast.error("Failed to update task");
+        toast.error(`Failed to update ${currentDraggingTask.isLabel ? "label event" : "task"}`);
       }
     }
-  }, [projectData, updateTaskDuration]);
+  }, [projectData, updateTaskDuration, updateLabelEvent]);
 
   useEffect(() => {
     if (draggingTask) {

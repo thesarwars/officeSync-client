@@ -1,8 +1,8 @@
 import { IoClose } from "react-icons/io5";
-import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { useCreateTask } from "@/hooks/tasks/useCreateTask";
 import TaskFormFields from "./TaskFormFields";
+import RichTextEditorModal from "../DetailsOverview/RichTextEditorModal";
 
 interface CreateTaskDrawerProps {
     isOpen: boolean;

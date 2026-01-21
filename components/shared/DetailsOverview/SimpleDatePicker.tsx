@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface SimpleDatePickerProps {
   value: string | null;
@@ -7,6 +8,7 @@ interface SimpleDatePickerProps {
   placeholder: string;
   className?: string;
   iconColor?: string;
+  isLoading?: boolean;
 }
 
 const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
@@ -15,6 +17,7 @@ const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
   placeholder,
   className = "",
   iconColor = "",
+  isLoading = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -56,9 +59,14 @@ const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
       <button
         type="button"
         onClick={handleButtonClick}
-        className="flex items-center gap-1 hover:bg-gray-50 rounded px-2 py-1"
+        disabled={isLoading}
+        className="flex items-center gap-1 hover:bg-gray-50 rounded px-2 py-1 disabled:opacity-50"
       >
-        <CalenderDateSVGComponent color={iconColor || "#2563eb"} />
+        {isLoading ? (
+          <LoadingSpinner className="h-4 w-4" iconClassName="w-3.5 h-3.5 text-blue-600" />
+        ) : (
+          <CalenderDateSVGComponent color={iconColor || "#2563eb"} />
+        )}
         <span className={`whitespace-nowrap ${value ? "text-gray-900" : "text-gray-600"}`}>
           {value ? formatDate(value) : placeholder}
         </span>

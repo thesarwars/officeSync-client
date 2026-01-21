@@ -112,17 +112,17 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
   return (
     <>
       <div className="divide-y divide-gray-200">
-        {messages.map((item) => (
+        {messages?.map((item) => (
           <div
             key={item.id}
             className="py-4 hover:bg-gray-50 transition-colors"
           >
             <div className="flex items-start gap-3 px-4">
               <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
-                {item.linkedBy?.avatarUrl ? (
+                {item?.linkedBy?.avatarUrl ? (
                   <Image
-                    src={item.linkedBy.avatarUrl}
-                    alt={item.linkedBy.displayName}
+                    src={item?.linkedBy?.avatarUrl}
+                    alt={item?.linkedBy?.displayName}
                     width={40}
                     height={40}
                     className="w-full h-full object-cover"
@@ -137,17 +137,17 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-gray-900 truncate">
-                        {item.message.from?.name ||
-                          item.message.from?.email ||
+                        {item?.message?.from?.name ||
+                          item?.message?.from?.email ||
                           "Unknown Sender"}
                       </h3>
-                      {!item.message.isRead && (
+                      {!item?.message?.isRead && (
                         <span className="w-2 h-2 bg-blue-600 rounded-full shrink-0" />
                       )}
                     </div>
                     <span className="text-xs text-gray-500">
-                      {item.message.receivedDateTime &&
-                        moment(item.message.receivedDateTime).format(
+                      {item?.message?.receivedDateTime &&
+                        moment(item?.message?.receivedDateTime).format(
                           "ddd, MMM D, hh:mm A"
                         )}
                     </span>
@@ -170,10 +170,10 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
                   className="cursor-pointer"
                 >
                   <h4 className="text-sm font-medium text-gray-900 mb-1 truncate">
-                    {item.message.subject || "(No Subject)"}
+                    {item?.message?.subject || "(No Subject)"}
                   </h4>
                   <p className="text-sm text-gray-600 leading-relaxed line-clamp-2">
-                    {cleanMessagePreview(item.message.bodyPreview)}
+                    {cleanMessagePreview(item?.message?.bodyPreview)}
                   </p>
                 </div>
               </div>

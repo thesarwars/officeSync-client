@@ -196,31 +196,31 @@ const LeadDropdown: React.FC<LeadDropdownProps> = ({
                     <div className="px-4 py-3 text-xs text-red-500 text-center">
                         Failed to load members
                     </div>
-                ) : filteredMembers.length > 0 ? (
-                    filteredMembers.map((member: Member) => (
+                ) : filteredMembers?.length > 0 ? (
+                    filteredMembers?.map((member: Member) => (
                         <button
-                            key={member.id}
+                            key={member?.id}
                             type="button"
-                            onClick={() => handleSelect(member.id)}
+                            onClick={() => handleSelect(member?.id)}
                             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                         >
                             <div className="flex items-center gap-3">
-                                {member.avatarUrl ? (
+                                {member?.avatarUrl ? (
                                     <Image
-                                        src={member.avatarUrl}
-                                        alt={member.displayName}
+                                        src={member?.avatarUrl}
+                                        alt={member?.displayName}
                                         width={32}
                                         height={32}
                                         className="rounded-full object-cover"
                                     />
                                 ) : (
                                     <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-medium">
-                                        {getInitials(member.displayName)}
+                                        {getInitials(member?.displayName)}
                                     </div>
                                 )}
-                                <span className="text-sm text-gray-900">{member.displayName}</span>
+                                <span className="text-sm text-gray-900">{member?.displayName}</span>
                             </div>
-                            {selectedLead === member.id && (
+                            {selectedLead === member?.id && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

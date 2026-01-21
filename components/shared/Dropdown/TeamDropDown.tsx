@@ -115,22 +115,22 @@ const TeamDropDown: React.FC<TeamDropdownProps> = ({
                 ) : (
                     teamsData?.data?.map((team: Team) => (
                         <button
-                            key={team.id}
+                            key={team?.id}
                             type="button"
-                            onClick={() => handleSelect(team.id)}
+                            onClick={() => handleSelect(team?.id)}
                             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                         >
                             <div className="flex items-center gap-3">
-                                <TeamIcon name={team.icon} className="w-5 h-5 text-gray-500" />
-                                <span className="text-sm text-gray-900">{team.name}</span>
+                                <TeamIcon name={team?.icon} className="w-5 h-5 text-gray-500" />
+                                <span className="text-sm text-gray-900">{team?.name}</span>
                             </div>
-                            {selectedTeam === team.id && (
+                            {selectedTeam === team?.id && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>
                     ))
                 )}
-                {!isTeamsLoading && (!teamsData?.data || teamsData.data.length === 0) && (
+                {!isTeamsLoading && (!teamsData?.data || teamsData?.data?.length === 0) && (
                     <div className="px-4 py-2.5 text-sm text-gray-500 text-center">
                         No teams found
                     </div>

@@ -120,15 +120,15 @@ const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
             className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[240px] lg:w-[200px] md:w-[240px] w-56 max-h-60 overflow-y-auto"
         >
             <div className="py-2">
-                {priorityOptions.map((priority) => (
+                {priorityOptions?.map((priority) => (
                     <button
-                        key={priority.value}
+                        key={priority?.value}
                         type="button"
-                        onClick={() => handleSelect(priority.value)}
+                        onClick={() => handleSelect(priority?.value)}
                         className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
                     >
-                        <span className="text-sm text-gray-900">{priority.label}</span>
-                        {selectedPriority === priority.value && (
+                        <span className="text-sm text-gray-900">{priority?.label}</span>
+                        {selectedPriority === priority?.value && (
                             <IoCheckmark className="w-4 h-4 text-blue-600" />
                         )}
                     </button>

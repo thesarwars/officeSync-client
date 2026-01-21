@@ -117,7 +117,7 @@ const TaskContent = ({
   return (
     <div className="space-y-4">
 
-      {filteredTasks.length === 0 ? (
+      {filteredTasks?.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
           <p>No tasks found matching your criteria.</p>
         </div>

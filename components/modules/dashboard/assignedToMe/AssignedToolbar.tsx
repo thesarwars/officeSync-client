@@ -87,16 +87,16 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
                             >
                                 All Status
                             </button>
-                            {statuses.map((status) => (
+                            {statuses?.map((status) => (
                                 <button 
-                                    key={status.id}
+                                    key={status?.id}
                                     onClick={() => {
-                                        onStatusFilterChange(status.name);
+                                        onStatusFilterChange(status?.name);
                                         setShowFilterDropdown(false);
                                     }}
-                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === status.name ? "text-blue-600 font-medium" : "text-gray-700"}`}
+                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === status?.name ? "text-blue-600 font-medium" : "text-gray-700"}`}
                                 >
-                                    {status.name}
+                                    {status?.name}
                                 </button>
                             ))}
                         </div>

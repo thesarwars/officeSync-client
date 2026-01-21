@@ -1,15 +1,17 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { FiCheck, FiX } from "react-icons/fi";
-import RichTextEditorModal from "./RichTextEditorModal";
+
 import SafeHtml from "@/components/shared/SafeHtml";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import LibraryIconModal from "@/components/shared/Icons/LibraryIconModal";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
+import RichTextEditorModal from "@/components/shared/DetailsOverview/RichTextEditorModal";
 
 interface ProjectHeaderProps {
   name: string;
   shortSummary: string;
   icon?: string | null;
-  onUpdate: (field: string, value: string) => void;
+  onUpdate: (field: string, value: string) => void | Promise<unknown>;
 }
 
 const ProjectHeader: React.FC<ProjectHeaderProps> = ({
@@ -105,10 +107,12 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
             </div>
           ) : (
             <h3 
-              className="font-semibold text-gray-900 cursor-pointer hover:text-gray-700 transition-colors"
+              className="font-semibold text-gray-900 transition-colors cursor-pointer hover:text-gray-700"
               onClick={() => setIsEditingName(true)}
             >
-              {name}
+              <div className="flex items-center gap-2">
+                {name}
+              </div>
             </h3>
           )}
 
@@ -116,7 +120,13 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
             onClick={handleOpenModal}
             className="text-sm text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
           >
-            <SafeHtml html={shortSummary || "Add a short Summary"} />
+            <div className="flex items-center gap-2">
+                {!isHtmlEmpty(shortSummary) ? (
+                  <SafeHtml html={shortSummary} />
+                ) : (
+                  "Add a short Summary"
+                )}
+            </div>
           </button>
         </div>
       </div>

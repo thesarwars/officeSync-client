@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useEffect, useRef, useCallback, useMemo } from "react";
-import { useUpdateTaskDurationMutation } from "@/lib/api/projectsApi";
+import { useUpdateTaskDurationMutation, useUpdateLabelEventMutation } from "@/lib/api/projectsApi";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
@@ -17,6 +17,7 @@ const GanttView: React.FC<GanttViewProps> = ({
   externalScrollRef,
 }) => {
   const [updateTaskDuration] = useUpdateTaskDurationMutation();
+  const [updateLabelEvent] = useUpdateLabelEventMutation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
   
@@ -35,7 +36,7 @@ const GanttView: React.FC<GanttViewProps> = ({
     daysOffset,
     handleMouseDown,
     optimisticUpdates,
-  } = useGanttInteractions(projectData, updateTaskDuration, expandTimelineIfNeeded, activeScrollRef);
+  } = useGanttInteractions(projectData, updateTaskDuration, updateLabelEvent, expandTimelineIfNeeded, activeScrollRef);
 
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const scrollLeft = e.currentTarget.scrollLeft;
@@ -118,19 +119,15 @@ const GanttView: React.FC<GanttViewProps> = ({
 
                 {/* Label Event Rows */}
                 {projectData.labels.map((label: any) => (
-                    label.events.map((event: any) => (
-                        <GanttLabelRow 
-                            key={`${label.labelId}-${event.eventId}`}
-                            label={label}
-                            event={event}
-                            isDragging={draggingTask?.taskId === `${label.labelId}-${event.eventId}` && !!draggingTask?.isLabel}
-                            daysOffset={daysOffset}
-                            draggingType={draggingTask?.taskId === `${label.labelId}-${event.eventId}` ? draggingTask?.type : null}
-                            getPosition={getPosition}
-                            handleMouseDown={handleMouseDown}
-                            optimisticUpdate={optimisticUpdates.get(`${label.labelId}-${event.eventId}`)}
-                        />
-                    ))
+                    <GanttLabelRow 
+                        key={label.labelId}
+                        label={label}
+                        draggingTask={draggingTask}
+                        daysOffset={daysOffset}
+                        getPosition={getPosition}
+                        handleMouseDown={handleMouseDown}
+                        optimisticUpdates={optimisticUpdates}
+                    />
                 ))}
             </div>
         ) : (

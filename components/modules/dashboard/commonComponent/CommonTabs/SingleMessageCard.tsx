@@ -51,7 +51,7 @@ const SingleMessageCard: React.FC<SingleMessageCardProps> = ({
       <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 truncate flex-1">
-            {message.subject || "(No Subject)"}
+            {message?.subject || "(No Subject)"}
           </h2>
           <button
             onClick={onClose}
@@ -70,9 +70,9 @@ const SingleMessageCard: React.FC<SingleMessageCardProps> = ({
           <div className="flex flex-col gap-3 p-3 sm:p-4 border-b border-gray-100">
             <div className="flex items-start gap-2 sm:gap-3">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                {message.from?.name ? (
+                {message?.from?.name ? (
                   <span className="text-sm font-bold">
-                    {message.from.name[0].toUpperCase()}
+                    {message?.from?.name[0].toUpperCase()}
                   </span>
                 ) : (
                   <Image
@@ -86,14 +86,14 @@ const SingleMessageCard: React.FC<SingleMessageCardProps> = ({
               <div className="flex-1 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                   <span className="font-medium text-sm sm:text-base text-gray-900 truncate">
-                    {message.from?.name || message.from?.email || "Unknown"}
+                    {message?.from?.name || message?.from?.email || "Unknown"}
                   </span>
                   <span className="text-xs sm:text-sm text-gray-500 truncate">
-                    &lt;{message.from?.email || "unknown@email.com"}&gt;
+                    &lt;{message?.from?.email || "unknown@email.com"}&gt;
                   </span>
                 </div>
                 <div className="text-[10px] sm:text-xs text-gray-500 mt-1">
-                  {formatDateTime(message.receivedDateTime)}
+                  {formatDateTime(message?.receivedDateTime)}
                 </div>
               </div>
             </div>
@@ -102,7 +102,7 @@ const SingleMessageCard: React.FC<SingleMessageCardProps> = ({
           {/* Message Body */}
           <div className="p-3 sm:p-4">
             <SafeHtml
-              html={message.body?.content || message.bodyPreview || ""}
+              html={message?.body?.content || message?.bodyPreview || ""}
               className="text-sm sm:text-base text-gray-800 email-content"
             />
           </div>

@@ -55,7 +55,7 @@ const ProjectRow = ({
         </div>
 
         <span className="text-sm text-gray-900 font-medium shrink-0 min-w-0">
-          {truncateText(project.name)}
+          {truncateText(project?.name)}
         </span>
       </div>
 
@@ -67,7 +67,7 @@ const ProjectRow = ({
           </div>
           {latestUpdate && (
             <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-              {latestUpdate.updateType.name}
+              {latestUpdate?.updateType?.name}
             </div>
           )}
         </div>
@@ -76,18 +76,18 @@ const ProjectRow = ({
         <div className="shrink-0 relative group">
           <AiOutlineDash className="w-5 h-5 text-gray-500" />
           <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-            {project.priority || "Normal"}
+            {project?.priority || "Normal"}
           </div>
         </div>
 
         {/* Lead with Avatar and Name */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="shrink-0 relative group">
-            {project.lead?.avatarUrl ? (
+            {project?.lead?.avatarUrl ? (
               <div className="w-5 h-5 rounded-full overflow-hidden border border-gray-200">
                 <Image
-                  src={project.lead.avatarUrl}
-                  alt={project.lead.displayName}
+                  src={project?.lead?.avatarUrl}
+                  alt={project?.lead?.displayName}
                   width={20}
                   height={20}
                   className="w-full h-full object-cover"
@@ -98,9 +98,9 @@ const ProjectRow = ({
                 <AssignedLeadSVGComponent className="w-3.5 h-3.5" />
               </div>
             )}
-            {project.lead?.displayName && (
+            {project?.lead?.displayName && (
               <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                {project.lead.displayName}
+                {project?.lead?.displayName}
               </div>
             )}
           </div>
@@ -116,10 +116,10 @@ const TaskRow = ({ task }: { task: any }) => {
     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100">
       <div 
         className="w-3 h-3 rounded-full shrink-0" 
-        style={{ backgroundColor: task.color }}
+        style={{ backgroundColor: task?.color }}
       />
-      <span className="text-sm text-gray-700 truncate">{task.name}</span>
-      <span className="ml-auto text-xs text-gray-400 whitespace-nowrap">{task.status}</span>
+      <span className="text-sm text-gray-700 truncate">{task?.name}</span>
+      <span className="ml-auto text-xs text-gray-400 whitespace-nowrap">{task?.status}</span>
     </div>
   );
 };
@@ -165,8 +165,8 @@ const GanttProjectsTaskList = ({
                 <div className="bg-gray-50/30">
                   {hasGanttData && ganttData?.tasks ? (
                     <>
-                      {ganttData.tasks.map((task: any) => (
-                        <TaskRow key={task.taskId} task={task} />
+                      {ganttData?.tasks?.map((task: any) => (
+                        <TaskRow key={task?.taskId} task={task} />
                       ))}
                     </>
                   ) : (

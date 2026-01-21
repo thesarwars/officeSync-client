@@ -38,7 +38,30 @@ const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Task"],
+      async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
+        const patchResultById = dispatch(
+          tasksApi.util.updateQueryData("getTaskById", id.toString(), (draft) => {
+            Object.assign(draft, data);
+          })
+        );
+        const patchResultAll = dispatch(
+          tasksApi.util.updateQueryData("getAllTasks", undefined, (draft: any[]) => {
+            if (Array.isArray(draft)) {
+              const task = draft.find((t) => t.id === id);
+              if (task) {
+                Object.assign(task, data);
+              }
+            }
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResultById.undo();
+          patchResultAll.undo();
+        }
+      },
+      invalidatesTags: ["Task", "Project"],
     }),
 
     deleteTask: builder.mutation({
@@ -46,7 +69,7 @@ const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["Task", "Project"],
     }),
 
     // Sub-tasks

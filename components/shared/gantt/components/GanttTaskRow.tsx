@@ -51,14 +51,14 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
         style={{ 
           left: `${left}px`,
           width: `${width}px`,
-          backgroundColor: `${task.color}10`,
-          borderColor: `${task.color}30`,
+          backgroundColor: `${task?.color}10`,
+          borderColor: `${task?.color}30`,
           zIndex: isDragging ? 50 : 10,
         }}
-        onMouseDown={(e) => handleMouseDown(e, task.taskId, "move")}
+        onMouseDown={(e) => handleMouseDown(e, task?.taskId, "move")}
       >
-        <div className="w-2.0 h-2.0 rounded-full shrink-0" style={{ backgroundColor: task.color }} />
-        <span className="text-[12px] font-medium text-gray-700 truncate">{task.name}</span>
+        <div className="w-2.0 h-2.0 rounded-full shrink-0" style={{ backgroundColor: task?.color }} />
+        <span className="text-[12px] font-medium text-gray-700 truncate">{task?.name}</span>
         
         <div 
           className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20 group-hover:block"
@@ -66,7 +66,7 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
         />
         <div 
           className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20 group-hover:block"
-          onMouseDown={(e) => handleMouseDown(e, task.taskId, "resize-end")}
+          onMouseDown={(e) => handleMouseDown(e, task?.taskId, "resize-end")}
         />
       </div>
     </div>

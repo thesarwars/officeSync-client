@@ -180,7 +180,7 @@ const AssignedComponent = () => {
 
             {isLoading ? (
                 <LoadingSpinner className="h-[400px]" />
-            ) : (activeView === "projects" && processedProjects.length === 0) || (activeView === "tasks" && processedTasks.length === 0) ? (
+            ) : (activeView === "projects" && processedProjects?.length === 0) || (activeView === "tasks" && processedTasks?.length === 0) ? (
                 <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
                     <p>No {activeView} found matching your criteria.</p>
                 </div>
@@ -203,7 +203,7 @@ const AssignedComponent = () => {
                     <Pagination
                         currentPage={page}
                         totalPages={totalPages}
-                        totalItems={activeView === "projects" ? processedProjects.length : processedTasks.length}
+                        totalItems={activeView === "projects" ? processedProjects?.length : processedTasks?.length}
                         itemsPerPage={itemsPerPage}
                         onPageChange={setPage}
                         itemName={activeView}

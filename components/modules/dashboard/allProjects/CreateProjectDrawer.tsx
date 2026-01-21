@@ -9,7 +9,6 @@ import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import { FormData } from "@/types/projects/Projects";
-import RichTextEditorModal from "@/components/modules/dashboard/ProjectOverview/RightSideProjectDetails/ProjectDetails/components/RichTextEditorModal";
 import { useState, useMemo } from "react";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import {
@@ -26,6 +25,8 @@ import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
 import SafeHtml from "@/components/shared/SafeHtml";
 import { toast } from "sonner";
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
+import RichTextEditorModal from "@/components/shared/DetailsOverview/RichTextEditorModal";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;
@@ -293,7 +294,7 @@ const CreateProjectDrawer = ({
                   onClick={handleOpenEditorModal}
                   className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                 >
-                  {projectSummary ? (
+                  {!isHtmlEmpty(projectSummary) ? (
                     <SafeHtml html={projectSummary} className="text-xs text-gray-500" />
                   ) : (
                     "Write a short summary"
@@ -312,7 +313,7 @@ const CreateProjectDrawer = ({
                 options={statusOptions}
                 control={control}
                 name="status"
-                error={errors.status}
+                error={errors?.status}
                 placeholder="Select status"
                 showIcons
                 className="flex-1"
@@ -325,7 +326,7 @@ const CreateProjectDrawer = ({
                 options={teamOptions}
                 control={control}
                 name="team"
-                error={errors.team}
+                error={errors?.team}
                 leftIcon={teamIcon}
                 showIcons={!!teamOptions.find((t: any) => t.icon)}
                 placeholder="Select team"
@@ -339,7 +340,7 @@ const CreateProjectDrawer = ({
                 options={leadOptions}
                 control={control}
                 name="leads"
-                error={errors.leads}
+                error={errors?.leads}
                 leftIcon={UserIconSVGComponent}
                 showAvatars
                 enableSearch
@@ -355,7 +356,7 @@ const CreateProjectDrawer = ({
                 options={memberOptions}
                 control={control}
                 name="assignees"
-                error={errors.assignees}
+                error={errors?.assignees}
                 leftIcon={UserIconSVGComponent}
                 showAvatars
                 enableSearch
@@ -371,7 +372,7 @@ const CreateProjectDrawer = ({
               <ReusableDatePicker
                 control={control}
                 name="startDate"
-                error={errors.startDate}
+                error={errors?.startDate}
                 placeholder="Select"
                 className="flex-1"
               />
@@ -382,7 +383,7 @@ const CreateProjectDrawer = ({
               <ReusableDatePicker
                 control={control}
                 name="endDate"
-                error={errors.endDate}
+                error={errors?.endDate}
                 placeholder="Select"
                 className="flex-1"
               />
@@ -394,7 +395,7 @@ const CreateProjectDrawer = ({
                 options={priorityOptions}
                 control={control}
                 name="priority"
-                error={errors.priority}
+                error={errors?.priority}
                 placeholder="No priority"
                 className="flex-1"
               />
@@ -406,7 +407,7 @@ const CreateProjectDrawer = ({
                 options={labelOptions}
                 control={control}
                 name="label"
-                error={errors.label}
+                error={errors?.label}
                 showIcons
                 placeholder="Select label"
                 className="flex-1"
@@ -419,7 +420,7 @@ const CreateProjectDrawer = ({
                 placeholder="Enter a budget"
                 register={register}
                 name="budget"
-                error={errors.budget}
+                error={errors?.budget}
                 className="flex-1"
               />
             </div>
@@ -431,9 +432,9 @@ const CreateProjectDrawer = ({
                 placeholder="Write description"
                 className="w-full h-20 sm:h-12 rounded-lg border border-gray-200 p-3.5 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 resize-none"
               />
-              {errors.description && (
+              {errors?.description && (
                 <p className="text-sm text-red-600 mt-1">
-                  {errors.description.message}
+                  {errors?.description?.message}
                 </p>
               )}
             </div>

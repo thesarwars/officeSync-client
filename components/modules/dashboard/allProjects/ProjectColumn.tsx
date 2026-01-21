@@ -61,33 +61,33 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
     <div
       ref={setNodeRef}
       className={`w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0 ${!isHex ? borderColor : ""}`}
-      style={isHex ? { borderTopColor: status.color } : {}}
+      style={isHex ? { borderTopColor: status?.color } : {}}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div
-          className={`flex items-center gap-1 border rounded-full px-3 py-1 ${colorClasses.border} ${colorClasses.bg}`}
-          style={isHex ? { borderColor: status.color, backgroundColor: `${status.color}15` } : {}}
+          className={`flex items-center gap-1 border rounded-full px-3 py-1 ${colorClasses?.border} ${colorClasses?.bg}`}
+          style={isHex ? { borderColor: status?.color, backgroundColor: `${status?.color}15` } : {}}
         >
           <div
-            className={`w-3 h-3 rounded-full border-2 ${colorClasses.border} ${colorClasses.bg}`}
-            style={isHex ? { borderColor: status.color, backgroundColor: `${status.color}15` } : {}}
+            className={`w-3 h-3 rounded-full border-2 ${colorClasses?.border} ${colorClasses?.bg}`}
+            style={isHex ? { borderColor: status?.color, backgroundColor: `${status?.color}15` } : {}}
           >
             <div 
-              className={`w-full h-full rounded-full ${colorClasses.dot}`} 
-              style={isHex ? { backgroundColor: status.color } : {}}
+              className={`w-full h-full rounded-full ${colorClasses?.dot}`} 
+              style={isHex ? { backgroundColor: status?.color } : {}}
             />
           </div>
           <span
-            className={`font-medium flex items-center gap-3 ${colorClasses.text}`}
-            style={isHex ? { color: status.color } : {}}
+            className={`font-medium flex items-center gap-3 ${colorClasses?.text}`}
+            style={isHex ? { color: status?.color } : {}}
           >
-            {status.name}
+            {status?.name}
             <span
-              className={`text-gray-500 rounded-full w-5 h-5 text-xs flex items-center justify-center ${colorClasses.lengthbg}`}
-              style={isHex ? { backgroundColor: `${status.color}30` } : {}}
+              className={`text-gray-500 rounded-full w-5 h-5 text-xs flex items-center justify-center ${colorClasses?.lengthbg}`}
+              style={isHex ? { backgroundColor: `${status?.color}30` } : {}}
             >
-              {projects.length}
+              {projects?.length}
             </span>
           </span>
         </div>
@@ -101,8 +101,8 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 
       {/* Projects */}
       <div className="space-y-3">
-        {projects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+        {projects?.map((project) => (
+          <ProjectCard key={project?.id} project={project} />
         ))}
       </div>
 
@@ -110,7 +110,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
       <CreateProjectDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        initialStatusId={status.id}
+        initialStatusId={status?.id}
       />
     </div>
   );

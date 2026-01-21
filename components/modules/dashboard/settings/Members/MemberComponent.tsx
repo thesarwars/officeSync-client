@@ -6,12 +6,12 @@ import { mkConfig, generateCsv, download } from "export-to-csv";
 import MemberModal from "@/components/modules/dashboard/settings/Members/MemberModal";
 import MobileBackButton from "../MobileBackButton";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
-import { useGetInvitesQuery } from "@/lib/api/invitesApi";
 import MembersToolbar from "./MembersToolbar";
 import MembersList from "./MembersList";
 import { FilterStatus, UnifiedMember, Member, Invite } from "./types";
 import useDebounce from "@/hooks/useDebounce";
 import { useRole } from "@/hooks/useRole";
+import { useGetPendingInvitesQuery } from "@/lib/api/invitesApi";
 
 // Define API response types to avoid 'any'
 interface ApiMember {
@@ -57,7 +57,7 @@ const MemberComponent = () => {
     data: invitesData, 
     isLoading: isInvitesLoading, 
     isError: isInvitesError 
-  } = useGetInvitesQuery({});
+  } = useGetPendingInvitesQuery({});
 
   // Combine and format data
   const unifiedData: UnifiedMember[] = useMemo(() => {

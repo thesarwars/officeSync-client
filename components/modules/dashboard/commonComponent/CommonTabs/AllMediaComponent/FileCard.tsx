@@ -20,6 +20,7 @@ interface FileCardProps {
   setEditingId: (id: string | null) => void;
   isRenaming: boolean;
   lastFileElementRef?: (node: HTMLDivElement) => void;
+  hideView?: boolean;
 }
 
 const FileCard: React.FC<FileCardProps> = ({
@@ -34,6 +35,7 @@ const FileCard: React.FC<FileCardProps> = ({
   setEditingId,
   isRenaming,
   lastFileElementRef,
+  hideView = false,
 }) => {
   const isImage = file.type.startsWith("image/");
 
@@ -153,13 +155,15 @@ const FileCard: React.FC<FileCardProps> = ({
         </div>
 
         <div className="flex items-center gap-0.5 sm:gap-1 bg-white p-1 rounded-lg border border-gray-200 ml-auto">
-          <button
-            onClick={() => onView(file)}
-            className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
-            title="View"
-          >
-            <AiOutlineEye className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
+          {!hideView && (
+            <button
+              onClick={() => onView(file)}
+              className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+              title="View"
+            >
+              <AiOutlineEye className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
           <button
             onClick={() => onDownload(file)}
             className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"

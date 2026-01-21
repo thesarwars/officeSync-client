@@ -5,11 +5,14 @@ import { X } from "lucide-react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+
+import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
 interface RichTextEditorModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSave: (content: string) => void;
+    onSave: (content: string) => void | Promise<unknown>;
     initialContent: string;
     title?: string;
     placeholder?: string;
@@ -24,6 +27,7 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
     placeholder = "Add content here...",
 }) => {
     const [content, setContent] = useState(initialContent);
+    const [isSaving, setIsSaving] = useState(false);
 
     const editor = useTipTapEditor({
         initialContent: initialContent,
@@ -42,9 +46,21 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
         }
     }, [initialContent, editor]);
 
-    const handleSave = () => {
-        onSave(content);
-        onClose();
+    const handleSave = async () => {
+        const cleanedContent = isHtmlEmpty(content) ? "" : content;
+        const result = onSave(cleanedContent);
+        
+        if (result instanceof Promise) {
+            setIsSaving(true);
+            try {
+                await result;
+                onClose();
+            } finally {
+                setIsSaving(false);
+            }
+        } else {
+            onClose();
+        }
     };
 
     const handleCancel = () => {
@@ -105,9 +121,17 @@ const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
                                 </button>
                                 <button
                                     onClick={handleSave}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                                    disabled={isSaving}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 flex items-center justify-center min-w-[80px]"
                                 >
-                                    Save
+                                    {isSaving ? (
+                                        <LoadingSpinner 
+                                            className="h-5 w-5" 
+                                            iconClassName="w-4 h-4 text-white" 
+                                        />
+                                    ) : (
+                                        "Save"
+                                    )}
                                 </button>
                             </div>
                         </div>

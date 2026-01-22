@@ -70,22 +70,26 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
       </div>
 
       {/* Modal for md and larger screens */}
-      <div className="hidden md:block">
-        <CreateTaskModal
-          isOpen={isDrawerOpen}
-          onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status?.id}
-        />
-      </div>
+      {isDrawerOpen && (
+        <div className="hidden md:block">
+          <CreateTaskModal
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            initialStatusId={status?.id}
+          />
+        </div>
+      )}
 
       {/* Drawer for sm and xs screens */}
-      <div className="block md:hidden">
-        <CreateTaskDrawer
-          isOpen={isDrawerOpen}
-          onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status?.id}
-        />
-      </div>
+      {isDrawerOpen && (
+        <div className="block md:hidden">
+          <CreateTaskDrawer
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            initialStatusId={status?.id}
+          />
+        </div>
+      )}
     </div>
   );
 };

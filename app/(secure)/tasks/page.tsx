@@ -75,14 +75,18 @@ const TasksPage = () => {
       </div>
 
       {/* Modal for md and larger screens */}
-      <div className="hidden md:block">
-        <CreateTaskModal isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
-      </div>
+      {isDrawerOpen && (
+        <div className="hidden md:block">
+          <CreateTaskModal isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+        </div>
+      )}
 
       {/* Drawer for sm and xs screens */}
-      <div className="block md:hidden">
-        <CreateTaskDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
-      </div>
+      {isDrawerOpen && (
+        <div className="block md:hidden">
+          <CreateTaskDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+        </div>
+      )}
     </div>
   );
 };

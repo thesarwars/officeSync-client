@@ -19,7 +19,9 @@ import {
   FaPlus, 
   FaSitemap, 
   FaFolderTree,
-  FaArrowRightArrowLeft
+  FaArrowRightArrowLeft,
+  FaTrash,
+  FaPenToSquare
 } from "react-icons/fa6";
 import { ActivityLog } from "../../types/ActivityLogs";
 import moment from "moment";
@@ -147,6 +149,24 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaRegCommentDots className="text-blue-400" />;
       break;
 
+    case "comment_changed":
+      text = (
+        <>
+          {actorName} edited a comment
+        </>
+      );
+      icon = <FaPenToSquare className="text-blue-400" />;
+      break;
+
+    case "comment_removed":
+      text = (
+        <>
+          {actorName} deleted a comment
+        </>
+      );
+      icon = <FaTrash className="text-red-400" />;
+      break;
+
     case "note_added":
       text = (
         <>
@@ -156,13 +176,40 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaNoteSticky className="text-yellow-500" />;
       break;
 
+    case "note_changed":
+      text = (
+        <>
+          {actorName} edited a note
+        </>
+      );
+      icon = <FaPenToSquare className="text-yellow-500" />;
+      break;
+
+    case "note_removed":
+      text = (
+        <>
+          {actorName} deleted a note
+        </>
+      );
+      icon = <FaTrash className="text-red-400" />;
+      break;
+
     case "file_uploaded":
       text = (
         <>
-          {actorName} uploaded <span className="font-medium text-gray-800">{payload?.file?.name}</span>
+          {actorName} uploaded <span className="font-medium text-gray-800">{payload?.fileName}</span>
         </>
       );
       icon = <FaCloudArrowUp className="text-blue-600" />;
+      break;
+
+    case "file_removed":
+      text = (
+        <>
+          {actorName} removed <span className="font-medium text-gray-800">{payload?.fileName}</span>
+        </>
+      );
+      icon = <FaTrash className="text-red-600" />;
       break;
 
     case "update_posted":
@@ -173,6 +220,25 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
         </>
       );
       icon = <FaBullhorn className="text-pink-500" />;
+      break;
+
+    case "update_changed":
+      text = (
+        <>
+          {actorName} edited a project update:{" "}
+          <span className="italic text-gray-600">&quot;{payload?.preview}&quot;</span>
+        </>
+      );
+      icon = <FaPenToSquare className="text-pink-500" />;
+      break;
+
+    case "update_removed":
+      text = (
+        <>
+          {actorName} removed a project update
+        </>
+      );
+      icon = <FaTrash className="text-red-500" />;
       break;
 
     case "email_linked":
@@ -188,6 +254,11 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
     case "message_linked":
       text = <>{actorName} linked a message</>;
       icon = <FaMessage className="text-green-500" />;
+      break;
+
+    case "message_unlinked":
+      text = <>{actorName} unlinked a message</>;
+      icon = <FaMessage className="text-gray-500" />;
       break;
 
     case "task_created":
@@ -220,8 +291,8 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaArrowRightArrowLeft className="text-gray-600" />;
       break;
 
-    default:
-      text = <>{actorName} performed {action.replace("_", " ")}</>;
+   default:
+      text = <>{actorName} performed {(action as string).replace(/_/g, " ")}</>;
       icon = <FaRegCircleCheck className="text-gray-400" />;
   }
 

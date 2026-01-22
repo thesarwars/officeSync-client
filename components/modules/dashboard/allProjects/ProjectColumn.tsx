@@ -113,11 +113,13 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
       </div>
 
       {/* CreateProjectDrawer */}
-      <CreateProjectDrawer
-        isOpen={isDrawerOpen}
-        onClose={handleCloseDrawer}
-        initialStatusId={status?.id}
-      />
+      {isDrawerOpen && (
+        <CreateProjectDrawer
+          isOpen={isDrawerOpen}
+          onClose={handleCloseDrawer}
+          initialStatusId={status?.id}
+        />
+      )}
     </div>
   );
 };

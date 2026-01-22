@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useMemo, useCallback } from "react";
+import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import ProjectListTable from "./ProjectListTable";
@@ -40,6 +41,8 @@ const ProjectContent = ({
 }: ProjectContentProps) => {
   const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
   const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
+
+  const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
 
   const [page, setPage] = useState(1);
   const itemsPerPage = 10;
@@ -208,7 +211,7 @@ const ProjectContent = ({
 
           {/* Scrollable Content Area */}
           {activeView === "list" && (
-            <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0 pb-6 lg:pb-0">
               <div className="flex-1 bg-white rounded-lg overflow-auto">
                 <div className="min-w-[850px] py-4">
                   <ProjectListTable projects={paginatedProjects as any} statuses={statuses as any} />
@@ -230,7 +233,7 @@ const ProjectContent = ({
           )}
 
           {activeView === "grid" && (
-            <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50">
+            <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 pb-6 lg:pb-0">
               <div className="flex-1 min-h-0 pb-4">
                 <ProjectBoard projects={processedProjects} statuses={statuses} />
               </div>
@@ -238,10 +241,25 @@ const ProjectContent = ({
           )}
 
           {activeView === "gantt" && (
-            <div className="flex-1 overflow-hidden min-h-0">
+            <div className="flex-1 overflow-hidden min-h-0 pb-6 lg:pb-0">
               <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
-                <div className="flex-1 flex overflow-hidden min-h-0">
-                  <div className="w-[280px] xl:w-[340px] flex-shrink-0 border-r border-gray-200 h-full overflow-hidden">
+                {/* Gantt Header with Toggle */}
+                <div className="flex-shrink-0 border-b border-gray-100 flex items-center px-4 py-2 xl:hidden">
+                   <button 
+                    onClick={() => setIsGanttSidebarOpen(!isGanttSidebarOpen)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg transition-all text-sm font-medium border border-gray-200"
+                   >
+                     {isGanttSidebarOpen ? <BsLayoutSidebarInset className="w-4 h-4" /> : <BsLayoutSidebar className="w-4 h-4" />}
+                     <span>{isGanttSidebarOpen ? 'Hide List' : 'Show List'}</span>
+                   </button>
+                </div>
+                
+                <div className="flex-1 flex overflow-hidden min-h-0 relative">
+                  <div 
+                    className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none transition-all duration-300 ease-in-out border-r border-gray-200 h-full overflow-hidden ${
+                      isGanttSidebarOpen ? "translate-x-0 w-[280px] xl:w-[340px]" : "-translate-x-full xl:translate-x-0 xl:w-0"
+                    }`}
+                  >
                     <GanttProjectsTaskList
                       projects={processedProjects as Project[]}
                       onExpandChange={onExpandChange}
@@ -252,6 +270,15 @@ const ProjectContent = ({
                       error={ganttError}
                     />
                   </div>
+                  
+                  {/* Overlay for mobile when sidebar is open */}
+                  {isGanttSidebarOpen && (
+                    <div 
+                      className="absolute inset-0 bg-black/20 z-10 xl:hidden animate-in fade-in duration-200"
+                      onClick={() => setIsGanttSidebarOpen(false)}
+                    />
+                  )}
+
                   <div className="flex-1 h-full overflow-hidden">
                     <GanttView
                       projectData={expandedProjectData}

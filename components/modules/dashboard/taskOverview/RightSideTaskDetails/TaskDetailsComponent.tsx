@@ -107,7 +107,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             isOpen={isStatusDropdownOpen}
             onClose={() => setIsStatusDropdownOpen(false)}
             selectedStatus={displayTask.status?.id || ""}
-            onSelectStatus={(value) => handleFieldUpdate("status", value)}
+            onSelectStatus={(value: any) => handleFieldUpdate("status", value)}
             buttonRef={statusButtonRef}
           />
         </DetailRow>
@@ -139,7 +139,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             isOpen={isTeamDropdownOpen}
             onClose={() => setIsTeamDropdownOpen(false)}
             selectedTeam={displayTask.team?.id || ""}
-            onSelectTeam={(value) => handleFieldUpdate("team", value)}
+            onSelectTeam={(value: any) => handleFieldUpdate("team", value)}
             buttonRef={teamButtonRef}
           />
         </DetailRow>
@@ -239,7 +239,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
         <DetailRow label="Budget">
           <EditableField
             value={displayTask?.budget?.toString() || ""}
-            onUpdate={(value) => handleFieldUpdate("budget", value)}
+            onUpdate={(value: any) => handleFieldUpdate("budget", value)}
             placeholder="Add Budget"
           />
         </DetailRow>
@@ -261,7 +261,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             isOpen={isPriorityDropdownOpen}
             onClose={() => setIsPriorityDropdownOpen(false)}
             selectedPriority={displayTask?.priority}
-            onSelectPriority={(value) => handleFieldUpdate("priority", value)}
+            onSelectPriority={(value: any) => handleFieldUpdate("priority", value)}
             buttonRef={priorityButtonRef}
           />
         </DetailRow>
@@ -281,8 +281,11 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           <LabelDropdown
             isOpen={isLabelDropdownOpen}
             onClose={() => setIsLabelDropdownOpen(false)}
-            selectedLabel={displayTask?.label?.id || ""}
-            onSelectLabel={(value) => handleFieldUpdate("label", value)}
+            selectedLabels={displayTask?.label?.id ? [displayTask.label.id] : []}
+            onSelectLabels={(values: string[]) => {
+              const newLabelId = values.length > 0 ? values[values.length - 1] : null;
+              handleFieldUpdate("label", newLabelId);
+            }}
             buttonRef={labelButtonRef}
           />
         </DetailRow>

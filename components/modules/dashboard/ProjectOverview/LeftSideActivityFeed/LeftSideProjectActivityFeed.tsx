@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useParams } from "next/navigation";
 
 import AllActivitiesComponent from "./AllActivitiesComponent";
+import ProjectUpdatesComponent from "../../commonComponent/CommonTabs/ProjectUpdatesComponent";
 import AllEmailsComponent from "../../commonComponent/CommonTabs/AllEmailsComponent";
 import AllNotesComponent from "../../commonComponent/CommonTabs/AllNotesComponent";
 import AllMediaComponent from "../../commonComponent/CommonTabs/AllMediaComponent";
@@ -18,6 +19,7 @@ const LeftSideActivityFeed = () => {
   const tabs = [
     { id: "all", label: "All Activities" },
     { id: "emails", label: "Emails" },
+    { id: "updates", label: "Updates" },
     { id: "notes", label: "Notes" },
     { id: "media", label: "Media" },
     { id: "meetings", label: "Meetings" },
@@ -36,10 +38,11 @@ const LeftSideActivityFeed = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 sm:px-4 py-1 rounded-lg md:text-sm text-xs font-medium transition-colors whitespace-nowrap ${activeTab === tab.id
-                ? "bg-gray-900 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
+              className={`px-3 sm:px-4 py-1 rounded-lg md:text-sm text-xs font-medium transition-colors whitespace-nowrap ${
+                activeTab === tab.id
+                  ? "bg-gray-900 text-white"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              }`}
             >
               {tab.label}
             </button>
@@ -49,10 +52,14 @@ const LeftSideActivityFeed = () => {
 
       {/* Tab Content */}
       <div className="flex-1 overflow-y-auto scrollbar-thin">
-        {activeTab === "all" && <AllActivitiesComponent  />}
+        {activeTab === "all" && <AllActivitiesComponent />}
         {activeTab === "emails" && (
           <AllEmailsComponent entityId={projectId} entityType="project" />
         )}
+        {activeTab === "updates" && (
+          <ProjectUpdatesComponent entityId={projectId} entityType="project" />
+        )}
+       
         {activeTab === "notes" && (
           <AllNotesComponent entityId={projectId} entityType="project" />
         )}

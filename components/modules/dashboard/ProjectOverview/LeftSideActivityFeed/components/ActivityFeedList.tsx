@@ -23,6 +23,7 @@ interface ActivityFeedListProps {
   onDeleteTask: (id: string) => void;
   observerRef?: React.RefObject<HTMLDivElement | null>;
   isLoadingMore?: boolean;
+  hasMore?: boolean;
 }
 
 const ActivityFeedItemSkeleton = () => (
@@ -58,6 +59,7 @@ const ActivityFeedList = memo<ActivityFeedListProps>(({
   onDeleteTask,
   observerRef,
   isLoadingMore,
+  hasMore,
 }) => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -103,13 +105,20 @@ const ActivityFeedList = memo<ActivityFeedListProps>(({
       ))}
       
       {/* Infinite scroll sentinel */}
-      {observerRef && <div ref={observerRef} className="h-1" />}
+      {hasMore && observerRef && <div ref={observerRef} className="h-1" />}
       
       {/* Loading indicator for infinite scroll */}
-      {isLoadingMore && (
+      {isLoadingMore && hasMore && (
         <div className="flex items-center justify-center py-4">
           <LoadingSpinner className="h-auto" iconClassName="w-6 h-6 text-blue-600" />
           <span className="ml-2 text-sm text-gray-500">Loading more...</span>
+        </div>
+      )}
+
+      {/* End of list message */}
+      {!hasMore && events.length > 0 && (
+        <div className="flex items-center justify-center py-6 text-gray-500 text-sm italic">
+          No more activities
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ import React from "react";
 import { toast } from "sonner";
 
 import AssignedLeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AssignedLead";
-import ArrowReturnLeftSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ArrowReturnLeft";
+import { BsCopy } from "react-icons/bs";
 
 import { Project } from "@/types/projects/Projects";
 import { useGetLibraryIcon } from "@/hooks/useIcon";
@@ -137,15 +137,20 @@ const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) 
         style={{ backgroundColor: task?.color }}
       />
       <span className="text-sm text-gray-700 truncate flex-1">{task?.name}</span>
-      <button 
-        className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
-        onClick={(e) => {
-          e.stopPropagation();
-          onCopy(task?.taskId || task?.id);
-        }}
-      >
-        <ArrowReturnLeftSVGComponent className="w-4 h-4" />
-      </button>
+      <div className="shrink-0 relative group">
+        <button 
+          className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCopy(task?.taskId || task?.id);
+          }}
+        >
+          <BsCopy className="w-4 h-4" />
+        </button>
+        <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+          Copy task link
+        </div>
+      </div>
     </div>
   );
 };

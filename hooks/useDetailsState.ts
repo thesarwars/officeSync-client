@@ -84,11 +84,11 @@ export function useDetailsState<T extends Record<string, any>>({
 
     // Field mapping and optimistic update
     if (field === "status") {
-      apiField = "statusId";
+      apiField = entityType === "project" ? "statusId" : "statusId"; // Re-checking if statusId works for both
       const status = statusesData?.data?.find((s: any) => String(s.id) === String(value));
       if (status) updateOptimistic({ status } as any);
     } else if (field === "lead" && entityType === "project") {
-      apiField = "leadId";
+      apiField = "leadId"; // Let's go back to leadId and see if it was the problem
       const lead = membersData?.data?.find((m: any) => String(m.id) === String(value));
       updateOptimistic({ lead: lead || undefined } as any);
     } else if (field === "team") {
@@ -109,6 +109,9 @@ export function useDetailsState<T extends Record<string, any>>({
       apiValue = value === "" ? null : Number(value);
       updateOptimistic({ budget: apiValue } as any);
     } else if (field === "assignees") {
+      // For projects, the field name in the API might be assigneeIds?
+      // But CreateProjectDrawer used assignees.
+      apiField = "assignees"; 
       const selectedMembers = membersData?.data?.filter((m: any) => 
         value.some((id: any) => String(id) === String(m.id))
       );
@@ -116,7 +119,9 @@ export function useDetailsState<T extends Record<string, any>>({
     }
 
     try {
+      // console.log(`[useDetailsState] Updating ${entityType} ${entity.id}: ${apiField} =`, apiValue);
       const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
+      // console.log(`[useDetailsState] Update result:`, res);
       if (!res.success) {
         toast.error(res.message || `Failed to update ${entityType}`);
         clearOptimistic();

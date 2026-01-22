@@ -65,6 +65,7 @@ const ActivityLogsSection: React.FC<ActivityLogsSectionProps> = ({
               activities={activities}
               isLoadingMore={isLoadingMore}
               observerRef={observerRef}
+              hasMore={hasNext}
             />
           )}
         </div>

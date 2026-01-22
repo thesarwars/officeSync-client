@@ -9,6 +9,7 @@ interface GanttTaskRowProps {
   draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
+  onDoubleClick?: (task: GanttTask) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
@@ -19,6 +20,7 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   draggingType,
   getPosition,
   handleMouseDown,
+  onDoubleClick,
   optimisticUpdate,
 }) => {
   // Use normalized dates to prevent timezone rollovers
@@ -63,6 +65,7 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
         className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-opacity ${isDragging ? "opacity-40" : "hover:shadow-md"}`}
         style={containerStyle}
         onMouseDown={(e) => handleMouseDown(e, task?.taskId, "move")}
+        onDoubleClick={() => onDoubleClick?.(task)}
       >
         <div className="w-2.0 h-2.0 rounded-full shrink-0" style={dotStyle} />
         <span className="text-[12px] font-medium text-gray-700 truncate">{task?.name}</span>

@@ -29,7 +29,11 @@ export type ActivityAction =
   | 'task_created'
   | 'subtask_created'
   | 'parent_changed'
-  | 'project_changed';
+  | 'project_changed'
+  | 'created'
+  | 'updated'
+  | 'deleted';
+
 
 export interface ActivityActor {
   id: string;

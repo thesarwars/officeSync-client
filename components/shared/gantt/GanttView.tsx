@@ -2,7 +2,7 @@
 "use client";
 import React, { useEffect, useRef, useMemo } from "react";
 import { GanttViewProps } from "./types";
-import { useGanttTimeline } from "./hooks/useGanttTimeline";
+import { useGanttTimeline, normalizeDate } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { GanttLabel, GanttLabelEvent } from "./types";
 import { getLibraryIcon } from "../Icons/libraryIcons";
@@ -24,6 +24,7 @@ const GanttView: React.FC<GanttViewProps> = ({
   error,
 }) => {
   const [selectedEventForDetail, setSelectedEventForDetail] = React.useState<{ label: GanttLabel; event: GanttLabelEvent } | null>(null);
+  const [selectedTaskForDetail, setSelectedTaskForDetail] = React.useState<any | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
@@ -170,6 +171,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                           draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
                           getPosition={getPosition}
                           handleMouseDown={handleMouseDown}
+                          onDoubleClick={(t) => setSelectedTaskForDetail(t)}
                           optimisticUpdate={optimisticUpdates.get(task.taskId)}
                       />
                   ))
@@ -251,7 +253,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active From</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {new Date(selectedEventForDetail.event.activeFrom).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                      {normalizeDate(selectedEventForDetail.event.activeFrom).toLocaleDateString(undefined, { dateStyle: 'long' })}
                     </p>
                   </div>
                 </div>
@@ -260,7 +262,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active To</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {new Date(selectedEventForDetail.event.activeTo).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                      {normalizeDate(selectedEventForDetail.event.activeTo).toLocaleDateString(undefined, { dateStyle: 'long' })}
                     </p>
                   </div>
                 </div>
@@ -302,6 +304,80 @@ const GanttView: React.FC<GanttViewProps> = ({
                     <span>Delete</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Task Detail Modal (Read-Only) */}
+      {selectedTaskForDetail && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
+          <div 
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
+              <h3 className="text-lg font-bold text-gray-900">Task Details</h3>
+              <button 
+                onClick={() => setSelectedTaskForDetail(null)}
+                className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
+              >
+                <IoClose className="w-5 h-5" />
+              </button>
+            </div>
+ 
+            {/* Content */}
+            <div className="p-6 space-y-5">
+              <div className="flex items-center gap-4">
+                <div 
+                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
+                  style={{ backgroundColor: selectedTaskForDetail.color }}
+                >
+                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-400 font-medium">Task</p>
+                  <p className="text-lg font-bold text-gray-900 leading-tight">
+                    {selectedTaskForDetail.name}
+                  </p>
+                </div>
+              </div>
+ 
+              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <IoCalendarOutline className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Start Date</p>
+                    <p className="text-sm font-semibold text-gray-700">
+                      {normalizeDate(selectedTaskForDetail.startTime).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                    <IoCalendarOutline className="w-4 h-4 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">End Date</p>
+                    <p className="text-sm font-semibold text-gray-700">
+                      {normalizeDate(selectedTaskForDetail.endTime).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+ 
+            {/* Footer */}
+            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex">
+              <button
+                onClick={() => setSelectedTaskForDetail(null)}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all shadow-sm"
+              >
+                Close
               </button>
             </div>
           </div>

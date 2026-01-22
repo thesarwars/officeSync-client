@@ -6,7 +6,7 @@ import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
 import TaskToolbar from "./TaskToolbar";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
-import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation } from "@/lib/api/tasksApi";
+import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation, useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/shared/Pagination/Pagination";
 import { Task } from "@/types/tasks/Tasks";
@@ -116,6 +116,7 @@ const TaskContent = ({
   );
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
   const [updateLabelEvent] = useUpdateTaskLabelEventMutation();
+  const [deleteLabelEvent] = useDeleteTaskLabelEventMutation();
 
   const handleUpdateTaskDuration = useCallback((params: any) => {
     if (!selectedTaskId) return Promise.reject("No task selected");
@@ -126,6 +127,11 @@ const TaskContent = ({
     if (!selectedTaskId) return Promise.reject("No task selected");
     return updateLabelEvent({ ...params, id: selectedTaskId });
   }, [selectedTaskId, updateLabelEvent]);
+
+  const handleDeleteLabelEvent = useCallback((params: any) => {
+    if (!selectedTaskId) return Promise.reject("No task selected");
+    return deleteLabelEvent({ ...params });
+  }, [selectedTaskId, deleteLabelEvent]);
 
   const ganttData = useMemo(() => {
     if (!selectedTaskId || !ganttApiData || !tasks) return null;
@@ -231,6 +237,7 @@ const TaskContent = ({
                       viewMode={ganttViewMode}
                       onUpdateTaskDuration={handleUpdateTaskDuration}
                       onUpdateLabelEvent={handleUpdateLabelEvent}
+                      onDeleteLabelEvent={handleDeleteLabelEvent}
                       isLoading={ganttLoading}
                       error={ganttError}
                     />

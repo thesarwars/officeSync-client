@@ -84,7 +84,7 @@ const ProjectRow = ({
             {StatusIcon ? React.createElement(StatusIcon, { className: "w-4 h-4" }) : <div className="w-4 h-4 bg-gray-100 rounded-full" />}
           </div>
           {latestUpdate && (
-            <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
               {latestUpdate?.updateType?.name}
             </div>
           )}
@@ -93,7 +93,7 @@ const ProjectRow = ({
         {/* Priority Icon with Tooltip */}
         <div className="shrink-0 relative group">
           <AiOutlineDash className="w-5 h-5 text-gray-500" />
-          <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+          <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
             {project?.priority || "Normal"}
           </div>
         </div>
@@ -117,7 +117,7 @@ const ProjectRow = ({
               </div>
             )}
             {project?.lead?.displayName && (
-              <div className="absolute right-0 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+              <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                 {project?.lead?.displayName}
               </div>
             )}

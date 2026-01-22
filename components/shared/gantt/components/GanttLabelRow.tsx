@@ -10,6 +10,7 @@ interface GanttLabelRowProps {
   daysOffset: number;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel: boolean) => void;
+  onDetailOpen?: (label: GanttLabel, event: GanttLabelEvent) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
@@ -20,6 +21,7 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   daysOffset,
   getPosition,
   handleMouseDown,
+  onDetailOpen,
   optimisticUpdate,
 }) => {
   const taskId = `${label.labelId}___${event.eventId}`;
@@ -73,6 +75,10 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
         className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-opacity ${isDragging ? "opacity-40" : "hover:shadow-md"}`}
         style={containerStyle}
         onMouseDown={(e) => handleMouseDown(e, taskId, "move", true)}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onDetailOpen?.(label, event);
+        }}
       >
         <div 
           className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
@@ -115,6 +121,7 @@ export default React.memo(GanttLabelRow, (prev, next) => {
     prev.event === next.event &&
     prev.getPosition === next.getPosition &&
     prev.handleMouseDown === next.handleMouseDown &&
+    prev.onDetailOpen === next.onDetailOpen &&
     prev.optimisticUpdate === next.optimisticUpdate
   );
 });

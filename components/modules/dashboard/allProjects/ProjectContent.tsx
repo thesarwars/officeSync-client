@@ -4,7 +4,7 @@ import GanttProjectsTaskList from "./gantt/GanttProjectsTaskList";
 import GanttView from "@/components/shared/gantt/GanttView";
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
-import { useGetAllProjectsQuery, useGetProjectGanttChartDataQuery, useUpdateProjectTaskDurationMutation, useUpdateProjectLabelEventMutation } from "@/lib/api/projectsApi";
+import { useGetAllProjectsQuery, useGetProjectGanttChartDataQuery, useUpdateProjectTaskDurationMutation, useUpdateProjectLabelEventMutation, useDeleteProjectLabelEventMutation } from "@/lib/api/projectsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Project } from "@/types/projects/Projects";
 import Pagination from "@/components/shared/Pagination/Pagination";
@@ -113,6 +113,7 @@ const ProjectContent = ({
 
   const [updateTaskDuration] = useUpdateProjectTaskDurationMutation();
   const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
+  const [deleteLabelEvent] = useDeleteProjectLabelEventMutation();
 
   const expandedProjectData = useMemo(() => {
     if (!expandedProjectId || !projects) return null;
@@ -163,6 +164,11 @@ const ProjectContent = ({
     if (!expandedProjectId) return Promise.reject("No project expanded");
     return updateLabelEvent({ ...params, id: expandedProjectId });
   }, [expandedProjectId, updateLabelEvent]);
+
+  const handleDeleteLabelEvent = useCallback((params: any) => {
+    if (!expandedProjectId) return Promise.reject("No project expanded");
+    return deleteLabelEvent({ ...params });
+  }, [expandedProjectId, deleteLabelEvent]);
 
   if (projectsLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -253,6 +259,7 @@ const ProjectContent = ({
                       viewMode={ganttViewMode}
                       onUpdateTaskDuration={handleUpdateTaskDuration}
                       onUpdateLabelEvent={handleUpdateLabelEvent}
+                      onDeleteLabelEvent={handleDeleteLabelEvent}
                       // Show loading if it's the first load OR if we're fetching and the data we have is stale
                       isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
                       error={ganttError}

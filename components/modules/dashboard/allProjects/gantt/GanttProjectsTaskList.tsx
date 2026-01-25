@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import { AiOutlineDash } from "react-icons/ai";
 import { FaCaretDown, FaCaretRight } from "react-icons/fa6";
@@ -10,26 +10,20 @@ import { toast } from "sonner";
 import AssignedLeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AssignedLead";
 import { BsCopy } from "react-icons/bs";
 
-import { Project } from "@/types/projects/Projects";
 import { useGetLibraryIcon } from "@/hooks/useIcon";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
+
+import { Project } from "@/types/projects/Projects";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useProjectStatusData } from "../useProjectStatusData";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
   { value: "at-risk", component: AtRiskSVGComponent, label: "At Risk" },
   { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
 ];
-
-interface GanttProjectsTaskListProps {
-  projects: Project[];
-  onExpandChange?: (expandedIds: string[]) => void;
-  expandedProjects?: string[];
-  ganttData?: unknown;
-  isLoading?: boolean;
-  error?: unknown;
-}
 
 const ProjectRow = ({
   project,
@@ -122,7 +116,6 @@ const ProjectRow = ({
               </div>
             )}
           </div>
-       
         </div>
       </div>
     </div>
@@ -131,7 +124,7 @@ const ProjectRow = ({
 
 const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
   return (
-    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100 group">
+    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100">
       <div 
         className="w-3 h-3 rounded-full shrink-0" 
         style={{ backgroundColor: task?.color }}
@@ -156,15 +149,67 @@ const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) 
 };
 
 const GanttProjectsTaskList = ({
-  projects,
+  statusFilter,
+  statuses,
   onExpandChange,
   expandedProjects: controlledExpandedProjects,
   ganttData,
-  isLoading,
-  error,
-}: GanttProjectsTaskListProps) => {
+  isLoading: isGanttLoading,
+  error: ganttError,
+  sortBy,
+  sortOrder,
+  prioritySort,
+}: {
+  statusFilter: string;
+  statuses: any[];
+  onExpandChange?: (expandedIds: string[]) => void;
+  expandedProjects?: string[];
+  ganttData?: any;
+  isLoading?: boolean;
+  error?: any;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
+}) => {
   const gData = ganttData as any;
   const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
+  
+  // Infinite Scroll State
+  const statusId = useMemo(() => statusFilter !== "All" ? statuses.find(s => s.name === statusFilter)?.id : "all", [statusFilter, statuses]);
+
+  // Use the unified hook (generalized for Gantt)
+  const { projects: rawProjects, hasMore, isFetching, isLoading, fetchNextPage, isFetchingNextPage } = useProjectStatusData({
+    statusId: statusId as string,
+    limit: 15,
+    sortBy,
+    sortOrder,
+  });
+
+  const projects = useMemo(() => {
+    const result = [...rawProjects];
+    if (prioritySort) {
+      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+      result.sort((a: Project, b: Project) => {
+        const pA = a.priority?.toLowerCase() || "";
+        const pB = b.priority?.toLowerCase() || "";
+        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
+        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
+        if (prioritySort === "Medium") {
+           const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
+           return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
+        }
+        return 0;
+      });
+    }
+    return result;
+  }, [rawProjects, prioritySort]);
+
+  // Infinite scroll hook
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: fetchNextPage,
+    hasMore,
+    isLoading: isFetching,
+  });
 
   const handleCopyTaskUrl = (taskId: string) => {
     const url = `${window.location.origin}/task/${taskId}`;
@@ -178,7 +223,7 @@ const GanttProjectsTaskList = ({
   const toggleProject = (projectId: string) => {
     const newExpanded = expandedProjects.includes(projectId)
       ? expandedProjects.filter((id) => id !== projectId)
-      : [projectId]; // Only allow one project expanded at a time
+      : [projectId];
 
     if (onExpandChange) {
       onExpandChange(newExpanded);
@@ -193,10 +238,16 @@ const GanttProjectsTaskList = ({
         <h3 className="text-[16px] font-semibold text-gray-900">Project Name</h3>
       </div>
 
-      <div 
-        className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin"
-      >
-        {projects.map((project) => {
+      <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
+        {/* Initial Loading State */}
+        {isLoading && projects?.length === 0 && (
+          <div className="flex-1 flex flex-col items-center justify-center py-12">
+            <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <span className="mt-3 text-sm text-gray-500 font-medium">Loading projects...</span>
+          </div>
+        )}
+
+        {projects?.map((project) => {
           const isExpanded = expandedProjects.includes(project.id);
           const hasGanttData = project.id === gData?.projectId;
 
@@ -206,12 +257,12 @@ const GanttProjectsTaskList = ({
 
               {isExpanded && (
                 <div className="bg-gray-50/30">
-                  {isLoading ? (
+                  {isGanttLoading ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-500 italic border-b border-gray-100">
                       <div className="w-3 h-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
                       Loading tasks...
                     </div>
-                  ) : error ? (
+                  ) : ganttError ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-red-500 italic border-b border-gray-100 font-medium">
                       Error loading tasks
                     </div>
@@ -231,6 +282,29 @@ const GanttProjectsTaskList = ({
             </div>
           );
         })}
+
+        {/* Infinite scroll sentinel */}
+        {hasMore && projects.length > 0 && observerRef && <div key={projects.length} ref={observerRef} className="h-1" />}
+        
+        {/* Pagination Loading indicator */}
+        {isFetchingNextPage && (
+          <div className="flex items-center justify-center py-4 bg-white">
+            <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <span className="ml-2 text-xs text-gray-500 font-medium">Loading more...</span>
+          </div>
+        )}
+
+        {!hasMore && projects.length > 0 && (
+          <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic border-t border-gray-50 bg-white">
+            No more projects
+          </div>
+        )}
+
+        {!isLoading && projects.length === 0 && (
+          <div className="flex-1 flex flex-col items-center justify-center py-12 text-gray-500">
+            <span className="text-sm">No projects found</span>
+          </div>
+        )}
       </div>
     </div>
   );

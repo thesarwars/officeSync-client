@@ -5,7 +5,6 @@ import Image from "next/image";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 import CalenderSVGComponent from "@/public/assets/dashboard-svg/Calender";
 import { FaArrowRight } from "react-icons/fa";
-import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { Project } from "@/types/projects/Projects";
 // import { BsInfoSquare } from "react-icons/bs";
@@ -32,10 +31,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: project.id,
+    data: { project },
   });
 
-  const { data: tasksData } = useGetAllTasksQuery({ projectId: project.id });
-  const tasksCount = tasksData?.length || 0;
+  const tasksCount = project.taskCount || 0;
   
   const latestUpdate = project.latestUpdate;
   
@@ -60,7 +59,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   };
 
   const ProjectIcon = useGetLibraryIcon(project.icon);
-  const firstLabel = project.labels?.[0];
+  const firstLabel = project.activeLabels?.[0];
   const LabelIcon = useGetLibraryIcon(firstLabel?.icon);
 
   return (

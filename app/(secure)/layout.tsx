@@ -21,22 +21,25 @@ export default function DashboardLayout({
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
-  const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
-  const projects = useMemo(() => {
-    if (!projectsData || !Array.isArray(projectsData)) return [];
-    return [...projectsData]
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, 3);
-  }, [projectsData]);
+  const { data: projectsResponse, isLoading, isError } = useGetAllProjectsQuery({
+    limit: 3,
+    page: 1,
+    });
+  
+  const projectsData = useMemo(() => {
+    if (!projectsResponse) return [];
+    return Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
+  }, [projectsResponse]);
 
-  // console.log("projects", projects);
+
+  // console.log("projectsData", projectsData);
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Desktop Sidebar - Hidden on mobile/tablet */}
       <div className="hidden lg:block">
         <Sidebar
-          projects={projects}
+          projects={projectsData}
           isLoading={isLoading}
           isError={isError}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
@@ -66,7 +69,7 @@ export default function DashboardLayout({
           isOpen={isMobileSidebarOpen}
           onClose={() => setIsMobileSidebarOpen(false)}
           onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-          projects={projects}
+          projects={projectsData}
           isLoading={isLoading}
           isError={isError}
           pathname={pathname}

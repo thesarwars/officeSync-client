@@ -13,14 +13,13 @@ const tasksApi = baseApi.injectEndpoints({
       invalidatesTags: ["Task"],
     }),
 
-    getAllTasks: builder.query({
+    getAllTasks: builder.query<any, { projectId?: string; statusId?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
       query: (params) => ({
         url: "/tasks",
         method: "GET",
         params,
       }),
-      transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+       providesTags: ["Task"],
     }),
 
     getTaskById: builder.query({
@@ -45,11 +44,16 @@ const tasksApi = baseApi.injectEndpoints({
           })
         );
         const patchResultAll = dispatch(
-          tasksApi.util.updateQueryData("getAllTasks", undefined, (draft: any[]) => {
-            if (Array.isArray(draft)) {
-              const task = draft.find((t) => t.id === id);
-              if (task) {
-                Object.assign(task, data);
+          tasksApi.util.updateQueryData("getAllTasks" as any, {} as any, (draft: any) => {
+            if (draft?.pages) {
+              for (const page of draft.pages) {
+                const tasks = Array.isArray(page) ? page : (page as any).data;
+                if (tasks) {
+                  const task = tasks.find((t: any) => t.id === id);
+                  if (task) {
+                    Object.assign(task, data);
+                  }
+                }
               }
             }
           })
@@ -248,22 +252,6 @@ const tasksApi = baseApi.injectEndpoints({
         method: "GET",
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
-      serializeQueryArgs: ({ queryArgs }: { queryArgs: any }) => {
-        const { id, actionTypes, actorId, fromDate, toDate } = queryArgs;
-        return { id, actionTypes, actorId, fromDate, toDate };
-      },
-      merge: (currentCache: any, newItems: any, { arg }: { arg: any }) => {
-        if (arg.page === 1) {
-          return newItems;
-        }
-        return {
-          ...newItems,
-          data: [...(currentCache.data || []), ...newItems.data],
-        };
-      },
-      forceRefetch({ currentArg, previousArg }: { currentArg: any; previousArg: any }) {
-        return currentArg?.page !== previousArg?.page;
-      },
       transformResponse: (response: any) => response.data || response,
       providesTags: ["Task"],
     }),

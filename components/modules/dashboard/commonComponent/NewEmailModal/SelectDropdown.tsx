@@ -24,7 +24,13 @@ interface SelectDropdownProps {
   isError?: boolean;
   placeholder?: string;
   disabled?: boolean;
+  onSearchChange?: (query: string) => void;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
 }
+
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 const SelectDropdown: React.FC<SelectDropdownProps> = ({
   type,
@@ -35,9 +41,19 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   isError,
   placeholder,
   disabled,
+  onSearchChange,
+  onLoadMore,
+  hasMore = false,
+  isLoadingMore = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: onLoadMore || (() => {}),
+    hasMore: !!onLoadMore && hasMore,
+    isLoading: isLoadingMore,
+  });
 
   const getIcon = () => {
     switch (type) {
@@ -63,11 +79,20 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   };
 
   const filteredOptions = useMemo(() => {
+    if (onSearchChange) return options; // Use server-side search results
     if (!searchQuery) return options;
     return options.filter((opt) =>
       opt.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [options, searchQuery]);
+  }, [options, searchQuery, onSearchChange]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const query = e.target.value;
+    setSearchQuery(query);
+    if (onSearchChange) {
+      onSearchChange(query);
+    }
+  };
 
   const selectedOption = options.find((opt) => opt.id === value);
 
@@ -124,7 +149,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   placeholder={`Search ${type}...`}
                   className="flex-1 text-sm outline-none bg-transparent"
                 />
@@ -133,7 +158,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
           )}
 
           <div className="max-h-[200px] overflow-y-auto space-y-1 custom-scrollbar">
-            {isLoading ? (
+            {isLoading && !isLoadingMore ? (
               <div className="flex items-center justify-center py-4">
                 <CgSpinner className="w-6 h-6 animate-spin text-blue-500" />
               </div>
@@ -141,29 +166,53 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
               <div className="text-center py-4 text-sm text-red-500">
                 Failed to load {type}s
               </div>
-            ) : filteredOptions.length === 0 ? (
+            ) : filteredOptions.length === 0 && !isLoadingMore ? (
               <div className="text-center py-4 text-sm text-gray-500">
                 No {type}s found
               </div>
             ) : (
-              filteredOptions.map((option) => (
-                <button
-                  key={option.id}
-                  onClick={() => {
-                    onChange(value === option.id ? "" : option.id);
-                    setIsOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-50 transition-colors ${
-                    value === option.id ? "bg-blue-50" : ""
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    {renderOptionIcon(option)}
-                    <span className="text-sm text-gray-700 truncate">{option.name}</span>
+              <>
+                {filteredOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    onClick={() => {
+                      onChange(value === option.id ? "" : option.id);
+                      setIsOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-50 transition-colors ${
+                      value === option.id ? "bg-blue-50" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      {renderOptionIcon(option)}
+                      <span className="text-sm text-gray-700 truncate">{option.name}</span>
+                    </div>
+                    <CircularCheckbox checked={value === option.id} />
+                  </button>
+                ))}
+
+                {/* Infinite Scroll Sentinel & Loading Indicators */}
+                {onLoadMore && (
+                  <div className="py-2">
+                    {hasMore && observerRef && (
+                      <div ref={observerRef} key={isLoadingMore ? 'loading' : 'idle'} className="h-1" />
+                    )}
+
+                    {hasMore && isLoadingMore && (
+                      <div className="flex items-center justify-center py-2">
+                        <CgSpinner className="w-4 h-4 animate-spin text-blue-500" />
+                        <span className="ml-2 text-[10px] text-gray-500 font-medium">Loading more...</span>
+                      </div>
+                    )}
+
+                    {!hasMore && filteredOptions.length > 0 && (
+                      <div className="text-center text-[10px] text-gray-400 py-1 italic hover:text-blue-600 transition-colors">
+                        No more {type}s
+                      </div>
+                    )}
                   </div>
-                  <CircularCheckbox checked={value === option.id} />
-                </button>
-              ))
+                )}
+              </>
             )}
           </div>
         </div>

@@ -12,6 +12,7 @@ import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePick
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
+import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
@@ -80,6 +81,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         }
     });
 
+    const { addTask } = useTaskData();
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
 
     const editor = useTipTapEditor({
@@ -115,8 +117,13 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                 subjectSnapshot,
             };
 
-            await createTask(formData).unwrap();
+            const result = await createTask(formData).unwrap();
             
+            // Immediately add to local context for instant UI update
+            if (result && (result.data || result)) {
+              addTask(result.data || result);
+            }
+
             toast.success("Task created successfully!");
             handleClose();
         } catch (error: unknown) {
@@ -124,7 +131,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose]);
+    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask]);
 
     // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({});

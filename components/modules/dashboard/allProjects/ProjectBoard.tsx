@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -12,10 +12,15 @@ import ProjectCard from "./ProjectCard";
 import { useUpdateProjectMutation } from "@/lib/api/projectsApi";
 import { toast } from "sonner";
 import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
+import { useProjectData } from "./ProjectDataContext";
 
 interface ProjectBoardProps {
-  projects: Project[];
+  projects?: Project[];
   statuses: Status[];
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
+  isLoading?: boolean;
 }
 
 const getBorderColor = (color: string) => {
@@ -35,20 +40,20 @@ const getBorderColor = (color: string) => {
   return colorMap[color] || "border-t-gray-500";
 };
 
-const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, statuses }) => {
-  const [localProjects, setLocalProjects] = useState<Project[]>(initialProjects);
+const ProjectBoardContent: React.FC<ProjectBoardProps> = ({ 
+  statuses,
+  sortBy,
+  sortOrder,
+  prioritySort,
+  isLoading,
+}) => {
   const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const { moveProject } = useProjectData();
   const [updateProject] = useUpdateProjectMutation();
 
-  useEffect(() => {
-    setLocalProjects(initialProjects);
-  }, [initialProjects]);
-
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    const { active } = event;
-    const project = localProjects.find((p) => p.id === active.id);
-    setActiveProject(project || null);
-  }, [localProjects]);
+    setActiveProject((event.active.data.current as { project: Project })?.project || null);
+  }, []);
 
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
@@ -61,53 +66,44 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
     const projectId = active.id as string;
     const overId = over.id as string;
 
-    // overId could be a status ID (from column)
     const newStatus = statuses.find(s => s.id === overId || s.name === overId);
 
     if (newStatus && activeProject && activeProject.status?.id !== newStatus.id) {
-      const oldProjects = [...localProjects];
-      
-      // Optimistic update: move the card instantly in the local state
-      setLocalProjects((prev) =>
-        prev?.map((p) =>
-          p?.id === projectId
-            ? {
-                ...p,
-                status: {
-                  ...p.status,
-                  id: newStatus.id,
-                  name: newStatus.name,
-                  color: newStatus.color,
-                },
-              }
-            : p
-        )
-      );
+      const fromStatusId = activeProject.status?.id || "";
+      const fromStatusName = activeProject.status?.name || "";
+      const fromStatusColor = activeProject.status?.color || "";
+      const toStatusId = newStatus.id;
+
+      // Optimistic update
+      moveProject(projectId, fromStatusId, toStatusId, newStatus.name, newStatus.color);
 
       try {
-        await updateProject({
+        const result = await updateProject({
           id: projectId,
-          data: { statusId: newStatus.id }
+          data: { statusId: toStatusId }
         }).unwrap();
-        toast.success("Project status updated");
+        
+        // Handle case where server assigned a different status than expected
+        const responseStatusId = result?.data?.statusId || result?.data?.status?.id || result?.statusId;
+        
+        if (responseStatusId && responseStatusId !== toStatusId) {
+          // Rollback to original status
+          moveProject(projectId, toStatusId, fromStatusId, fromStatusName, fromStatusColor);
+          toast.warning("Failed to update project status: Status mismatch");
+        } else {
+          toast.success("Project status updated");
+        }
       } catch (err) {
-        // Rollback: if the API call fails, revert to the previous state
-        setLocalProjects(oldProjects);
         console.error("Failed to update project status:", err);
         toast.error("Failed to update project status");
+        
+        // Rollback optimistic update
+        moveProject(projectId, toStatusId, fromStatusId, fromStatusName, fromStatusColor);
       }
     }
 
     setActiveProject(null);
-  }, [localProjects, statuses, activeProject, updateProject]);
-
-  const projectsByStatus = useMemo(() => {
-    const grouped: Record<string, Project[]> = {};
-    statuses.forEach((status) => {
-      grouped[status.id] = localProjects?.filter((project) => project?.status?.id === status.id) || [];
-    });
-    return grouped;
-  }, [localProjects, statuses]);
+  }, [statuses, activeProject, updateProject, moveProject]);
 
   return (
     <DndContext
@@ -115,15 +111,24 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-4 overflow-x-auto h-full pb-4">
-        {statuses?.map((status) => (
-          <ProjectColumn
-            key={status?.id}
-            status={status}
-            projects={projectsByStatus[status.id] || []}
-            borderColor={getBorderColor(status?.color)}
-          />
-        ))}
+      <div className="flex gap-4 overflow-x-auto h-full pb-4 scrollbar-thin scrollbar-thumb-gray-200">
+        {isLoading ? (
+          <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-lg border border-dashed border-gray-200 min-h-[400px]">
+            <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
+            <p className="text-gray-500 font-medium">Fetching projects...</p>
+          </div>
+        ) : (
+          statuses?.map((status) => (
+            <ProjectColumn
+              key={status?.id}
+              status={status}
+              borderColor={getBorderColor(status?.color)}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              prioritySort={prioritySort}
+            />
+          ))
+        )}
       </div>
 
       <DragOverlay>
@@ -132,6 +137,12 @@ const ProjectBoard: React.FC<ProjectBoardProps> = ({ projects: initialProjects, 
         ) : null}
       </DragOverlay>
     </DndContext>
+  );
+};
+
+const ProjectBoard: React.FC<ProjectBoardProps> = (props) => {
+  return (
+      <ProjectBoardContent {...props} />
   );
 };
 

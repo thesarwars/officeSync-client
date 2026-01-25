@@ -13,13 +13,13 @@ const projectsApi = baseApi.injectEndpoints({
       invalidatesTags: ["Project"],
     }),
 
-    getAllProjects: builder.query({
-      query: () => ({
+    getAllProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
+      query: (params) => ({
         url: "/projects",
         method: "GET",
+        params,
       }),
-      transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+  providesTags: ["Project"],
     }),
 
     getProjectById: builder.query({
@@ -38,34 +38,28 @@ const projectsApi = baseApi.injectEndpoints({
         data,
       }),
       async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
-        // We need to access the store to get the current list of statuses, users, etc. if we want to be super precise
-        // But for now, we can at least handle the basic fields and some nested ones if they are simple enough.
-        // For nested objects like status, lead, team, we might need to look them up or just update the ID and hope the UI handles it.
-        // However, if we want the UI to reflect the change *instantly* and the UI relies on project.status.name, we need to patch the whole object.       
         const patchResultById = dispatch(
           projectsApi.util.updateQueryData("getProjectById", id.toString(), (draft) => {
-        
             Object.assign(draft, data);
-          
           })
         );
-        const patchResultAll = dispatch(
-          projectsApi.util.updateQueryData("getAllProjects", undefined, (draft: any[]) => {
-            const project = draft.find((p) => p.id === id);
-            if (project) {
-              Object.assign(project, data);
-            }
-          })
-        );
+        
+        // Note: updating infinite query cache is complex (requires knowing all args). 
+        // We will rely on invalidation for list updates for now, as requested.
+
         try {
           await queryFulfilled;
         } catch {
           patchResultById.undo();
-          patchResultAll.undo();
         }
       },
       invalidatesTags: ["Project"],
     }),
+// ... (rest of the file content until exports)
+// I cannot replace the whole file easily. I will replace the getAllProjects block and the export block separately if needed.
+// But wait, the replaces needs to be contiguous? No, replace_file_content replaces a block.
+// I will target the getAllProjects block first.
+
 
     deleteProject: builder.mutation({
       query: (id: string | number) => ({

@@ -1,3 +1,4 @@
+
 import React, { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,11 +25,6 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
       .slice(0, 2);
   };
 
-  // Get label icon using useMemo
-  const LabelIcon = useMemo(() => {
-    if (!task?.label?.icon) return null;
-    return getLibraryIcon(task?.label?.icon);
-  }, [task.label]);
 
   // Get project icon using useMemo
   const ProjectIcon = useMemo(() => {
@@ -54,19 +50,23 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
 
       {/* Right side: Label, Project, Dates, Assignees */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 overflow-x-auto scrollbar-hide">
-        {/* Label icon + name */}
-        {task?.label && (
-          <div 
-            className="flex items-center gap-1.5 sm:gap-2 border border-gray-200 hover:bg-blue-50 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm md:text-base text-gray-950 whitespace-nowrap shrink-0"
-            style={{ borderColor: task?.label?.color }}
-          >
-            {LabelIcon && React.createElement(LabelIcon, { 
-              className: "w-4 h-4",
-              style: { color: task?.label?.color }
-            })}
-            <span style={{ color: task?.label?.color }}>{task?.label?.name}</span>
-          </div>
-        )}
+        {/* Labels badges */}
+        {task?.labels && Array.isArray(task.labels) && task.labels.map((label) => {
+          const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+          return (
+            <div 
+              key={label.id}
+              className="flex items-center gap-1.5 sm:gap-2 border border-gray-200 hover:bg-blue-50 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm md:text-base text-gray-950 whitespace-nowrap shrink-0"
+              style={{ borderColor: label.color }}
+            >
+              {Icon && React.createElement(Icon, { 
+                className: "w-4 h-4",
+                style: { color: label.color }
+              })}
+              <span style={{ color: label.color }}>{label.name}</span>
+            </div>
+          );
+        })}
 
         {/* Project icon + name */}
         {task?.project && (

@@ -29,6 +29,10 @@ export interface TaskFormFieldsProps {
     memberOptions: SelectOption[];
     projectOptionsMap: SelectOption[];
     labelOptionsMap: SelectOption[];
+    hasMoreProjects: boolean;
+    isProjectsFetching: boolean;
+    handleProjectSearch: (query: string) => void;
+    handleLoadMoreProjects: () => void;
     taskSummary: string;
     uploadedFile: File | null;
     fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -46,6 +50,10 @@ const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
     memberOptions,
     projectOptionsMap,
     labelOptionsMap,
+    hasMoreProjects,
+    isProjectsFetching,
+    handleProjectSearch,
+    handleLoadMoreProjects,
     taskSummary,
     uploadedFile,
     fileInputRef,
@@ -148,6 +156,10 @@ const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                         enableSearch
                         searchPlaceholder="Search projects..."
                         placeholder="Select project"
+                        onSearchChange={handleProjectSearch}
+                        onLoadMore={handleLoadMoreProjects}
+                        hasMore={hasMoreProjects}
+                        isLoadingMore={isProjectsFetching}
                     />
                 </div>
             </div>

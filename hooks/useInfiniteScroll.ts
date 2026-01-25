@@ -9,10 +9,9 @@ interface UseInfiniteScrollOptions {
 }
 
 interface UseInfiniteScrollReturn {
-  observerRef: React.RefObject<HTMLDivElement | null>;
+  observerRef: (node: HTMLDivElement | null) => void;
   isLoadingMore: boolean;
 }
-
 
 export function useInfiniteScroll({
   onLoadMore,
@@ -21,59 +20,69 @@ export function useInfiniteScroll({
   threshold = 0.1,
   rootMargin = "0px",
 }: UseInfiniteScrollOptions): UseInfiniteScrollReturn {
-  const observerRef = useRef<HTMLDivElement | null>(null);
-  const loadingRef = useRef(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const observer = useRef<IntersectionObserver | null>(null);
+  
+  // Use a ref for values that need to be accessed in the observer callback
+  // without re-creating the observer itself unnecessarily.
+  const optionsRef = useRef({ onLoadMore, hasMore, isLoading });
 
-  // Memoize the callback to prevent recreating observer on every render
-  const handleIntersection = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [entry] = entries;
+  useEffect(() => {
+    optionsRef.current = { onLoadMore, hasMore, isLoading };
+  }, [onLoadMore, hasMore, isLoading]);
 
-      // Only trigger if:
-      // 1. Element is intersecting (visible)
-      // 2. Not currently loading
-      // 3. There's more data to load
-      if (entry.isIntersecting && !loadingRef.current && hasMore && !isLoading) {
-        loadingRef.current = true;
-        setIsLoadingMore(true);
-        onLoadMore();
+  const observerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      // Disconnect existing observer
+      if (observer.current) {
+        observer.current.disconnect();
+        observer.current = null;
       }
+
+      // If no node, just exit
+      if (!node) return;
+
+      // Create new observer
+      observer.current = new IntersectionObserver(
+        (entries) => {
+          const [entry] = entries;
+          const { hasMore, isLoading, onLoadMore } = optionsRef.current;
+
+          if (entry.isIntersecting && hasMore && !isLoading) {
+            setIsLoadingMore(true);
+            onLoadMore();
+          }
+        },
+        {
+          root: null,
+          rootMargin: rootMargin || "50px",
+          threshold: threshold ?? 0,
+        }
+      );
+
+      // Start observing the new node
+      observer.current.observe(node);
     },
-    [onLoadMore, hasMore, isLoading]
+    [threshold, rootMargin]
   );
 
+  // Clean up observer on unmount
   useEffect(() => {
-    const currentObserverRef = observerRef.current;
-    if (!currentObserverRef) return;
-
-    // Create Intersection Observer
-    const observer = new IntersectionObserver(handleIntersection, {
-      root: null, // Use viewport as root
-      rootMargin,
-      threshold,
-    });
-
-    // Start observing the sentinel element
-    observer.observe(currentObserverRef);
-
-    // Cleanup
     return () => {
-      if (currentObserverRef) {
-        observer.unobserve(currentObserverRef);
+      if (observer.current) {
+        observer.current.disconnect();
       }
-      observer.disconnect();
     };
-  }, [handleIntersection, threshold, rootMargin]);
+  }, []);
 
-  // Reset loading flag when loading completes
+  // Reset isLoadingMore when fetching completes
   useEffect(() => {
-    if (!isLoading) {
-      loadingRef.current = false;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsLoadingMore(false);
+    if (!isLoading && isLoadingMore) {
+      requestAnimationFrame(() => {
+        setIsLoadingMore(false);
+      });
     }
-  }, [isLoading]);
+  }, [isLoading, isLoadingMore]);
 
   return {
     observerRef,

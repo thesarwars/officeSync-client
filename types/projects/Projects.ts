@@ -84,6 +84,10 @@ export interface ProjectLabel {
   color: string;
 }
 
+export interface ActiveLabel extends ProjectLabel {
+  activeFrom: string;
+}
+
 export interface ProjectUpdateType {
   id: string;
   name: string;
@@ -119,7 +123,9 @@ export interface Project {
   team?: Team;
   createdBy?: CreatedBy;
   labels?: ProjectLabel[];
+  activeLabels?: ActiveLabel[];
   latestUpdate?: ProjectUpdate;
+  taskCount?: number;
 }
 
 export interface GroupedProject {

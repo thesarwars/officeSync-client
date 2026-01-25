@@ -1,11 +1,9 @@
-"use client";
-import React from "react";
+import React, { useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import Image from "next/image";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 import { FaArrowRight } from "react-icons/fa";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
-import { useGetSubTasksQuery } from "@/lib/api/tasksApi";
 import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWork";
@@ -28,9 +26,6 @@ const TaskCard: React.FC<TaskCardProps> = ({
     id: task.id,
   });
 
-  const { data: subTasks } = useGetSubTasksQuery(task.id);
-  const subTaskCount = subTasks?.length || 0;
-
   const style = transform
     ? {
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
@@ -46,6 +41,14 @@ const TaskCard: React.FC<TaskCardProps> = ({
 
   const ProjectIcon = useGetLibraryIcon(task.project?.icon);
   const TeamIcon = useGetTeamIcon(task.team?.icon);
+
+  // Derive latest label from activeLabels
+  const latestLabel = useMemo(() => {
+    if (!task?.activeLabels || task.activeLabels.length === 0) return null;
+    return [...task.activeLabels].sort(
+      (a, b) => new Date(b.activeFrom).getTime() - new Date(a.activeFrom).getTime()
+    )[0];
+  }, [task.activeLabels]);
 
   return (
     <div
@@ -74,7 +77,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
           <div className="flex items-center gap-1">
             <TasksSVGComponent />
             <span className="text-sm text-gray-600 font-medium">
-              {subTaskCount}
+              {task?.subTaskCount || 0}
             </span>
           </div>
         </div>
@@ -84,8 +87,6 @@ const TaskCard: React.FC<TaskCardProps> = ({
             <div>
               <p className="text-gray-500 text-[12px] flex items-center gap-1.5 flex-wrap">
                 Sub Task of{" "}
-                {/* <span className="inline-block bg-[#a3e634] rounded-full w-2 h-2"></span>
-                <span className="text-gray-500 font-medium">TEA-7</span>{" "} */}
                 <span className="text-gray-950 truncate max-w-[120px]">
                   {task?.parentTaskIdentifier}
                 </span>
@@ -156,11 +157,11 @@ const TaskCard: React.FC<TaskCardProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {task?.label && (
+            {latestLabel && (
               <div className="relative group/label">
-                <LabelSVGComponent color={task?.label?.color} className="w-4 h-4 cursor-help" />
+                <LabelSVGComponent color={latestLabel.color} className="w-4 h-4 cursor-help" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover/label:block bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap z-50">
-                  {task?.label?.name}
+                  {latestLabel.name}
                 </div>
               </div>
             )}

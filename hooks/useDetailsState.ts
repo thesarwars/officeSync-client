@@ -48,7 +48,18 @@ export function useDetailsState<T extends Record<string, any>>({
     const statusMap = new Map<string, any>(statusesData?.data?.map((s: any) => [String(s.id), s]));
     const teamMap = new Map<string, any>(teamsData?.data?.map((t: any) => [String(t.id), t]));
     const memberMap = new Map<string, any>(membersData?.data?.map((m: any) => [String(m.id), m]));
-    const projectMap = new Map<string, any>((projectsData as any)?.map((p: any) => [String(p.id), p]));
+    
+    // Flatten projects from infinite query
+    let flatProjects = [];
+    if (projectsData) {
+       if ((projectsData as any).pages) {
+         flatProjects = (projectsData as any).pages.flatMap((p: any) => Array.isArray(p) ? p : (p.data || []));
+       } else {
+         flatProjects = Array.isArray(projectsData) ? projectsData : (projectsData as any).data || [];
+       }
+    }
+    const projectMap = new Map<string, any>(flatProjects.map((p: any) => [String(p.id), p]));
+    
     const labelMap = new Map<string, any>(labelsData?.data?.map((l: any) => [String(l.id), l]));
 
     const resolve = (item: any, map: Map<string, any>) => {
@@ -66,7 +77,9 @@ export function useDetailsState<T extends Record<string, any>>({
     
     if (entityType === "task") {
       if (enriched.project) enriched.project = resolve(enriched.project, projectMap);
-      if (enriched.label) enriched.label = resolve(enriched.label, labelMap);
+      if (Array.isArray(enriched.activeLabels)) {
+        enriched.activeLabels = enriched.activeLabels.map((l: any) => resolve(l, labelMap));
+      }
     }
 
     if (Array.isArray(enriched.assignees) && membersData?.data) {
@@ -97,12 +110,27 @@ export function useDetailsState<T extends Record<string, any>>({
       if (team) updateOptimistic({ team } as any);
     } else if (field === "project" && entityType === "task") {
       apiField = "projectId";
-      const project = (projectsData as any)?.find((p: any) => String(p.id) === String(value));
+      let allProjects: any[] = [];
+      if (projectsData) {
+         if ((projectsData as any).pages) {
+             allProjects = (projectsData as any).pages.flatMap((p: any) => Array.isArray(p) ? p : (p.data || []));
+         } else {
+             allProjects = Array.isArray(projectsData) ? projectsData : (projectsData as any).data || [];
+         }
+      }
+      const project = allProjects.find((p: any) => String(p.id) === String(value));
       updateOptimistic({ project: project || null } as any);
+    } else if (field === "labels" && entityType === "task") {
+      apiField = "labelIds"; 
+      const selectedLabels = labelsData?.data?.filter((l: any) => 
+        value.some((id: any) => String(id) === String(l.id))
+      );
+      updateOptimistic({ activeLabels: selectedLabels } as any);
     } else if (field === "label" && entityType === "task") {
-      apiField = "labelId";
+      apiField = "labelIds"; 
+      apiValue = value ? [value] : [];
       const label = labelsData?.data?.find((l: any) => String(l.id) === String(value));
-      updateOptimistic({ label: label || null } as any);
+      updateOptimistic({ activeLabels: label ? [label] : [] } as any);
     } else if (field === "priority" || field === "startDate" || field === "endDate" || field === "description" || field === "name" || field === "shortSummary" || field === "icon") {
       updateOptimistic({ [field]: value } as any);
     } else if (field === "budget") {
@@ -126,6 +154,9 @@ export function useDetailsState<T extends Record<string, any>>({
         toast.error(res.message || `Failed to update ${entityType}`);
         clearOptimistic();
       } else {
+        // Crucial: Clear optimistic state on success to ensure we sync with actual server response
+        // This handles cases where server returns success but didn't actually change the data
+        clearOptimistic();
         onSuccess?.();
       }
     } catch (error: any) {

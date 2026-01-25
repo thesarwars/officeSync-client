@@ -98,9 +98,12 @@ export interface Task {
   team?: TaskTeam;
   assignees?: TaskUser[];
   createdBy?: TaskUser;
-  label?: {
+  activeLabels?: {
     id: string;
     name: string;
+    icon?: string;
     color: string;
-  };
+    activeFrom: string;
+  }[];
+  subTaskCount?: number;
 }

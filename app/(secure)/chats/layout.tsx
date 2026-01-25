@@ -4,7 +4,7 @@ import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNa
 import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/BottomNavigation";
 import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
 import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
@@ -17,8 +17,18 @@ export default function ChatsLayout({
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
-    const { data: projectsData, isLoading, isError } = useGetAllProjectsQuery({});
-    const projects = projectsData || [];
+    const { data: projectsResponse, isLoading, isError } = useGetAllProjectsQuery({});
+    const projects = useMemo(() => {
+        if (!projectsResponse) return [];
+        const resp = projectsResponse as unknown as { pages?: Array<{ data: unknown[] } | unknown[]> };
+        if (resp.pages) {
+            return resp.pages.flatMap((page: unknown[] | { data: unknown[] }) => 
+                Array.isArray(page) ? page : (page.data || [])
+            );
+        }
+        const dataResp = projectsResponse as unknown as { data?: unknown[] } | unknown[];
+        return Array.isArray(dataResp) ? dataResp : (dataResp.data || []);
+    }, [projectsResponse]);
 
     return (
         <div className="flex flex-col h-screen bg-white">

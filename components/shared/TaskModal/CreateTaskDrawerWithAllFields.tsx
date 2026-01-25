@@ -25,6 +25,10 @@ const CreateTaskDrawer = ({ isOpen, onClose, initialStatusId, projectId, parentT
         memberOptions,
         projectOptionsMap,
         labelOptionsMap,
+        hasMoreProjects,
+        isProjectsFetching,
+        handleProjectSearch,
+        handleLoadMoreProjects,
         uploadedFile,
         taskSummary,
         isEditorModalOpen,
@@ -86,6 +90,10 @@ const CreateTaskDrawer = ({ isOpen, onClose, initialStatusId, projectId, parentT
                             memberOptions={memberOptions}
                             projectOptionsMap={projectOptionsMap}
                             labelOptionsMap={labelOptionsMap}
+                            hasMoreProjects={hasMoreProjects}
+                            isProjectsFetching={isProjectsFetching}
+                            handleProjectSearch={handleProjectSearch}
+                            handleLoadMoreProjects={handleLoadMoreProjects}
                             taskSummary={taskSummary}
                             uploadedFile={uploadedFile}
                             fileInputRef={fileInputRef}

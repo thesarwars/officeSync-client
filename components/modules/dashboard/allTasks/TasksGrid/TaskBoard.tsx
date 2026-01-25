@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -13,26 +13,36 @@ import TaskCard from "./TaskCard";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import { toast } from "sonner";
+import { useTaskData } from "../TaskDataContext";
+import { useMemo } from "react";
 
 interface TaskBoardProps {
-  tasks: Task[];
   statuses: TaskStatus[];
+  projectId?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
 }
 
 
-const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) => {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+const TaskBoard: React.FC<TaskBoardProps> = ({ 
+  statuses, 
+  projectId, 
+  sortBy, 
+  sortOrder, 
+  prioritySort 
+}) => {
+  const { tasksByStatus, moveTask } = useTaskData();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [updateTask] = useUpdateTaskMutation();
 
-  // Keep internal state in sync with props
-  useEffect(() => {
-    setTasks(initialTasks);
-  }, [initialTasks]);
+  const allTasks = useMemo(() => {
+    return Object.values(tasksByStatus).flatMap(s => s.data);
+  }, [tasksByStatus]);
 
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
-    const task = tasks.find((p) => p.id === active.id);
+    const task = allTasks.find((p) => p.id === active.id);
     setActiveTask(task || null);
   };
 
@@ -53,34 +63,44 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
       return;
     }
 
-    const newStatus = statuses.find((s) => s.id === newStatusId);
-
-    // Optimistic Update
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId && newStatus ? { ...task, status: newStatus } : task
-      )
-    );
+    // Context-based Optimistic Update
+    moveTask(taskId, oldStatusId!, newStatusId, { 
+      sortBy, 
+      sortOrder, 
+      prioritySort 
+    });
 
     try {
-      await updateTask({ id: taskId, data: { statusId: newStatusId } }).unwrap();
-      toast.success("Task status updated");
+      const updatedTask = await updateTask({ id: taskId, data: { statusId: newStatusId } }).unwrap();
+      const responseStatusId = updatedTask?.data?.status?.id;
+      
+      if (responseStatusId && responseStatusId !== newStatusId) {
+        // Rollback context
+        if (oldStatusId) {
+          moveTask(taskId, newStatusId, oldStatusId, { 
+            sortBy, 
+            sortOrder, 
+            prioritySort 
+          });
+        }
+        toast.warning("Failed to update task status: Status mismatch");
+      } else {
+        toast.success("Task status updated");
+      }
     } catch (err) {
       console.error("Failed to update task status:", err);
       toast.error("Failed to update task status");
-      // Rollback
-      setTasks((prev) =>
-        prev.map((task) =>
-          task.id === taskId && activeTask ? { ...task, status: activeTask.status } : task
-        )
-      );
+      // Rollback context
+      if (oldStatusId) {
+        moveTask(taskId, newStatusId, oldStatusId, { 
+          sortBy, 
+          sortOrder, 
+          prioritySort 
+        });
+      }
     }
 
     setActiveTask(null);
-  };
-
-  const getTaskByStatusId = (statusId: string) => {
-    return tasks.filter((task) => task.status?.id === statusId);
   };
 
   const getBorderColor = (color: string) => {
@@ -98,7 +118,10 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
           <TaskColumn
             key={status?.id}
             status={status}
-            tasks={getTaskByStatusId(status?.id)}
+            projectId={projectId}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            prioritySort={prioritySort}
             style={getBorderColor(status?.color)}
           />
         ))}

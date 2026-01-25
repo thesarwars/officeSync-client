@@ -36,7 +36,13 @@ interface ReusableSelectProps {
   enableSearch?: boolean;
   multiSelect?: boolean;
   searchPlaceholder?: string;
+  onSearchChange?: (query: string) => void;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
 }
+
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 const ReusableSelect: React.FC<ReusableSelectProps> = ({
   label,
@@ -52,11 +58,21 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
   enableSearch = false,
   multiSelect = false,
   searchPlaceholder = "Search...",
+  onSearchChange,
+  onLoadMore,
+  hasMore = false,
+  isLoadingMore = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const selectRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: onLoadMore || (() => {}),
+    hasMore: !!onLoadMore && hasMore,
+    isLoading: isLoadingMore,
+  });
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -88,13 +104,21 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   };
 
-  // Filter options based on search query
-  const filteredOptions = enableSearch && searchQuery
+  // Filter options based on search query - only if external search is not provided
+  const filteredOptions = (enableSearch && searchQuery && !onSearchChange)
     ? options.filter((option) =>
       option.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (option.name && option.name.toLowerCase().includes(searchQuery.toLowerCase()))
     )
     : options;
+
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const query = e.target.value;
+    setSearchQuery(query);
+    if (onSearchChange) {
+      onSearchChange(query);
+    }
+  };
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
@@ -349,7 +373,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                         ref={searchInputRef}
                         type="text"
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={handleSearch}
                         placeholder={searchPlaceholder}
                         className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
                         onClick={(e) => e.stopPropagation()}
@@ -359,79 +383,101 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
 
                   {/* Options List */}
                   <div className="py-2">
-                    {filteredOptions.length === 0 ? (
+                    {filteredOptions.length === 0 && !isLoadingMore ? (
                       <div className="px-4 py-2 text-sm text-gray-500 text-center">
                         No options found
                       </div>
                     ) : (
-                      filteredOptions.map((option, index) => {
-                        const optionValue = option.id || option.value;
-                        const selected = isSelected(optionValue);
+                      <>
+                        {filteredOptions.map((option, index) => {
+                          const optionValue = option.id || option.value;
+                          const selected = isSelected(optionValue);
 
-                        return (
-                          <div
-                            key={index}
-                            onClick={() => handleOptionSelect(optionValue)}
-                            className={`flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors ${selected ? "bg-blue-50" : ""
-                              }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              {/* Show avatar */}
-                              {showAvatars && option.avatar && (
-                                isImageIcon(option.avatar) ? (
-                                  <Image
-                                    src={option.avatar}
-                                    alt={option.label || option.name || ""}
-                                    width={20}
-                                    height={20}
-                                    className="rounded-full"
-                                  />
-                                ) : (
-                                  <div className="w-5 h-5 flex items-center justify-center">
-                                    {React.createElement(option.avatar, { className: "w-full h-full" })}
-                                  </div>
-                                )
+                          return (
+                            <div
+                              key={index}
+                              onClick={() => handleOptionSelect(optionValue)}
+                              className={`flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors ${selected ? "bg-blue-50" : ""
+                                }`}
+                            >
+                              <div className="flex items-center gap-3">
+                                {/* Show avatar */}
+                                {showAvatars && option.avatar && (
+                                  isImageIcon(option.avatar) ? (
+                                    <Image
+                                      src={option.avatar}
+                                      alt={option.label || option.name || ""}
+                                      width={20}
+                                      height={20}
+                                      className="rounded-full"
+                                    />
+                                  ) : (
+                                    <div className="w-5 h-5 flex items-center justify-center">
+                                      {React.createElement(option.avatar, { className: "w-full h-full" })}
+                                    </div>
+                                  )
+                                )}
+                                {/* Show icon */}
+                                {showIcons && option.icon && (
+                                  isImageIcon(option.icon) ? (
+                                    <Image
+                                      src={option.icon}
+                                      alt={option.label}
+                                      width={20}
+                                      height={20}
+                                      className="rounded"
+                                    />
+                                  ) : (
+                                    <div
+                                      className="w-6 h-6 rounded flex items-center justify-center"
+                                      style={option.color ? { backgroundColor: hexToRgba(option.color, 0.1) } : {}}
+                                    >
+                                      {React.createElement(option.icon, {
+                                        className: "w-4 h-4",
+                                        style: { color: option.color || "inherit" }
+                                      })}
+                                    </div>
+                                  )
+                                )}
+                                {/* Show color dot (only if no icon) */}
+                                {option.color && !option.icon && (
+                                  <div
+                                    className={`w-3 h-3 rounded-full ${option.color.startsWith('bg-') ? option.color : ""}`}
+                                    style={!option.color.startsWith('bg-') ? { backgroundColor: option.color } : {}}
+                                  ></div>
+                                )}
+                                <span className="text-sm text-gray-900">
+                                  {option.label || option.name}
+                                </span>
+                              </div>
+                              {/* Checkmark for selected */}
+                              {selected && (
+                                <IoCheckmark className="w-4 h-4 text-blue-600" />
                               )}
-                              {/* Show icon */}
-                              {showIcons && option.icon && (
-                                isImageIcon(option.icon) ? (
-                                  <Image
-                                    src={option.icon}
-                                    alt={option.label}
-                                    width={20}
-                                    height={20}
-                                    className="rounded"
-                                  />
-                                ) : (
-                                  <div 
-                                    className="w-6 h-6 rounded flex items-center justify-center"
-                                    style={option.color ? { backgroundColor: hexToRgba(option.color, 0.1) } : {}}
-                                  >
-                                    {React.createElement(option.icon, { 
-                                        className: "w-4 h-4", 
-                                        style: { color: option.color || "inherit" } 
-                                    })}
-                                  </div>
-                                )
-                              )}
-                              {/* Show color dot (only if no icon) */}
-                              {option.color && !option.icon && (
-                                <div
-                                  className={`w-3 h-3 rounded-full ${option.color.startsWith('bg-') ? option.color : ""}`}
-                                  style={!option.color.startsWith('bg-') ? { backgroundColor: option.color } : {}}
-                                ></div>
-                              )}
-                              <span className="text-sm text-gray-900">
-                                {option.label || option.name}
-                              </span>
                             </div>
-                            {/* Checkmark for selected */}
-                            {selected && (
-                              <IoCheckmark className="w-4 h-4 text-blue-600" />
+                          );
+                        })}
+
+                        {/* Infinite Scroll Sentinel & Loading Indicators */}
+                        {onLoadMore && (
+                          <div className="py-2">
+                            {hasMore && observerRef && <div ref={observerRef} className="h-1" />}
+
+                            {isLoadingMore && (
+                              <div className="flex items-center justify-center py-2">
+                                <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                <span className="ml-2 text-[10px] text-gray-500 font-medium">Loading more...</span>
+                              </div>
+                            )}
+
+                            {!hasMore && filteredOptions.length > 0 && (
+                              <div className="text-center text-[10px] text-gray-400 py-1 uppercase tracking-wider font-medium">
+                                No more options
+                              </div>
                             )}
                           </div>
-                        );
-                      })
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

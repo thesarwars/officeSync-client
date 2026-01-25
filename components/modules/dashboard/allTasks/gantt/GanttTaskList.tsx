@@ -1,10 +1,11 @@
 "use client";
 import { AiOutlineDash } from "react-icons/ai";
+import { toast } from "sonner";
 
 
-import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
-import ArrowReturnLeftSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ArrowReturnLeft";
-import RemainderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Remainder";
+// import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
+import { BsCopy } from "react-icons/bs";
+// import RemainderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Remainder";
 
 import { Task } from "@/types/tasks/Tasks";
 
@@ -19,6 +20,13 @@ const GanttTaskList = ({
   selectedTaskId,
   onTaskSelect,
 }: GanttTaskListProps) => {
+  const handleCopyTaskUrl = (taskId: string) => {
+    const url = `${window.location.origin}/task/${taskId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      toast.success("Task URL copied to clipboard");
+    });
+  };
+
   const truncateText = (text: string, maxLength: number = 18) => {
     return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
   };
@@ -28,15 +36,12 @@ const GanttTaskList = ({
   };
 
   return (
-    <div className="w-full h-full overflow-y-auto overflow-x-hidden border-r border-gray-200 flex flex-col">
-      <div className="h-[60px] border-b border-gray-200 flex items-center justify-between px-4 py-4 bg-white">
+    <div className="w-full h-full border-r border-gray-200 flex flex-col bg-white overflow-hidden">
+      <div className="h-[60px] border-b border-gray-200 flex items-center justify-between px-4 py-4 bg-white sticky top-0 z-10 shrink-0">
         <h3 className="text-[16px] font-semibold text-gray-900">Task Name</h3>
-        <div className="flex items-center gap-10">
-           {/* Space for icons to align with rows */}
-        </div>
       </div>
 
-      <div className="flex-1 pb-10">
+      <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
         {tasks?.map((task) => {
           const isSelected = isTaskSelected(task?.id);
 
@@ -77,21 +82,32 @@ const GanttTaskList = ({
                 <div className="flex items-center gap-2">
                   <div className="shrink-0 relative group">
                     <AiOutlineDash className="w-5 h-5 text-gray-600" />
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                    <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                       {task?.priority || "Normal"}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
+                    {/* <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
                       <EmailSVGComponent className="w-4 h-4" color="#09090B" />
                     </button>
                     <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
                       <RemainderSVGComponent className="w-4 h-4" />
-                    </button>
-                    <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
-                      <ArrowReturnLeftSVGComponent className="w-4 h-4" />
-                    </button>
+                    </button> */}
+                    <div className="shrink-0 relative group">
+                      <button 
+                        className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopyTaskUrl(task?.id);
+                        }}
+                      >
+                        <BsCopy className="w-4 h-4" />
+                      </button>
+                      <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                        Copy task link
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

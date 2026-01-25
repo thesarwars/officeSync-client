@@ -6,12 +6,14 @@ interface ActivityLogsComponentProps {
   activities: ActivityLog[];
   isLoadingMore: boolean;
   observerRef: React.RefObject<HTMLDivElement | null>;
+  hasMore: boolean;
 }
 
 const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
   activities,
   isLoadingMore,
   observerRef,
+  hasMore,
 }) => {
   return (
     <div className="px-4 pb-4 border-b border-gray-200">
@@ -21,17 +23,23 @@ const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
         </button>
       </div> */}
       <div className="space-y-4 pt-2">
-        {activities.map((activity) => (
+        {activities.map((activity: ActivityLog) => (
           <ActivityLogItem key={activity.id} activity={activity} />
         ))}
 
         {/* Sentinel element for infinite scroll */}
-        <div ref={observerRef} className="h-4 w-full" />
+        {hasMore && <div ref={observerRef} className="h-4 w-full" />}
 
-        {isLoadingMore && (
+        {isLoadingMore && hasMore && (
           <div className="flex justify-center py-2">
             <LoadingSpinner className="h-8" iconClassName="w-6 h-6 text-blue-500" />
           </div>
+        )}
+
+        {!hasMore && activities.length > 0 && (
+           <div className="flex items-center justify-center py-4 text-gray-500 text-xs italic">
+             No more activity logs
+           </div>
         )}
       </div>
     </div>

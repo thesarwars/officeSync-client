@@ -35,7 +35,12 @@ export default function DashboardLayout({
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Desktop Sidebar - Hidden on mobile/tablet */}
       <div className="hidden lg:block">
-        <Sidebar projects={projects} isLoading={isLoading} isError={isError} />
+        <Sidebar
+          projects={projects}
+          isLoading={isLoading}
+          isError={isError}
+          onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+        />
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -77,10 +82,12 @@ export default function DashboardLayout({
       </div>
 
       {/* Create Project Drawer */}
-      <CreateProjectDrawer
-        isOpen={isCreateProjectOpen}
-        onClose={() => setIsCreateProjectOpen(false)}
-      />
+      {isCreateProjectOpen && (
+        <CreateProjectDrawer
+          isOpen={isCreateProjectOpen}
+          onClose={() => setIsCreateProjectOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -208,7 +208,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["Project","Task"],
     }),
 
     updateProjectTaskDuration: builder.mutation({
@@ -217,7 +217,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project","Task"],
      
     }),
 

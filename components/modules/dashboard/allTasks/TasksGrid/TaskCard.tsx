@@ -9,8 +9,9 @@ import { useGetSubTasksQuery } from "@/lib/api/tasksApi";
 import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWork";
-import { BsInfoSquare } from "react-icons/bs";
+// import { BsInfoSquare } from "react-icons/bs";
 import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
+import { AiOutlineDash } from "react-icons/ai";
 
 interface TaskCardProps {
   task: Task;
@@ -28,6 +29,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
   });
 
   const { data: subTasks } = useGetSubTasksQuery(task.id);
+  const subTaskCount = subTasks?.length || 0;
 
   const style = transform
     ? {
@@ -72,7 +74,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
           <div className="flex items-center gap-1">
             <TasksSVGComponent />
             <span className="text-sm text-gray-600 font-medium">
-              {subTasks?.length || 0}
+              {subTaskCount}
             </span>
           </div>
         </div>
@@ -163,7 +165,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
               </div>
             )}
             <div className="relative group/priority">
-              <BsInfoSquare className="w-4 h-4 text-blue-600 cursor-help" />
+              <AiOutlineDash className="w-5 h-5 text-blue-600 cursor-help" />
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover/priority:block bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap z-50 capitalize">
                 {task?.priority }
               </div>

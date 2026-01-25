@@ -2,7 +2,9 @@
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
 import ProjectContent from "@/components/modules/dashboard/allProjects/ProjectContent";
 import ProjectHeader from "@/components/modules/dashboard/allProjects/ProjectHeader";
-import { useState, useEffect, useRef } from "react";
+
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 
 const AllProjectsPage = () => {
   const [activeView, setActiveView] = useState("list");
@@ -13,6 +15,14 @@ const AllProjectsPage = () => {
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Filter and Sort State
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("New to Old");
+
+  // Fetch project statuses
+  const { data: statusesData } = useGetProjectStatusesQuery({});
+  const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+
   useEffect(() => {
     return () => {
       if (timeoutRef.current) {
@@ -20,6 +30,7 @@ const AllProjectsPage = () => {
       }
     };
   }, []);
+  
   const handleCreateProject = () => {
     setIsDrawerOpen(true);
   };
@@ -41,15 +52,19 @@ const AllProjectsPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50">
+    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
       <ProjectHeader onCreateProject={handleCreateProject} />
-
-      <div className="w-full h-full overflow-x-auto">
+      <div className="flex-1 overflow-hidden">
         <ProjectContent
           activeView={activeView}
-          onViewChange={setActiveView}
           ganttScrollToToday={ganttScrollToToday}
           ganttViewMode={ganttViewMode}
+          statusFilter={statusFilter}
+          sortBy={sortBy}
+          statuses={statuses}
+          onViewChange={setActiveView}
+          onStatusFilterChange={setStatusFilter}
+          onSortChange={setSortBy}
           onTodayClick={handleTodayClick}
           onMonthlyClick={handleMonthlyClick}
         />

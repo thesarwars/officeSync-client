@@ -93,7 +93,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({ tasks: initialTasks, statuses }) 
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-4 overflow-x-auto pb-4 ">
+      <div className="flex gap-4 overflow-x-auto h-full pb-4 ">
         {statuses?.map((status) => (
           <TaskColumn
             key={status?.id}

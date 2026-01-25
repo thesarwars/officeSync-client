@@ -26,13 +26,13 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
   return (
     <div
       ref={setNodeRef}
-      className="w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0"
+      className="w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0 h-full flex flex-col"
       style={style}
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 shrink-0">
         <div
-          className="flex items-center gap-2 px-3 py-1 rounded-full border"
+          className="flex items-center gap-2 px-3 py-1 rounded-full border shrink-0"
           style={{ backgroundColor: `${status?.color}15`, borderColor: `${status?.color}30` }}
         >
           <div
@@ -63,29 +63,33 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
       </div>
 
       {/* tasks */}
-      <div className="space-y-3">
+      <div className="flex-1 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-gray-200">
         {tasks?.map((task) => (
           <TaskCard key={task?.id} task={task} status={status} />
         ))}
       </div>
 
       {/* Modal for md and larger screens */}
-      <div className="hidden md:block">
-        <CreateTaskModal
-          isOpen={isDrawerOpen}
-          onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status?.id}
-        />
-      </div>
+      {isDrawerOpen && (
+        <div className="hidden md:block">
+          <CreateTaskModal
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            initialStatusId={status?.id}
+          />
+        </div>
+      )}
 
       {/* Drawer for sm and xs screens */}
-      <div className="block md:hidden">
-        <CreateTaskDrawer
-          isOpen={isDrawerOpen}
-          onClose={() => setIsDrawerOpen(false)}
-          initialStatusId={status?.id}
-        />
-      </div>
+      {isDrawerOpen && (
+        <div className="block md:hidden">
+          <CreateTaskDrawer
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            initialStatusId={status?.id}
+          />
+        </div>
+      )}
     </div>
   );
 };

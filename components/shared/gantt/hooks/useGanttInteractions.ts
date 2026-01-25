@@ -1,32 +1,192 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { DraggingTask, GanttProjectData } from "../types";
-import { COLUMN_WIDTH } from "./useGanttTimeline";
+import { DraggingTask, GanttProjectData, TimelineRange } from "../types";
+import { COLUMN_WIDTH, normalizeDate } from "./useGanttTimeline";
 
 interface OptimisticUpdate {
   startTime: Date;
   endTime: Date;
 }
 
+const formatToApiDate = (date: Date, isEnd = false) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}T${isEnd ? "23:59:59.000Z" : "00:00:00.000Z"}`;
+};
+
 export const useGanttInteractions = (
   projectData: GanttProjectData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => Promise<any>,
   updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => Promise<any>,
   expandTimelineIfNeeded: (date: Date) => void,
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>
+  scrollContainerRef: React.RefObject<HTMLDivElement | null>,
+  timelineRange: TimelineRange
 ) => {
   const [draggingTask, setDraggingTask] = useState<DraggingTask | null>(null);
   const [daysOffset, setDaysOffset] = useState(0);
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
+  
+  // Refs for tracking data across renders and in event listeners
   const lastSeenData = useRef<GanttProjectData | null>(null);
+  const lastTimelineStartRef = useRef<Date>(timelineRange.start);
+  const currentTimelineStartRef = useRef<Date>(timelineRange.start);
+  const isMounted = useRef(true);
+  const draggingTaskRef = useRef<DraggingTask | null>(null);
+  const daysOffsetRef = useRef(0);
+  const previousScrollWidth = useRef<number>(0);
+  const initialTimelineStartRef = useRef<Date | null>(null);
+  
+  // Animation Frame Refs for proper cancellation
+  const autoScrollRafRef = useRef<number | null>(null);
+  const interactionRafRef = useRef<number | null>(null);
+  const projectDataRef = useRef(projectData);
+
+  useEffect(() => {
+    projectDataRef.current = projectData;
+  }, [projectData]);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      const autoRaf = autoScrollRafRef.current;
+      const interactionRaf = interactionRafRef.current;
+      if (autoRaf !== null) {
+        cancelAnimationFrame(autoRaf);
+        autoScrollRafRef.current = null;
+      }
+      if (interactionRaf !== null) {
+        cancelAnimationFrame(interactionRaf);
+        interactionRafRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    // track both current and previous to detect shifts in the loop
+    lastTimelineStartRef.current = currentTimelineStartRef.current;
+    currentTimelineStartRef.current = timelineRange.start;
+  }, [timelineRange.start]);
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    const draggingTask = draggingTaskRef.current;
+    if (!draggingTask || !scrollContainerRef.current) return;
+
+    // We store current mouse position in a ref to be used by the auto-scroll loop
+    (draggingTask as any).currentClientX = e.clientX;
+
+    const scrollDelta = scrollContainerRef.current.scrollLeft - draggingTask.initialScrollLeft;
+    
+    // Calculate the shift in timeline origin (pixels added/removed from the left)
+    let originShiftPixels = 0;
+    if (initialTimelineStartRef.current) {
+        const currentStart = new Date(currentTimelineStartRef.current);
+        currentStart.setHours(0, 0, 0, 0);
+        const initialStart = new Date(initialTimelineStartRef.current);
+        initialStart.setHours(0, 0, 0, 0);
+        
+        const diffDays = Math.round((currentStart.getTime() - initialStart.getTime()) / (1000 * 60 * 60 * 24));
+        originShiftPixels = diffDays * COLUMN_WIDTH;
+    }
+
+    const deltaX = (e.clientX - draggingTask.startX) + scrollDelta - originShiftPixels;
+    const offset = Math.round(deltaX / COLUMN_WIDTH);
+
+    if (offset !== daysOffsetRef.current) {
+      daysOffsetRef.current = offset;
+      
+      if (interactionRafRef.current !== null) cancelAnimationFrame(interactionRafRef.current);
+      
+      interactionRafRef.current = requestAnimationFrame(() => {
+        if (!isMounted.current) return;
+        setDaysOffset(offset);
+        
+        const newStart = new Date(draggingTask.initialStartTime);
+        const newEnd = new Date(draggingTask.initialEndTime);
+
+        if (draggingTask.type === "move") {
+          newStart.setDate(newStart.getDate() + offset);
+          newEnd.setDate(newEnd.getDate() + offset);
+        } else if (draggingTask.type === "resize-start") {
+          newStart.setDate(newStart.getDate() + offset);
+          if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
+        } else if (draggingTask.type === "resize-end") {
+          newEnd.setDate(newEnd.getDate() + offset);
+          if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
+        }
+
+        expandTimelineIfNeeded(newStart);
+        expandTimelineIfNeeded(newEnd);
+        
+        interactionRafRef.current = null;
+      });
+    }
+  }, [expandTimelineIfNeeded, scrollContainerRef]);
+
+  const startAutoScrollLoop = useCallback(() => {
+    const loop = () => {
+      const draggingTask = draggingTaskRef.current;
+      const container = scrollContainerRef.current;
+      if (!isMounted.current || !draggingTask || !container) {
+          autoScrollRafRef.current = null;
+          return;
+      }
+
+      const clientX = (draggingTask as any).currentClientX;
+      if (clientX === undefined) {
+          autoScrollRafRef.current = requestAnimationFrame(loop);
+          return;
+      }
+
+      // 1. Viewport Stability: If timeline expanded to the left, adjust scrollLeft to keep content stable
+      // We use currentTimelineStartRef.current instead of timelineRange.start to avoid stale closure
+      const startShiftDays = Math.round((lastTimelineStartRef.current.getTime() - currentTimelineStartRef.current.getTime()) / (1000 * 60 * 60 * 24));
+      if (startShiftDays > 0) {
+        container.scrollLeft += startShiftDays * COLUMN_WIDTH;
+        if (draggingTaskRef.current) {
+          draggingTaskRef.current.initialScrollLeft += startShiftDays * COLUMN_WIDTH;
+        }
+        // Update lastTimelineStartRef to current after applying shift so we don't repeat it
+        lastTimelineStartRef.current = currentTimelineStartRef.current;
+      }
+
+      // 2. Proximity-based Auto-scrolling (Left and Right)
+      const containerRect = container.getBoundingClientRect();
+      const scrollThreshold = 100;
+      const baseScrollSpeed = 25;
+      const leftBound = containerRect.left + scrollThreshold;
+      const rightBound = containerRect.right - scrollThreshold;
+      
+      let scrollAmount = 0;
+      if (clientX > rightBound) {
+        const intensity = Math.min(1.5, (clientX - rightBound) / scrollThreshold);
+        scrollAmount = intensity * baseScrollSpeed;
+      } else if (clientX < leftBound) {
+        const intensity = Math.min(1.5, (leftBound - clientX) / scrollThreshold);
+        scrollAmount = -intensity * baseScrollSpeed;
+      }
+
+      if (scrollAmount !== 0) {
+        container.scrollLeft += scrollAmount;
+        // Re-trigger offset calculation logic
+        handleMouseMove({ clientX } as MouseEvent);
+      }
+
+      autoScrollRafRef.current = requestAnimationFrame(loop);
+    };
+
+    if (autoScrollRafRef.current === null) {
+        autoScrollRafRef.current = requestAnimationFrame(loop);
+    }
+  }, [handleMouseMove, scrollContainerRef]);
 
   const isMatch = useCallback((serverStart: string | Date, serverEnd: string | Date, optimistic: OptimisticUpdate) => {
     const sStart = new Date(serverStart).getTime();
     const sEnd = new Date(serverEnd).getTime();
     const oStart = optimistic.startTime.getTime();
     const oEnd = optimistic.endTime.getTime();
-    // Allow for slight differences in ISO strings if necessary, but getTime() is usually precise enough
     return Math.abs(sStart - oStart) < 1000 && Math.abs(sEnd - oEnd) < 1000;
   }, []);
 
@@ -40,6 +200,12 @@ export const useGanttInteractions = (
       const newMap = new Map(prev);
       let changed = false;
 
+      const taskMap = new Map(projectData.tasks.map(t => [t.taskId, t]));
+      const lastTaskMap = new Map(lastSeenData.current?.tasks.map(t => [t.taskId, t]) || []);
+      
+      const labelMap = new Map(projectData.labels.map(l => [l.labelId, l]));
+      const lastLabelMap = new Map(lastSeenData.current?.labels.map(l => [l.labelId, l]) || []);
+
       for (const [taskId, optimistic] of newMap.entries()) {
         const isLabel = taskId.includes("___");
         
@@ -49,8 +215,8 @@ export const useGanttInteractions = (
         let lastServerEnd: string | Date | undefined;
 
         if (!isLabel) {
-          const task = projectData.tasks.find(t => t.taskId === taskId);
-          const lastTask = lastSeenData.current?.tasks.find(t => t.taskId === taskId);
+          const task = taskMap.get(taskId);
+          const lastTask = lastTaskMap.get(taskId);
           if (task) {
             currentServerStart = task.startTime;
             currentServerEnd = task.endTime;
@@ -61,10 +227,11 @@ export const useGanttInteractions = (
           }
         } else {
           const [labelId, eventId] = taskId.split("___");
-          const label = projectData.labels.find(l => l.labelId === labelId);
+          const label = labelMap.get(labelId);
           const event = label?.events.find(e => e.eventId === eventId);
-          const lastLabel = lastSeenData.current?.labels.find(l => l.labelId === labelId);
+          const lastLabel = lastLabelMap.get(labelId);
           const lastEvent = lastLabel?.events.find(e => e.eventId === eventId);
+          
           if (event) {
             currentServerStart = event.activeFrom;
             currentServerEnd = event.activeTo;
@@ -76,14 +243,12 @@ export const useGanttInteractions = (
         }
 
         if (currentServerStart && currentServerEnd) {
-          // 1. Match Case: Server now has our optimistic data
           if (isMatch(currentServerStart, currentServerEnd, optimistic)) {
             newMap.delete(taskId);
             changed = true;
             continue;
           }
 
-          // 2. Conflict Case: Server data changed since we last saw it, but doesn't match our optimistic
           if (lastServerStart && lastServerEnd) {
             if (!isMatch(currentServerStart, currentServerEnd, { startTime: new Date(lastServerStart), endTime: new Date(lastServerEnd) })) {
               newMap.delete(taskId);
@@ -99,105 +264,53 @@ export const useGanttInteractions = (
     lastSeenData.current = projectData;
   }, [projectData, optimisticUpdates, isMatch]);
 
-  // Refs for stable access in event listeners
-  const draggingTaskRef = useRef<DraggingTask | null>(null);
-  const daysOffsetRef = useRef(0);
-  const previousScrollWidth = useRef<number>(0);
-
   const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
     e.stopPropagation();
+    
+    if (draggingTaskRef.current) return;
+
     const task = isLabel 
-      ? projectData?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
-      : projectData?.tasks.find((t) => t.taskId === taskId);
+      ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
+      : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
 
     if (!task || !scrollContainerRef.current) return;
 
     const initialDraggingState: DraggingTask = {
       taskId,
       isLabel,
-      initialStartTime: new Date(isLabel ? (task as any).activeFrom : (task as any).startTime),
-      initialEndTime: new Date(isLabel ? (task as any).activeTo : (task as any).endTime),
+      initialStartTime: normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime),
+      initialEndTime: normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime),
       type,
       startX: e.clientX,
       initialScrollLeft: scrollContainerRef.current.scrollLeft,
     };
 
+    initialTimelineStartRef.current = new Date(currentTimelineStartRef.current);
     draggingTaskRef.current = initialDraggingState;
     daysOffsetRef.current = 0;
+    
     setDraggingTask(initialDraggingState);
     setDaysOffset(0);
-  }, [projectData, scrollContainerRef]);
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    const draggingTask = draggingTaskRef.current;
-    if (!draggingTask || !scrollContainerRef.current) return;
-
-    // Adjust deltaX to account for scroll changes
-    const scrollDelta = scrollContainerRef.current.scrollLeft - draggingTask.initialScrollLeft;
-    const deltaX = (e.clientX - draggingTask.startX) + scrollDelta;
-    const offset = Math.round(deltaX / COLUMN_WIDTH);
-
-    if (offset !== daysOffsetRef.current) {
-      daysOffsetRef.current = offset;
-      setDraggingTask(prev => prev ? { ...prev } : null); // Trigger re-render
-      setDaysOffset(offset);
-      
-      const newStart = new Date(draggingTask.initialStartTime);
-      const newEnd = new Date(draggingTask.initialEndTime);
-
-      if (draggingTask.type === "move") {
-        newStart.setDate(newStart.getDate() + offset);
-        newEnd.setDate(newEnd.getDate() + offset);
-      } else if (draggingTask.type === "resize-start") {
-        newStart.setDate(newStart.getDate() + offset);
-        if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
-      } else if (draggingTask.type === "resize-end") {
-        newEnd.setDate(newEnd.getDate() + offset);
-        if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
-      }
-
-      // Store current scroll width before potential expansion
-      previousScrollWidth.current = scrollContainerRef.current.scrollWidth;
-
-      expandTimelineIfNeeded(newStart);
-      expandTimelineIfNeeded(newEnd);
-      
-      // Auto-scroll during resize to keep task visible
-      requestAnimationFrame(() => {
-        if (!scrollContainerRef.current) return;
-        
-        const container = scrollContainerRef.current;
-        const scrollWidthDiff = container.scrollWidth - previousScrollWidth.current;
-        
-        if (scrollWidthDiff > 0) {
-          container.scrollLeft += scrollWidthDiff;
-        }
-        
-        const taskRightEdge = (draggingTask.type === "resize-end" || draggingTask.type === "move") 
-          ? e.clientX - container.getBoundingClientRect().left + container.scrollLeft
-          : 0;
-        
-        if (taskRightEdge > 0) {
-          const viewportRight = container.scrollLeft + container.clientWidth;
-          const scrollThreshold = 100;
-          
-          if (taskRightEdge > viewportRight - scrollThreshold) {
-            const scrollAmount = taskRightEdge - (viewportRight - scrollThreshold);
-            container.scrollLeft += scrollAmount;
-          }
-        }
-        
-        previousScrollWidth.current = container.scrollWidth;
-      });
-    }
-  }, [expandTimelineIfNeeded, scrollContainerRef]);
+    (draggingTaskRef.current as any).currentClientX = e.clientX;
+    startAutoScrollLoop();
+  }, [scrollContainerRef, startAutoScrollLoop]);
 
   const handleMouseUp = useCallback(async () => {
     const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;
 
-    const offset = daysOffsetRef.current;
+    // Cleanup any pending frames
+    if (interactionRafRef.current !== null) {
+      cancelAnimationFrame(interactionRafRef.current);
+      interactionRafRef.current = null;
+    }
+    if (autoScrollRafRef.current !== null) {
+      cancelAnimationFrame(autoScrollRafRef.current);
+      autoScrollRafRef.current = null;
+    }
 
+    const offset = daysOffsetRef.current;
     const newStart = new Date(draggingTask.initialStartTime);
     const newEnd = new Date(draggingTask.initialEndTime);
 
@@ -214,7 +327,6 @@ export const useGanttInteractions = (
 
     const currentDraggingTask = { ...draggingTask };
     
-    // Apply optimistic update BEFORE clearing drag state
     if (offset !== 0) {
       setOptimisticUpdates(prev => {
         const newMap = new Map(prev);
@@ -226,22 +338,23 @@ export const useGanttInteractions = (
       });
     }
 
-    // Clear drag state
+    // Reset interaction refs and state
     draggingTaskRef.current = null;
     daysOffsetRef.current = 0;
     setDraggingTask(null);
     setDaysOffset(0);
     previousScrollWidth.current = 0;
+    initialTimelineStartRef.current = null;
 
-    if (offset !== 0 && projectData) {
+    if (offset !== 0 && projectDataRef.current) {
       try {
         if (!currentDraggingTask.isLabel) {
           const res = await updateTaskDuration({
-            id: projectData?.project?.id,
+            id: projectDataRef.current?.project?.id,
             taskId: currentDraggingTask.taskId,
             data: {
-              startTime: newStart.toISOString(),
-              endTime: newEnd.toISOString(),
+              startTime: formatToApiDate(newStart),
+              endTime: formatToApiDate(newEnd, true),
             },
           });
 
@@ -251,16 +364,15 @@ export const useGanttInteractions = (
           
           toast.success("Task updated");
         } else {
-          // Label event update
           const [labelId, eventId] = currentDraggingTask.taskId.split("___");
           
           const res = await updateLabelEvent({
-            id: projectData?.project?.id,
+            id: projectDataRef.current?.project?.id,
             labelId,
             eventId,
             data: {
-              activeFrom: newStart.toISOString(),
-              activeTo: newEnd.toISOString(),
+              activeFrom: formatToApiDate(newStart),
+              activeTo: formatToApiDate(newEnd, true),
             },
           });
 
@@ -271,6 +383,7 @@ export const useGanttInteractions = (
           toast.success("Label event updated");
         }
       } catch (error: any) {
+        if (!isMounted.current) return;
         console.error("Failed to update duration:", error);
         setOptimisticUpdates(prev => {
           const newMap = new Map(prev);
@@ -280,16 +393,17 @@ export const useGanttInteractions = (
         toast.error(error?.message || `Failed to update ${currentDraggingTask.isLabel ? "label event" : "task"}`);
       }
     }
-  }, [projectData, updateTaskDuration, updateLabelEvent]);
+  }, [updateTaskDuration, updateLabelEvent]);
 
   useEffect(() => {
-    if (draggingTask) {
-      window.addEventListener("mousemove", handleMouseMove);
+    // Only attach if dragging is initiated
+    const isDragging = draggingTask !== null;
+    
+    if (isDragging) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
       window.addEventListener("mouseup", handleMouseUp);
-    } else {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
     }
+    
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);

@@ -45,7 +45,7 @@ if (name !== prevName) {
   };
 
 const handleSave = useCallback((content: string) => {
-  onUpdate("shortSummary", content);
+  return onUpdate("shortSummary", content);
 }, [onUpdate]);
 
 const handleNameSave = useCallback(() => {

@@ -19,10 +19,13 @@ import {
   FaPlus, 
   FaSitemap, 
   FaFolderTree,
-  FaArrowRightArrowLeft
+  FaArrowRightArrowLeft,
+  FaTrash,
+  FaPenToSquare
 } from "react-icons/fa6";
 import { ActivityLog } from "../../types/ActivityLogs";
 import moment from "moment";
+import SafeHtml from "@/components/shared/SafeHtml";
 
 export interface ActivityContent {
   text: React.ReactNode;
@@ -81,10 +84,11 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       break;
 
     case "team_changed":
-      text = (
+     text = (
         <>
-          {actorName} shifted {getEntityName()} to team{" "}
-          <span className="font-medium text-gray-800">{payload?.team?.name}</span>
+          {actorName} moved {getEntityName()} from{" "}
+          <span className="font-medium text-gray-800">{payload?.oldValue?.name || "None"}</span> to{" "}
+          <span className="font-medium text-gray-800">{payload?.newValue?.name}</span> team
         </>
       );
       icon = <FaUsers className="text-indigo-500" />;
@@ -119,20 +123,57 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaTag className="text-gray-400" />;
       break;
 
-    case "dates_changed":
-      text = (
-        <>
-          {actorName} updated {getEntityName()} dates
-        </>
-      );
+  case "dates_changed":
+      const oldDates = payload?.oldValue;
+      const newDates = payload?.newValue;
+      
+      const formatDate = (dateStr: string) => moment(dateStr).format("MMM DD, YYYY");
+      
+      const oldStartDate = oldDates?.startDate ? formatDate(oldDates.startDate) : "None";
+      const oldEndDate = oldDates?.endDate ? formatDate(oldDates.endDate) : "None";
+      const newStartDate = newDates?.startDate ? formatDate(newDates.startDate) : "None";
+      const newEndDate = newDates?.endDate ? formatDate(newDates.endDate) : "None";
+      
+      const startDateChanged = oldDates?.startDate !== newDates?.startDate;
+      const endDateChanged = oldDates?.endDate !== newDates?.endDate;
+      
+      if (startDateChanged && endDateChanged) {
+        text = (
+          <>
+            {actorName} changed {getEntityName()} dates from{" "}
+            <span className="font-medium text-gray-800">{oldStartDate} - {oldEndDate}</span> to{" "}
+            <span className="font-medium text-gray-800">{newStartDate} - {newEndDate}</span>
+          </>
+        );
+      } else if (startDateChanged) {
+        text = (
+          <>
+            {actorName} changed start date from{" "}
+            <span className="font-medium text-gray-800">{oldStartDate}</span> to{" "}
+            <span className="font-medium text-gray-800">{newStartDate}</span>
+          </>
+        );
+      } else if (endDateChanged) {
+        text = (
+          <>
+            {actorName} changed end date from{" "}
+            <span className="font-medium text-gray-800">{oldEndDate}</span> to{" "}
+            <span className="font-medium text-gray-800">{newEndDate}</span>
+          </>
+        );
+      } else {
+        text = <>{actorName} updated {getEntityName()} dates</>;
+      }
+      
       icon = <FaCalendarDays className="text-teal-500" />;
       break;
 
     case "budget_changed":
       text = (
         <>
-          {actorName} updated budget to{" "}
-          <span className="font-medium text-gray-800">${payload?.newValue}</span>
+          {actorName} changed budget from{" "}
+          <span className="font-medium text-gray-800">${payload?.oldValue?.toLocaleString() || "0"}</span> to{" "}
+          <span className="font-medium text-gray-800">${payload?.newValue?.toLocaleString()}</span>
         </>
       );
       icon = <FaWallet className="text-yellow-600" />;
@@ -147,22 +188,83 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaRegCommentDots className="text-blue-400" />;
       break;
 
-    case "note_added":
+    case "comment_changed":
       text = (
         <>
+          {actorName} edited a comment
+        </>
+      );
+      icon = <FaPenToSquare className="text-blue-400" />;
+      break;
+
+    case "comment_removed":
+      text = (
+        <>
+          {actorName} deleted a comment
+        </>
+      );
+      icon = <FaTrash className="text-red-400" />;
+      break;
+
+    case "note_added":
+     text = (
+        <>
           {actorName} added a note
+          {payload?.preview && (
+            <>
+              :{" "}
+              <span className="italic text-gray-600">
+                <SafeHtml html={payload.preview} />
+              </span>
+            </>
+          )}
         </>
       );
       icon = <FaNoteSticky className="text-yellow-500" />;
       break;
 
+    case "note_changed":
+    text = (
+        <>
+          {actorName} edited a note
+          {payload?.newValue?.preview && (
+            <>
+              :{" "}
+              <span className="italic text-gray-600">
+                <SafeHtml html={payload.newValue.preview} />
+              </span>
+            </>
+          )}
+        </>
+      );
+      icon = <FaPenToSquare className="text-yellow-500" />;
+      break;
+
+    case "note_removed":
+      text = (
+        <>
+          {actorName} deleted a note
+        </>
+      );
+      icon = <FaTrash className="text-red-400" />;
+      break;
+
     case "file_uploaded":
       text = (
         <>
-          {actorName} uploaded <span className="font-medium text-gray-800">{payload?.file?.name}</span>
+          {actorName} uploaded this file: <span className="font-medium text-gray-800">{payload?.fileName}</span>
         </>
       );
       icon = <FaCloudArrowUp className="text-blue-600" />;
+      break;
+
+    case "file_removed":
+      text = (
+        <>
+          {actorName} removed this file: <span className="font-medium text-gray-800">{payload?.fileName}</span>
+        </>
+      );
+      icon = <FaTrash className="text-red-600" />;
       break;
 
     case "update_posted":
@@ -173,6 +275,25 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
         </>
       );
       icon = <FaBullhorn className="text-pink-500" />;
+      break;
+
+    case "update_changed":
+      text = (
+        <>
+          {actorName} edited a project update:{" "}
+          <span className="italic text-gray-600">&quot;{payload?.preview}&quot;</span>
+        </>
+      );
+      icon = <FaPenToSquare className="text-pink-500" />;
+      break;
+
+    case "update_removed":
+      text = (
+        <>
+          {actorName} removed a project update
+        </>
+      );
+      icon = <FaTrash className="text-red-500" />;
       break;
 
     case "email_linked":
@@ -188,6 +309,11 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
     case "message_linked":
       text = <>{actorName} linked a message</>;
       icon = <FaMessage className="text-green-500" />;
+      break;
+
+    case "message_unlinked":
+      text = <>{actorName} unlinked a message</>;
+      icon = <FaMessage className="text-gray-500" />;
       break;
 
     case "task_created":
@@ -216,12 +342,62 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       break;
 
     case "project_changed":
-      text = <>{actorName} moved task to another project</>;
+      text = (
+        <>
+          {actorName} moved task from{" "}
+          <span className="font-medium text-gray-800">{payload?.oldValue?.name || "None"}</span> to{" "}
+          <span className="font-medium text-gray-800">{payload?.newValue?.name}</span> project
+        </>
+      );
       icon = <FaArrowRightArrowLeft className="text-gray-600" />;
       break;
+    
+      case "created":
+      text = (
+        <>
+          {actorName} created {getEntityName()}{" "}
+          {payload?.name && <span className="font-medium text-gray-800">{payload.name}</span>}
+        </>
+      );
+      icon = <FaPlus className="text-green-500" />;
+      break;
 
-    default:
-      text = <>{actorName} performed {action.replace("_", " ")}</>;
+    case "updated":
+      const changes = payload?.changes;
+      const changedFields = changes ? Object.keys(changes).filter(key => changes[key] !== null && changes[key] !== false) : [];
+      
+      if (changedFields.length === 1 && changes?.name) {
+        text = (
+          <>
+            {actorName} renamed {getEntityName()} from{" "}
+            <span className="font-medium text-gray-800">{changes.name.oldValue}</span> to{" "}
+            <span className="font-medium text-gray-800">{changes.name.newValue}</span>
+          </>
+        );
+      } else if (changedFields.length > 0) {
+        text = (
+          <>
+            {actorName} updated {getEntityName()} {changedFields.join(", ")}
+          </>
+        );
+      } else {
+        text = <>{actorName} updated {getEntityName()}</>;
+      }
+      icon = <FaPenToSquare className="text-blue-500" />;
+      break;
+
+    case "deleted":
+      text = (
+        <>
+          {actorName} deleted {getEntityName()}{" "}
+          {payload?.name && <span className="font-medium text-gray-800">{payload.name}</span>}
+        </>
+      );
+      icon = <FaTrash className="text-red-500" />;
+      break;
+
+   default:
+      text = <>{actorName} performed {(action as string).replace(/_/g, " ")}</>;
       icon = <FaRegCircleCheck className="text-gray-400" />;
   }
 

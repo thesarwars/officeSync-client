@@ -38,7 +38,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       summary: "",
       status: "",
       priority: "medium",
-      assignee: null as string | null,
+      assignees: [] as string[],
       labelIds: [] as string[],
       startDate: null as string | null,
       endDate: null as string | null,
@@ -59,13 +59,13 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const [
     currentStatus,
     currentPriority,
-    currentAssignee,
+    currentAssignees,
     currentLabelIds,
     currentStartDate,
     currentEndDate
   ] = useWatch({ 
     control, 
-    name: ["status", "priority", "assignee", "labelIds", "startDate", "endDate"] 
+    name: ["status", "priority", "assignees", "labelIds", "startDate", "endDate"] 
   });
 
   // Set default status once data is loaded
@@ -104,7 +104,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       name: data.title || null,
       shortSummary: isHtmlEmpty(data.summary) ? "" : data.summary,
       statusId: data.status || null,
-      assignees: data.assignee ? [data.assignee] : [],
+      assignees: data.assignees || [],
       priority: data.priority || null,
       labelIds: data.labelIds || [],
       startDate: data.startDate || null,
@@ -147,9 +147,9 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
     return getTeamIcon(teamIcon);
   }, [teamIcon]);
 
-  const selectedMember = useMemo(() => 
-    members.find((m: any) => m.id === currentAssignee),
-    [members, currentAssignee]
+  const selectedMembers = useMemo(() => 
+    members.filter((m: any) => currentAssignees?.includes(m.id)),
+    [members, currentAssignees]
   );
 
   const selectedLabelData = useMemo(() => 
@@ -170,7 +170,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   const handleToggleAssignee = () => setIsAssigneeOpen(prev => !prev);
   const handleCloseAssignee = () => setIsAssigneeOpen(false);
   const handleSelectAssignees = (assigneeIds: string[]) => {
-    setValue("assignee", assigneeIds?.length > 0 ? assigneeIds[0] : null);
+    setValue("assignees", assigneeIds);
   };
 
   const handleToggleLabel = () => setIsLabelOpen(prev => !prev);
@@ -278,22 +278,26 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               onClick={handleToggleAssignee}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-              {selectedMember ? (
-                <>
-                  {selectedMember.avatarUrl ? (
-                    <Image
-                      src={selectedMember.avatarUrl}
-                      alt="Assignee"
-                      width={20}
-                      height={20}
-                      className="rounded-full"
-                    />
-                  ) : (
-                    <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px]">
-                      {selectedMember?.displayName.slice(0, 1)}
+              {selectedMembers.length > 0 ? (
+                <div className="flex items-center -space-x-2">
+                  {selectedMembers.map((member: any, idx: number) => (
+                    <div key={member.id} className="relative" style={{ zIndex: selectedMembers.length - idx }}>
+                      {member.avatarUrl ? (
+                        <Image
+                          src={member.avatarUrl}
+                          alt={member.displayName}
+                          width={24}
+                          height={24}
+                          className="rounded-full border-2 border-white"
+                        />
+                      ) : (
+                        <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px] border-2 border-white">
+                          {member.displayName.slice(0, 1)}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </>
+                  ))}
+                </div>
               ) : (
                 <DefaultAssignSVGComponent color="#18181a" className="w-5 h-5 sm:w-6 sm:h-6" />
               )}
@@ -301,7 +305,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
             <AssigneeDropdown
               isOpen={isAssigneeOpen}
               onClose={handleCloseAssignee}
-              selectedAssignees={currentAssignee ? [currentAssignee] : []}
+              selectedAssignees={currentAssignees || []}
               onSelectAssignees={handleSelectAssignees}
               buttonRef={assigneeButtonRef}
             />

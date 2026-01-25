@@ -330,6 +330,7 @@ const AllActivitiesComponent = () => {
             onDeleteTask={(id: string) => handleOpenDelete("task", id)}
             observerRef={observerRef}
             isLoadingMore={isLoadingMore}
+            hasMore={hasMore}
           />
         </div>
       </div>

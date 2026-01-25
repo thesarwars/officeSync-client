@@ -3,7 +3,6 @@
 
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
-import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 import CollapsedSidebar from "./CollapsedSidebar";
 import OpenSidebar from "./OpenSidebar";
 
@@ -11,19 +10,19 @@ interface SidebarProps {
   projects: any[];
   isLoading: boolean;
   isError: boolean;
+  onOpenCreateProject: () => void;
 }
 
-const Sidebar = ({ projects, isLoading, isError }: SidebarProps) => {
+const Sidebar = ({ projects, isLoading, isError, onOpenCreateProject }: SidebarProps) => {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
   return (
     <>
       {/* Mobile/Tablet/Laptop (LG and below) - Always Collapsed */}
       <CollapsedSidebar
         className="block xl:hidden"
-        onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+        onOpenCreateProject={onOpenCreateProject}
         projects={projects}
         isLoading={isLoading}
         isError={isError}
@@ -36,7 +35,7 @@ const Sidebar = ({ projects, isLoading, isError }: SidebarProps) => {
           className="hidden xl:flex"
           showToggle={true}
           onToggle={() => setIsCollapsed(false)}
-          onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+          onOpenCreateProject={onOpenCreateProject}
           projects={projects}
           isLoading={isLoading}
           isError={isError}
@@ -46,18 +45,13 @@ const Sidebar = ({ projects, isLoading, isError }: SidebarProps) => {
         <OpenSidebar
           className="hidden xl:flex"
           onToggle={() => setIsCollapsed(true)}
-          onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+          onOpenCreateProject={onOpenCreateProject}
           projects={projects}
           isLoading={isLoading}
           isError={isError}
           pathname={pathname}
         />
       )}
-
-      <CreateProjectDrawer
-        isOpen={isCreateProjectOpen}
-        onClose={() => setIsCreateProjectOpen(false)}
-      />
     </>
   );
 };

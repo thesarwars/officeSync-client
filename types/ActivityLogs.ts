@@ -12,9 +12,16 @@ export type ActivityAction =
   | 'dates_changed'
   | 'budget_changed'
   | 'comment_added'
+  | 'comment_changed'
+  | 'comment_removed'
   | 'note_added'
+  | 'note_changed'
+  | 'note_removed'
   | 'file_uploaded'
+  | 'file_removed'
   | 'update_posted'
+  | 'update_changed'
+  | 'update_removed'
   | 'email_linked'
   | 'email_unlinked'
   | 'message_linked'
@@ -22,7 +29,11 @@ export type ActivityAction =
   | 'task_created'
   | 'subtask_created'
   | 'parent_changed'
-  | 'project_changed';
+  | 'project_changed'
+  | 'created'
+  | 'updated'
+  | 'deleted';
+
 
 export interface ActivityActor {
   id: string;

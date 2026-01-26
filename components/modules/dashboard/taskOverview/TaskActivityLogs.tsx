@@ -1,17 +1,40 @@
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ActivityLog } from "../../../../types/ActivityLogs";
 import { useGetTaskActivitiesQuery } from "../../../../lib/api/tasksApi";
 import ActivityLogsSection from "../commonComponent/ActivityLogs/ActivityLogsSection";
 
 const TaskActivityLogs = () => {
     const { id } = useParams();
     const [page, setPage] = useState(1);
+    const [accumulatedActivities, setAccumulatedActivities] = useState<ActivityLog[]>([]);
 
     const { data, isLoading, isError, isFetching } = useGetTaskActivitiesQuery({
         id: id as string,
         page,
-        limit: 15,
+        limit: 20,
     });
+
+    // Reset and accumulation logic
+    useEffect(() => {
+        queueMicrotask(() => {
+            setAccumulatedActivities([]);
+            setPage(1);
+        });
+    }, [id]);
+
+    useEffect(() => {
+        if (data?.data) {
+            queueMicrotask(() => {
+                setAccumulatedActivities((prev) => {
+                    if (page === 1) return data.data;
+                    const existingIds = new Set(prev.map((a) => a.id));
+                    const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
+                    return [...prev, ...newItems];
+                });
+            });
+        }
+    }, [data, page]);
 
     const handleLoadMore = () => {
         if (data?.meta?.hasNext && !isFetching) {
@@ -21,7 +44,7 @@ const TaskActivityLogs = () => {
 
     return (
         <ActivityLogsSection
-            activities={data?.data || []}
+            activities={accumulatedActivities}
             isLoading={isLoading && page === 1}
             isError={isError}
             hasNext={data?.meta?.hasNext || false}

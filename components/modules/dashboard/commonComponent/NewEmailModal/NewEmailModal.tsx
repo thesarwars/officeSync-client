@@ -19,12 +19,22 @@ interface NewEmailModalProps {
   entityType: string; // "task" or "project"
   entityId: string;
   projectId?: string;
+  initialProject?: any;
+  initialTask?: any;
 }
 
-const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityType, entityId, projectId }) => {
+const NewEmailModal: React.FC<NewEmailModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  entityType, 
+  entityId, 
+  projectId,
+  initialProject,
+  initialTask
+}) => {
   const [formData, setFormData] = useState({
-    project: entityType === "project" ? entityId : (projectId || ""),
-    task: entityType === "task" ? entityId : "",
+    project: (entityType === "project" ? entityId : (projectId || "")) || (initialProject?.id?.toString() || ""),
+    task: (entityType === "task" ? entityId : "") || (initialTask?.id?.toString() || ""),
     reminder: "",
     to: [] as string[],
     cc: [] as string[],
@@ -59,7 +69,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   const [sendEmail, { isLoading: isSending }] = useSendEmailMutation();
 
   // Fetch Profile Settings for signature
-  const { data: profileSettings } = useGetProfileSettingsQuery({});
+  const { data: profileSettings } = useGetProfileSettingsQuery({}, { skip: !isOpen });
   const signature = profileSettings?.data?.signature;
 
   // Fetch Projects
@@ -72,7 +82,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
     search: debouncedProjectSearch,
     page: projectPage,
     limit: 20
-  });
+  }, { skip: !isOpen });
 
   // Fetch Tasks for selected project
   const { 
@@ -110,11 +120,8 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   // Accumulate Projects during render
   if (projectsResponse && projectsResponse !== lastProjectsResponse) {
     setLastProjectsResponse(projectsResponse);
-    const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
-    const pagination = projectsResponse.pagination || {};
-    const totalPages = pagination.totalPages || 1;
-    const currentPage = pagination.currentPage || projectPage;
-    const hasMore = currentPage < totalPages;
+    const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
+    const hasMore = newItems.length >= 20; // limit is 20
     
     setProjectsData(prev => {
       if (projectPage === 1) {
@@ -132,11 +139,8 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   // Accumulate Tasks during render
   if (tasksResponse && tasksResponse !== lastTasksResponse) {
     setLastTasksResponse(tasksResponse);
-    const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
-    const pagination = tasksResponse.pagination || {};
-    const totalPages = pagination.totalPages || 1;
-    const currentPage = pagination.currentPage || taskPage;
-    const hasMore = currentPage < totalPages;
+    const newItems = Array.isArray(tasksResponse.data) ? tasksResponse.data : (Array.isArray(tasksResponse) ? tasksResponse : []);
+    const hasMore = newItems.length >= 20; // limit is 20
     
     setTasksData(prev => {
       if (taskPage === 1) {
@@ -152,20 +156,40 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   }
 
   const projectOptions = useMemo(() => {
-    return projectsData.items.map((p: { id: string | number; name: string; icon?: string | null }) => ({
+    const options = projectsData.items.map((p: { id: string | number; name: string; icon?: string | null }) => ({
       id: p.id.toString(),
       name: p.name,
       icon: p.icon,
     }));
-  }, [projectsData.items]);
+
+    // Inject initial project if not present
+    if (initialProject && !options.find(o => o.id === String(initialProject.id))) {
+      options.unshift({
+        id: String(initialProject.id),
+        name: initialProject.name,
+        icon: initialProject.icon
+      });
+    }
+    return options;
+  }, [projectsData.items, initialProject]);
 
   const taskOptions = useMemo(() => {
-    return tasksData.items.map((t: { id: string | number; name: string; status?: { color?: string } }) => ({
+    const options = tasksData.items.map((t: { id: string | number; name: string; status?: { color?: string } }) => ({
       id: t.id.toString(),
       name: t.name,
       color: t.status?.color
     }));
-  }, [tasksData.items]);
+
+    // Inject initial task if not present
+    if (initialTask && !options.find(o => o.id === String(initialTask.id))) {
+      options.unshift({
+        id: String(initialTask.id),
+        name: initialTask.name,
+        color: initialTask.status?.color
+      });
+    }
+    return options;
+  }, [tasksData.items, initialTask]);
 
   const handleProjectSearch = (query: string) => {
     setProjectSearch(query);

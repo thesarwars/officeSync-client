@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
@@ -7,15 +8,17 @@ import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
-import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
-import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
-import { Task } from "@/types/tasks/Tasks";
-import CreateTaskWithAllFieldsModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
-import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
+import dynamic from "next/dynamic";
 import TaskActivityLogs from "../TaskActivityLogs";
 
+// Lazy-loaded components
+const NewEmailModal = dynamic(() => import("../../commonComponent/NewEmailModal/NewEmailModal"));
+const AddNoteModal = dynamic(() => import("../../commonComponent/AddNoteModal/AddNoteModal"));
+const CreateTaskWithAllFieldsModal = dynamic(() => import("@/components/shared/TaskModal/CreateTaskWithAllFieldsModal"));
+const CreateTaskDrawer = dynamic(() => import("@/components/shared/TaskModal/CreateTaskDrawerWithAllFields"));
+
 interface RightSideTaskDetailsProps {
-  task: Task;
+  task: any;
 }
 
 const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => {
@@ -78,36 +81,46 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
       </div>
 
       {/* Modals */}
-      <NewEmailModal
-        key={task.id}
-        isOpen={isEmailModalOpen}
-        onClose={() => setIsEmailModalOpen(false)}
-        entityType="task"
-        entityId={task?.id}
-        projectId={task?.project?.id}
+      {isEmailModalOpen && (
+        <NewEmailModal
+          key={task.id}
+          isOpen={isEmailModalOpen}
+          onClose={() => setIsEmailModalOpen(false)}
+          entityType="task"
+          entityId={task?.id}
+          projectId={task?.project?.id}
+        initialProject={task?.project}
+        initialTask={task}
       />
-      <AddNoteModal
-        isOpen={isNoteModalOpen}
-        onClose={() => setIsNoteModalOpen(false)}
-        noteType="task"
-        entityId={task?.id}
-      />
+      )}
+      {isNoteModalOpen && (
+        <AddNoteModal
+          isOpen={isNoteModalOpen}
+          onClose={() => setIsNoteModalOpen(false)}
+          noteType="task"
+          entityId={task?.id}
+        />
+      )}
 
       <div className="md:hidden">
-        <CreateTaskDrawer
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={task?.project?.id}
-          parentTaskId={task?.id}
-        />
+        {isTaskModalOpen && (
+          <CreateTaskDrawer
+            isOpen={isTaskModalOpen}
+            onClose={() => setIsTaskModalOpen(false)}
+            projectId={task?.project?.id}
+            parentTaskId={task?.id}
+          />
+        )}
       </div>
       <div className="hidden md:block">
-        <CreateTaskWithAllFieldsModal
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={task?.project?.id}
-          parentTaskId={task?.id}
-        />
+        {isTaskModalOpen && (
+          <CreateTaskWithAllFieldsModal
+            isOpen={isTaskModalOpen}
+            onClose={() => setIsTaskModalOpen(false)}
+            projectId={task?.project?.id}
+            parentTaskId={task?.id}
+          />
+        )}
       </div>
     </>
   );

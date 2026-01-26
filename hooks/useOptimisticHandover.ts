@@ -3,51 +3,36 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 
-
 export function useOptimisticHandover<T extends Record<string, any>>(serverData: T | null | undefined) {
   const [optimisticUpdates, setOptimisticUpdates] = useState<Partial<T>>({});
   const lastSeenServer = useRef<T | null>(null);
 
-  // Computed display data: server data overlaid with optimistic updates
   const displayData = useMemo(() => {
     if (!serverData) return null;
     return { ...serverData, ...optimisticUpdates } as T;
   }, [serverData, optimisticUpdates]);
 
-  const serverDataToIdString = useCallback((data: any[]): string => {
-    return data
-      .map((item) => (item?.id ? String(item.id) : String(item)))
-      .sort()
-      .join(",");
+  // generate only id string for comparison
+  const getComparableValue = useCallback((val: any): string => {
+    if (val == null) return "";
+    
+    // if array (assignees, labels), sort ids string
+    if (Array.isArray(val)) {
+      return val
+        .map((item) => (item?.id ? String(item.id) : String(item)))
+        .sort()
+        .join(",");
+    }
+
+    // if object (status, team), only id
+    if (typeof val === "object" && val.id) {
+      return String(val.id);
+    }
+
+    // otherwise string
+    return String(val);
   }, []);
 
-
-  const isMatch = useCallback((serverVal: any, optimisticVal: any): boolean => {
-    if (serverVal === optimisticVal) return true;
-    if (!serverVal || !optimisticVal) return false;
-
-    // Handle arrays (e.g., assignees)
-    if (Array.isArray(serverVal) && Array.isArray(optimisticVal)) {
-      if (serverVal.length !== optimisticVal.length) return false;
-      // Compare by IDs if available
-      const serverIds = serverDataToIdString(serverVal);
-      const optimisticIds = serverDataToIdString(optimisticVal);
-      return serverIds === optimisticIds;
-    }
-
-    // Handle objects with IDs (e.g., status, team, project)
-    if (typeof serverVal === "object" && typeof optimisticVal === "object") {
-      if (serverVal.id && optimisticVal.id) {
-        return serverVal.id === optimisticVal.id;
-      }
-    }
-
-    return false;
-  }, [serverDataToIdString]);
-
-  /**
-   * Effect to clear optimistic state when server state catches up or changes.
-   */
   useEffect(() => {
     if (!serverData || Object.keys(optimisticUpdates).length === 0) {
       lastSeenServer.current = serverData || null;
@@ -60,30 +45,39 @@ export function useOptimisticHandover<T extends Record<string, any>>(serverData:
 
       for (const key in next) {
         const field = key as keyof T;
-        const currentOptimisticVal = next[field];
-        const currentServerVal = serverData[field];
-        const lastServerVal = lastSeenServer.current ? lastSeenServer.current[field] : undefined;
+        const optimisticVal = getComparableValue(next[field]);
+        const currentServerVal = getComparableValue(serverData[field]);
+        const lastServerVal = getComparableValue(lastSeenServer.current?.[field]);
 
-        // 1. Match: server value now equals optimistic value
-        if (isMatch(currentServerVal, currentOptimisticVal)) {
+        // 1. Matching (Success Handover): server value now equals optimistic value
+        if (optimisticVal === currentServerVal) {
           delete next[field];
           changed = true;
           continue;
         }
 
-        // 2. Conflict: server value changed to something else entirely
-        // checking against lastSeenServer avoids infinite loops or clearing on irrelevant server ticks
-        if (lastSeenServer.current && !isMatch(currentServerVal, lastServerVal)) {
-          delete next[field];
-          changed = true;
+        /**
+         * 2. Conflict Detection:
+         * if server data changed (current != last) 
+         * and it doesn't match our optimistic value,
+         * then we only delete optimistic state.
+         */
+        if (lastSyncedServerExists() && currentServerVal !== lastServerVal) {
+             // if server data changed but it doesn't match our optimistic value
+             delete next[field];
+             changed = true;
         }
+      }
+
+      function lastSyncedServerExists() {
+        return lastSeenServer.current !== null;
       }
 
       return changed ? next : prev;
     });
 
     lastSeenServer.current = serverData || null;
-  }, [serverData, optimisticUpdates, isMatch]);
+  }, [serverData, optimisticUpdates, getComparableValue]);
 
   const clearOptimistic = useCallback(() => setOptimisticUpdates({}), []);
   

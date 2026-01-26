@@ -39,7 +39,7 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTa
         handleCloseEditorModal,
         handleSaveSummary,
         onSubmit,
-    } = useCreateTask({ onClose, initialStatusId, initialProjectId: projectId, parentTaskId });
+    } = useCreateTask({ onClose, isOpen, initialStatusId, initialProjectId: projectId, parentTaskId });
 
     if (!isOpen) return null;
 

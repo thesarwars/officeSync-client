@@ -97,11 +97,8 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
   // Accumulate Projects during render
   if (projectsResponse && projectsResponse !== lastResponse) {
     setLastResponse(projectsResponse);
-    const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
-    const pagination = projectsResponse.pagination || {};
-    const totalPages = pagination.totalPages || 1;
-    const currentPage = pagination.currentPage || page;
-    const hasMoreItems = currentPage < totalPages;
+    const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
+    const hasMoreItems = newItems.length >= 10; // limit is 10
 
     setProjectsData(prev => {
       if (page === 1) {

@@ -17,6 +17,8 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { RxAvatar } from "react-icons/rx";
 import { clearSession } from "@/helpers/sessionHelper";
+import useDebounce from "@/hooks/useDebounce";
+import GlobalSearchResult from "./GlobalSearchResult";
 
 // Notification and Reminder components
 import NotificationModal from "./notifications/NotificationModal";
@@ -98,6 +100,11 @@ const Topbar = () => {
   const chatDropdownRef = useRef<HTMLDivElement>(null);
   const notificationModalRef = useRef<HTMLDivElement>(null);
   const reminderModalRef = useRef<HTMLDivElement>(null);
+  const searchBarRef = useRef<HTMLDivElement>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 600);
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
   const pathname = usePathname();
  
@@ -116,6 +123,9 @@ const Topbar = () => {
       }
       if (reminderModalRef.current && !reminderModalRef.current.contains(event.target as Node)) {
         setIsReminderModalOpen(false);
+      }
+      if (searchBarRef.current && !searchBarRef.current.contains(event.target as Node)) {
+        setShowSearchResults(false);
       }
     };
 
@@ -195,13 +205,33 @@ const Topbar = () => {
   return (
     <>
       <header className="h-20 px-6 sm:pl-6 sm:pr-8 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-        <div className="w-80 h-12 flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-lg">
-          <Search size={20} className="text-gray-500" />
-          <input
-            type="text"
-            placeholder="Search here...."
-            className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-500 bg-transparent"
-          />
+        <div 
+          ref={searchBarRef}
+          className="w-80 relative"
+        >
+          <div className="h-12 flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-lg">
+            <Search size={20} className="text-gray-500" />
+            <input
+              type="text"
+              placeholder="Search here...."
+              className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-500 bg-transparent"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowSearchResults(true);
+              }}
+              onFocus={() => setShowSearchResults(true)}
+            />
+          </div>
+
+          {showSearchResults && debouncedSearch && (
+            <div className="absolute top-full left-0 right-0 mt-1 z-50">
+              <GlobalSearchResult 
+                query={debouncedSearch} 
+                onClose={() => setShowSearchResults(false)} 
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1 relative">

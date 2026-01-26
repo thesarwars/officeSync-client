@@ -177,17 +177,8 @@ const ProjectContentInternal = ({
 
 
 
-import { ProjectDataProvider } from "./ProjectDataContext";
-import { TaskDataProvider } from "../allTasks/TaskDataContext";
-
 const ProjectContent = (props: ProjectContentProps) => {
-  return (
-    <ProjectDataProvider>
-      <TaskDataProvider>
-        <ProjectContentInternal {...props} />
-      </TaskDataProvider>
-    </ProjectDataProvider>
-  );
+  return <ProjectContentInternal {...props} />;
 };
 
 export default ProjectContent;

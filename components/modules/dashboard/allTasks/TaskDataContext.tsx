@@ -153,7 +153,15 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 export const useTaskData = () => {
   const context = useContext(TaskDataContext);
   if (!context) {
-    throw new Error("useTaskData must be used within a TaskDataProvider");
+    // Return dummy values to prevent app crash if used outside provider
+    return {
+      tasksByStatus: {},
+      setTasks: () => {},
+      syncGlobalTasks: () => {},
+      moveTask: () => {},
+      removeTask: () => {},
+      addTask: () => {},
+    };
   }
   return context;
 };

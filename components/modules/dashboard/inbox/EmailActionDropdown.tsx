@@ -43,6 +43,8 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
     search: debouncedSearch,
     limit: 10,
     page
+  }, {
+    skip: !showLinkDropdown
   });
 
   const [lastResponse, setLastResponse] = useState<any>(null);
@@ -58,11 +60,8 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
   // Accumulate Tasks during render (preferred pattern over useEffect for state sync)
   if (tasksResponse && tasksResponse !== lastResponse) {
     setLastResponse(tasksResponse);
-    const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
-    const pagination = tasksResponse.pagination || {};
-    const totalPages = pagination.totalPages || 1;
-    const currentPage = pagination.currentPage || page;
-    const hasMoreItems = currentPage < totalPages;
+    const newItems = Array.isArray(tasksResponse.data) ? tasksResponse.data : (Array.isArray(tasksResponse) ? tasksResponse : []);
+    const hasMoreItems = newItems.length >= 10; // limit is 10
 
     setTaskData(prev => {
       if (page === 1) {
@@ -91,6 +90,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
+    setPage(1);
   };
 
   useEffect(() => {
@@ -285,7 +285,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                           <div ref={observerRef as any} key={isFetchingTasks ? 'loading' : 'idle'} className="h-1" />
                         )}
                         
-                        {taskData.hasMore && isFetchingTasks && (
+                        {taskData.hasMore && isFetchingTasks && page > 1 && (
                           <div className="flex items-center justify-center p-2">
                             <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                           </div>

@@ -9,7 +9,7 @@ import TaskToolbar from "./TaskToolbar";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation, useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { TaskDataProvider, useTaskData } from "./TaskDataContext";
+import {  useTaskData } from "./TaskDataContext";
 import { Task } from "@/types/tasks/Tasks";
 
 interface TaskContentProps {
@@ -237,11 +237,7 @@ const TaskContentInternal = ({
 };
 
 const TaskContent = (props: TaskContentProps) => {
-  return (
-    <TaskDataProvider>
-      <TaskContentInternal {...props} />
-    </TaskDataProvider>
-  );
+  return <TaskContentInternal {...props} />;
 };
 
 export default TaskContent;

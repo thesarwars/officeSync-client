@@ -15,8 +15,6 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/shared/Pagination/Pagination";
 import { Project, ProjectStatus } from "@/types/projects/Projects";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
-import { ProjectDataProvider } from "../allProjects/ProjectDataContext";
-import { TaskDataProvider } from "../allTasks/TaskDataContext";
 
 const AssignedComponent = () => {
     const [activeView, setActiveView] = useState<"projects" | "tasks">("projects");
@@ -150,9 +148,7 @@ const AssignedComponent = () => {
                 statuses={activeView === "projects" ? projectStatuses : taskStatuses}
             />
 
-            <ProjectDataProvider>
-                <TaskDataProvider>
-                    {isLoading ? (
+            {isLoading ? (
                 <LoadingSpinner className="h-[400px]" />
             ) : (activeView === "projects" && processedProjects?.length === 0) || (activeView === "tasks" && processedTasks?.length === 0) ? (
                 <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
@@ -185,19 +181,17 @@ const AssignedComponent = () => {
                 </div>
             )}
 
-                <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+            <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
 
-                <div className="block md:hidden">
-                    <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-                </div>
+            <div className="block md:hidden">
+                <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
 
-                <div className="hidden md:block">
-                    <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-                </div>
-            </TaskDataProvider>
-        </ProjectDataProvider>
-    </div>
-);
+            <div className="hidden md:block">
+                <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
+        </div>
+    );
 };
 
 export default AssignedComponent;

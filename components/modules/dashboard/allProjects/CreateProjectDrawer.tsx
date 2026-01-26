@@ -38,7 +38,7 @@ const CreateProjectDrawer = ({
   const { addProject } = useProjectData();
 
   // Custom hook for options
-  const { options, isLoadingData } = useProjectFormOptions();
+  const { options, isLoadingData } = useProjectFormOptions({ skip: !isOpen });
 
   // Mutations
   const [createProject, { isLoading: isCreating }] = useCreateProjectMutation();

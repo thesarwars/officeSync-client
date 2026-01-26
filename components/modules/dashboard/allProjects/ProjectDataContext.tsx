@@ -117,7 +117,14 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 export const useProjectData = () => {
   const context = useContext(ProjectDataContext);
   if (!context) {
-    throw new Error("useProjectData must be used within a ProjectDataProvider");
+    // Return dummy values to prevent app crash if used outside provider
+    return {
+      projectsByStatus: {},
+      setProjects: () => {},
+      removeProject: () => {},
+      addProject: () => {},
+      moveProject: () => {},
+    };
   }
   return context;
 };

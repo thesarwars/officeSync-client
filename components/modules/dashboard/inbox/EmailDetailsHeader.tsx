@@ -82,6 +82,8 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
     search: debouncedSearch,
     page,
     limit: 10
+  }, {
+    skip: !showLinkDropdown
   });
 
   const [lastResponse, setLastResponse] = useState<any>(null);

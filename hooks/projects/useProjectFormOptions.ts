@@ -8,11 +8,12 @@ import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
-export const useProjectFormOptions = () => {
-  const { data: statusesData, isLoading: isStatusesLoading } = useGetProjectStatusesQuery({});
-  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
-  const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({});
-  const { data: labelsData, isLoading: isLabelsLoading } = useGetProjectLabelsQuery({});
+export const useProjectFormOptions = (options?: { skip?: boolean }) => {
+  const skip = options?.skip || false;
+  const { data: statusesData, isLoading: isStatusesLoading } = useGetProjectStatusesQuery({}, { skip });
+  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({}, { skip });
+  const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({}, { skip });
+  const { data: labelsData, isLoading: isLabelsLoading } = useGetProjectLabelsQuery({}, { skip });
 
   const statusOptions = (statusesData?.data || []).map((status: any) => ({
     value: status.id,

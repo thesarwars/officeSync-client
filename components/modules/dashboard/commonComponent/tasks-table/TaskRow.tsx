@@ -83,16 +83,32 @@ const TaskRow: React.FC<TaskRowProps> = ({
 
             {/* Right Side - Metadata */}
             <div className="flex items-center gap-3">
-                {/* Label */}
-                {task.label && (
-                    <div className="relative group/label">
-                        <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white cursor-pointer">
-                            <LabelSVGComponent className="w-4 h-4" color={task.label.color} />
-                            <span className="text-sm text-gray-700">{task.label.name}</span>
-                        </div>
-                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/label:opacity-100 transition-opacity whitespace-nowrap z-50">
-                            {task.label.name}
-                        </div>
+                {/* Labels */}
+                {task.activeLabels && task.activeLabels.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                        {task.activeLabels.map((label) => {
+                            const LabelIcon = label.icon ? getLibraryIcon(label.icon) : null;
+                            return (
+                                <div key={label.id} className="relative group/label">
+                                    <div 
+                                        className="flex items-center justify-center w-8 h-8 rounded-full border border-gray-200 bg-white cursor-pointer transition-transform hover:scale-110"
+                                        style={{ backgroundColor: `${label.color}20` }}
+                                    >
+                                        {LabelIcon ? (
+                                            React.createElement(LabelIcon, { 
+                                                className: "w-4 h-4",
+                                                color: label.color 
+                                            })
+                                        ) : (
+                                            <LabelSVGComponent className="w-4 h-4" color={label.color} />
+                                        )}
+                                    </div>
+                                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/label:opacity-100 transition-opacity whitespace-nowrap z-50">
+                                        {label.name}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
 

@@ -87,13 +87,23 @@ const AllActivitiesComponent = () => {
 
   const updateTypes: UpdateType[] = useMemo(() => updateTypesResponse?.data || [], [updateTypesResponse]);
   
+  // Extract tasks array from response (could be array or object with data property)
+  const tasks: Task[] = useMemo(() => {
+    if (!tasksData) return [];
+    const resp = tasksData as any;
+    if (resp.pages) {
+      return resp.pages.flatMap((page: any) => Array.isArray(page) ? page : (page.data || []));
+    }
+    return Array.isArray(tasksData) ? tasksData : (tasksData as any).data || [];
+  }, [tasksData]);
+  
 
 
   // Synchronize timeline events with state during render to avoid cascading renders
   if (timelineData && timelineData !== prevTimelineData) {
     setPrevTimelineData(timelineData);
     const newEvents = (timelineData as any)?.events || [];
-    const pagination = (timelineData as any)?.pagination;
+    const meta = (timelineData as any)?.meta;
     
     if (page === 1) {
       // First page: replace all events
@@ -103,11 +113,11 @@ const AllActivitiesComponent = () => {
       setAllEvents(prev => [...prev, ...newEvents]);
     }
     
-    // Update hasMore based on pagination info
-    if (pagination) {
-      setHasMore(pagination.currentPage < pagination.totalPages);
+    // Update hasMore based on meta info
+    if (meta) {
+      setHasMore(meta.hasNextPage || meta.page < meta.totalPages);
     } else {
-      // Fallback: if no pagination info, check if we got fewer events than limit
+      // Fallback: if no meta info, check if we got fewer events than limit
       setHasMore(newEvents.length >= 10);
     }
   }
@@ -313,7 +323,7 @@ const AllActivitiesComponent = () => {
         <div className="space-y-6">
           <NoNewTasksCard
             onNewTaskClick={handleNewTaskClick}
-            tasks={tasksData as Task[]}
+            tasks={tasks}
             isLoading={isLoadingTasks}
           />
 
@@ -328,7 +338,7 @@ const AllActivitiesComponent = () => {
             onEditNote={handleEditNote}
             onDeleteNote={(id: string) => handleOpenDelete("note", id)}
             onDeleteTask={(id: string) => handleOpenDelete("task", id)}
-            observerRef={observerRef}
+            observerRef={observerRef as any}
             isLoadingMore={isLoadingMore}
             hasMore={hasMore}
           />

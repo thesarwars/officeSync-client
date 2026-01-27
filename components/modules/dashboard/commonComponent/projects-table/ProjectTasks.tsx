@@ -1,16 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-"use client";
-import React from "react";
+import React, { useState, useCallback } from "react";
 import Image from "next/image";
 import { LuPlus } from "react-icons/lu";
 import { FaCaretDown } from "react-icons/fa6";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface ProjectTasksProps {
     projectId: string;
     projectName: string;
     projectIcon: string | null;
-    tasks: any[];
     isExpanded: boolean;
     onToggleTasks: (name: string, e: React.MouseEvent) => void;
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
@@ -20,12 +20,77 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
     projectId,
     projectName,
     projectIcon,
-    tasks,
     isExpanded,
     onToggleTasks,
     onCreateTask,
 }) => {
-    if (!isExpanded || !tasks || tasks?.length === 0) return null;
+    const limit = 12;
+    const [page, setPage] = useState(1);
+    const [accumulatedTasks, setAccumulatedTasks] = useState<any[]>([]);
+    const [hasMore, setHasMore] = useState(true);
+    const [lastResponse, setLastResponse] = useState<any>(null);
+    const [prevProjectId, setPrevProjectId] = useState(projectId);
+
+    // Reset when project changes (render phase)
+    if (prevProjectId !== projectId) {
+        setPrevProjectId(projectId);
+        setPage(1);
+        setAccumulatedTasks([]);
+        setHasMore(true);
+        setLastResponse(null);
+    }
+
+    const { 
+        data: tasksResponse, 
+        isFetching, 
+        isLoading, 
+    } = useGetAllTasksQuery(
+        { projectId, limit, page },
+        { skip: !isExpanded }
+    );
+
+    // Accumulate Tasks during render
+    if (tasksResponse && tasksResponse !== lastResponse) {
+        setLastResponse(tasksResponse);
+        const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
+        const pagination = tasksResponse.pagination || tasksResponse.meta || {};
+        
+        // Determine total pages robustly
+        const totalItems = pagination.totalItems || pagination.total || pagination.count || 0;
+        const itemsPerPage = pagination.limit || pagination.itemsPerPage || limit;
+        const apiTotalPages = pagination.totalPages || pagination.pages || 0;
+        
+        const calculatedTotalPages = apiTotalPages || (totalItems > 0 ? Math.ceil(totalItems / itemsPerPage) : 1);
+        const currentPage = pagination.currentPage || pagination.page || page;
+
+        setHasMore(currentPage < calculatedTotalPages);
+        
+        if (page === 1) {
+            setAccumulatedTasks(newItems);
+        } else {
+            setAccumulatedTasks(prev => {
+                const existingIds = new Set(prev.map(t => t.id));
+                const filteredNew = newItems.filter((t: any) => !existingIds.has(t.id));
+                return [...prev, ...filteredNew];
+            });
+        }
+    }
+
+    const handleLoadMore = useCallback(() => {
+        if (!isFetching && !isLoading && hasMore) {
+            setPage(prev => prev + 1);
+        }
+    }, [isFetching, isLoading, hasMore]);
+
+    const { observerRef } = useInfiniteScroll({
+        onLoadMore: handleLoadMore,
+        hasMore,
+        isLoading: !!(isFetching || isLoading),
+    });
+
+    const isFetchingNextPage = isFetching && page > 1;
+
+    if (!isExpanded) return null;
 
     return (
         <div className="bg-gray-50/50">
@@ -57,9 +122,9 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                 </div>
             </button>
 
-            {tasks.map((task, taskIndex) => (
+            {accumulatedTasks.map((task: Record<string, any>) => (
                 <div
-                    key={task?.id || taskIndex}
+                    key={task?.id}
                     className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-2.5 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center"
                 >
                     <div className="flex items-center gap-2 pl-12">
@@ -91,6 +156,40 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                     </div>
                 </div>
             ))}
+
+            {/* Infinite Scroll Sentinel */}
+            {hasMore && <div key={accumulatedTasks.length} ref={observerRef as any} className="h-1" />}
+
+            {/* Loading Indicator */}
+            {isFetchingNextPage && (
+                <div className="flex items-center justify-center py-4 bg-white/50">
+                    <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span className="ml-2 text-xs text-gray-500">
+                         Loading tasks...
+                    </span>
+                </div>
+            )}
+
+            {/* End of List Message */}
+            {!hasMore && accumulatedTasks.length > 0 && (
+                <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic bg-white/50 border-t border-gray-100">
+                    No more tasks
+                </div>
+            )}
+            
+            {/* Initial Loading Indicator */}
+            {(isLoading || (isFetching && page === 1)) && accumulatedTasks.length === 0 && (
+                <div className="flex items-center justify-center py-8 bg-white/50">
+                    <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span className="ml-2 text-sm text-gray-500">Loading initial tasks...</span>
+                </div>
+            )}
+
+            {!isLoading && !isFetching && accumulatedTasks.length === 0 && (
+                <div className="flex items-center justify-center py-8 text-gray-500 text-sm bg-white/50 italic">
+                    No tasks found for this project
+                </div>
+            )}
         </div>
     );
 };

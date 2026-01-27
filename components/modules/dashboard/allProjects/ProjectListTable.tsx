@@ -1,43 +1,33 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
-import React, { useMemo } from "react";
+import React from "react";
 import ProjectsTable from "../commonComponent/ProjectsTableLists";
-import { Project, ProjectStatus as StatusData } from "@/types/projects/Projects";
+import { ProjectStatus as StatusData } from "@/types/projects/Projects";
 
 interface ProjectListTableProps {
-  projects: Project[];
   statuses: StatusData[];
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
+  isLoading?: boolean;
 }
 
-const ProjectListTable: React.FC<ProjectListTableProps> = ({ projects, statuses }) => {
-  const groupedData = useMemo(() => {
-    return statuses?.map((status: StatusData) => {
-      const statusProjects = projects?.filter((p: Project) => p.status?.id === status.id);
-      
-      // Map API project to Table project format
-      const mappedProjects = statusProjects?.map((p: Project) => ({
-        id: p.id,
-        icon: p.icon,
-        name: p.name,
-        team: p.team,
-        priority: p.priority || "---",
-        lead: p.lead,
-        assignees: p.assignees || [],
-        endDate: p.endDate,
-        startDate: p.startDate,
-        status: p.status,
-      }));
-
-      return {
-        status: status.name,
-        statusId: status.id,
-        statusColor: status.color, // Hex or tailwind class
-        projects: mappedProjects,
-      };
-    });
-  }, [projects, statuses]);
-
-  return <ProjectsTable data={groupedData as any} />;
+const ProjectListTable: React.FC<ProjectListTableProps> = ({ 
+  statuses, 
+  sortBy, 
+  sortOrder,
+  prioritySort,
+  isLoading,
+}) => {
+  return (
+    <ProjectsTable 
+      statuses={statuses} 
+      sortBy={sortBy}
+      sortOrder={sortOrder}
+      prioritySort={prioritySort}
+      isLoading={isLoading}
+    />
+  );
 };
 
 export default ProjectListTable;

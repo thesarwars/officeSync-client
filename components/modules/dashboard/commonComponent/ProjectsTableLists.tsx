@@ -1,15 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { useDeleteProjectMutation } from "@/lib/api/projectsApi";
-import { Project, GroupedProject as ProjectGroup, Team } from "@/types/projects/Projects";
+import { Project, Team } from "@/types/projects/Projects";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 
 import ProjectsTableHeader from "./projects-table/ProjectsTableHeader";
-import ProjectGroupItem from "./projects-table/ProjectGroup";
+import ProjectGroup from "./projects-table/ProjectGroup";
+import { useProjectData } from "../allProjects/ProjectDataContext";
 
 // Specific interface for the table view row since it has slightly flat structure for team
 export interface TableProject extends Omit<Project, 'team'> {
@@ -17,21 +19,34 @@ export interface TableProject extends Omit<Project, 'team'> {
 }
 
 interface ProjectsTableProps {
-    data: (Omit<ProjectGroup, 'projects'> & { projects: TableProject[] })[];
+    statuses: any[];
+    sortBy?: string;
+    sortOrder?: string;
+    prioritySort?: string;
     hideActions?: boolean;
     hideTasks?: boolean;
+    isLoading?: boolean;
+    isMyView?: boolean;
 }
 
-const ProjectsTable: React.FC<ProjectsTableProps> = ({ data, hideActions, hideTasks }) => {
+const ProjectsTable: React.FC<ProjectsTableProps> = ({ 
+    statuses, 
+    sortBy, 
+    sortOrder, 
+    prioritySort, 
+    hideActions, 
+    hideTasks,
+    isLoading,
+    isMyView
+}) => {
     const router = useRouter();
-    const [expandedGroups, setExpandedGroups] = useState<string[]>(
-        data.map((group) => group.status)
-    );
+    const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
     const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
     const [selectedProject, setSelectedProject] = useState<{ id: string; name: string; icon: string | null } | null>(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
+    const { removeProject, projectsByStatus } = useProjectData();
     
     const [deleteProject, { isLoading: isDeleting }] = useDeleteProjectMutation();
 
@@ -76,6 +91,15 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data, hideActions, hideTa
 
         try {
             await deleteProject(projectToDelete.id).unwrap();
+            
+            // Find which status this project belonged to and remove it from context
+            Object.keys(projectsByStatus).forEach(statusId => {
+                const belongsToStatus = projectsByStatus[statusId].data.some(p => p.id === projectToDelete.id);
+                if (belongsToStatus) {
+                    removeProject(projectToDelete.id, statusId);
+                }
+            });
+
             toast.success(`Project "${projectToDelete.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
             setProjectToDelete(null);
@@ -99,22 +123,33 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({ data, hideActions, hideTa
                 <ProjectsTableHeader hideActions={hideActions} />
 
                 {/* Table Body */}
-                {data?.map((group) => (
-                    <ProjectGroupItem
-                        key={group.statusId}
-                        group={group}
-                        expandedGroups={expandedGroups}
-                        toggleGroup={toggleGroup}
-                        expandedProjects={expandedProjects}
-                        toggleProjectTasks={toggleProjectTasks}
-                        handleProjectClick={handleProjectClick}
-                        handleCreateTask={handleCreateTask}
-                        handleDeleteProject={handleDeleteProject}
-                        formatDate={formatDate}
-                        hideActions={hideActions}
-                        hideTasks={hideTasks}
-                    />
-                ))}
+                {isLoading ? (
+                    <div className="flex flex-col items-center justify-center py-20 bg-white">
+                        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
+                        <p className="text-gray-500 font-medium">Fetching projects...</p>
+                    </div>
+                ) : (
+                    statuses?.map((status) => (
+                        <ProjectGroup
+                            key={status.id}
+                            status={status}
+                            sortBy={sortBy}
+                            sortOrder={sortOrder}
+                            prioritySort={prioritySort}
+                            expandedGroups={expandedGroups}
+                            toggleGroup={toggleGroup}
+                            expandedProjects={expandedProjects}
+                            toggleProjectTasks={toggleProjectTasks}
+                            handleProjectClick={handleProjectClick}
+                            handleCreateTask={handleCreateTask}
+                            handleDeleteProject={handleDeleteProject}
+                            formatDate={formatDate}
+                            hideActions={hideActions}
+                            hideTasks={hideTasks}
+                            isMyView={isMyView}
+                        />
+                    ))
+                )}
 
                 {/* Task Creation Modal */}
                 <CreateNewTaskModalWithFewFields

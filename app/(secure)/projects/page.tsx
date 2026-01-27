@@ -3,6 +3,7 @@ import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/Crea
 import ProjectContent from "@/components/modules/dashboard/allProjects/ProjectContent";
 import ProjectHeader from "@/components/modules/dashboard/allProjects/ProjectHeader";
 
+import { ProjectDataProvider } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 
@@ -20,7 +21,7 @@ const AllProjectsPage = () => {
   const [sortBy, setSortBy] = useState("New to Old");
 
   // Fetch project statuses
-  const { data: statusesData } = useGetProjectStatusesQuery({});
+  const { data: statusesData, isLoading } = useGetProjectStatusesQuery({});
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
 
   useEffect(() => {
@@ -52,26 +53,29 @@ const AllProjectsPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
-      <ProjectHeader onCreateProject={handleCreateProject} />
-      <div className="flex-1 overflow-hidden">
-        <ProjectContent
-          activeView={activeView}
-          ganttScrollToToday={ganttScrollToToday}
-          ganttViewMode={ganttViewMode}
-          statusFilter={statusFilter}
-          sortBy={sortBy}
-          statuses={statuses}
-          onViewChange={setActiveView}
-          onStatusFilterChange={setStatusFilter}
-          onSortChange={setSortBy}
-          onTodayClick={handleTodayClick}
-          onMonthlyClick={handleMonthlyClick}
-        />
-      </div>
+    <ProjectDataProvider>
+      <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
+        <ProjectHeader onCreateProject={handleCreateProject} />
+        <div className="flex-1 overflow-hidden">
+          <ProjectContent
+            activeView={activeView}
+            ganttScrollToToday={ganttScrollToToday}
+            ganttViewMode={ganttViewMode}
+            statusFilter={statusFilter}
+            sortBy={sortBy}
+            statuses={statuses}
+            isLoading={isLoading}
+            onViewChange={setActiveView}
+            onStatusFilterChange={setStatusFilter}
+            onSortChange={setSortBy}
+            onTodayClick={handleTodayClick}
+            onMonthlyClick={handleMonthlyClick}
+          />
+        </div>
 
-      <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
-    </div>
+        <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+      </div>
+    </ProjectDataProvider>
   );
 };
 

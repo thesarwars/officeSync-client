@@ -2,50 +2,50 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 
-import { Task } from "@/types/tasks/Tasks";
+import { TaskStatus } from "@/types/tasks/Tasks";
 import { useDeleteTaskMutation } from "@/lib/api/tasksApi";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { useTaskData } from "../allTasks/TaskDataContext";
 
 import TaskStatusGroup from "./tasks-table/TaskStatusGroup";
 
 interface TasksTableProps {
-    data: Task[];
+    statuses: TaskStatus[];
+    projectId?: string;
+    sortBy?: string;
+    sortOrder?: string;
+    prioritySort?: string;
     hideActions?: boolean;
+    isMyView?: boolean;
 }
 
-const TasksTable: React.FC<TasksTableProps> = ({ data, hideActions }) => {
-    // console.log("TasksTable data", data);
-    // console.log("TasksTable data length", data.length);
-    // Group tasks by status
-    const groupedTasks = data.reduce((acc, task) => {
-        const statusName = task.status?.name || "Unassigned";
-        if (!acc[statusName]) {
-            acc[statusName] = {
-                color: task.status?.color || "#71717A",
-                tasks: [],
-            };
-        }
-        acc[statusName].tasks.push(task);
-        return acc;
-    }, {} as Record<string, { color: string; tasks: Task[] }>);
-
+const TasksTable: React.FC<TasksTableProps> = ({ 
+    statuses, 
+    projectId, 
+    sortBy, 
+    sortOrder, 
+    prioritySort, 
+    hideActions,
+    isMyView
+}) => {
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
-        Object.keys(groupedTasks).reduce((acc, status) => {
-            acc[status] = true;
+        statuses?.reduce((acc, status) => {
+            acc[status.id] = false;
             return acc;
-        }, {} as Record<string, boolean>)
+        }, {} as Record<string, boolean>) || {}
     );
 
     // Delete task state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [taskToDelete, setTaskToDelete] = useState<{ id: string; name: string } | null>(null);
+    const { removeTask, tasksByStatus } = useTaskData();
     const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
 
-    const toggleStatus = (statusName: string) => {
+    const toggleStatus = (statusId: string) => {
         setExpandedStatus((prev) => ({
             ...prev,
-            [statusName]: !prev[statusName],
+            [statusId]: !prev[statusId],
         }));
     };
 
@@ -59,6 +59,15 @@ const TasksTable: React.FC<TasksTableProps> = ({ data, hideActions }) => {
 
         try {
             await deleteTask(taskToDelete.id).unwrap();
+            
+            // Find which status this task belonged to and remove it from context
+            Object.keys(tasksByStatus).forEach(statusId => {
+                const belongsToStatus = tasksByStatus[statusId].data.some(t => t.id === taskToDelete.id);
+                if (belongsToStatus) {
+                    removeTask(taskToDelete.id, statusId);
+                }
+            });
+
             toast.success(`Task "${taskToDelete.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
             setTaskToDelete(null);
@@ -84,19 +93,22 @@ const TasksTable: React.FC<TasksTableProps> = ({ data, hideActions }) => {
 
     return (
         <div className="w-full">
-            {Object.entries(groupedTasks).map(([statusName, { color, tasks }]) => (
+            {statuses?.map((status) => (
                 <TaskStatusGroup
-                    key={statusName}
-                    statusName={statusName}
-                    color={color}
-                    tasks={tasks}
-                    isExpanded={expandedStatus[statusName]}
+                    key={status.id}
+                    status={status}
+                    projectId={projectId}
+                    sortBy={sortBy}
+                    sortOrder={sortOrder}
+                    prioritySort={prioritySort}
+                    isExpanded={!!expandedStatus[status.id]}
                     onToggleStatus={toggleStatus}
                     formatDate={formatDate}
                     getStatusDotColor={getStatusDotColor}
                     getStatusBgColor={getStatusBgColor}
                     onDeleteTask={handleDeleteTask}
                     hideActions={hideActions}
+                    isMyView={isMyView}
                 />
             ))}
 

@@ -271,20 +271,30 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           <button
             ref={labelButtonRef}
             onClick={() => setIsLabelDropdownOpen(!isLabelDropdownOpen)}
-            className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
+            className="flex flex-wrap items-center gap-2 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-              <div className="flex items-center gap-2">
-                <LabelSVGComponent color={displayTask?.label?.color || "#2563eb"} />
-                <span>{displayTask?.label?.name || "Add Label"}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {(displayTask?.activeLabels && displayTask?.activeLabels?.length > 0) ? (
+                  displayTask.activeLabels.map((label: any) => (
+                    <div key={label.id} className="flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                      <LabelSVGComponent color={label.color || "#2563eb"} className="w-4 h-4" />
+                      <span className="text-gray-900">{label.name}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <LabelSVGComponent color="#D1D5DB" />
+                    <span className="text-gray-500">Add Label</span>
+                  </div>
+                )}
               </div>
           </button>
           <LabelDropdown
             isOpen={isLabelDropdownOpen}
             onClose={() => setIsLabelDropdownOpen(false)}
-            selectedLabels={displayTask?.label?.id ? [displayTask.label.id] : []}
+            selectedLabels={displayTask?.activeLabels?.map((l: any) => l.id) || []}
             onSelectLabels={(values: string[]) => {
-              const newLabelId = values.length > 0 ? values[values.length - 1] : null;
-              handleFieldUpdate("label", newLabelId);
+              handleFieldUpdate("labels", values);
             }}
             buttonRef={labelButtonRef}
           />

@@ -7,9 +7,9 @@ import TaskBoard from "./TasksGrid/TaskBoard";
 import TaskTableList from "./TaskTableList";
 import TaskToolbar from "./TaskToolbar";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
-import { useGetAllTasksQuery, useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation, useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
+import { useGetTaskGanttChartDataQuery, useUpdateTaskDurationInGanttMutation, useUpdateTaskLabelEventMutation, useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import Pagination from "@/components/shared/Pagination/Pagination";
+import { TaskDataProvider, useTaskData } from "./TaskDataContext";
 import { Task } from "@/types/tasks/Tasks";
 
 interface TaskContentProps {
@@ -27,7 +27,7 @@ interface TaskContentProps {
 }
 
 
-const TaskContent = ({
+const TaskContentInternal = ({
   activeView,
   onViewChange,
   statusFilter,
@@ -42,66 +42,33 @@ const TaskContent = ({
 }: TaskContentProps) => {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
+  const { tasksByStatus } = useTaskData();
 
-  // Pagination State
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 8;
-
-  // Data Fetching
-  const queryParams = useMemo(() => {
-    if (!projectIdFromUrl) return {};
-    return { projectId: projectIdFromUrl };
-  }, [projectIdFromUrl]);
-
-  const { data: tasks, isLoading: tasksLoading, error: tasksError } = useGetAllTasksQuery(queryParams);
   const { data: statusesData, isLoading: statusesLoading } = useGetTaskStatusesQuery({});
-
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
 
-  // Filtering and Sorting Logic
-  const filteredTasks = useMemo(() => {
-    if (!tasks) return [];
-    let filtered = [...tasks];
+  // Map UI sort options to API parameters
+  const apiSort = useMemo(() => {
+    const mapping: Record<string, { sortBy?: string; sortOrder?: string }> = {
+      "New to Old": { sortBy: "createdAt", sortOrder: "desc" },
+      "Old to New": { sortBy: "createdAt", sortOrder: "asc" },
+      "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
+      "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
+      "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
+      "End Date": { sortBy: "endDate", sortOrder: "desc" },
+    };
+    return mapping[sortBy] || { sortBy: undefined, sortOrder: undefined };
+  }, [sortBy]);
 
-    // Status Filter
-    if (statusFilter !== "All") {
-      filtered = filtered.filter((t: Task) => t.status?.name === statusFilter);
-    }
+  // Filter statuses based on selected filter
+  const filteredStatuses = useMemo(() => {
+    if (statusFilter === "All" || activeView === "gantt") return statuses;
+    return statuses.filter((s: any) => s.name === statusFilter);
+  }, [statuses, statusFilter, activeView]);
 
-    // Sorting
-    filtered.sort((a: Task, b: Task) => {
-      const priorityOrder: { [key: string]: number } = { high: 3, medium: 2, low: 1 };
-
-      if (sortBy === "New to Old") {
-        return new Date(b.startDate || 0).getTime() - new Date(a.startDate || 0).getTime();
-      }
-      if (sortBy === "Old to New") {
-        return new Date(a.startDate || 0).getTime() - new Date(b.startDate || 0).getTime();
-      }
-      if (sortBy === "High") {
-        return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
-      }
-      if (sortBy === "Low") {
-        return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
-      }
-      if (sortBy === "Medium") {
-        const mediumSizedOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
-        return (mediumSizedOrder[b.priority] || 0) - (mediumSizedOrder[a.priority] || 0);
-      }
-      return 0;
-    });
-
-    return filtered;
-  }, [tasks, statusFilter, sortBy]);
-
-  // Pagination Logic
-  const paginatedTasks = useMemo(() => {
-    const startIndex = (page - 1) * itemsPerPage;
-    return filteredTasks.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredTasks, page]);
-
-  const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
-
+  const allTasks = useMemo(() => {
+    return Object.values(tasksByStatus).flatMap(s => s.data);
+  }, [tasksByStatus]);
 
   const onTaskSelect = useCallback((taskId: string) => {
     setSelectedTaskId(taskId);
@@ -113,9 +80,10 @@ const TaskContent = ({
     isLoading: ganttLoading, 
     error: ganttError 
   } = useGetTaskGanttChartDataQuery(
-    selectedTaskId as string,
+    selectedTaskId as string, // Task identifier is used for API
     { skip: !selectedTaskId }
   );
+
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
   const [updateLabelEvent] = useUpdateTaskLabelEventMutation();
   const [deleteLabelEvent] = useDeleteTaskLabelEventMutation();
@@ -136,10 +104,9 @@ const TaskContent = ({
   }, [selectedTaskId, deleteLabelEvent]);
 
   const ganttData = useMemo(() => {
-    if (!selectedTaskId || !ganttApiData || !tasks) return null;
+    if (!selectedTaskId || !ganttApiData || !allTasks) return null;
     
-    // In TaskContent, the "project" in GanttProjectData is actually the task itself
-    const task = tasks.find((t: Task) => t.id === selectedTaskId);
+    const task = allTasks.find((t: Task) => t.id === selectedTaskId);
     if (!task) return null;
 
     return {
@@ -153,29 +120,16 @@ const TaskContent = ({
       tasks: ganttApiData.tasks || [],
       labels: ganttApiData.labels || []
     };
-  }, [selectedTaskId, ganttApiData, tasks]);
+  }, [selectedTaskId, ganttApiData, allTasks]);
 
-  if (tasksLoading || statusesLoading) {
+  if (statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
-  }
-
-  if (tasksError) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[400px] text-red-500 bg-white rounded-lg">
-        <p>Error loading tasks. Please try again later.</p>
-      </div>
-    );
   }
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {filteredTasks?.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
-          <p>No tasks found matching your criteria.</p>
-        </div>
-      ) : (
-        <>
-          {/* Fixed Toolbar */}
+      <>
+        {/* Fixed Toolbar */}
           <div className="flex-shrink-0 bg-gray-50 pb-4">
             <TaskToolbar
               activeView={activeView}
@@ -196,19 +150,14 @@ const TaskContent = ({
             <div className="flex-1 flex flex-col overflow-hidden min-h-0 pb-6 lg:pb-0">
               <div className="flex-1 bg-white rounded-lg overflow-auto">
                 <div className="min-w-[850px] py-4">
-                  <TaskTableList tasks={paginatedTasks} statuses={statuses} />
+                  <TaskTableList 
+                    statuses={filteredStatuses} 
+                    projectId={projectIdFromUrl || undefined}
+                    sortBy={apiSort.sortBy}
+                    sortOrder={apiSort.sortOrder}
+                    prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                  />
                 </div>
-              </div>
-
-              <div className="mt-4 flex-shrink-0">
-                <Pagination
-                  currentPage={page}
-                  totalPages={totalPages}
-                  totalItems={filteredTasks.length}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setPage}
-                  itemName="tasks"
-                />
               </div>
             </div>
           )}
@@ -216,7 +165,13 @@ const TaskContent = ({
           {activeView === "grid" && (
             <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 pb-6 lg:pb-0">
               <div className="flex-1 min-h-0 pb-4">
-                <TaskBoard tasks={filteredTasks} statuses={statuses} />
+                <TaskBoard 
+                  statuses={filteredStatuses} 
+                  projectId={projectIdFromUrl || undefined}
+                  sortBy={apiSort.sortBy}
+                  sortOrder={apiSort.sortOrder}
+                  prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                />
               </div>
             </div>
           )}
@@ -242,7 +197,11 @@ const TaskContent = ({
                     }`}
                   >
                     <GanttTaskList
-                      tasks={filteredTasks as Task[]}
+                      statuses={statuses}
+                      projectId={projectIdFromUrl || undefined}
+                      sortBy={apiSort.sortBy}
+                      sortOrder={apiSort.sortOrder}
+                      prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
                       selectedTaskId={selectedTaskId}
                       onTaskSelect={onTaskSelect}
                     />
@@ -273,8 +232,15 @@ const TaskContent = ({
             </div>
           )}
         </>
-      )}
     </div>
+  );
+};
+
+const TaskContent = (props: TaskContentProps) => {
+  return (
+    <TaskDataProvider>
+      <TaskContentInternal {...props} />
+    </TaskDataProvider>
   );
 };
 

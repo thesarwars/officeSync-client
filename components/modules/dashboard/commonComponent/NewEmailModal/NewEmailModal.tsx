@@ -11,6 +11,7 @@ import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
 import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { toast } from "sonner";
+import useDebounce from "@/hooks/useDebounce";
 
 interface NewEmailModalProps {
   isOpen: boolean;
@@ -36,6 +37,25 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
   const [resetKey, setResetKey] = useState(0);
   const [hasSetSignature, setHasSetSignature] = useState(false);
   
+  // Projects pagination and search state
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectPage, setProjectPage] = useState(1);
+  const debouncedProjectSearch = useDebounce(projectSearch, 600);
+
+  // Tasks pagination and search state
+  const [taskSearch, setTaskSearch] = useState("");
+  const debouncedTaskSearch = useDebounce(taskSearch, 600);
+
+  const [projectsData, setProjectsData] = useState<{ items: any[], hasMore: boolean }>({ items: [], hasMore: true });
+  const [tasksData, setTasksData] = useState<{ items: any[], hasMore: boolean }>({ items: [], hasMore: true });
+  const [taskPage, setTaskPage] = useState(1);
+  const [prevProjectSearch, setPrevProjectSearch] = useState("");
+  const [prevTaskSearch, setPrevTaskSearch] = useState("");
+  const [prevSelectedProject, setPrevSelectedProject] = useState("");
+
+  const [lastProjectsResponse, setLastProjectsResponse] = useState<any>(null);
+  const [lastTasksResponse, setLastTasksResponse] = useState<any>(null);
+
   const [sendEmail, { isLoading: isSending }] = useSendEmailMutation();
 
   // Fetch Profile Settings for signature
@@ -44,37 +64,130 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
 
   // Fetch Projects
   const { 
-    data: projectsData, 
+    data: projectsResponse, 
     isLoading: isProjectsLoading, 
+    isFetching: isProjectsFetching,
     isError: isProjectsError 
-  } = useGetAllProjectsQuery({});
+  } = useGetAllProjectsQuery({
+    search: debouncedProjectSearch,
+    page: projectPage,
+    limit: 20
+  });
 
   // Fetch Tasks for selected project
   const { 
-    data: tasksData, 
+    data: tasksResponse, 
     isLoading: isTasksLoading, 
-    isError: isTasksError 
+    isFetching: isTasksFetching,
+    isError: isTasksError,
   } = useGetAllTasksQuery(
-    formData.project ? { projectId: formData.project } : {},
-    {}
+    formData.project ? { 
+        projectId: formData.project,
+        search: debouncedTaskSearch,
+        limit: 20,
+        page: taskPage
+    } : {},
+    { skip: !formData.project }
   );
 
+  // Reset projects when search changes (render phase)
+  if (prevProjectSearch !== debouncedProjectSearch) {
+    setPrevProjectSearch(debouncedProjectSearch);
+    setProjectPage(1);
+    setProjectsData({ items: [], hasMore: true });
+    setLastProjectsResponse(null);
+  }
+
+  // Reset tasks when project or search changes (render phase)
+  if (prevTaskSearch !== debouncedTaskSearch || prevSelectedProject !== formData.project) {
+    setPrevTaskSearch(debouncedTaskSearch);
+    setPrevSelectedProject(formData.project);
+    setTaskPage(1);
+    setTasksData({ items: [], hasMore: true });
+    setLastTasksResponse(null);
+  }
+
+  // Accumulate Projects during render
+  if (projectsResponse && projectsResponse !== lastProjectsResponse) {
+    setLastProjectsResponse(projectsResponse);
+    const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
+    const pagination = projectsResponse.pagination || {};
+    const totalPages = pagination.totalPages || 1;
+    const currentPage = pagination.currentPage || projectPage;
+    const hasMore = currentPage < totalPages;
+    
+    setProjectsData(prev => {
+      if (projectPage === 1) {
+        return { items: newItems, hasMore };
+      }
+      const existingIds = new Set(prev.items.map(p => p.id));
+      const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+      return { 
+        items: [...prev.items, ...filteredNew], 
+        hasMore 
+      };
+    });
+  }
+
+  // Accumulate Tasks during render
+  if (tasksResponse && tasksResponse !== lastTasksResponse) {
+    setLastTasksResponse(tasksResponse);
+    const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
+    const pagination = tasksResponse.pagination || {};
+    const totalPages = pagination.totalPages || 1;
+    const currentPage = pagination.currentPage || taskPage;
+    const hasMore = currentPage < totalPages;
+    
+    setTasksData(prev => {
+      if (taskPage === 1) {
+        return { items: newItems, hasMore };
+      }
+      const existingIds = new Set(prev.items.map(t => t.id));
+      const filteredNew = newItems.filter((t: any) => !existingIds.has(t.id));
+      return { 
+        items: [...prev.items, ...filteredNew], 
+        hasMore 
+      };
+    });
+  }
+
   const projectOptions = useMemo(() => {
-    if (!projectsData) return [];
-    return projectsData.map((p: { id: string | number; name: string; icon?: string | null }) => ({
+    return projectsData.items.map((p: { id: string | number; name: string; icon?: string | null }) => ({
       id: p.id.toString(),
       name: p.name,
       icon: p.icon,
     }));
-  }, [projectsData]);
+  }, [projectsData.items]);
 
   const taskOptions = useMemo(() => {
-    if (!tasksData) return [];
-    return tasksData.map((t: { id: string | number; name: string }) => ({
+    return tasksData.items.map((t: { id: string | number; name: string; status?: { color?: string } }) => ({
       id: t.id.toString(),
       name: t.name,
+      color: t.status?.color
     }));
-  }, [tasksData]);
+  }, [tasksData.items]);
+
+  const handleProjectSearch = (query: string) => {
+    setProjectSearch(query);
+    setProjectPage(1);
+  };
+
+  const handleLoadMoreProjects = () => {
+    if (projectsData.hasMore && !isProjectsFetching && !isProjectsLoading) {
+      setProjectPage(prev => prev + 1);
+    }
+  };
+
+  const handleTaskSearch = (query: string) => {
+    setTaskSearch(query);
+    setTaskPage(1);
+  };
+
+  const handleLoadMoreTasks = () => {
+    if (tasksData.hasMore && !isTasksFetching && !isTasksLoading) {
+      setTaskPage((prev: number) => prev + 1);
+    }
+  };
 
   const reminderOptions = useMemo(() => {
     return [1, 2, 3, 4, 5, 6].map((day) => ({
@@ -206,9 +319,14 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
                 isLoading={isProjectsLoading}
                 isError={isProjectsError}
                 disabled={entityType === "task"}
-                onChange={(value) =>
-                  setFormData((prev) => ({ ...prev, project: value, task: "" }))
-                }
+                onSearchChange={handleProjectSearch}
+                onLoadMore={handleLoadMoreProjects}
+                hasMore={projectsData.hasMore}
+                isLoadingMore={isProjectsFetching}
+                onChange={(value) => {
+                  setFormData((prev) => ({ ...prev, project: value, task: "" }));
+                  setTaskSearch("");
+                }}
               />
               <SelectDropdown
                 type="task"
@@ -216,6 +334,10 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({ isOpen, onClose, entityTy
                 options={taskOptions}
                 isLoading={isTasksLoading}
                 isError={isTasksError}
+                onSearchChange={handleTaskSearch}
+                onLoadMore={handleLoadMoreTasks}
+                hasMore={tasksData.hasMore}
+                isLoadingMore={isTasksFetching}
                 onChange={(value) =>
                   setFormData((prev) => ({ ...prev, task: value }))
                 }

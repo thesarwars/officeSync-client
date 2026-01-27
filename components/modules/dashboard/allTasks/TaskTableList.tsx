@@ -1,13 +1,30 @@
 import TasksTable from "../commonComponent/TasksTableLists";
-import { Task, TaskStatus } from "@/types/tasks/Tasks";
+import { TaskStatus } from "@/types/tasks/Tasks";
 
 interface TaskTableListProps {
-  tasks: Task[];
   statuses: TaskStatus[];
+  projectId?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
 }
 
-const TaskTableList: React.FC<TaskTableListProps> = ({ tasks }) => {
-  return <TasksTable data={tasks} />;
+const TaskTableList: React.FC<TaskTableListProps> = ({ 
+  statuses, 
+  projectId, 
+  sortBy, 
+  sortOrder, 
+  prioritySort 
+}) => {
+  return (
+    <TasksTable 
+      statuses={statuses} 
+      projectId={projectId}
+      sortBy={sortBy}
+      sortOrder={sortOrder}
+      prioritySort={prioritySort}
+    />
+  );
 };
 
 export default TaskTableList;

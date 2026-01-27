@@ -4,12 +4,16 @@ import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import ProjectCard from "./ProjectCard";
 import CreateProjectDrawer from "./CreateProjectDrawer";
-import { ProjectStatus as Status, Project } from "@/types/projects/Projects";
+import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useProjectStatusData } from "./useProjectStatusData";
 
 interface ProjectColumnProps {
   status: Status;
-  projects: Project[];
   borderColor: string;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
 }
 
 const getColorClasses = (color: string) => {
@@ -49,16 +53,58 @@ const getColorClasses = (color: string) => {
 
 const ProjectColumn: React.FC<ProjectColumnProps> = ({
   status,
-  projects,
   borderColor,
+  sortBy,
+  sortOrder,
+  prioritySort,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { setNodeRef } = useDroppable({
     id: status.id,
   });
 
+  const { 
+    projects: rawProjects, 
+    hasMore, 
+    isFetching, 
+    fetchNextPage, 
+    isFetchingNextPage,
+    isLoading
+  } = useProjectStatusData({
+    statusId: status.id,
+    limit: 15,
+    sortBy,
+    sortOrder,
+  });
+
+  const projects = useMemo(() => {
+    const result = [...rawProjects];
+    if (prioritySort) {
+      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+      result.sort((a: Project, b: Project) => {
+        const pA = a.priority?.toLowerCase() || "";
+        const pB = b.priority?.toLowerCase() || "";
+        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
+        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
+        if (prioritySort === "Medium") {
+           const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
+           return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
+        }
+        return 0;
+      });
+    }
+    return result;
+  }, [rawProjects, prioritySort]);
+
+  // Infinite scroll hook
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: fetchNextPage,
+    hasMore,
+    isLoading: isFetching,
+  });
+
   const colorClasses = useMemo(() => getColorClasses(status.color), [status.color]);
-  const isHex = useMemo(() => status.color.startsWith("#"), [status.color]);
+  const isHex = useMemo(() => status.color?.startsWith("#"), [status.color]);
 
   const handleOpenDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const handleCloseDrawer = useCallback(() => setIsDrawerOpen(false), []);
@@ -107,9 +153,43 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 
       {/* Projects */}
       <div className="flex-1 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-gray-200">
-        {projects?.map((project) => (
-          <ProjectCard key={project?.id} project={project} />
-        ))}
+        {isLoading && projects.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-40">
+            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <span className="mt-2 text-sm text-gray-500">Loading projects...</span>
+          </div>
+        ) : (
+          <>
+            {projects?.map((project) => (
+              <ProjectCard key={project?.id} project={project} />
+            ))}
+            
+            {/* Infinite scroll sentinel */}
+            {hasMore && observerRef && <div key={projects.length} ref={observerRef} className="h-1" />}
+            
+            {/* Loading indicator for infinite scroll */}
+            {isFetchingNextPage && (
+              <div className="flex items-center justify-center py-2">
+                <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                <span className="ml-2 text-xs text-gray-500">Loading...</span>
+              </div>
+            )}
+
+            {/* End of list message */}
+            {!hasMore && projects?.length > 0 && (
+              <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic text-center">
+                No more projects
+              </div>
+            )}
+
+            {/* Empty state message */}
+            {!isLoading && projects?.length === 0 && (
+              <div className="flex flex-col items-center justify-center h-40 text-gray-400 text-sm italic text-center">
+                No projects found
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* CreateProjectDrawer */}
@@ -125,4 +205,3 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 };
 
 export default ProjectColumn;
-

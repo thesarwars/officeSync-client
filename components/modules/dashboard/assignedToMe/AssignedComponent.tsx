@@ -5,7 +5,7 @@ import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 import AssignedToolbar from "./AssignedToolbar";
-import ProjectsTable, { TableProject } from "../commonComponent/ProjectsTableLists";
+import ProjectsTable from "../commonComponent/ProjectsTableLists";
 import TasksTable from "../commonComponent/TasksTableLists";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
@@ -13,8 +13,10 @@ import { useGetMyProjectsQuery, useGetMyTasksQuery } from "@/lib/api/myApi";
 import { useGetProjectStatusesQuery, useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/shared/Pagination/Pagination";
-import { Project, GroupedProject } from "@/types/projects/Projects";
-import { Task } from "@/types/tasks/Tasks";
+import { Project, ProjectStatus } from "@/types/projects/Projects";
+import { Task, TaskStatus } from "@/types/tasks/Tasks";
+import { ProjectDataProvider } from "../allProjects/ProjectDataContext";
+import { TaskDataProvider } from "../allTasks/TaskDataContext";
 
 const AssignedComponent = () => {
     const [activeView, setActiveView] = useState<"projects" | "tasks">("projects");
@@ -111,39 +113,9 @@ const AssignedComponent = () => {
         return filtered;
     }, [tasks, statusFilter, sortBy]);
 
-    // Pagination Logic
-    const paginatedProjects = useMemo(() => {
-        const start = (page - 1) * itemsPerPage;
-        return processedProjects.slice(start, start + itemsPerPage);
-    }, [processedProjects, page, itemsPerPage]);
-
-    const paginatedTasks = useMemo(() => {
-        const start = (page - 1) * itemsPerPage;
-        return processedTasks.slice(start, start + itemsPerPage);
-    }, [processedTasks, page, itemsPerPage]);
-
     const totalPages = Math.ceil(
         (activeView === "projects" ? processedProjects.length : processedTasks.length) / itemsPerPage
     );
-
-    // Grouping helper for projects (ProjectTable expects grouped data)
-    const groupedProjects = useMemo((): (Omit<GroupedProject, "projects"> & { projects: TableProject[]; })[] => {
-        const groupedMap = paginatedProjects.reduce((acc, project) => {
-            const statusName = project.status?.name || "Unknown";
-            if (!acc[statusName]) {
-                acc[statusName] = {
-                    status: statusName,
-                    statusId: project.status?.id || statusName,
-                    statusColor: project.status?.color || "#94a3b8",
-                    projects: [],
-                };
-            }
-            acc[statusName].projects.push(project as TableProject);
-            return acc;
-        }, {} as Record<string, Omit<GroupedProject, "projects"> & { projects: TableProject[]; }>);
-
-        return Object.values(groupedMap);
-    }, [paginatedProjects]);
 
     const handleCreateProject = () => setIsDrawerOpen(true);
     const handleCreateTask = () => setIsTaskModalOpen(true);
@@ -178,7 +150,9 @@ const AssignedComponent = () => {
                 statuses={activeView === "projects" ? projectStatuses : taskStatuses}
             />
 
-            {isLoading ? (
+            <ProjectDataProvider>
+                <TaskDataProvider>
+                    {isLoading ? (
                 <LoadingSpinner className="h-[400px]" />
             ) : (activeView === "projects" && processedProjects?.length === 0) || (activeView === "tasks" && processedTasks?.length === 0) ? (
                 <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
@@ -189,13 +163,13 @@ const AssignedComponent = () => {
                     {activeView === "projects" ? (
                         <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
                             <div className="min-w-[850px]">
-                                <ProjectsTable data={groupedProjects} hideActions={true} hideTasks={true} />
+                                <ProjectsTable statuses={projectStatuses as ProjectStatus[]} isMyView={true} hideActions={true} hideTasks={true} />
                             </div>
                         </div>
                     ) : (
                         <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
                             <div className="min-w-[850px]">
-                                <TasksTable data={paginatedTasks} hideActions={true} />
+                                <TasksTable statuses={taskStatuses as TaskStatus[]} isMyView={true} hideActions={true} />
                             </div>
                         </div>
                     )}
@@ -211,17 +185,19 @@ const AssignedComponent = () => {
                 </div>
             )}
 
-            <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+                <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
 
-            <div className="block md:hidden">
-                <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-            </div>
+                <div className="block md:hidden">
+                    <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+                </div>
 
-            <div className="hidden md:block">
-                <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-            </div>
-        </div>
-    );
+                <div className="hidden md:block">
+                    <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+                </div>
+            </TaskDataProvider>
+        </ProjectDataProvider>
+    </div>
+);
 };
 
 export default AssignedComponent;

@@ -20,6 +20,10 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
     memberOptions,
     projectOptionsMap,
     labelOptionsMap,
+    hasMoreProjects,
+    isProjectsFetching,
+    handleProjectSearch,
+    handleLoadMoreProjects,
     taskSummary,
     uploadedFile,
     fileInputRef,
@@ -120,6 +124,10 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     searchPlaceholder="Search projects..."
                     placeholder="Select project"
                     className="flex-1"
+                    onSearchChange={handleProjectSearch}
+                    onLoadMore={handleLoadMoreProjects}
+                    hasMore={hasMoreProjects}
+                    isLoadingMore={isProjectsFetching}
                 />
             </div>
 

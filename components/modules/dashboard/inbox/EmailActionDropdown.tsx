@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { LuAlarmClockCheck } from "react-icons/lu";
 import { AiOutlinePlusCircle } from "react-icons/ai";
@@ -10,6 +10,7 @@ import { useGetAllTasksQuery, useLinkEmailToTaskMutation } from "@/lib/api/tasks
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import useDebounce from "@/hooks/useDebounce";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface EmailActionDropdownProps {
   messageId: string;
@@ -25,9 +26,72 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
   
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [page, setPage] = useState(1);
+  const [taskData, setTaskData] = useState<{ items: any[], hasMore: boolean }>({ items: [], hasMore: true });
+  const [prevSearch, setPrevSearch] = useState("");
+
   const [setReminder, { isLoading: isSettingReminder }] = useSetFollowUpReminderMutation();
   const [linkEmail, { isLoading: isLinkingEmail }] = useLinkEmailToTaskMutation();
-  const { data: tasksData, isLoading: isLoadingTasks } = useGetAllTasksQuery({});
+  
+  const debouncedSearch = useDebounce(searchQuery, 600);
+
+  const { 
+    data: tasksResponse, 
+    isLoading: isLoadingTasks, 
+    isFetching: isFetchingTasks,
+  } = useGetAllTasksQuery({
+    search: debouncedSearch,
+    limit: 10,
+    page
+  });
+
+  const [lastResponse, setLastResponse] = useState<any>(null);
+
+  // Reset when search changes (happens during render to avoid cascading effects)
+  if (prevSearch !== debouncedSearch) {
+    setPrevSearch(debouncedSearch);
+    setPage(1);
+    setTaskData({ items: [], hasMore: true });
+    setLastResponse(null);
+  }
+
+  // Accumulate Tasks during render (preferred pattern over useEffect for state sync)
+  if (tasksResponse && tasksResponse !== lastResponse) {
+    setLastResponse(tasksResponse);
+    const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
+    const pagination = tasksResponse.pagination || {};
+    const totalPages = pagination.totalPages || 1;
+    const currentPage = pagination.currentPage || page;
+    const hasMoreItems = currentPage < totalPages;
+
+    setTaskData(prev => {
+      if (page === 1) {
+        return { items: newItems, hasMore: hasMoreItems };
+      }
+      const existingIds = new Set(prev.items.map(t => t.id));
+      const filteredNew = newItems.filter((t: any) => !existingIds.has(t.id));
+      return { 
+        items: [...prev.items, ...filteredNew], 
+        hasMore: hasMoreItems 
+      };
+    });
+  }
+
+  const handleLoadMore = () => {
+    if (taskData.hasMore && !isFetchingTasks && !isLoadingTasks) {
+      setPage(prev => prev + 1);
+    }
+  };
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: handleLoadMore,
+    hasMore: taskData.hasMore,
+    isLoading: isFetchingTasks
+  });
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -77,15 +141,6 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
     }
   };
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
-
-  const filteredTasks = useMemo(() => {
-    const tasks = tasksData || [];
-    return tasks.filter((task: any) => {
-      const taskName = task.name || task.taskName || "";
-      return taskName.toLowerCase().includes(debouncedSearch.toLowerCase());
-    });
-  }, [tasksData, debouncedSearch]);
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -186,42 +241,63 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                       autoFocus
                       className="w-full pl-7 pr-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-blue-500"
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={handleSearchChange}
                       onClick={(e) => e.stopPropagation()}
                     />
                   </div>
                 </div>
                 
                 <div className="max-h-60 overflow-y-auto py-1 scrollbar-thin">
-                  {isLoadingTasks ? (
+                  {isLoadingTasks && page === 1 ? (
                     <div className="flex items-center justify-center p-4">
                       <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                     </div>
-                  ) : filteredTasks.length > 0 ? (
-                    filteredTasks.map((task: any) => (
-                      <button
-                        key={task.id}
-                        onClick={() => handleLinkToTask(task.id)}
-                        disabled={isLinkingEmail}
-                        className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
-                      >
-                        <div className="flex items-center gap-2 w-full">
-                          {task?.taskIdentifier && (
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
-                              {task?.taskIdentifier}
-                            </span>
-                          )}
-                          <span className="font-medium truncate flex-1">{task?.name || task?.taskName}</span>
-                        </div>
-                        <span className="text-[10px] text-gray-400">
-                          {task?.startDate ? new Date(task?.startDate).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric"
-                          }) : "Date unknown"}
-                        </span>
-                      </button>
-                    ))
+                  ) : taskData.items.length > 0 ? (
+                    <>
+                      {taskData.items.map((task: any) => (
+                        <button
+                          key={task.id}
+                          onClick={() => handleLinkToTask(task.id)}
+                          disabled={isLinkingEmail}
+                          className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
+                        >
+                          <div className="flex items-center gap-2 w-full">
+                            {task?.taskIdentifier && (
+                              <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1 rounded">
+                                {task?.taskIdentifier}
+                              </span>
+                            )}
+                            <span className="font-medium truncate flex-1">{task?.name || task?.taskName}</span>
+                          </div>
+                          <span className="text-[10px] text-gray-400">
+                            {task?.startDate ? new Date(task?.startDate).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric"
+                            }) : "Date unknown"}
+                          </span>
+                        </button>
+                      ))}
+
+                      {/* Infinite Scroll & Loading Indicators */}
+                      <div className="py-2 px-4">
+                        {taskData.hasMore && observerRef && (
+                          <div ref={observerRef as any} key={isFetchingTasks ? 'loading' : 'idle'} className="h-1" />
+                        )}
+                        
+                        {taskData.hasMore && isFetchingTasks && (
+                          <div className="flex items-center justify-center p-2">
+                            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                          </div>
+                        )}
+
+                        {!taskData.hasMore && taskData.items.length > 0 && (
+                          <div className="text-[10px] text-center text-gray-400 font-medium py-1 uppercase tracking-wider">
+                            No more tasks
+                          </div>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <div className="px-4 py-3 text-xs text-gray-500 text-center italic">
                       {searchQuery ? "No matches found" : "Tasks empty"}

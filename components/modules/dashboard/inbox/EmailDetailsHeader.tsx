@@ -13,6 +13,8 @@ import useDebounce from "@/hooks/useDebounce";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+
 interface EmailDetailsHeaderProps {
   subject: string;
   conversationId: string;
@@ -64,20 +66,74 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
   const [showLinkDropdown, setShowLinkDropdown] = useState(false);
   const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [projectsData, setProjectsData] = useState<{ items: any[], hasMore: boolean }>({ items: [], hasMore: true });
+  const [prevSearch, setPrevSearch] = useState("");
 
-  const { data: projectsData, isLoading: isLoadingProjects, error: projectError } = useGetAllProjectsQuery({});
-  const [linkEmail, { isLoading: isLinking }] = useLinkEmailToProjectMutation();
+  const debouncedSearch = useDebounce(searchQuery, 600);
 
-  const debouncedSearch = useDebounce(searchQuery, 300);
+  const { 
+    data: projectsResponse, 
+    isLoading: isLoadingProjects, 
+    isFetching: isFetchingProjects,
+    error: projectError 
+  } = useGetAllProjectsQuery({
+    search: debouncedSearch,
+    page,
+    limit: 10
+  });
 
-  const filteredProjects = useMemo(() => {
-    const projects = projectsData || [];
-    return projects.filter((project: any) => {
-      const projectName = project.name || project.projectName || "";
-      return projectName.toLowerCase().includes(debouncedSearch.toLowerCase());
+  const [lastResponse, setLastResponse] = useState<any>(null);
+
+  // Reset when search changes (in render to avoid cascading effects)
+  if (prevSearch !== debouncedSearch) {
+    setPrevSearch(debouncedSearch);
+    setPage(1);
+    setProjectsData({ items: [], hasMore: true });
+    setLastResponse(null);
+  }
+
+  // Accumulate Projects during render
+  if (projectsResponse && projectsResponse !== lastResponse) {
+    setLastResponse(projectsResponse);
+    const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
+    const pagination = projectsResponse.pagination || {};
+    const totalPages = pagination.totalPages || 1;
+    const currentPage = pagination.currentPage || page;
+    const hasMoreItems = currentPage < totalPages;
+
+    setProjectsData(prev => {
+      if (page === 1) {
+        return { items: newItems, hasMore: hasMoreItems };
+      }
+      const existingIds = new Set(prev.items.map(p => p.id));
+      const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+      return { 
+        items: [...prev.items, ...filteredNew], 
+        hasMore: hasMoreItems 
+      };
     });
-  }, [projectsData, debouncedSearch]);
+  }
+
+  const handleLoadMore = () => {
+    if (projectsData.hasMore && !isFetchingProjects && !isLoadingProjects) {
+      setPage(prev => prev + 1);
+    }
+  };
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: handleLoadMore,
+    hasMore: projectsData.hasMore,
+    isLoading: isFetchingProjects
+  });
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setPage(1);
+  };
+
+  const [linkEmail, { isLoading: isLinking }] = useLinkEmailToProjectMutation();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -190,13 +246,13 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
                               autoFocus
                               className="w-full pl-7 pr-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-blue-500"
                               value={searchQuery}
-                              onChange={(e) => setSearchQuery(e.target.value)}
+                              onChange={handleSearchChange}
                             />
                           </div>
                         </div>
                         
                         <div className="max-h-60 overflow-y-auto py-1 scrollbar-thin">
-                          {isLoadingProjects ? (
+                          {isLoadingProjects && page === 1 ? (
                             <div className="flex items-center justify-center p-4">
                               <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                             </div>
@@ -204,15 +260,36 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
                             <div className="px-4 py-3 text-xs text-red-500 text-center italic">
                               Failed to load projects
                             </div>
-                          ) : filteredProjects.length > 0 ? (
-                            filteredProjects.map((project: any) => (
-                              <ProjectItem 
-                                key={project.id} 
-                                project={project} 
-                                onLink={handleLinkToProject} 
-                                isLinking={isLinking} 
-                              />
-                            ))
+                          ) : projectsData.items.length > 0 ? (
+                            <>
+                              {projectsData.items.map((project: any) => (
+                                <ProjectItem 
+                                  key={project.id} 
+                                  project={project} 
+                                  onLink={handleLinkToProject} 
+                                  isLinking={isLinking} 
+                                />
+                              ))}
+
+                              {/* Infinite Scroll & Loading Indicators */}
+                              <div className="py-2 px-4">
+                                {projectsData.hasMore && observerRef && (
+                                  <div ref={observerRef} key={isFetchingProjects ? 'loading' : 'idle'} className="h-1" />
+                                )}
+                                
+                                {projectsData.hasMore && isFetchingProjects && page > 1 && (
+                                  <div className="flex items-center justify-center p-2">
+                                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                                  </div>
+                                )}
+
+                                {!projectsData.hasMore && projectsData.items.length > 0 && (
+                                  <div className="text-[10px] text-center text-gray-400 font-medium py-1 uppercase tracking-wider">
+                                    No more projects
+                                  </div>
+                                )}
+                              </div>
+                            </>
                           ) : (
                             <div className="px-4 py-3 text-xs text-gray-500 text-center italic">
                               {searchQuery ? "No matches found" : "No projects found"}

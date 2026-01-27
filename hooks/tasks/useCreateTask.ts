@@ -1,5 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
+import useDebounce from "@/hooks/useDebounce";
 import { useCreateTaskMutation } from "@/lib/api/tasksApi";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetTeamsQuery } from "@/lib/api/teamsApi";
@@ -30,11 +32,60 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
     const [taskSummary, setTaskSummary] = useState("");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+    // Projects pagination and search state
+    const [projectSearch, setProjectSearch] = useState("");
+    const [projectPage, setProjectPage] = useState(1);
+    const debouncedProjectSearch = useDebounce(projectSearch, 600);
+
+    const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
+    const [hasMoreProjects, setHasMoreProjects] = useState(true);
+    const [lastResponse, setLastResponse] = useState<any>(null);
+    const [prevProjectSearch, setPrevProjectSearch] = useState("");
+
     // API Queries
     const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery({});
     const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
     const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({});
-    const { data: projectsData, isLoading: isProjectsLoading } = useGetAllProjectsQuery({});
+    const { 
+        data: projectsResponse, 
+        isLoading: isProjectsLoading,
+        isFetching: isProjectsFetching 
+    } = useGetAllProjectsQuery({
+        search: debouncedProjectSearch,
+        page: projectPage,
+        limit: 20
+    });
+
+    // Reset when search changes (render phase)
+    if (prevProjectSearch !== debouncedProjectSearch) {
+        setPrevProjectSearch(debouncedProjectSearch);
+        setProjectPage(1);
+        setAccumulatedProjects([]);
+        setHasMoreProjects(true);
+        setLastResponse(null);
+    }
+
+    // Accumulate Projects during render
+    if (projectsResponse && projectsResponse !== lastResponse) {
+        setLastResponse(projectsResponse);
+        const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
+        const pagination = projectsResponse.pagination || {};
+        const totalPages = pagination.totalPages || 1;
+        const currentPage = pagination.currentPage || projectPage;
+
+        setHasMoreProjects(currentPage < totalPages);
+        
+        if (projectPage === 1) {
+            setAccumulatedProjects(newItems);
+        } else {
+            setAccumulatedProjects(prev => {
+                const existingIds = new Set(prev.map(p => p.id));
+                const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+                return [...prev, ...filteredNew];
+            });
+        }
+    }
+
     const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery({});
     
     // Mutation
@@ -89,12 +140,23 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
     }, [membersData]);
 
     const projectOptionsMap = useMemo(() => {
-        return (projectsData || []).map((project: Project) => ({
+        return accumulatedProjects.map((project: Project) => ({
             value: project.id,
             label: project.name,
             icon: getLibraryIcon(project.icon || ""),
         }));
-    }, [projectsData]);
+    }, [accumulatedProjects]);
+
+
+    const handleProjectSearch = (query: string) => {
+        setProjectSearch(query);
+    };
+
+    const handleLoadMoreProjects = () => {
+        if (hasMoreProjects && !isProjectsFetching && !isProjectsLoading) {
+            setProjectPage(prev => prev + 1);
+        }
+    };
 
     const labelOptionsMap = useMemo(() => {
         return (labelsData?.data || []).map((label: TaskLabel) => ({
@@ -192,6 +254,10 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
         memberOptions,
         projectOptionsMap,
         labelOptionsMap,
+        hasMoreProjects,
+        isProjectsFetching,
+        handleProjectSearch,
+        handleLoadMoreProjects,
         uploadedFile,
         taskSummary,
         isEditorModalOpen,

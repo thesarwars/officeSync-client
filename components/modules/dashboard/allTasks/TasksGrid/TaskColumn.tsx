@@ -1,24 +1,73 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
-import { Task, TaskStatus } from "@/types/tasks/Tasks";
+import { TaskStatus } from "@/types/tasks/Tasks";
 import CreateTaskModal from "../../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
 import CreateTaskDrawer from "../../../../shared/TaskModal/CreateTaskDrawerWithAllFields";
 import TaskCard from "./TaskCard";
+import { useTaskStatusData } from "../useTaskStatusData";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface TaskColumnProps {
   status: TaskStatus;
-  tasks: Task[];
+  projectId?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
   style?: React.CSSProperties;
 }
 
 const TaskColumn: React.FC<TaskColumnProps> = ({
   status,
-  tasks,
+  projectId,
+  sortBy,
+  sortOrder,
+  prioritySort,
   style,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const { 
+    tasks: rawTasks, 
+    hasMore, 
+    isFetching, 
+    isLoading, 
+    fetchNextPage, 
+    isFetchingNextPage 
+  } = useTaskStatusData({
+    statusId: status.id,
+    projectId,
+    limit: 12,
+    sortBy,
+    sortOrder,
+  });
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: fetchNextPage,
+    hasMore,
+    isLoading: isFetching || isLoading,
+  });
+
+  // Local Sorting Fallback for Priority
+  const tasks = useMemo(() => {
+    const items = [...rawTasks];
+    if (prioritySort) {
+      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+      items.sort((a, b) => {
+        const pA = a.priority?.toLowerCase() || "";
+        const pB = b.priority?.toLowerCase() || "";
+        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
+        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
+        if (prioritySort === "Medium") {
+          const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
+          return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
+        }
+        return 0;
+      });
+    }
+    return items;
+  }, [rawTasks, prioritySort]);
+
   const { setNodeRef } = useDroppable({
     id: status.id,
   });
@@ -67,6 +116,37 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         {tasks?.map((task) => (
           <TaskCard key={task?.id} task={task} status={status} />
         ))}
+        
+        {/* Infinite Scroll Sentinel & Indicators */}
+        <div className="pt-1">
+            {hasMore && <div key={tasks.length} ref={observerRef} className="h-1" />}
+            
+            {isFetchingNextPage && (
+                <div className="flex items-center justify-center py-2">
+                    <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span className="ml-2 text-[10px] text-gray-500 font-medium">Loading more tasks...</span>
+                </div>
+            )}
+
+            {!hasMore && tasks.length > 0 && (
+                <div className="flex items-center justify-center py-2 text-gray-400 text-[9px] italic border-t border-gray-50 uppercase tracking-wider">
+                    No more tasks
+                </div>
+            )}
+
+            {isLoading && tasks.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-10 gap-3">
+                    <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span className="text-xs text-gray-500 font-medium italic">Preparing column...</span>
+                </div>
+            )}
+
+            {!isLoading && tasks.length === 0 && (
+                <div className="flex items-center justify-center py-10 text-xs text-gray-400 italic font-medium">
+                    Pull tasks here
+                </div>
+            )}
+        </div>
       </div>
 
       {/* Modal for md and larger screens */}

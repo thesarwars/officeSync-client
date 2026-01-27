@@ -9,7 +9,6 @@ import TeamsSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Teams"
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import ProjectTasks from "./ProjectTasks";
-import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { TableProject } from "../ProjectsTableLists";
 
 import { useDropdown } from "@/hooks/useDropdown";
@@ -39,7 +38,6 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     hideActions,
     hideTasks,
 }) => {
-    const { data: tasks } = useGetAllTasksQuery({ projectId: project.id });
     const {
         isDropdownOpen,
         dropdownPosition,
@@ -71,7 +69,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                 {/* Name Column with Caret */}
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 flex items-center justify-center">
-                        {!hideTasks && tasks && tasks?.length > 0 && (
+                        {!hideTasks && (project?.taskCount ?? 0) > 0 && (
                             <button
                                 onClick={(e) => onToggleTasks(project?.name, e)}
                                 className="task-toggle p-1 hover:bg-gray-200 rounded transition-colors"
@@ -232,7 +230,6 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                     projectId={project?.id}
                     projectName={project?.name}
                     projectIcon={project?.icon}
-                    tasks={tasks || []}
                     isExpanded={isExpanded}
                     onToggleTasks={onToggleTasks}
                     onCreateTask={onCreateTask}

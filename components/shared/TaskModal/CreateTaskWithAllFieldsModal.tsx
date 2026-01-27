@@ -25,6 +25,10 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTa
         memberOptions,
         projectOptionsMap,
         labelOptionsMap,
+        hasMoreProjects,
+        isProjectsFetching,
+        handleProjectSearch,
+        handleLoadMoreProjects,
         uploadedFile,
         taskSummary,
         isEditorModalOpen,
@@ -82,6 +86,10 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTa
                             memberOptions={memberOptions}
                             projectOptionsMap={projectOptionsMap}
                             labelOptionsMap={labelOptionsMap}
+                            hasMoreProjects={hasMoreProjects}
+                            isProjectsFetching={isProjectsFetching}
+                            handleProjectSearch={handleProjectSearch}
+                            handleLoadMoreProjects={handleLoadMoreProjects}
                             taskSummary={taskSummary}
                             uploadedFile={uploadedFile}
                             fileInputRef={fileInputRef}

@@ -7,19 +7,69 @@ import { toast } from "sonner";
 import { BsCopy } from "react-icons/bs";
 // import RemainderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Remainder";
 
-import { Task } from "@/types/tasks/Tasks";
+import { TaskStatus } from "@/types/tasks/Tasks";
+import { useTaskStatusData } from "../useTaskStatusData";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import React, { useMemo } from "react";
 
 interface GanttTaskListProps {
-  tasks: Task[];
+  statuses: TaskStatus[];
+  projectId?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
   selectedTaskId?: string | null;
   onTaskSelect?: (taskId: string) => void;
 }
 
 const GanttTaskList = ({
-  tasks,
+  projectId,
+  sortBy,
+  sortOrder,
+  prioritySort,
   selectedTaskId,
   onTaskSelect,
 }: GanttTaskListProps) => {
+  const { 
+    tasks: rawTasks, 
+    hasMore, 
+    isFetching, 
+    isLoading, 
+    fetchNextPage, 
+    isFetchingNextPage 
+  } = useTaskStatusData({
+    statusId: "all", // Flat list for Gantt
+    projectId,
+    limit: 15,
+    sortBy,
+    sortOrder,
+  });
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: fetchNextPage,
+    hasMore,
+    isLoading: isFetching || isLoading,
+  });
+
+  // Local Priority Sorting Fallback
+  const tasks = useMemo(() => {
+    const items = [...rawTasks];
+    if (prioritySort) {
+      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+      items.sort((a, b) => {
+        const pA = a.priority?.toLowerCase() || "";
+        const pB = b.priority?.toLowerCase() || "";
+        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
+        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
+        if (prioritySort === "Medium") {
+          const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
+          return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
+        }
+        return 0;
+      });
+    }
+    return items;
+  }, [rawTasks, prioritySort]);
   const handleCopyTaskUrl = (taskId: string) => {
     const url = `${window.location.origin}/task/${taskId}`;
     navigator.clipboard.writeText(url).then(() => {
@@ -88,12 +138,6 @@ const GanttTaskList = ({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {/* <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
-                      <EmailSVGComponent className="w-4 h-4" color="#09090B" />
-                    </button>
-                    <button className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors">
-                      <RemainderSVGComponent className="w-4 h-4" />
-                    </button> */}
                     <div className="shrink-0 relative group">
                       <button 
                         className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
@@ -114,6 +158,37 @@ const GanttTaskList = ({
             </div>
           );
         })}
+
+        {/* Infinite Scroll Sentinel & Indicators */}
+        <div className="bg-white">
+            {hasMore && observerRef && <div key={tasks.length} ref={observerRef} className="h-1" />}
+            
+            {isFetchingNextPage && (
+                <div className="flex items-center justify-center py-4 bg-gray-50/10">
+                    <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <span className="ml-2 text-xs text-gray-500">Loading more tasks...</span>
+                </div>
+            )}
+
+            {!hasMore && tasks.length > 0 && (
+                <div className="flex items-center justify-center py-4 text-gray-400 text-[10px] italic border-t border-gray-50">
+                    No more tasks to load
+                </div>
+            )}
+
+            {isLoading && tasks.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-20 gap-3">
+                    <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-sm text-gray-500 italic">Loading tasks...</p>
+                </div>
+            )}
+
+            {!isLoading && tasks.length === 0 && (
+                <div className="flex items-center justify-center py-20 text-sm text-gray-400 italic">
+                    No tasks on this project
+                </div>
+            )}
+        </div>
       </div>
     </div>
   );

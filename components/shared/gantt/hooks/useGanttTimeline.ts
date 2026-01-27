@@ -3,8 +3,17 @@ import { TimelineRange, TimelineMonth, GanttProjectData } from "../types";
 
 export const COLUMN_WIDTH = 44;
 
+// Month names for fast label generation (replaces slow toLocaleDateString)
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Timeline limits
+const MAX_TIMELINE_DAYS = 5000; // ~13.7 years
+const MAX_SAFE_DAYS = 10000;    // Safety limit to prevent infinite loops
+
 export const normalizeDate = (date: string | Date) => {
   if (!date) return new Date();
+  
   if (typeof date === 'string') {
     // Take only the date part to avoid timezone rollovers from 23:59:59Z
     const datePart = date.includes('T') ? date.split('T')[0] : date;
@@ -12,6 +21,13 @@ export const normalizeDate = (date: string | Date) => {
     if (isNaN(d.getTime())) return new Date(date); // Fallback if parsing fails
     return d;
   }
+  
+  // Check if already normalized (all time components are 0)
+  if (date.getHours() === 0 && date.getMinutes() === 0 && 
+      date.getSeconds() === 0 && date.getMilliseconds() === 0) {
+    return date; // Already normalized, avoid creating new object
+  }
+  
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
   return d;
@@ -58,8 +74,18 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
       allDates.push(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     }
 
-    const minDate = new Date(Math.min(...allDates.map(d => d.getTime())));
-    const maxDate = new Date(Math.max(...allDates.map(d => d.getTime())));
+    // FIX: Use loop instead of spread operator to prevent stack overflow with large datasets
+    let minTime = Infinity;
+    let maxTime = -Infinity;
+    
+    for (const date of allDates) {
+      const time = date.getTime();
+      if (time < minTime) minTime = time;
+      if (time > maxTime) maxTime = time;
+    }
+    
+    const minDate = new Date(minTime);
+    const maxDate = new Date(maxTime);
 
     // Add buffers: 15 days on each side to ensure the timeline feels "roomy"
     const BUFFER_DAYS = 15;
@@ -91,11 +117,19 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     const dates = [];
     const current = new Date(timelineRange.start);
     let count = 0;
-    while (current <= timelineRange.end && count < 1000) {
+    
+    while (current <= timelineRange.end && count < MAX_TIMELINE_DAYS) {
+      // Safety check to prevent infinite loops
+      if (count >= MAX_SAFE_DAYS) {
+        console.error('Timeline calculation exceeded safety limit. Check date range.');
+        break;
+      }
+      
       dates.push(new Date(current));
       current.setDate(current.getDate() + 1);
       count++;
     }
+    
     return dates;
   }, [timelineRange]);
 
@@ -112,14 +146,21 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
         }
         currentMonth = date.getMonth();
         currentDays = 1;
-        label = date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+        // FIX: Use fast string concatenation instead of slow toLocaleDateString
+        label = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
       } else {
         currentDays++;
       }
     });
+    
     if (label) months.push({ label, daysCount: currentDays });
     return months;
   }, [timelineDates]);
+
+  // FIX: Memoize start timestamp for getPosition optimization
+  const startTimestamp = useMemo(() => {
+    return normalizeDate(timelineRange.start).getTime();
+  }, [timelineRange.start]);
 
   const expandTimelineIfNeeded = useCallback((date: Date) => {
     const d = normalizeDate(date);
@@ -153,13 +194,23 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     });
   }, []);
 
+  // FIX: Optimized getPosition with memoized start timestamp
   const getPosition = useCallback((date: string | Date) => {
-    const d = normalizeDate(date);
-    const s = normalizeDate(timelineRange.start);
-    const diffTime = d.getTime() - s.getTime();
+    let timestamp: number;
+    
+    if (typeof date === 'string') {
+      // Parse string date efficiently without creating unnecessary Date objects
+      const datePart = date.includes('T') ? date.split('T')[0] : date;
+      timestamp = new Date(datePart + 'T00:00:00').getTime();
+    } else {
+      // Use existing Date's timestamp directly
+      timestamp = date.getTime();
+    }
+    
+    const diffTime = timestamp - startTimestamp;
     const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     return diffDays * COLUMN_WIDTH;
-  }, [timelineRange.start]);
+  }, [startTimestamp]);
 
   return {
     timelineRange,

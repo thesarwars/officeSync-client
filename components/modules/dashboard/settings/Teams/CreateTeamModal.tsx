@@ -47,7 +47,8 @@ const CreateTeamModal: React.FC<CreateTeamModalProps> = ({ isOpen, onClose, team
     }, 300);
   }, [onClose]);
 
-  if (!isOpen) return null;
+  // if (!isOpen) return null;
+  if (!isOpen && !isAnimating) return null;
 
   return (
     <div className="fixed inset-0 z-50 lg:flex lg:items-center lg:justify-center lg:p-4">

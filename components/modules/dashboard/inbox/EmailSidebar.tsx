@@ -42,7 +42,6 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
   const pathname = usePathname();
   
   const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
-  const urlSort = useMemo(() => searchParams.get("sort") || "newest", [searchParams]);
 
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   
@@ -57,14 +56,14 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
   // Create stable query key
   const queryKey = useMemo(() => 
-    `${searchQuery}|${urlFilter}|${urlSort}`, 
-    [searchQuery, urlFilter, urlSort]
+    `${searchQuery}|${urlFilter}`, 
+    [searchQuery, urlFilter]
   );
   
-  //  Track previous query to detect changes
-  const [prevQueryKey, setPrevQueryKey] = useState(queryKey);
-  if (queryKey !== prevQueryKey) {
-    setPrevQueryKey(queryKey);
+  // Reset when query changes (Adjustment during render)
+  const [lastQueryKey, setLastQueryKey] = useState(queryKey);
+  if (queryKey !== lastQueryKey) {
+    setLastQueryKey(queryKey);
     setSkip(0);
     setAllMessages([]);
   }
@@ -74,26 +73,24 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
     folder: "inbox",
     search: searchQuery || undefined,
     filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
-    sort: urlSort,
     top,
     skip: searchQuery ? undefined : skip,
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
 
-  // Accumulate messages when data changes (State adjustment during render)
-  const [prevEmailData, setPrevEmailData] = useState(emailData);
-  if (emailData !== prevEmailData) {
-    setPrevEmailData(emailData);
+  // Accumulate messages when data changes (Adjustment during render)
+  const [lastEmailData, setLastEmailData] = useState<ListMessagesResponse | undefined>(undefined);
+  if (emailData && emailData !== lastEmailData) {
+    setLastEmailData(emailData);
     const data = emailData as ListMessagesResponse | undefined;
-
     if (data?.messages) {
       setAllMessages(prev => {
-        // If skip is 0, replace all messages (fresh start)
+        // If skip is 0, we should replace (fresh start for this query)
         if (skip === 0) {
           return data.messages;
         }
 
-        // Otherwise, append new messages avoiding duplicates
+        // Otherwise, append avoiding duplicates
         const newMessages = data.messages.filter(
           msg => !prev.some(p => p.id === msg.id)
         );
@@ -271,7 +268,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
       </div>
 
       <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin relative">
-        {isLoading && skip === 0 ? (
+        {(isLoading || isFetching) && allMessages.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
             <p className="text-sm text-gray-500">Loading emails...</p>
@@ -348,7 +345,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
               </div>
             )}
 
-            {allMessages.length === 0 && !isLoading && (
+            {allMessages.length === 0 && !isLoading && !isFetching && (
               <div className="p-8 text-center text-gray-500">
                 <p className="text-sm">No emails found</p>
                 {searchQuery && (

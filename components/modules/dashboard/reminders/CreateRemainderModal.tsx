@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
 import TimeSVGComponent from "@/public/assets/dashboard-svg/Time";
+import { useCreateReminderMutation } from "@/lib/api/remindersApi";
+import { toast } from "sonner";
 
 interface CreateRemainderModalProps {
     isOpen: boolean;
@@ -12,7 +14,7 @@ interface CreateRemainderModalProps {
 }
 
 interface ReminderFormData {
-    title: string;
+    body: string;
     note: string;
     date: string;
     time: string;
@@ -23,22 +25,53 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
     onClose,
 }) => {
     const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+    const [createReminder, { isLoading }] = useCreateReminderMutation();
+
     const {
         register,
         handleSubmit,
         control,
         setValue,
-        watch,
+        reset,
         formState: { errors },
     } = useForm<ReminderFormData>();
 
-    const selectedTime = watch("time");
+    const selectedTime = useWatch({
+        control,
+        name: "time",
+    });
 
     if (!isOpen) return null;
 
-    const onSubmit = (data: ReminderFormData) => {
-        console.log("Reminder Data:", data);
-        onClose();
+    const combineDateTimeToISO = (dateStr: string, timeStr: string) => {
+        // timeStr format: "12:30 PM"
+        const [time, period] = timeStr.split(" ");
+        let [hours] = time.split(":").map(Number);
+        const [, minutes] = time.split(":").map(Number);
+        
+        if (period === "PM" && hours !== 12) hours += 12;
+        if (period === "AM" && hours === 12) hours = 0;
+
+        const date = new Date(dateStr);
+        date.setHours(hours, minutes, 0, 0);
+        return date.toISOString();
+    };
+
+    const onSubmit = async (data: ReminderFormData) => {
+        try {
+            const triggerAt = combineDateTimeToISO(data.date, data.time);
+            await createReminder({
+                body: data.body,
+                note: data.note,
+                triggerAt,
+            }).unwrap();
+            
+            toast.success("Reminder created successfully");
+            reset();
+            onClose();
+        } catch {
+            toast.error("Failed to create reminder");
+        }
     };
 
     // Generate time options
@@ -82,7 +115,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
 
                 {/* Form */}
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6 overflow-y-auto flex-1">
-                    {/* Title */}
+                    {/* Title (mapped to body) */}
                     <div className="mb-4">
                         <label className="block text-sm font-medium text-gray-900 mb-2">
                             Title
@@ -90,12 +123,12 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                         <input
                             type="text"
                             placeholder="Enter Reminder Title"
-                            {...register("title", { required: "Title is required" })}
+                            {...register("body", { required: "Title is required" })}
                             className="w-full h-12 px-4 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                         />
-                        {errors.title && (
+                        {errors.body && (
                             <span className="text-xs text-red-500 mt-1">
-                                {errors.title.message}
+                                {errors.body.message}
                             </span>
                         )}
                     </div>
@@ -172,9 +205,10 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                     <div className="flex justify-end">
                         <button
                             type="submit"
-                            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium transition-colors"
+                            disabled={isLoading}
+                            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium transition-colors disabled:opacity-50"
                         >
-                            Create Reminder
+                            {isLoading ? "Creating..." : "Create Reminder"}
                         </button>
                     </div>
                 </form>

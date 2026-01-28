@@ -5,11 +5,15 @@ export interface IReminder {
     id: string;
     tenantId: string;
     userId: string;
+    type: ReminderType;
+    targetType?: string;
+    targetId?: string;
+    triggerAt: string;
+    ruleText?: string;
     body: string;
     note?: string;
-    triggerAt: string;
     status: ReminderStatus;
-    type: ReminderType;
+    statusChangedAt?: string;
     metadata?: Record<string, unknown>;
     createdAt: string;
     updatedAt: string;

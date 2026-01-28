@@ -13,7 +13,7 @@ const RemainderToolbar: React.FC<RemainderToolbarProps> = ({
 }) => {
     const tabs = [
         { id: "todo" as const, label: "To Do" },
-        { id: "completed" as const, label: "Competed" },
+        { id: "completed" as const, label: "Completed" },
     ];
 
     return (

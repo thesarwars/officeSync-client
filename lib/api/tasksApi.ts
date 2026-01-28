@@ -13,7 +13,7 @@ const tasksApi = baseApi.injectEndpoints({
       invalidatesTags: ["Task"],
     }),
 
-    getAllTasks: builder.query<any, { projectId?: string; statusId?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
+    getAllTasks: builder.query<any, { projectId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
       query: (params) => ({
         url: "/tasks",
         method: "GET",

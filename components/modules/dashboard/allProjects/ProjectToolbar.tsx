@@ -12,6 +12,8 @@ interface ProjectToolbarProps {
   // Dynamic filter/sort props
   onStatusFilterChange?: (status: string) => void;
   currentStatusFilter?: string;
+  onPriorityFilterChange?: (priority: string) => void;
+  currentPriorityFilter?: string;
   onSortChange?: (sort: string) => void;
   currentSort?: string;
   statuses?: any[];
@@ -26,6 +28,8 @@ const ProjectToolbar = ({
   onViewChange,
   onStatusFilterChange,
   currentStatusFilter = "All",
+  onPriorityFilterChange,
+  currentPriorityFilter = "All",
   onSortChange,
   currentSort = "Date Created",
   statuses = [],
@@ -39,7 +43,7 @@ const ProjectToolbar = ({
     { id: "gantt", icon: LuChartGantt, label: "Gantt" },
   ];
 
-  const sortOptions = ["All", "Low", "Medium", "High", "New to Old", "Old to New"];
+  const sortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"];
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
@@ -100,6 +104,8 @@ const ProjectToolbar = ({
             <ToolbarFilterDropdown
               currentStatus={currentStatusFilter}
               onStatusChange={(status) => onStatusFilterChange?.(status)}
+              currentPriority={currentPriorityFilter}
+              onPriorityChange={(priority) => onPriorityFilterChange?.(priority)}
               statuses={statuses}
               label="Filter"
             />

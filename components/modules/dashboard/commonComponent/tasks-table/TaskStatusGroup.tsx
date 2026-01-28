@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo } from "react";
+import React from "react";
 import { FaCaretDown } from "react-icons/fa6";
 import { AiFillCaretRight } from "react-icons/ai";
 import TaskRow from "./TaskRow";
@@ -12,7 +12,7 @@ interface TaskStatusGroupProps {
     projectId?: string;
     sortBy?: string;
     sortOrder?: string;
-    prioritySort?: string;
+    priorityFilter?: string;
     isExpanded: boolean;
     onToggleStatus: (id: string) => void;
     formatDate: (dateString?: string) => string | null;
@@ -28,7 +28,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
     projectId,
     sortBy,
     sortOrder,
-    prioritySort,
+    priorityFilter,
     isExpanded,
     onToggleStatus,
     formatDate,
@@ -51,6 +51,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
         limit: 12,
         sortBy,
         sortOrder,
+        priority: priorityFilter,
         skip: !isExpanded,
         isMyView,
     });
@@ -61,25 +62,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
         isLoading: isFetching || isLoading,
     });
 
-    // Local Sorting Fallback for Priority
-    const tasks = useMemo(() => {
-        const items = [...rawTasks];
-        if (prioritySort) {
-            const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-            items.sort((a, b) => {
-                const pA = a.priority?.toLowerCase() || "";
-                const pB = b.priority?.toLowerCase() || "";
-                if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-                if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-                if (prioritySort === "Medium") {
-                    const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-                    return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-                }
-                return 0;
-            });
-        }
-        return items;
-    }, [rawTasks, prioritySort]);
+    const tasks = rawTasks;
 
     return (
         <div key={status.id}>

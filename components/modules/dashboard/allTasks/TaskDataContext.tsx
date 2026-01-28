@@ -14,7 +14,7 @@ interface TaskDataContextType {
   tasksByStatus: Record<string, StatusTasks>;
   setTasks: (statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
   syncGlobalTasks: (tasks: Task[]) => void;
-  moveTask: (taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; prioritySort?: string }) => void;
+  moveTask: (taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => void;
   removeTask: (taskId: string, statusId: string) => void;
   addTask: (task: Task) => void;
 }
@@ -86,7 +86,7 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
-  const moveTask = useCallback((taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; prioritySort?: string }) => {
+  const moveTask = useCallback((taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => {
     setTasksByStatus((prev) => {
       const source = prev[fromStatusId];
       const task = source?.data.find((t) => t.id === taskId);
@@ -104,19 +104,13 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const newTargetData = [...target.data.filter(t => t.id !== taskId), updatedTask];
 
       // Optimistic Sorting if params provided
-      if (sortParams?.prioritySort) {
-        const prioritySort = sortParams.prioritySort;
+      if (sortParams?.priority && sortParams.priority !== "All") {
         const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
         newTargetData.sort((a, b) => {
           const pA = a.priority?.toLowerCase() || "";
           const pB = b.priority?.toLowerCase() || "";
-          if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-          if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-          if (prioritySort === "Medium") {
-            const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-            return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-          }
-          return 0;
+          // If we are filtering by a specific priority, sorting might not be as critical but keeping order
+          return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
         });
       } else if (sortParams?.sortBy) {
         const { sortBy, sortOrder = "asc" } = sortParams;

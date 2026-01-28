@@ -8,7 +8,7 @@ interface ProjectListTableProps {
   statuses: StatusData[];
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
   isLoading?: boolean;
 }
 
@@ -16,7 +16,7 @@ const ProjectListTable: React.FC<ProjectListTableProps> = ({
   statuses, 
   sortBy, 
   sortOrder,
-  prioritySort,
+  priorityFilter,
   isLoading,
 }) => {
   return (
@@ -24,7 +24,7 @@ const ProjectListTable: React.FC<ProjectListTableProps> = ({
       statuses={statuses} 
       sortBy={sortBy}
       sortOrder={sortOrder}
-      prioritySort={prioritySort}
+      priorityFilter={priorityFilter}
       isLoading={isLoading}
     />
   );

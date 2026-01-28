@@ -11,7 +11,7 @@ interface ProjectGroupProps {
     status: StatusData;
     sortBy?: string;
     sortOrder?: string;
-    prioritySort?: string;
+    priorityFilter?: string;
     expandedGroups: string[];
     toggleGroup: (status: string) => void;
     expandedProjects: string[];
@@ -29,7 +29,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
     status,
     sortBy,
     sortOrder,
-    prioritySort,
+    priorityFilter,
     expandedGroups,
     toggleGroup,
     expandedProjects,
@@ -57,6 +57,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
         limit: 12,
         sortBy,
         sortOrder,
+        priority: priorityFilter,
         skip: !isExpanded,
         isMyView,
     });
@@ -67,27 +68,9 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
         isLoading: isFetching || isLoading,
     });
 
-    // Map and Sort logic
+    // Map logic
     const projects = React.useMemo(() => {
-        const items = [...rawProjects];
-        
-        // Local Priority Sorting Fallback
-        if (prioritySort) {
-            const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-            items.sort((a: any, b: any) => {
-                const pA = a.priority?.toLowerCase() || "";
-                const pB = b.priority?.toLowerCase() || "";
-                if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-                if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-                if (prioritySort === "Medium") {
-                    const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-                    return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-                }
-                return 0;
-            });
-        }
-
-        return items.map((p: any) => ({
+        return rawProjects.map((p: any) => ({
             id: p.id,
             icon: p.icon,
             name: p.name,
@@ -100,7 +83,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
             status: p.status,
             taskCount: p.taskCount,
         }));
-    }, [rawProjects, prioritySort]);
+    }, [rawProjects]);
 
     return (
         <div key={status?.id}>

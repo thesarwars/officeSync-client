@@ -29,18 +29,18 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
     {
       label: "View Details",
       icon: <AiOutlineEye className="w-4 h-4" />,
-      onClick: () => router.push(`/task/${task.id}`),
+      onClick: () => router.push(`/task/${task?.id}`),
     },
     {
       label: "Delete Task",
       icon: <AiOutlineDelete className="w-4 h-4" />,
-      onClick: () => onDelete(task.id),
+      onClick: () => onDelete(task?.id),
       variant: "danger" as const,
     },
   ];
 
   const [isEditingName, setIsEditingName] = useState(false);
-  const [editedName, setEditedName] = useState(task.name);
+  const [editedName, setEditedName] = useState(task?.name);
   
   // Dropdown States
   const [isStatusOpen, setIsStatusOpen] = useState(false);
@@ -67,7 +67,7 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
 
 
   const handleNameUpdate = () => {
-    if (editedName !== task.name) {
+    if (editedName !== task?.name) {
       handleFieldUpdate("name", editedName);
     }
     setIsEditingName(false);
@@ -156,7 +156,7 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
           <TaskStatusDropdown
             isOpen={isStatusOpen}
             onClose={() => setIsStatusOpen(false)}
-            selectedStatus={displayData.status?.id}
+            selectedStatus={displayData?.status?.id}
             onSelectStatus={(statusId: string) => handleFieldUpdate("status", statusId)}
             buttonRef={statusBtnRef}
           />
@@ -168,13 +168,13 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
             onClick={() => setIsPriorityOpen(!isPriorityOpen)}
             className="text-xs px-2 py-1 rounded-md bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors flex items-center gap-1 uppercase font-medium"
           >
-            {displayData.priority}
+            {displayData?.priority}
             <BsChevronDown className="w-2.5 h-2.5" />
           </button>
           <PriorityDropdown
             isOpen={isPriorityOpen}
             onClose={() => setIsPriorityOpen(false)}
-            selectedPriority={displayData.priority}
+            selectedPriority={displayData?.priority}
             onSelectPriority={(priority: string) => handleFieldUpdate("priority", priority)}
             buttonRef={priorityBtnRef}
           />

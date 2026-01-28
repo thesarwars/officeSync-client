@@ -6,7 +6,7 @@ interface TaskTableListProps {
   projectId?: string;
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
 }
 
 const TaskTableList: React.FC<TaskTableListProps> = ({ 
@@ -14,7 +14,7 @@ const TaskTableList: React.FC<TaskTableListProps> = ({
   projectId, 
   sortBy, 
   sortOrder, 
-  prioritySort 
+  priorityFilter 
 }) => {
   return (
     <TasksTable 
@@ -22,7 +22,7 @@ const TaskTableList: React.FC<TaskTableListProps> = ({
       projectId={projectId}
       sortBy={sortBy}
       sortOrder={sortOrder}
-      prioritySort={prioritySort}
+      priorityFilter={priorityFilter}
     />
   );
 };

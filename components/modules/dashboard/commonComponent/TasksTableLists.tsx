@@ -14,7 +14,7 @@ interface TasksTableProps {
     projectId?: string;
     sortBy?: string;
     sortOrder?: string;
-    prioritySort?: string;
+    priorityFilter?: string;
     hideActions?: boolean;
     isMyView?: boolean;
 }
@@ -24,7 +24,7 @@ const TasksTable: React.FC<TasksTableProps> = ({
     projectId, 
     sortBy, 
     sortOrder, 
-    prioritySort, 
+    priorityFilter, 
     hideActions,
     isMyView
 }) => {
@@ -100,7 +100,7 @@ const TasksTable: React.FC<TasksTableProps> = ({
                     projectId={projectId}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
-                    prioritySort={prioritySort}
+                    priorityFilter={priorityFilter}
                     isExpanded={!!expandedStatus[status.id]}
                     onToggleStatus={toggleStatus}
                     formatDate={formatDate}

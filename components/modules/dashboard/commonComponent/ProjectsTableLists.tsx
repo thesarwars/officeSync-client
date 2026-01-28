@@ -22,7 +22,7 @@ interface ProjectsTableProps {
     statuses: any[];
     sortBy?: string;
     sortOrder?: string;
-    prioritySort?: string;
+    priorityFilter?: string;
     hideActions?: boolean;
     hideTasks?: boolean;
     isLoading?: boolean;
@@ -33,7 +33,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({
     statuses, 
     sortBy, 
     sortOrder, 
-    prioritySort, 
+    priorityFilter, 
     hideActions, 
     hideTasks,
     isLoading,
@@ -135,7 +135,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({
                             status={status}
                             sortBy={sortBy}
                             sortOrder={sortOrder}
-                            prioritySort={prioritySort}
+                            priorityFilter={priorityFilter}
                             expandedGroups={expandedGroups}
                             toggleGroup={toggleGroup}
                             expandedProjects={expandedProjects}

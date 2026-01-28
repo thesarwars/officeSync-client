@@ -3,7 +3,7 @@ import { baseApi } from "./baseApi";
 
 const myApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getMyProjects: builder.query({
+    getMyProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
       query: (params) => ({
         url: "/my/projects",
         method: "GET",
@@ -13,7 +13,7 @@ const myApi = baseApi.injectEndpoints({
       providesTags: ["Project"],
     }),
 
-    getMyTasks: builder.query({
+    getMyTasks: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
       query: (params) => ({
         url: "/my/tasks",
         method: "GET",

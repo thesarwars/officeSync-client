@@ -17,6 +17,8 @@ interface TaskContentProps {
   onViewChange: (view: string) => void;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
+  priorityFilter: string;
+  onPriorityFilterChange: (priority: string) => void;
   sortBy: string;
   onSortChange: (sort: string) => void;
   ganttScrollToToday?: boolean;
@@ -32,6 +34,8 @@ const TaskContentInternal = ({
   onViewChange,
   statusFilter,
   onStatusFilterChange,
+  priorityFilter,
+  onPriorityFilterChange,
   sortBy,
   onSortChange,
   ganttScrollToToday = false,
@@ -136,6 +140,8 @@ const TaskContentInternal = ({
               onViewChange={onViewChange}
               onStatusChange={onStatusFilterChange}
               currentStatus={statusFilter}
+              onPriorityChange={onPriorityFilterChange}
+              currentPriority={priorityFilter}
               onSortChange={onSortChange}
               currentSort={sortBy}
               statuses={statuses}
@@ -155,7 +161,7 @@ const TaskContentInternal = ({
                     projectId={projectIdFromUrl || undefined}
                     sortBy={apiSort.sortBy}
                     sortOrder={apiSort.sortOrder}
-                    prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                    priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
                   />
                 </div>
               </div>
@@ -170,7 +176,7 @@ const TaskContentInternal = ({
                   projectId={projectIdFromUrl || undefined}
                   sortBy={apiSort.sortBy}
                   sortOrder={apiSort.sortOrder}
-                  prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                  priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
                 />
               </div>
             </div>
@@ -201,7 +207,7 @@ const TaskContentInternal = ({
                       projectId={projectIdFromUrl || undefined}
                       sortBy={apiSort.sortBy}
                       sortOrder={apiSort.sortOrder}
-                      prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                      priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
                       selectedTaskId={selectedTaskId}
                       onTaskSelect={onTaskSelect}
                     />

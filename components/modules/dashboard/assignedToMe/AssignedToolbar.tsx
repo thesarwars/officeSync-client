@@ -1,16 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
-import FilterSVGComponent from "@/public/assets/dashboard-svg/Filter";
-import SortSVGComponent from "@/public/assets/dashboard-svg/Sort";
+import ToolbarFilterDropdown from "@/components/shared/ToolbarFilterDropdown";
+import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
 
 interface AssignedToolbarProps {
     activeView: "projects" | "tasks";
     onViewChange: (view: "projects" | "tasks") => void;
     onStatusFilterChange: (status: string) => void;
     currentStatusFilter: string;
+    onPriorityFilterChange: (priority: string) => void;
+    currentPriorityFilter: string;
     onSortChange: (sort: string) => void;
     currentSort: string;
     statuses: any[];
@@ -21,14 +23,13 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
     onViewChange,
     onStatusFilterChange,
     currentStatusFilter,
+    onPriorityFilterChange,
+    currentPriorityFilter,
     onSortChange,
     currentSort,
     statuses,
 }) => {
-    const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-    const [showSortDropdown, setShowSortDropdown] = useState(false);
-
-    const sortOptions = ["All", "Low", "Medium", "High", "New to Old", "Old to New"];
+    const sortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"];
 
     return (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
@@ -62,78 +63,20 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
 
             {/* Right Side - Filter and Sort */}
             <div className="flex items-center gap-2 w-full sm:w-auto">
-                {/* Filter Dropdown */}
-                <div className="relative flex-1 sm:flex-none">
-                    <button
-                        onClick={() => {
-                            setShowFilterDropdown(!showFilterDropdown);
-                            setShowSortDropdown(false);
-                        }}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-                    >
-                        <FilterSVGComponent color="#71717A" />
-                        <span className="text-sm font-medium text-gray-700">
-                            {currentStatusFilter === "All" ? "Filter" : currentStatusFilter}
-                        </span>
-                    </button>
-                    {showFilterDropdown && (
-                        <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
-                            <button 
-                                onClick={() => {
-                                    onStatusFilterChange("All");
-                                    setShowFilterDropdown(false);
-                                }}
-                                className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === "All" ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                            >
-                                All Status
-                            </button>
-                            {statuses?.map((status) => (
-                                <button 
-                                    key={status?.id}
-                                    onClick={() => {
-                                        onStatusFilterChange(status?.name);
-                                        setShowFilterDropdown(false);
-                                    }}
-                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentStatusFilter === status?.name ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                                >
-                                    {status?.name}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <ToolbarFilterDropdown
+                    currentStatus={currentStatusFilter}
+                    onStatusChange={onStatusFilterChange}
+                    currentPriority={currentPriorityFilter}
+                    onPriorityChange={onPriorityFilterChange}
+                    statuses={statuses}
+                    label="Filter"
+                />
 
-                {/* Sort Dropdown */}
-                <div className="relative flex-1 sm:flex-none">
-                    <button
-                        onClick={() => {
-                            setShowSortDropdown(!showSortDropdown);
-                            setShowFilterDropdown(false);
-                        }}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
-                    >
-                        <SortSVGComponent color="#71717A" />
-                        <span className="text-sm font-medium text-gray-700">
-                            {currentSort === "" || currentSort === "All" ? "Sort" : currentSort}
-                        </span>
-                    </button>
-                    {showSortDropdown && (
-                        <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
-                            {sortOptions.map((option) => (
-                                <button 
-                                    key={option}
-                                    onClick={() => {
-                                        onSortChange(option);
-                                        setShowSortDropdown(false);
-                                    }}
-                                    className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 ${currentSort === option ? "text-blue-600 font-medium" : "text-gray-700"}`}
-                                >
-                                    {option}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <ToolbarSortDropdown
+                    currentSort={currentSort}
+                    onSortChange={onSortChange}
+                    options={sortOptions}
+                />
             </div>
         </div>
     );

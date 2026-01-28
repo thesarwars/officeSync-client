@@ -16,6 +16,7 @@ const AllProjectsPage = () => {
 
   // Filter and Sort State
   const [statusFilter, setStatusFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("New to Old");
 
   // Fetch project statuses
@@ -59,11 +60,13 @@ const AllProjectsPage = () => {
           ganttScrollToToday={ganttScrollToToday}
           ganttViewMode={ganttViewMode}
           statusFilter={statusFilter}
+          priorityFilter={priorityFilter}
           sortBy={sortBy}
           statuses={statuses}
           isLoading={isLoading}
           onViewChange={setActiveView}
           onStatusFilterChange={setStatusFilter}
+          onPriorityFilterChange={setPriorityFilter}
           onSortChange={setSortBy}
           onTodayClick={handleTodayClick}
           onMonthlyClick={handleMonthlyClick}

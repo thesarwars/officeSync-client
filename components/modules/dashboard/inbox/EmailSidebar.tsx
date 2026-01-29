@@ -9,7 +9,7 @@ import { AiOutlineMail } from "react-icons/ai";
 import Image from "next/image";
 import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useListEmailMessagesQuery, useMarkAsReadMutation, useMarkAsUnreadMutation } from "@/lib/api/emailApi";
+import { useListEmailMessagesQuery, useMarkEmailAsReadMutation, useMarkAsUnreadMutation } from "@/lib/api/emailApi";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -99,7 +99,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
     }
   }
 
-  const [markAsRead] = useMarkAsReadMutation();
+  const [markAsRead] = useMarkEmailAsReadMutation();
   const [markAsUnread] = useMarkAsUnreadMutation();
 
   //  Handle read/unread toggle

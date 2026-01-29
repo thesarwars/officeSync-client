@@ -13,6 +13,11 @@ import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
 import { ProjectDataProvider } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 import { TaskDataProvider } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { SocketProvider } from "@/providers/socket-provider";
+import { NotificationListener } from "@/components/listeners/notification-listener";
+import { ReminderListener } from "@/components/listeners/reminder-listener";
+import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
+// import { SocketDebugPanel } from "@/components/debug/socket-debug-panel";
 
 export default function DashboardLayout({
   children,
@@ -38,66 +43,76 @@ export default function DashboardLayout({
   // console.log("projectsData", projectsData);
 
   return (
-    <ProjectDataProvider>
-      <TaskDataProvider>
-        <div className="flex h-screen overflow-hidden bg-gray-50">
-          {/* Desktop Sidebar - Hidden on mobile/tablet */}
-          <div className="hidden lg:block">
-            <Sidebar
-              projects={projectsData}
-              isLoading={isLoading}
-              isError={isError}
-              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-            />
-          </div>
-
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Desktop Topbar - Hidden on mobile/tablet */}
+    <SocketProvider>
+      <ProjectDataProvider>
+        <TaskDataProvider>
+          <div className="flex h-screen overflow-hidden bg-gray-50">
+            {/* Desktop Sidebar - Hidden on mobile/tablet */}
             <div className="hidden lg:block">
-              <Topbar />
+              <Sidebar
+                projects={projectsData}
+                isLoading={isLoading}
+                isError={isError}
+                onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+              />
             </div>
 
-            {/* Mobile TopNavigation - Visible on mobile/tablet only */}
-            <TopNavigation
-              onMenuClick={() => setIsMobileSidebarOpen(true)}
-              onSearchClick={() => setIsSearchModalOpen(true)}
-            />
+            <div className="flex-1 flex flex-col overflow-hidden">
+              {/* Desktop Topbar - Hidden on mobile/tablet */}
+              <div className="hidden lg:block">
+                <Topbar />
+              </div>
 
-            {/* Mobile SearchModal */}
-            <SearchModal
-              isOpen={isSearchModalOpen}
-              onClose={() => setIsSearchModalOpen(false)}
-            />
+              {/* Mobile TopNavigation - Visible on mobile/tablet only */}
+              <TopNavigation
+                onMenuClick={() => setIsMobileSidebarOpen(true)}
+                onSearchClick={() => setIsSearchModalOpen(true)}
+              />
 
-            {/* Mobile Sidebar */}
-            <MobileSidebar
-              isOpen={isMobileSidebarOpen}
-              onClose={() => setIsMobileSidebarOpen(false)}
-              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-              projects={projectsData}
-              isLoading={isLoading}
-              isError={isError}
-              pathname={pathname}
-            />
+              {/* Mobile SearchModal */}
+              <SearchModal
+                isOpen={isSearchModalOpen}
+                onClose={() => setIsSearchModalOpen(false)}
+              />
 
-            {/* Main Content */}
-            <main className="flex-1 overflow-y-auto p-0 md:pt-16 lg:pt-6 pb-16 lg:pb-6">
-              {children}
-            </main>
+              {/* Mobile Sidebar */}
+              <MobileSidebar
+                isOpen={isMobileSidebarOpen}
+                onClose={() => setIsMobileSidebarOpen(false)}
+                onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                projects={projectsData}
+                isLoading={isLoading}
+                isError={isError}
+                pathname={pathname}
+              />
 
-            {/* Mobile BottomNavigation - Visible on mobile/tablet only */}
-            <BottomNavigation />
+              {/* Main Content */}
+              <main className="flex-1 overflow-y-auto p-0 md:pt-16 lg:pt-6 pb-16 lg:pb-6">
+                <ConnectionStatus />
+                {children}
+              </main>
+
+              {/* Mobile BottomNavigation - Visible on mobile/tablet only */}
+              <BottomNavigation />
+            </div>
+
+            {/* Create Project Drawer */}
+            {isCreateProjectOpen && (
+              <CreateProjectDrawer
+                isOpen={isCreateProjectOpen}
+                onClose={() => setIsCreateProjectOpen(false)}
+              />
+            )}
+
+            {/* WebSocket Listeners */}
+            <NotificationListener />
+            <ReminderListener />
+            
+            {/* Debug Panel (Development Only) */}
+            {/* <SocketDebugPanel /> */}
           </div>
-
-          {/* Create Project Drawer */}
-          {isCreateProjectOpen && (
-            <CreateProjectDrawer
-              isOpen={isCreateProjectOpen}
-              onClose={() => setIsCreateProjectOpen(false)}
-            />
-          )}
-        </div>
-      </TaskDataProvider>
-    </ProjectDataProvider>
+        </TaskDataProvider>
+      </ProjectDataProvider>
+    </SocketProvider>
   );
 }

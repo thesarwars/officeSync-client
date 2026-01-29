@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { AiOutlineDelete } from "react-icons/ai";
 import { useRole } from "@/hooks/useRole";
+import { usePresence } from "@/hooks/usePresence";
 
 interface MembersListProps {
   isLoading: boolean;
@@ -34,6 +35,7 @@ interface MemberRowProps {
   onEdit: (member: UnifiedMember) => void;
   isResending: boolean;
   isCanceling: boolean;
+  isOnline: boolean;
 }
 
 const MemberRow: React.FC<MemberRowProps> = ({ 
@@ -44,7 +46,8 @@ const MemberRow: React.FC<MemberRowProps> = ({
   onCancel,
   onEdit,
   isResending,
-  isCanceling
+  isCanceling,
+  isOnline
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -122,7 +125,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
       <div className="text-sm text-gray-950">{member?.joined}</div>
 
       <div className="flex items-center gap-2">
-        {member?.lastSeen === "Online" ? (
+        {isOnline ? (
           <>
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
             <span className="text-sm text-green-600 font-medium">Online</span>
@@ -215,6 +218,7 @@ const MembersList: React.FC<MembersListProps> = ({
   searchQuery,
   onEdit,
 }) => {
+  const { isUserOnline } = usePresence();
   const [deleteModalId, setDeleteModalId] = React.useState<string | null>(null);
 
   const [deleteMember, { isLoading: isDeleting }] = useDeleteMemberMutation();
@@ -314,6 +318,7 @@ const MembersList: React.FC<MembersListProps> = ({
                         onEdit={onEdit}
                         isResending={isResending}
                         isCanceling={isCanceling}
+                        isOnline={isUserOnline(member.id)}
                       />
                     ))}
                 </div>

@@ -67,7 +67,7 @@ const MemberComponent = () => {
       email: m.email,
       role: m.role || "Member",
       joined: new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      lastSeen: "Online", // Static for now as requested
+      lastSeen: "", // Handled real-time in MembersList
       status: "Active",
       avatarUrl: m.avatarUrl,
       teamId: m.team?.id,
@@ -80,7 +80,7 @@ const MemberComponent = () => {
       email: i.email,
       role: `${i.tenantRole} (Invited)`,
       joined: new Date(i.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      lastSeen: "Offline",
+      lastSeen: "", // Handled real-time in MembersList
       status: "Invited",
       avatarUrl: null,
     }));

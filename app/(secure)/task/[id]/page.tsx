@@ -11,6 +11,7 @@ import RightSideTaskDetailsSidebar from "@/components/modules/dashboard/taskOver
 import SideBarTogglingSVGComponent from "@/public/assets/dashboard-svg/SideBarToggling";
 import { useGetTaskByIdQuery } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useTaskSubscription } from "@/hooks/useTaskSubscription";
 
 const TaskOverviewPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -19,6 +20,9 @@ const TaskOverviewPage = () => {
 
   // Fetch task data
   const { data: task, isLoading, error } = useGetTaskByIdQuery(taskId);
+
+  // Subscribe to real-time task updates
+  useTaskSubscription(taskId);
 
   if (isLoading) {
     return (

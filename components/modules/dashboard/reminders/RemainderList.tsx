@@ -7,6 +7,8 @@ import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import CircularCheckbox from "@/components/ui/CircularCheckbox";
 import { useCompleteReminderMutation } from "@/lib/api/remindersApi";
 import { toast } from "sonner";
+import SafeHtml from "@/components/shared/SafeHtml";
+
 
 interface RemainderListProps {
     reminders: IReminder[];
@@ -87,9 +89,10 @@ const RemainderList: React.FC<RemainderListProps> = ({
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 mb-0.5">
-                            {reminder.body}
-                        </p>
+                        <SafeHtml
+                            html={reminder.body}
+                            className="text-sm font-semibold text-gray-900 mb-0.5"
+                        />
                         <p className="text-xs text-gray-600">
                             {formatTriggerAt(reminder.triggerAt)}
                         </p>

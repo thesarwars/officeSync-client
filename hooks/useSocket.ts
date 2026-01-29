@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -11,6 +12,7 @@ export function useSocket() {
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
+    let socketInstance: any;
     const initializeSocket = async () => {
       try {
         const token = await getAccessTokenFromCookies();
@@ -20,7 +22,7 @@ export function useSocket() {
           return;
         }
 
-        const socketInstance = getSocket(token);
+         socketInstance = getSocket(token);
 
         // Connection event handlers
         socketInstance.on('connect', () => {
@@ -48,15 +50,15 @@ export function useSocket() {
         setSocket(socketInstance);
 
         // Cleanup on unmount
-        return () => {
-          socketInstance.off('connect');
-          socketInstance.off('disconnect');
-          socketInstance.off('connect_error');
-          socketInstance.off('connection:acknowledged');
-          disconnectSocket();
-          setSocket(null);
-          setIsConnected(false);
-        };
+        // return () => {
+        //   socketInstance.off('connect');
+        //   socketInstance.off('disconnect');
+        //   socketInstance.off('connect_error');
+        //   socketInstance.off('connection:acknowledged');
+        //   disconnectSocket();
+        //   setSocket(null);
+        //   setIsConnected(false);
+        // };
       } catch (error) {
         console.error('Failed to initialize socket:', error);
         setConnectionError('Failed to initialize WebSocket connection');
@@ -64,6 +66,15 @@ export function useSocket() {
     };
 
     initializeSocket();
+     return () => {
+    if (socketInstance) {
+      socketInstance.off('connect');
+      socketInstance.off('disconnect');
+      socketInstance.off('connect_error');
+      socketInstance.off('connection:acknowledged');
+      disconnectSocket();
+    }
+  };
   }, []);
 
   return { socket, isConnected, connectionError };

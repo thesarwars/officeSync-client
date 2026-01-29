@@ -5,6 +5,7 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
+import { baseApi } from '@/lib/api/baseApi';
 import { Notification } from '@/types/socket-types';
 
 export function NotificationListener() {
@@ -16,14 +17,35 @@ export function NotificationListener() {
 
     // Listen for new notifications
     socket.on('notification:new', (notification: Notification) => {
-      console.log('New notification:', notification);
+      console.log('[RT Debug] Received notification event:', notification);
       
       // Show toast notification
-      toast.success(notification.payload.title, {
-        description: notification.payload.message,
-      });
+      if (notification?.payload?.title) {
+        toast.success(notification.payload.title, {
+          description: notification.payload.message,
+        });
+      }
 
-      // Invalidate notification cache to trigger refetch
+      // SMART INVALIDATION: Refresh relevant data based on notification type
+      const { type, payload } = notification;
+
+      if (type && type.startsWith('project_')) {
+        console.log('RT Sync: Project update detected, refreshing project cache');
+        dispatch(baseApi.util.invalidateTags([
+          { type: 'Project', id: payload?.projectId },
+          'Project'
+        ]));
+      } 
+      
+      if (type && type.startsWith('task_')) {
+        console.log('RT Sync: Task update detected, refreshing task cache');
+        dispatch(baseApi.util.invalidateTags([
+          { type: 'Task', id: payload?.taskId },
+          'Task'
+        ]));
+      }
+
+      // Always invalidate notification list
       dispatch(notificationApi.util.invalidateTags(['Notification']));
     });
 

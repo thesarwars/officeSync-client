@@ -6,6 +6,7 @@ export interface SocketContextValue {
   socket: Socket | null;
   isConnected: boolean;
   connectionError: string | null;
+
 }
 
 // Connection Events

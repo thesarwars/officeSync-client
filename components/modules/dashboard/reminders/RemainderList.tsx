@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import moment from "moment";
 import { IReminder } from "@/types/reminderTypes";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import CircularCheckbox from "@/components/ui/CircularCheckbox";
@@ -9,10 +10,14 @@ import { toast } from "sonner";
 
 interface RemainderListProps {
     reminders: IReminder[];
+    limit?: number;
+    emptyMessage?: string;
 }
 
 const RemainderList: React.FC<RemainderListProps> = ({
     reminders,
+    limit,
+    emptyMessage = "No reminders found",
 }) => {
     const [completeReminder] = useCompleteReminderMutation();
     const [completingIds, setCompletingIds] = React.useState<Set<string>>(new Set());
@@ -48,30 +53,22 @@ const RemainderList: React.FC<RemainderListProps> = ({
     };
 
     const calculateTimeAgo = (isoString: string) => {
-        const trigger = new Date(isoString);
-        const now = new Date();
-        const diffInMs = now.getTime() - trigger.getTime();
-        const diffInSecs = Math.floor(diffInMs / 1000);
-        const diffInMins = Math.floor(diffInSecs / 60);
-        const diffInHours = Math.floor(diffInMins / 60);
-
-        if (diffInMins < 1) return "Just now";
-        if (diffInMins < 60) return `${diffInMins} min ago`;
-        if (diffInHours < 24) return `${diffInHours} hour${diffInHours > 1 ? "s" : ""} ago`;
-        return `${Math.floor(diffInHours / 24)} day${Math.floor(diffInHours / 24) > 1 ? "s" : ""} ago`;
+        return moment(isoString).fromNow();
     };
 
-    if (reminders.length === 0) {
+    const displayedReminders = limit ? reminders.slice(0, limit) : reminders;
+
+    if (displayedReminders.length === 0) {
         return (
             <div className="text-center py-12">
-                <p className="text-gray-500 text-sm">No reminders found</p>
+                <p className="text-gray-500 text-sm italic">{emptyMessage}</p>
             </div>
         );
     }
 
     return (
         <div className="space-y-0">
-            {reminders.map((reminder) => (
+            {displayedReminders.map((reminder) => (
                 <div
                     key={reminder.id}
                     className="flex items-center gap-3 p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export type NotificationType =
     | "project_assigned"
     | "project_lead_assigned"
@@ -21,17 +21,60 @@ export type NotificationType =
     | "chat_message"
     | "file_uploaded";
 
+export interface INotificationPayload {
+    message?: string;
+    taskId?: string;
+    taskName?: string;
+    taskIdentifier?: string;
+    projectId?: string;
+    projectName?: string;
+    projectIdentifier?: string;
+    changes?: string[];
+    updatedBy?: {
+        id: string;
+        displayName: string;
+        email: string;
+        avatarUrl: string | null;
+        role: string;
+    };
+    assignedBy?: {
+        id: string;
+        displayName: string;
+        email: string;
+        avatarUrl: string | null;
+        role: string;
+    };
+    reminderId?: string;
+    reminderType?: string;
+    body?: string | null;
+    note?: string | null;
+    targetType?: string;
+    targetId?: string;
+    targetName?: string;
+    triggerAt?: string;
+    status?: string;
+}
+
 export interface INotification {
     id: string | number;
+    tenantId: string;
+    userId: string;
     type: NotificationType;
-    taskName?: string; // Kept for compatibility, might be title in some contexts
-    title?: string;
-    summary: string;
-    isRead: boolean;
-    image?: string;
-    metadata?: Record<string, any>;
-    createdAt: string | Date;
-    updatedAt: string | Date;
+    payload: INotificationPayload;
+    readAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+}
+
+export interface INotificationResponse {
+    items: INotification[];
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+    };
 }
 
 export interface INotificationQueryParams {
@@ -41,8 +84,6 @@ export interface INotificationQueryParams {
     sortOrder?: "asc" | "desc";
     isRead?: boolean;
     type?: NotificationType;
-    dateFrom?: string;
-    dateTo?: string;
 }
 
 export type NotificationFilter = "all" | "new" | "unread";

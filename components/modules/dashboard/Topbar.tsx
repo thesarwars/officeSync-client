@@ -30,6 +30,7 @@ import { ChatWindow } from "./chat/ChatWindow";
 import { MinimizedChat } from "./chat/MinimizedChat";
 import { demoUsers, demoChats, CURRENT_USER_ID, getOtherUserId, getUserById } from "./chat/demoData";
 import { ChatWindow as ChatWindowType } from "./chat/types";
+import { useGetUnreadCountQuery } from "@/lib/api/notificationApi";
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   color?: string;
@@ -43,6 +44,7 @@ interface IconButtonProps {
   href?: string;
   onClick?: () => void;
   isActive?: boolean;
+  badgeCount?: number;
 }
 
 const IconButton = ({
@@ -52,12 +54,13 @@ const IconButton = ({
   href,
   onClick,
   isActive = false,
+  badgeCount = 0,
 }: IconButtonProps) => {
   const content = (
     <div
       className={`
       w-12 h-12 flex items-center justify-center rounded-full cursor-pointer
-      transition-colors
+      transition-colors relative
       ${isProfile
           ? "bg-gray-50 border-2 border-white"
           : isActive
@@ -83,6 +86,12 @@ const IconButton = ({
           height={isProfile ? 24 : 20}
         />
       ) : null}
+      
+      {badgeCount > 0 && (
+        <div className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-red-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold border-2 border-white">
+          {badgeCount > 99 ? '99+' : badgeCount}
+        </div>
+      )}
     </div>
   );
 
@@ -90,6 +99,9 @@ const IconButton = ({
 };
 
 const Topbar = () => {
+  const { data: unreadCountData } = useGetUnreadCountQuery();
+  const unreadCount = unreadCountData?.count || 0;
+
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
@@ -254,6 +266,7 @@ const Topbar = () => {
               IconComponent={BellSVGComponent}
               onClick={() => setIsNotificationModalOpen(!isNotificationModalOpen)}
               isActive={pathname === "/notifications"}
+              badgeCount={unreadCount}
             />
             <NotificationModal
               isOpen={isNotificationModalOpen}

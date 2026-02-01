@@ -20,16 +20,16 @@ export function NotificationListener() {
       console.log('[RT Debug] Received notification event:', notification);
       
       // Show toast notification
-      if (notification?.payload?.title) {
-        toast.success(notification.payload.title, {
-          description: notification.payload.message,
+      if (notification?.payload?.message) {
+        toast.info(notification.payload.message, {
+          description: notification.type ? `Type: ${notification.type}` : undefined,
         });
       }
 
       // SMART INVALIDATION: Refresh relevant data based on notification type
       const { type, payload } = notification;
 
-      if (type && type.startsWith('project_')) {
+      if (type && type.startsWith('project')) {
         console.log('RT Sync: Project update detected, refreshing project cache');
         dispatch(baseApi.util.invalidateTags([
           { type: 'Project', id: payload?.projectId },
@@ -37,7 +37,7 @@ export function NotificationListener() {
         ]));
       } 
       
-      if (type && type.startsWith('task_')) {
+      if (type && type.startsWith('task')) {
         console.log('RT Sync: Task update detected, refreshing task cache');
         dispatch(baseApi.util.invalidateTags([
           { type: 'Task', id: payload?.taskId },

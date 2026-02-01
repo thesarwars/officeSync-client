@@ -1,15 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { INotification, INotificationQueryParams } from "@/types/notificationTypes";
+import { INotification, INotificationQueryParams, INotificationResponse } from "@/types/notificationTypes";
 import { baseApi } from "./baseApi";
 
 export const notificationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getNotifications: builder.query<{ data: INotification[]; meta: any }, INotificationQueryParams | void>({
+    getNotifications: builder.query<INotificationResponse, INotificationQueryParams | void>({
       query: (params) => ({
         url: "/notifications",
         method: "GET",
         params: params || {},
       }),
+      transformResponse: (response: { data: INotificationResponse }) => response.data,
       providesTags: ["Notification"],
     }),
 
@@ -22,11 +23,11 @@ export const notificationApi = baseApi.injectEndpoints({
       providesTags: ["Notification"],
     }),
 
-    getNewNotifications: builder.query<INotification[], { since: string }>({
+    getNewNotifications: builder.query<INotification[], { since?: string } | void>({
       query: (params) => ({
         url: "/notifications/new",
         method: "GET",
-        params,
+        params: params || {},
       }),
       transformResponse: (response: any) => response.data || response,
       providesTags: ["Notification"],

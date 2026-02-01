@@ -92,7 +92,7 @@ const emailApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Email"],
+      invalidatesTags: ["Email","Reminder"],
     }),
 
     markEmailAsRead: builder.mutation({

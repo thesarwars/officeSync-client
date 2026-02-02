@@ -22,8 +22,13 @@ export interface Notification {
   userId: string;
   type: NotificationType;
   payload: {
-    title: string;
-    message: string;
+    message?: string;
+    actor?: {
+      id: string;
+      displayName: string;
+      email: string;
+      avatarUrl: string | null;
+    };
     [key: string]: any;
   };
   createdAt: string;
@@ -46,8 +51,9 @@ export interface ReminderEvent {
   type: string;
   body: string;
   note?: string;
-  targetType?: 'project' | 'task';
+  targetType?: 'project' | 'task' | 'message';
   targetId?: string;
+  conversationId?: string;
   triggerAt: string;
 }
 

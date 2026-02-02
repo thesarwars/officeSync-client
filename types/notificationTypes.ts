@@ -30,6 +30,13 @@ export interface INotificationPayload {
     projectName?: string;
     projectIdentifier?: string;
     changes?: string[];
+    changeDetails?: Record<string, { from: unknown; to: unknown }>;
+    actor?: {
+        id: string;
+        displayName: string;
+        email: string;
+        avatarUrl: string | null;
+    };
     updatedBy?: {
         id: string;
         displayName: string;

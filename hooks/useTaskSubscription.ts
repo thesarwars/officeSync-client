@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
-import { TaskUpdate, TaskStatusChanged, TaskAssignment } from '@/types/socket-types';
+import { TaskUpdate,  TaskAssignment } from '@/types/socket-types';
 import { useDispatch } from 'react-redux';
 import { baseApi } from '@/lib/api/baseApi';
 
@@ -32,17 +32,17 @@ export function useTaskSubscription(taskId: string | null) {
     });
 
     // Listen for status changes
-    socket.on('task:status-changed', (update: TaskStatusChanged) => {
-      if (update.taskId === taskId) {
-        console.log('Task status changed:', update);
+    // socket.on('task:status-changed', (update: TaskStatusChanged) => {
+    //   if (update.taskId === taskId) {
+    //     console.log('Task status changed:', update);
         
-        // Invalidate RTK Query cache
-        dispatch(baseApi.util.invalidateTags([
-          { type: 'Task', id: taskId },
-          'Task'
-        ]));
-      }
-    });
+    //     // Invalidate RTK Query cache
+    //     dispatch(baseApi.util.invalidateTags([
+    //       { type: 'Task', id: taskId },
+    //       'Task'
+    //     ]));
+    //   }
+    // });
 
     // Listen for task assignments
     socket.on('task:assigned', (update: TaskAssignment) => {

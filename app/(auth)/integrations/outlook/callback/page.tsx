@@ -45,7 +45,7 @@ const OutlookCallbackPage = () => {
         // Only proceed if component is still mounted
         if (!isMountedRef.current) return;
         
-        console.log(response);
+        // console.log(response);
         const status = response?.data?.status || response?.status;
         
         if (status === "connected") {

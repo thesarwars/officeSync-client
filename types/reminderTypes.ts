@@ -8,9 +8,10 @@ export interface IReminder {
     type: ReminderType;
     targetType?: string;
     targetId?: string;
+    conversationId?: string;
     triggerAt: string;
     ruleText?: string;
-    body: string;
+    body?: string;
     note?: string;
     status: ReminderStatus;
     statusChangedAt?: string;
@@ -28,6 +29,6 @@ export interface IReminderRequest {
 
 export interface ICreateReminderRequest {
     triggerAt: string;
-    body: string;
+    body?: string;
     note?: string;
 }

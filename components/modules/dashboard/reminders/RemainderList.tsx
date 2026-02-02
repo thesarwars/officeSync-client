@@ -8,6 +8,7 @@ import CircularCheckbox from "@/components/ui/CircularCheckbox";
 import { useCompleteReminderMutation } from "@/lib/api/remindersApi";
 import { toast } from "sonner";
 import SafeHtml from "@/components/shared/SafeHtml";
+import { useRouter } from "next/navigation";
 
 
 interface RemainderListProps {
@@ -23,6 +24,13 @@ const RemainderList: React.FC<RemainderListProps> = ({
 }) => {
     const [completeReminder] = useCompleteReminderMutation();
     const [completingIds, setCompletingIds] = React.useState<Set<string>>(new Set());
+    const router = useRouter();
+
+    const handleNavigate = (reminder: IReminder) => {
+        if (reminder.type === "email_followup" && reminder.conversationId) {
+            router.push(`/inbox/${reminder.conversationId}`);
+        }
+    };
 
     const handleToggle = async (id: string, currentStatus: string) => {
         if (currentStatus === "completed" || completingIds.has(id)) return;
@@ -88,9 +96,16 @@ const RemainderList: React.FC<RemainderListProps> = ({
                     </div>
 
                     {/* Content */}
-                    <div className="flex-1 min-w-0">
+                    <div 
+                        className={`flex-1 min-w-0 ${reminder.type === "email_followup" ? "cursor-pointer hover:bg-gray-100/50 p-1 rounded transition-colors" : ""}`}
+                        onClick={() => handleNavigate(reminder)}
+                    >
                         <SafeHtml
-                            html={reminder.body}
+                            html={
+                                reminder.type === "email_followup" 
+                                    ? "Email followup" 
+                                    : (reminder.body || "General reminder")
+                            }
                             className="text-sm font-semibold text-gray-900 mb-0.5"
                         />
                         <p className="text-xs text-gray-600">

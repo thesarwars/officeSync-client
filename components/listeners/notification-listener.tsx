@@ -5,7 +5,7 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
-import { baseApi } from '@/lib/api/baseApi';
+// import { baseApi } from '@/lib/api/baseApi';
 import { Notification } from '@/types/socket-types';
 
 export function NotificationListener() {
@@ -20,30 +20,29 @@ export function NotificationListener() {
       console.log('[RT Debug] Received notification event:', notification);
       
       // Show toast notification
-      if (notification?.payload?.message) {
-        toast.info(notification.payload.message, {
-          description: notification.type ? `Type: ${notification.type}` : undefined,
-        });
+      // We skip reminders because they are handled by ReminderListener
+      if (notification?.payload?.message && notification.type !== 'reminder') {
+        toast.info(notification.payload.message);
       }
 
       // SMART INVALIDATION: Refresh relevant data based on notification type
-      const { type, payload } = notification;
+      // const { type, payload } = notification;
 
-      if (type && type.startsWith('project')) {
-        console.log('RT Sync: Project update detected, refreshing project cache');
-        dispatch(baseApi.util.invalidateTags([
-          { type: 'Project', id: payload?.projectId },
-          'Project'
-        ]));
-      } 
+      // if (type && type.startsWith('project')) {
+      //   console.log('RT Sync: Project update detected, refreshing project cache');
+      //   dispatch(baseApi.util.invalidateTags([
+      //     { type: 'Project', id: payload?.projectId },
+      //     'Project'
+      //   ]));
+      // } 
       
-      if (type && type.startsWith('task')) {
-        console.log('RT Sync: Task update detected, refreshing task cache');
-        dispatch(baseApi.util.invalidateTags([
-          { type: 'Task', id: payload?.taskId },
-          'Task'
-        ]));
-      }
+      // if (type && type.startsWith('task')) {
+      //   console.log('RT Sync: Task update detected, refreshing task cache');
+      //   dispatch(baseApi.util.invalidateTags([
+      //     { type: 'Task', id: payload?.taskId },
+      //     'Task'
+      //   ]));
+      // }
 
       // Always invalidate notification list
       dispatch(notificationApi.util.invalidateTags(['Notification']));

@@ -29,7 +29,7 @@ const NotificationPageComponent = () => {
     const { data: unreadData, isLoading: unreadLoading, isError: unreadError } = 
         useGetUnreadNotificationsQuery(undefined, { skip: activeTab !== "unread" });
 
-    const [markAllAsRead] = useMarkAllAsReadMutation();
+    const [markAllAsRead, { isLoading: isMarkingAll }] = useMarkAllAsReadMutation();
 
     // Reset for "All" tab pagination
     useEffect(() => {
@@ -92,12 +92,17 @@ const NotificationPageComponent = () => {
                 <h1 className="text-xl font-medium text-gray-950">Notifications</h1>
                 <button
                     onClick={handleMarkAllAsRead}
-                    className="flex px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium items-center justify-center gap-2 transition-colors"
+                    disabled={isMarkingAll}
+                    className="flex px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed rounded-lg text-white text-sm font-medium items-center justify-center gap-2 transition-all min-w-[150px]"
                 >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span className="hidden sm:inline">Mark all as read</span>
+                    {isMarkingAll ? (
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-r-transparent" />
+                    ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                    )}
+                    <span className="hidden sm:inline">{isMarkingAll ? 'Marking...' : 'Mark all as read'}</span>
                 </button>
             </div>
 

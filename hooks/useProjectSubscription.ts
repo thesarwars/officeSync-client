@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
-import { ProjectUpdate, ProjectStatusChanged, ProjectMemberChanged } from '@/types/socket-types';
+import { ProjectUpdate,  ProjectMemberChanged } from '@/types/socket-types';
 import { useDispatch } from 'react-redux';
 import { baseApi } from '@/lib/api/baseApi';
 
@@ -34,17 +34,17 @@ export function useProjectSubscription(projectId: string | null) {
     });
 
     // Listen for status changes
-    socket.on('project:status-changed', (update: ProjectStatusChanged) => {
-      if (update.projectId === projectId) {
-        console.log('Project status changed:', update);
+    // socket.on('project:status-changed', (update: ProjectStatusChanged) => {
+    //   if (update.projectId === projectId) {
+    //     console.log('Project status changed:', update);
         
-        // Invalidate RTK Query cache
-        dispatch(baseApi.util.invalidateTags([
-          { type: 'Project', id: projectId },
-          'Project'
-        ]));
-      }
-    });
+    //     // Invalidate RTK Query cache
+    //     dispatch(baseApi.util.invalidateTags([
+    //       { type: 'Project', id: projectId },
+    //       'Project'
+    //     ]));
+    //   }
+    // });
 
     // Listen for member changes
     socket.on('project:member-added', (update: ProjectMemberChanged) => {

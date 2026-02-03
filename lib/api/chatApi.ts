@@ -24,7 +24,7 @@ export const chatApi = baseApi.injectEndpoints({
       providesTags: ["Chat"],
     }),
 
-    getOrCreateDirectChat: builder.mutation({
+    CreateDirectChat: builder.mutation({
       query: (participantId: string) => ({
         url: `/chats/direct/${participantId}`,
         method: "POST",
@@ -119,7 +119,7 @@ export const chatApi = baseApi.injectEndpoints({
 export const {
   useCreateChatMutation,
   useGetChatsQuery,
-  useGetOrCreateDirectChatMutation,
+  useCreateDirectChatMutation,
   useGetChatByIdQuery,
   useUpdateChatMutation,
   useDeleteChatMutation,

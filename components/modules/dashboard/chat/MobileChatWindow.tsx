@@ -1,204 +1,183 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { ArrowLeft, Send, Paperclip, Smile, MoreVertical } from "lucide-react";
-import { User, IMessage, IChat } from "./types";
-import { CURRENT_USER_ID } from "./demoData";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
+import { useGetChatByIdQuery, useEditMessageMutation, useDeleteMessageMutation } from "@/lib/api/chatApi";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
+import { useChat } from "@/hooks/useChat";
+import { MessageResponse } from "@/types/chatType/messageType";
+import { ChatParticipant } from "@/types/chatType/chatType";
+import MobileChatHeader from "./components/MobileChatHeader";
+import MobileMessageList from "./components/MobileMessageList";
+import MobileChatInput from "./components/MobileChatInput";
+import TypingIndicator from "./components/TypingIndicator";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 interface MobileChatWindowProps {
-    chat: IChat;
-    user: User;
-    messages: IMessage[];
+    chatId: string;
 }
 
 export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
-    chat,
-    user,
-    messages,
+    chatId,
 }) => {
     const router = useRouter();
-    const [messageText, setMessageText] = useState("");
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const currentUser = useSelector((state: RootState) => state.user.user);
+    const currentUserId = currentUser?.id || "";
 
+    // API fetches
+    const { data: chat, isLoading: isLoadingChat } = useGetChatByIdQuery(chatId);
+    
+    const [uploadFile] = useUploadFileMutation();
+    const [editMessageMutation] = useEditMessageMutation();
+    const [deleteMessageMutation] = useDeleteMessageMutation();
+
+    const {
+        messages: socketMessages,
+        typingUsers,
+        sendMessage,
+        startTyping,
+        stopTyping,
+        markAsRead,
+    } = useChat(chatId, currentUserId);
+
+    const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
+    const [editingMessage, setEditingMessage] = useState<MessageResponse | null>(null);
+    const [showOptionsId, setShowOptionsId] = useState<string | null>(null);
+    const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
+    
+    const optionsRef = useRef<HTMLDivElement>(null);
+    const optionsToggleRef = useRef<HTMLButtonElement>(null);
+
+    // Mark as read when messages arrive or window is open
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages]);
+        if (socketMessages.length > 0) {
+            const lastMsg = socketMessages[socketMessages.length - 1];
+            if (lastMsg.senderId !== currentUserId && !lastMsg.readBy.includes(currentUserId)) {
+                markAsRead(lastMsg.id);
+            }
+        }
+    }, [socketMessages, currentUserId, markAsRead]);
 
-    const handleSendMessage = () => {
-        if (messageText.trim()) {
-            // In future, this will call API
-            console.log("Sending message:", messageText);
-            setMessageText("");
+    const participant = useMemo(() => {
+        if (!chat || !currentUserId) return null;
+        return chat.participants.find((p: ChatParticipant) => p.id !== currentUserId) || chat.participants[0];
+    }, [chat, currentUserId]);
+
+    const handleSendMessage = async (text: string, files: File[]) => {
+        if (editingMessage) {
+            try {
+                await editMessageMutation({
+                    chatId,
+                    messageId: editingMessage.id,
+                    data: { body: text }
+                }).unwrap();
+                setEditingMessage(null);
+            } catch (error:any) {
+                console.log(error);
+                toast.error("Failed to update message");
+            }
+        } else {
+            let attachmentUrls: string[] = [];
+            
+            if (files.length > 0) {
+                const uploadToast = toast.loading(`Uploading ${files.length} file(s)...`);
+                try {
+                    const uploadPromises = files.map(file => {
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        return uploadFile(formData).unwrap();
+                    });
+                    
+                    const results = await Promise.all(uploadPromises);
+                    attachmentUrls = results?.map(res => res?.url || res?.data?.url);
+                    toast.dismiss(uploadToast);
+                } catch (error) {
+                     console.log(error);
+                    toast.error("File upload failed", { id: uploadToast });
+                    return;
+                }
+            }
+
+            sendMessage(text, attachmentUrls, replyingTo?.id);
+            setReplyingTo(null);
         }
     };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSendMessage();
+    const handleUnsendMessage = async (message: MessageResponse) => {
+        try {
+            await deleteMessageMutation({ chatId, messageId: message?.id }).unwrap();
+            setShowOptionsId(null);
+        } catch (error:any) {
+             console.log(error);
+            toast.error("Failed to delete message");
         }
-    };
-
-    const formatTime = (date?: Date) => {
-        if (!date) return "";
-        return new Intl.DateTimeFormat("en-US", {
-            weekday: "short",
-            hour: "numeric",
-            minute: "2-digit",
-        }).format(date);
     };
 
     const handleBack = () => {
         router.push("/chats");
     };
 
-    return (
-        <div className="flex flex-col h-full bg-white">
-            {/* Header - Fixed */}
-            <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <button
-                        onClick={handleBack}
-                        className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors shrink-0"
-                        aria-label="Back to chats"
-                    >
-                        <ArrowLeft size={20} className="text-gray-700" />
-                    </button>
-                    <div className="relative shrink-0">
-                        <Image
-                            src={user.avatar}
-                            alt={user.name}
-                            width={40}
-                            height={40}
-                            className="w-10 h-10 rounded-full object-cover"
-                        />
-                        {user.isActive && (
-                            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />
-                        )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <h2 className="font-semibold text-base text-gray-900 truncate">
-                            {user.name}
-                        </h2>
-                        <p className="text-xs text-gray-500">
-                            {user.isActive ? "Active now" : "Offline"}
-                        </p>
-                    </div>
-                </div>
-                <button
-                    className="p-2 hover:bg-gray-100 rounded-full transition-colors shrink-0"
-                    aria-label="More options"
-                >
-                    <MoreVertical size={20} className="text-gray-700" />
+    if (isLoadingChat) {
+        return (
+            <div className="h-full flex items-center justify-center bg-white">
+                <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+            </div>
+        );
+    }
+
+    if (!chat || !participant) {
+        return (
+            <div className="flex-1 flex flex-col items-center justify-center bg-white p-8 text-center">
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Chat not found</h2>
+                <button onClick={handleBack} className="text-blue-600 font-semibold hover:underline">
+                    Back to chats
                 </button>
             </div>
+        );
+    }
 
-            {/* Messages Body - Scrollable */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-                {messages.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                        <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                            <Image
-                                src={user.avatar}
-                                alt={user.name}
-                                width={80}
-                                height={80}
-                                className="w-20 h-20 rounded-full object-cover"
-                            />
-                        </div>
-                        <p className="text-gray-900 font-semibold mb-1">Start a conversation</p>
-                        <p className="text-gray-500 text-sm">
-                            Send a message to {user.name}
-                        </p>
-                    </div>
-                ) : (
-                    messages.map((message, index) => {
-                        const isCurrentUser = message.senderId === CURRENT_USER_ID;
-                        const showTimestamp =
-                            index === 0 ||
-                            (messages[index - 1].createdAt && message.createdAt &&
-                                messages[index - 1].createdAt!.getTime() !==
-                                message.createdAt!.getTime());
+    return (
+        <div className="flex flex-col h-full bg-white relative overflow-hidden">
+            <MobileChatHeader
+                participant={participant as ChatParticipant}
+                onBack={handleBack}
+            />
 
-                        return (
-                            <div key={`${message.chatId}-${index}`}>
-                                {showTimestamp && message.createdAt && (
-                                    <div className="text-center text-xs text-gray-500 my-3">
-                                        {formatTime(message.createdAt)}
-                                    </div>
-                                )}
-                                <div
-                                    className={`flex ${isCurrentUser ? "justify-end" : "justify-start"
-                                        }`}
-                                >
-                                    {!isCurrentUser && (
-                                        <Image
-                                            src={user.avatar}
-                                            alt={user.name}
-                                            width={28}
-                                            height={28}
-                                            className="w-7 h-7 rounded-full object-cover mr-2 mt-1 shrink-0"
-                                        />
-                                    )}
-                                    <div
-                                        className={`max-w-[75%] px-4 py-2.5 rounded-2xl ${isCurrentUser
-                                            ? "bg-blue-600 text-white"
-                                            : "bg-white text-gray-900 border border-gray-200"
-                                            }`}
-                                    >
-                                        <p className="text-sm wrap-break-word">{message.text}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })
-                )}
-                <div ref={messagesEndRef} />
-            </div>
+            <MobileMessageList
+                messages={socketMessages}
+                participant={participant as ChatParticipant}
+                editingMessage={editingMessage}
+                onReply={setReplyingTo}
+                onEdit={(msg) => {
+                    setEditingMessage(msg);
+                    setShowOptionsId(null);
+                }}
+                onUnsend={handleUnsendMessage}
+                showOptionsId={showOptionsId}
+                setShowOptionsId={setShowOptionsId}
+                dropdownCoords={dropdownCoords}
+                setDropdownCoords={setDropdownCoords}
+                optionsToggleRef={optionsToggleRef}
+                optionsRef={optionsRef}
+            />
 
-            {/* Input Area - Fixed */}
-            <div className="shrink-0 p-3 border-t border-gray-200 bg-white">
-                <div className="flex items-center gap-2">
-                    <button
-                        className="p-2 hover:bg-gray-100 rounded-full transition-colors shrink-0"
-                        aria-label="Attach file"
-                    >
-                        <Paperclip size={20} className="text-gray-600" />
-                    </button>
-                    <div className="flex-1 flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-gray-100 rounded-full min-w-0">
-                        <input
-                            type="text"
-                            placeholder="Type a message..."
-                            value={messageText}
-                            onChange={(e) => setMessageText(e.target.value)}
-                            onKeyPress={handleKeyPress}
-                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500 min-w-0"
-                        />
-                        <button
-                            className="p-1 hover:bg-gray-200 rounded-full transition-colors shrink-0"
-                            aria-label="Add emoji"
-                        >
-                            <Smile size={18} className="text-gray-600" />
-                        </button>
-                    </div>
-                    <button
-                        onClick={handleSendMessage}
-                        disabled={!messageText.trim()}
-                        className={`p-2.5 rounded-full transition-colors shrink-0 ${messageText.trim()
-                            ? "bg-blue-600 hover:bg-blue-700"
-                            : "bg-gray-200"
-                            }`}
-                        aria-label="Send message"
-                    >
-                        <Send
-                            size={18}
-                            className={messageText.trim() ? "text-white" : "text-gray-400"}
-                        />
-                    </button>
-                </div>
-            </div>
+            <TypingIndicator typingUsers={typingUsers} />
+
+            <MobileChatInput
+                key={editingMessage ? `edit-${editingMessage?.id}` : 'new'}
+                onSend={handleSendMessage}
+                replyingTo={replyingTo}
+                cancelReply={() => setReplyingTo(null)}
+                editingMessage={editingMessage}
+                cancelEdit={() => setEditingMessage(null)}
+                participantName={participant?.displayName}
+                onTyping={startTyping}
+                onStopTyping={stopTyping}
+            />
         </div>
     );
 };

@@ -30,3 +30,11 @@ export interface TypingUser {
  userId: string;
  displayName: string;
 }
+
+export interface Message {
+    id: string;
+    senderId: string;
+    text: string;
+    timestamp: Date;
+    attachments?: string[];
+}

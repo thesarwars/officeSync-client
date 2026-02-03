@@ -54,3 +54,10 @@ export interface ChatExport {
   page: number;
   limit: number;
 }
+
+export interface Member {
+    id: string;
+    name: string;
+    avatar?: string | null;
+    isActive: boolean;
+}

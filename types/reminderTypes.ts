@@ -30,6 +30,6 @@ export interface IReminderRequest {
 
 export interface ICreateReminderRequest {
     triggerAt: string;
-    body?: string;
+    title?: string;
     note?: string;
 }

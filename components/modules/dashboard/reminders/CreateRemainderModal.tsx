@@ -14,7 +14,7 @@ interface CreateRemainderModalProps {
 }
 
 interface ReminderFormData {
-    body?: string;
+    title?: string;
     note?: string;
     date: string;
     time: string;
@@ -93,7 +93,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
             const triggerAt = combineDateTimeToISO(data.date, data.time);
             // console.log(triggerAt);
             await createReminder({
-                body: data.body || "",
+                title: data.title || "",
                 note: data.note || "",
                 triggerAt,
             }).unwrap();
@@ -138,7 +138,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                         <input
                             type="text"
                             placeholder="Enter Reminder Title"
-                            {...register("body")}
+                            {...register("title")}
                             className="w-full h-12 px-4 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                         />
                     </div>

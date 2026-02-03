@@ -1,0 +1,183 @@
+import React, { useState, useRef, useEffect } from "react";
+import { Send, Paperclip, Smile, X } from "lucide-react";
+import EmojiPicker, { EmojiClickData, Theme } from "emoji-picker-react";
+import { Message } from "@/types/chatType/messageType";
+import { Member } from "@/types/chatType/chatType";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
+import FilePreview from "./FilePreview";
+
+interface ChatInputProps {
+    onSend: (text: string, files: File[]) => void;
+    replyingTo: Message | null;
+    cancelReply: () => void;
+    editingMessage: Message | null;
+    cancelEdit: () => void;
+    member: Member;
+    onTyping?: () => void;
+    onStopTyping?: () => void;
+}
+
+const ChatInput: React.FC<ChatInputProps> = ({
+    onSend,
+    replyingTo,
+    cancelReply,
+    editingMessage,
+    cancelEdit,
+    member,
+    onTyping,
+    onStopTyping,
+}) => {
+    const currentUser = useSelector((state: RootState) => state.user.user);
+    const currentUserId = currentUser?.id || "";
+  
+    const [messageText, setMessageText] = useState(editingMessage?.text || "");
+    const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const emojiPickerRef = useRef<HTMLDivElement>(null);
+
+  
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
+                setShowEmojiPicker(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleSend = () => {
+        if (messageText.trim() || selectedFiles.length > 0) {
+            onSend(messageText, selectedFiles);
+            setMessageText("");
+            setSelectedFiles([]);
+            setShowEmojiPicker(false);
+        }
+    };
+
+    const handleKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    const onEmojiClick = (emojiData: EmojiClickData) => {
+        setMessageText((prev) => prev + emojiData.emoji);
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            const files = Array.from(e.target.files);
+            setSelectedFiles((prev) => [...prev, ...files]);
+        }
+        if (fileInputRef.current) fileInputRef.current.value = "";
+    };
+
+    const removeFile = (index: number) => {
+        setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+    };
+
+    return (
+        <div className="shrink-0">
+            {/* Reply Preview */}
+            {replyingTo && (
+                <div className="px-4 py-2 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold text-blue-600 truncate">
+                            Replying to {replyingTo?.senderId === currentUserId ? "yourself" : member?.name}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">{replyingTo?.text}</p>
+                    </div>
+                    <button onClick={cancelReply} className="p-1 hover:bg-gray-200 rounded-full transition-colors">
+                        <X size={14} className="text-gray-500" />
+                    </button>
+                </div>
+            )}
+
+            {/* Edit Preview */}
+            {editingMessage && (
+                <div className="px-4 py-2 bg-blue-50 border-t border-blue-100 flex items-center justify-between">
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold text-blue-600">Editing message</p>
+                        <p className="text-xs text-gray-500 truncate">{editingMessage?.text}</p>
+                    </div>
+                    <button onClick={cancelEdit} className="p-1 hover:bg-blue-100 rounded-full transition-colors">
+                        <X size={14} className="text-blue-500" />
+                    </button>
+                </div>
+            )}
+
+            <FilePreview files={selectedFiles} onRemove={removeFile} />
+
+            <div className="p-2.5 sm:p-3 border-t border-gray-200 bg-white relative">
+                <div className="flex items-center gap-2 mb-2">
+                    <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-full focus-within:ring-1 focus-within:ring-blue-100 transition-shadow">
+                        <input
+                            type="text"
+                            placeholder="Write your messages"
+                            value={messageText}
+                            onChange={(e) => {
+                                setMessageText(e.target.value);
+                                onTyping?.();
+                            }}
+                            onBlur={() => onStopTyping?.()}
+                            onKeyPress={handleKeyPress}
+                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500"
+                        />
+                        <button
+                            onClick={handleSend}
+                            disabled={!messageText.trim() && selectedFiles?.length === 0}
+                            className="p-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 rounded-full transition-colors shrink-0"
+                        >
+                            <Send size={14} className="text-white" />
+                        </button>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3 sm:gap-4 px-2">
+                    <input
+                        type="file"
+                        multiple
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        className="hidden"
+                    />
+                    <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="p-1 hover:bg-gray-100 rounded-full transition-colors group"
+                    >
+                        <Paperclip size={18} className="text-gray-600 group-hover:text-blue-600" />
+                    </button>
+                    
+                    <div className="relative">
+                        <button
+                            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                            className="p-1 hover:bg-gray-100 rounded-full transition-colors group"
+                        >
+                            <Smile size={18} className="text-gray-600 group-hover:text-yellow-500" />
+                        </button>
+                        
+                        {showEmojiPicker && (
+                            <div 
+                                ref={emojiPickerRef}
+                                className="absolute bottom-full left-0 mb-2 z-[9999] shadow-2xl"
+                            >
+                                <EmojiPicker
+                                    onEmojiClick={onEmojiClick}
+                                    theme={Theme.LIGHT}
+                                    width={300}
+                                    height={400}
+                                    lazyLoadEmojis={true}
+                                />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default ChatInput;

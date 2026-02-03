@@ -2,16 +2,20 @@
 
 import React, { useState, useMemo } from "react";
 import { Search } from "lucide-react";
-import { User, IChat } from "./types";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
+import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 import { ChatListItem } from "./ChatListItem";
 import { MemberListItem } from "./MemberListItem";
-import { CURRENT_USER_ID, getOtherUserId, getUserById } from "./demoData";
+
 
 interface ChatDropdownProps {
-    chats: IChat[];
-    users: User[];
-    onChatSelect: (userId: number) => void;
-    onMemberSelect: (userId: number) => void;
+    chats: Chat[];
+    users: ChatParticipant[];
+    onChatSelect: (id: string) => void;
+    onMemberSelect: (id: string, participant: ChatParticipant) => void;
+    searchQuery: string;
+    onSearchChange: (query: string) => void;
 }
 
 type TabType = "chats" | "members";
@@ -21,29 +25,26 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     users,
     onChatSelect,
     onMemberSelect,
+    searchQuery,
+    onSearchChange,
 }) => {
+    const currentUser = useSelector((state: RootState) => state.user.user);
     const [activeTab, setActiveTab] = useState<TabType>(
         chats.length > 0 ? "chats" : "members"
     );
-    const [searchQuery, setSearchQuery] = useState("");
 
-    const filteredChats = useMemo(() => {
-        if (!searchQuery) return chats;
-        const query = searchQuery.toLowerCase();
-        return chats.filter((chat) => {
-            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
-            const user = getUserById(otherUserId);
-            return user?.name.toLowerCase().includes(query);
-        });
-    }, [chats, searchQuery]);
+
 
     const filteredUsers = useMemo(() => {
-        if (!searchQuery) return users.filter(u => u.id !== CURRENT_USER_ID);
+        const baseUsers = users?.filter(u => String(u?.id) !== String(currentUser?.id));
+        if (!searchQuery) return baseUsers;
+        
         const query = searchQuery.toLowerCase();
-        return users.filter((user) =>
-            user.id !== CURRENT_USER_ID && user.name.toLowerCase().includes(query)
+        return baseUsers?.filter((user) =>
+            user?.displayName?.toLowerCase().includes(query) || 
+            user?.email?.toLowerCase().includes(query)
         );
-    }, [users, searchQuery]);
+    }, [users, searchQuery, currentUser?.id]);
 
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
@@ -61,7 +62,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         type="text"
                         placeholder={searchPlaceholder}
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={(e) => onSearchChange(e.target.value)}
                         className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
                     />
                 </div>
@@ -98,17 +99,13 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
             {/* Content */}
             <div className="flex-1 overflow-y-auto">
                 {activeTab === "chats" ? (
-                    filteredChats.length > 0 ? (
-                        filteredChats.map((chat) => {
-                            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
-                            const user = getUserById(otherUserId);
-                            if (!user) return null;
+                    chats?.length > 0 ? (
+                        chats?.map((chat) => {
                             return (
                                 <ChatListItem
-                                    key={chat.id}
+                                    key={chat?.id}
                                     chat={chat}
-                                    user={user}
-                                    onClick={() => onChatSelect(otherUserId)}
+                                    onClick={() => onChatSelect(chat?.id)}
                                 />
                             );
                         })
@@ -124,14 +121,27 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         </div>
                     )
                 ) : (
-                    filteredUsers.length > 0 ? (
-                        filteredUsers.map((user) => (
-                            <MemberListItem
-                                key={user.id}
-                                user={user}
-                                onClick={() => onMemberSelect(user.id)}
-                            />
-                        ))
+                    filteredUsers?.length > 0 ? (
+                        filteredUsers?.map((user) => {
+                            const existingChat = chats.find((c: Chat) => 
+                                c.type === "direct" && 
+                                c.participants.some((p: ChatParticipant) => p.id === user.id)
+                            );
+                            return (
+                                <MemberListItem
+                                    key={user?.id}
+                                    member={user}
+                                    existingChatId={existingChat?.id}
+                                    onSuccess={(chatId, participant) => {
+                                        if (participant) {
+                                            onMemberSelect(chatId, participant);
+                                        } else {
+                                            onChatSelect(chatId);
+                                        }
+                                    }}
+                                />
+                            );
+                        })
                     ) : (
                         <div className="flex items-center justify-center py-12 px-4">
                             <p className="text-gray-500 text-sm">No members found</p>

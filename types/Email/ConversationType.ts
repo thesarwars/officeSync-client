@@ -32,9 +32,27 @@ export interface ConversationMessage {
   receivedDateTime: string;
   sentDateTime: string;
   flag: EmailFlag;
+  reminder?: {
+    id: string;
+    title: string | null;
+    note: string | null;
+    triggerAt: string;
+    status: string;
+    statusChangedAt: string | null;
+  } | null;
 }
 
 export interface ConversationResponse {
+  id: string;
+  topic: string;
   messages: ConversationMessage[];
   totalCount: number;
+  reminder?: {
+    id: string;
+    title: string | null;
+    note: string | null;
+    triggerAt: string;
+    status: string;
+    statusChangedAt: string | null;
+  } | null;
 }

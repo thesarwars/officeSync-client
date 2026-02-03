@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 interface ReplyCardProps {
   messageId: string;
+  subject?: string;
   fromEmail?: string;
   toEmail?: string;
   ccEmail?: string;
@@ -19,6 +20,7 @@ interface ReplyCardProps {
 
 const ReplyCardComponent: React.FC<ReplyCardProps> = ({
   messageId,
+  subject,
   fromEmail,
   toEmail = "support@officesync.com",
   ccEmail,
@@ -48,6 +50,16 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
         attachments.map((att) => fileToBase64(att.file))
       );
 
+      // Format followUpReminder
+      let followUpReminder = undefined;
+      if (emailData.reminder) {
+        followUpReminder = {
+          dueDateString: emailData.reminder,
+          title: `Follow up: REPLY - ${subject || "(No Subject)"}`,
+          note: `Automatic follow-up for reply sent to ${emailData.to.join(", ")}`
+        };
+      }
+
       await replyToEmail({
         id: messageId,
         data: {
@@ -57,6 +69,7 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
           ccRecipients: emailData.cc.map(email => ({ email })),
           bccRecipients: emailData.bcc.map(email => ({ email })),
           attachments: base64Attachments,
+          followUpReminder,
         },
       }).unwrap();
 

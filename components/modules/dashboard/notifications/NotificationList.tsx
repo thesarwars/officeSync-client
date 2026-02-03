@@ -49,12 +49,12 @@ const NotificationList: React.FC<NotificationListProps> = ({
 
     const handleNotificationClick = async (notification: INotification) => {
         // Mark as read if unread
-        if (!notification.readAt) {
-            handleMarkAsRead(notification.id, false);
+        if (!notification?.readAt) {
+            handleMarkAsRead(notification?.id, false);
         }
 
         // Navigate based on payload
-        const { projectId, taskId } = notification.payload;
+        const { projectId, taskId } = notification?.payload;
         if (taskId) {
             router.push(`/task/${taskId}`);
         } else if (projectId) {

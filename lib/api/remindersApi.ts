@@ -54,7 +54,7 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}/cancel`,
         method: "POST",
       }),
-      invalidatesTags: (result, error, id) => ["Reminder", { type: "Reminder" as const, id }],
+      invalidatesTags: ["Reminder", "Email"],
     }),
 
     completeReminder: builder.mutation<IReminder, { id: string; data?: { note?: string } }>({

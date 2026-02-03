@@ -12,6 +12,7 @@ export interface IReminder {
     triggerAt: string;
     ruleText?: string;
     body?: string;
+    title?: string;
     note?: string;
     status: ReminderStatus;
     statusChangedAt?: string;

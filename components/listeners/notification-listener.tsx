@@ -7,6 +7,7 @@ import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
 // import { baseApi } from '@/lib/api/baseApi';
 import { Notification } from '@/types/socket-types';
+import { playNotificationSound } from '@/lib/utils/soundUtils';
 
 export function NotificationListener() {
   const { socket, isConnected } = useSocketContext();
@@ -19,9 +20,13 @@ export function NotificationListener() {
     socket.on('notification:new', (notification: Notification) => {
       console.log('[RT Debug] Received notification event:', notification);
       
+      // Play sound
+      playNotificationSound();
+
       // Show toast notification
-      // We skip reminders because they are handled by ReminderListener
-      if (notification?.payload?.message && notification.type !== 'reminder') {
+      // We skip reminders and emails because they are handled by their own listeners
+      const skipToastTypes = ['reminder', 'email_new', 'email_reply'];
+      if (notification?.payload?.message && !skipToastTypes.includes(notification.type)) {
         toast.info(notification.payload.message);
       }
 

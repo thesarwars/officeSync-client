@@ -16,6 +16,7 @@ import { TaskDataProvider } from "@/components/modules/dashboard/allTasks/TaskDa
 import { SocketProvider } from "@/providers/socket-provider";
 import { NotificationListener } from "@/components/listeners/notification-listener";
 import { ReminderListener } from "@/components/listeners/reminder-listener";
+import { EmailListener } from "@/components/listeners/email-listener";
 import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
 import { PresenceProvider } from "@/providers/presence-provider";
 // import { SocketDebugPanel } from "@/components/debug/socket-debug-panel";
@@ -109,6 +110,7 @@ export default function DashboardLayout({
               {/* WebSocket Listeners */}
               <NotificationListener />
               <ReminderListener />
+              <EmailListener />
               
               {/* Debug Panel (Development Only) */}
               {/* <SocketDebugPanel /> */}

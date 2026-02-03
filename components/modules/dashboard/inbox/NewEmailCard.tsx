@@ -40,6 +40,16 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
 
   // console.log("data", emailData)
 
+      // Format followUpReminder
+      let followUpReminder = undefined;
+      if (emailData.reminder) {
+        followUpReminder = {
+          dueDateString: emailData.reminder,
+          title: `Follow up: ${emailData.subject || "(No Subject)"}`,
+          note: `Automatic follow-up for email sent to ${emailData.to.join(", ")}`
+        };
+      }
+
       await sendEmail({
         toRecipients: emailData.to.map(email => ({ email })),
         ccRecipients: emailData.cc.map(email => ({ email })),
@@ -47,6 +57,7 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
         subject: emailData.subject || "(No Subject)",
         body: content,
         attachments: base64Attachments,
+        followUpReminder,
       }).unwrap();
 
       toast.success("Email sent successfully");

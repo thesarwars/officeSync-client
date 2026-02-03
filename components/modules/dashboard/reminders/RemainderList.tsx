@@ -27,8 +27,8 @@ const RemainderList: React.FC<RemainderListProps> = ({
     const router = useRouter();
 
     const handleNavigate = (reminder: IReminder) => {
-        if (reminder.type === "email_followup" && reminder.conversationId) {
-            router.push(`/inbox/${reminder.conversationId}`);
+        if (reminder?.type === "email_followup" && reminder?.conversationId) {
+            router.push(`/inbox/${reminder?.conversationId}`);
         }
     };
 
@@ -80,14 +80,14 @@ const RemainderList: React.FC<RemainderListProps> = ({
         <div className="space-y-0">
             {displayedReminders.map((reminder) => (
                 <div
-                    key={reminder.id}
+                    key={reminder?.id}
                     className="flex items-center gap-3 p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
                 >
                     {/* Custom Circular Checkbox (Toggleable) */}
                     <CircularCheckbox
-                        checked={reminder.status === "completed"}
-                        isLoading={completingIds.has(reminder.id)}
-                        onChange={() => handleToggle(reminder.id, reminder.status)}
+                        checked={reminder?.status === "completed"}
+                        isLoading={completingIds.has(reminder?.id)}
+                        onChange={() => handleToggle(reminder?.id, reminder?.status)}
                     />
 
                     {/* Clock Icon */}
@@ -97,26 +97,26 @@ const RemainderList: React.FC<RemainderListProps> = ({
 
                     {/* Content */}
                     <div 
-                        className={`flex-1 min-w-0 ${reminder.type === "email_followup" ? "cursor-pointer hover:bg-gray-100/50 p-1 rounded transition-colors" : ""}`}
+                        className={`flex-1 min-w-0 ${reminder?.type === "email_followup" ? "cursor-pointer hover:bg-gray-100/50 p-1 rounded transition-colors" : ""}`}
                         onClick={() => handleNavigate(reminder)}
                     >
                         <SafeHtml
                             html={
-                                reminder.type === "email_followup" 
+                                reminder?.type === "email_followup" 
                                     ? "Email followup" 
-                                    : (reminder.body || "General reminder")
+                                    : (reminder?.title || "General reminder")
                             }
                             className="text-sm font-semibold text-gray-900 mb-0.5"
                         />
                         <p className="text-xs text-gray-600">
-                            {formatTriggerAt(reminder.triggerAt)}
+                            {formatTriggerAt(reminder?.triggerAt)}
                         </p>
                     </div>
 
                     {/* Time */}
                     <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs text-gray-500">
-                            {calculateTimeAgo(reminder.triggerAt)}
+                            {calculateTimeAgo(reminder?.triggerAt)}
                         </span>
                     </div>
                 </div>

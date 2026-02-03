@@ -44,12 +44,32 @@ export type NotificationType =
   | 'team_invite' | 'team_member_added' | 'team_member_removed'
   | 'chat_message' | 'file_uploaded';
 
+// Email Events (via Microsoft Graph Webhook)
+export interface EmailAddress {
+  emailAddress: {
+    name: string;
+    address: string;
+  };
+}
+
+export interface EmailNewEvent {
+  messageId: string;
+  conversationId: string;
+  from: EmailAddress;
+  subject: string;
+  bodyPreview: string;
+  isRead: boolean;
+  receivedDateTime: string; // ISO 8601 timestamp
+  hasAttachments: boolean;
+}
+
 // Reminder Events
 export interface ReminderEvent {
   id: string;
   userId: string;
   type: string;
   body: string;
+  title?: string;
   note?: string;
   targetType?: 'project' | 'task' | 'message';
   targetId?: string;

@@ -44,8 +44,8 @@ const ReuseableTextEditorForEmail = ({
     subject?: string;
     reminder: string | null;
   }) => {
-    console.log("Sending with attachments:", attachments);
-    console.log("Email data:", emailData);
+    // console.log("Sending with attachments:", attachments);
+    // console.log("Email data:", emailData);
     onSend(editorContentRef.current, emailData, attachments);
   };
 

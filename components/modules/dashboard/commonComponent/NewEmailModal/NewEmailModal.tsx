@@ -235,16 +235,6 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
     }
 
     try {
-      let dueDateString: string | undefined = undefined;
-      if (formData.reminder) {
-        const days = parseInt(formData.reminder);
-        if (!isNaN(days)) {
-          const date = new Date();
-          date.setDate(date.getDate() + days);
-          dueDateString = date.toISOString();
-        }
-      }
-
       const payload: Record<string, any> = {
         toRecipients: formData.to.map((email) => ({ email })),
         ccRecipients: formData.cc.map((email) => ({ email })),
@@ -257,8 +247,12 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
         taskId: formData?.task || undefined,
       };
 
-      if (dueDateString) {
-        payload.followUpReminder = { dueDateString };
+      if (formData.reminder) {
+        payload.followUpReminder = { 
+          dueDateString: formData.reminder,
+          title: `Follow up: ${formData.subject}`,
+          // note: `Automatic follow-up for email sent via Modal`
+        };
       }
       // console.log("payload", payload);
 

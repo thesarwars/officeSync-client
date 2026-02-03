@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
 
-const emailApi = baseApi.injectEndpoints({
+export const emailApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getMailFolders: builder.query({
       query: () => ({

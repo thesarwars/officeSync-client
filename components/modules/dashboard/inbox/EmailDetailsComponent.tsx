@@ -10,10 +10,13 @@ import officesyncLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import ReplyCard from "./ReplyCard";
 import ForwardEmailCard from "./ForwardEmailCard";
 import { useGetEmailConversationQuery } from "@/lib/api/emailApi";
+import { useCancelReminderMutation } from "@/lib/api/remindersApi";
 import type { ConversationMessage } from "@/types/Email/ConversationType";
 import { processEmailContent } from "@/helpers/emailContentParser";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { LuAlarmClockCheck } from "react-icons/lu";
 import EmailMessageActions from "./EmailMessageActions";
+import { toast } from "sonner";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import EmailDetailsHeader from "./EmailDetailsHeader";
 import SafeHtml from "@/components/shared/SafeHtml";
@@ -38,6 +41,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
 
   // Fetch conversation data from API
   const { data, isLoading, error } = useGetEmailConversationQuery(conversationId);
+  const [cancelReminder, { isLoading: isCanceling }] = useCancelReminderMutation();
 
   // console.log("Conversation data:", data);
 
@@ -96,6 +100,16 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
   const handleCreateTask = (messageId: string, subject: string) => {
     setSelectedMessage({ id: messageId, subject });
     setIsTaskModalOpen(true);
+  };
+
+  const handleCancelReminder = async (reminderId: string) => {
+    try {
+      await cancelReminder(reminderId).unwrap();
+      toast.success("Reminder cancelled successfully");
+    } catch (error: unknown) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err?.data?.message || "Failed to cancel reminder");
+    }
   };
 
   // Loading state
@@ -173,7 +187,13 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
-      <EmailDetailsHeader subject={subject} conversationId={conversationId} hideActions={hideActions} onBack={onBack} />
+      <EmailDetailsHeader 
+        subject={subject} 
+        conversationId={conversationId} 
+        hideActions={hideActions} 
+        onBack={onBack} 
+        // hasReminder={!!data?.reminder || messages.some((m: ConversationMessage) => m.reminder)}
+      />
 
       {/* Scrollable Messages with thin scrollbar */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
@@ -185,6 +205,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                 <div className="bg-white border border-gray-200 rounded-lg mb-3">
                   <ReplyCard
                     messageId={message?.id}
+                    subject={subject}
                     fromEmail={userEmail}
                     toEmail={getReplyRecipients(message, replyType).to}
                     ccEmail={getReplyRecipients(message, replyType).cc}
@@ -256,7 +277,32 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                   </div>
                 </div>
 
-                {/* Message Body */}
+                {/* Reminder Display */}
+             
+                {(() => {
+                   const messageReminder = message?.reminder || (data?.reminder?.note === message?.subject ? data?.reminder : null);
+                   if (!messageReminder) return null;
+
+                   return (
+                    <div className="mx-3 sm:mx-4 mt-2 p-2 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-between gap-3 group animate-in fade-in slide-in-from-top-1 duration-300">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <LuAlarmClockCheck className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-gray-700 truncate">
+                            Follow-up reminder for {formatDateTime(messageReminder?.triggerAt)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleCancelReminder(messageReminder?.id)}
+                        disabled={isCanceling}
+                        className="shrink-0 px-2 py-0.5 text-[10px] font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors disabled:opacity-50"
+                      >
+                        {isCanceling ? "..." : "Cancel"}
+                      </button>
+                    </div>
+                   );
+                })()}
                 <div className="p-3 sm:p-4">
                   {(() => {
                     const emailContent = processEmailContent(

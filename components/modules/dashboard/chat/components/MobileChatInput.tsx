@@ -54,7 +54,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
         }
     };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
+    const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             handleSend();
@@ -133,7 +133,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
                                     onStopTyping?.();
                                 }
                             }}
-                            onKeyPress={handleKeyPress}
+                            onKeyDown={handleKeyDown}
                             onBlur={onStopTyping}
                             className="flex-1 bg-transparent outline-none text-[15px] text-gray-900 placeholder-gray-400 py-1"
                         />

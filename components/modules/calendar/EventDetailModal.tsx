@@ -6,6 +6,7 @@ import moment from "moment";
 import { X, Clock, MapPin, User, FileText, Check,  Ban } from "lucide-react";
 import { useRespondToEventInvitationMutation } from "@/lib/api/calendarApi";
 import { toast } from "sonner";
+import SafeHtml from "@/components/shared/SafeHtml";
 
 interface EventDetailModalProps {
   event: any;
@@ -117,9 +118,10 @@ const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, isOpen, onCl
               <div className="flex-1">
                 <p className="font-semibold text-gray-900 mb-2">Description</p>
                 <div 
-                  className="text-gray-600 prose prose-sm max-w-none break-words"
-                  dangerouslySetInnerHTML={{ __html: event?.body?.content || event?.description }}
+                  className="text-gray-600 prose prose-sm max-w-none break-words"               
+                  // dangerouslySetInnerHTML={{ __html: event?.body?.content || event?.description }}
                 />
+                <SafeHtml html={event?.body?.content || event?.description} />
               </div>
             </div>
           )}

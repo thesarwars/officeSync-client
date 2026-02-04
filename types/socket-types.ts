@@ -75,6 +75,7 @@ export interface ReminderEvent {
   targetId?: string;
   conversationId?: string;
   triggerAt: string;
+  status?: string;
 }
 
 // Presence Events

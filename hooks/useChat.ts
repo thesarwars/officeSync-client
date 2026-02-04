@@ -173,7 +173,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         };
     }, [socket, isConnected, chatId, currentUserId]);
 
-    // Action creators
+    // Send message via WebSocket
     const sendMessage = useCallback(
         async (body: string, attachments: string[] = [], replyToMessageId?: string) => {
             if (!socket || !isConnected || !chatId) {

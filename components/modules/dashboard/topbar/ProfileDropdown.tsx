@@ -54,11 +54,11 @@ export const ProfileDropdown = () => {
             </div>
           </Link>
           
-          <Link href="/settings/account" onClick={() => setIsProfileDropdownOpen(false)}>
+          {/* <Link href="/settings/account" onClick={() => setIsProfileDropdownOpen(false)}>
             <div className="px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600 cursor-pointer transition-colors">
               Account Settings
             </div>
-          </Link>
+          </Link> */}
 
           <div className="mx-2 my-1 border-t border-gray-50"></div>
           

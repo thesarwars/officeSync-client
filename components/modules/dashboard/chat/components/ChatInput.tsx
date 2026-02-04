@@ -57,7 +57,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         }
     };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
+    const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             handleSend();
@@ -124,7 +124,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                                 onTyping?.();
                             }}
                             onBlur={() => onStopTyping?.()}
-                            onKeyPress={handleKeyPress}
+                            onKeyDown={handleKeyDown}
                             className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500"
                         />
                         <button

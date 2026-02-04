@@ -281,7 +281,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
              
                 {(() => {
                    const messageReminder = message?.reminder || (data?.reminder?.note === message?.subject ? data?.reminder : null);
-                   if (!messageReminder) return null;
+                   if (!messageReminder || messageReminder.status !== "scheduled") return null;
 
                    return (
                     <div className="mx-3 sm:mx-4 mt-2 p-2 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-between gap-3 group animate-in fade-in slide-in-from-top-1 duration-300">

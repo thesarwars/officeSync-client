@@ -15,6 +15,7 @@ import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
 import { useDetailsState } from "@/hooks/useDetailsState";
 import { TaskCreatedItemProps } from "@/types/Timeline/TimelineType";
 import TimelineActionDropdown from "./TimelineActionDropdown";
+import { useRole } from "@/hooks/useRole";
 
 const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   task,
@@ -22,6 +23,9 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   activeDropdown,
   setActiveDropdown,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
+  const canManage = isAdminOrOwner || (isMember && user?.id === task?.creator?.id);
+
   const buttonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
@@ -31,12 +35,12 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
       icon: <AiOutlineEye className="w-4 h-4" />,
       onClick: () => router.push(`/task/${task?.id}`),
     },
-    {
+    ...(canManage ? [{
       label: "Delete Task",
       icon: <AiOutlineDelete className="w-4 h-4" />,
       onClick: () => onDelete(task?.id),
       variant: "danger" as const,
-    },
+    }] : []),
   ];
 
   const [isEditingName, setIsEditingName] = useState(false);
@@ -114,12 +118,14 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
           ) : (
             <div className="flex items-center gap-2 group">
               <h3 className="text-sm font-medium text-gray-900">{displayData?.name}</h3>
-              <button 
-                onClick={() => setIsEditingName(true)}
-                className="p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-100 rounded text-gray-400 transition-all"
-              >
-                <FiEdit className="w-3 h-3" />
-              </button>
+              {canManage && (
+                <button 
+                  onClick={() => setIsEditingName(true)}
+                  className="p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-100 rounded text-gray-400 transition-all"
+                >
+                  <FiEdit className="w-3 h-3" />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -146,12 +152,12 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
         <div className="relative">
           <button
             ref={statusBtnRef}
-            onClick={() => setIsStatusOpen(!isStatusOpen)}
-            className="text-xs px-2 py-1 rounded-full border border-gray-100 hover:bg-gray-50 transition-colors flex items-center gap-1"
+            onClick={() => canManage && setIsStatusOpen(!isStatusOpen)}
+            className={`text-xs px-2 py-1 rounded-full border border-gray-100 transition-colors flex items-center gap-1 ${canManage ? "hover:bg-gray-50 cursor-pointer" : "cursor-default"}`}
             style={{ color: displayData?.status?.color, borderColor: `${displayData?.status?.color}40`, backgroundColor: `${displayData?.status?.color}10` }}
           >
             {displayData?.status?.name}
-            <BsChevronDown className="w-2.5 h-2.5" />
+            {canManage && <BsChevronDown className="w-2.5 h-2.5" />}
           </button>
           <TaskStatusDropdown
             isOpen={isStatusOpen}
@@ -165,11 +171,11 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
         <div className="relative">
           <button
             ref={priorityBtnRef}
-            onClick={() => setIsPriorityOpen(!isPriorityOpen)}
-            className="text-xs px-2 py-1 rounded-md bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors flex items-center gap-1 uppercase font-medium"
+            onClick={() => canManage && setIsPriorityOpen(!isPriorityOpen)}
+            className={`text-xs px-2 py-1 rounded-md bg-gray-50 text-gray-600 transition-colors flex items-center gap-1 uppercase font-medium ${canManage ? "hover:bg-gray-100 cursor-pointer" : "cursor-default"}`}
           >
             {displayData?.priority}
-            <BsChevronDown className="w-2.5 h-2.5" />
+            {canManage && <BsChevronDown className="w-2.5 h-2.5" />}
           </button>
           <PriorityDropdown
             isOpen={isPriorityOpen}
@@ -183,8 +189,8 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
         <div className="relative">
           <button
             ref={membersBtnRef}
-            onClick={() => setIsMembersOpen(!isMembersOpen)}
-            className="flex items-center -space-x-1.5 hover:bg-gray-50 p-1 rounded-md transition-colors"
+            onClick={() => canManage && setIsMembersOpen(!isMembersOpen)}
+            className={`flex items-center -space-x-1.5 p-1 rounded-md transition-colors ${canManage ? "hover:bg-gray-50 cursor-pointer" : "cursor-default"}`}
           >
             {displayData?.assignees?.length > 0 ? (
               displayData?.assignees?.map((assignee: any, i: number) => (

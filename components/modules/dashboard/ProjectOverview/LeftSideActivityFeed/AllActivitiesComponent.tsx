@@ -136,8 +136,8 @@ const AllActivitiesComponent = () => {
     setIsEditing(false);
     setEditingUpdateId(null);
     setIsInputFocused(false);
-    const atRiskType = updateTypes.find((t) => t.icon === "at-risk") || updateTypes[0];
-    if (atRiskType) setSelectedUpdateType(atRiskType.id);
+    const atRiskType = updateTypes?.find((t) => t?.icon === "at-risk") || updateTypes[0];
+    if (atRiskType) setSelectedUpdateType(atRiskType?.id);
     // Reset pagination when posting new update
     setPage(1);
     setAllEvents([]);
@@ -202,8 +202,8 @@ const AllActivitiesComponent = () => {
                 try {
                     await uploadFile(formData).unwrap();
                 } catch (uploadErr) {
-                    console.error(`Failed to upload file ${file.name}:`, uploadErr);
-                    toast.error(`Failed to upload ${file.name}`);
+                    console.error(`Failed to upload file ${file?.name}:`, uploadErr);
+                    toast.error(`Failed to upload ${file?.name}`);
                 }
             });
 

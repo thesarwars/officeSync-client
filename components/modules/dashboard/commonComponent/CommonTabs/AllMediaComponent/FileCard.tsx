@@ -7,6 +7,7 @@ import { FaFilePdf, FaFileWord, FaFileExcel, FaFileArchive, FaFileVideo, FaFileA
 import { Loader2 } from "lucide-react";
 import { FileItem } from "@/types/FileUpload/FileUploadType";
 import AuthenticatedImage from "@/components/shared/AuthenticatedImage";
+import { useRole } from "@/hooks/useRole";
 
 interface FileCardProps {
   file: FileItem;
@@ -37,6 +38,9 @@ const FileCard: React.FC<FileCardProps> = ({
   lastFileElementRef,
   hideView = false,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
+  const canManage = isAdminOrOwner || (isMember && user?.id === file?.uploader?.id);
+
   const isImage = file.type.startsWith("image/");
 
   const formatFileSize = (bytes: number) => {
@@ -171,23 +175,27 @@ const FileCard: React.FC<FileCardProps> = ({
           >
             <AiOutlineDownload className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
-          <button
-            onClick={() => {
-              setEditingId(file?.id);
-              setNewName(file?.name);
-            }}
-            className="p-1.5 sm:p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
-            title="Rename"
-          >
-            <AiOutlineEdit className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-          <button
-            onClick={() => onDelete(file)}
-            className="p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-            title="Delete"
-          >
-            <AiOutlineDelete className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
+          {canManage && (
+            <>
+              <button
+                onClick={() => {
+                  setEditingId(file?.id);
+                  setNewName(file?.name);
+                }}
+                className="p-1.5 sm:p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-all"
+                title="Rename"
+              >
+                <AiOutlineEdit className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+              <button
+                onClick={() => onDelete(file)}
+                className="p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                title="Delete"
+              >
+                <AiOutlineDelete className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

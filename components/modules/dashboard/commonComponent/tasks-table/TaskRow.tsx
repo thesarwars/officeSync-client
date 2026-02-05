@@ -10,6 +10,7 @@ import { Task } from "@/types/tasks/Tasks";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 import { useDropdown } from "@/hooks/useDropdown";
+import { useRole } from "@/hooks/useRole";
 
 interface TaskRowProps {
     task: Task;
@@ -36,6 +37,8 @@ const TaskRow: React.FC<TaskRowProps> = ({
         toggleDropdown,
         closeDropdown,
     } = useDropdown();
+
+    const { isMember } = useRole();
     
     const router = useRouter();
   
@@ -191,9 +194,14 @@ const TaskRow: React.FC<TaskRowProps> = ({
                         <button
                             ref={buttonRef}
                             onClick={toggleDropdown}
-                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                            disabled={isMember}
+                            className={`p-1.5 rounded transition-colors ${
+                                isMember 
+                                ? "opacity-30 cursor-not-allowed" 
+                                : "hover:bg-gray-200 text-gray-600"
+                            }`}
                         >
-                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                            <BsThreeDotsVertical className="w-4 h-4" />
                         </button>
 
                         {/* Dropdown Menu - Portaled */}

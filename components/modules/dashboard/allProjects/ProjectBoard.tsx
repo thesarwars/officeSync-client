@@ -64,7 +64,7 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
     const projectId = active.id as string;
     const overId = over.id as string;
 
-    const newStatus = statuses.find(s => s.id === overId || s.name === overId);
+    const newStatus = statuses?.find(s => s.id === overId || s.name === overId);
 
     if (newStatus && activeProject && activeProject.status?.id !== newStatus.id) {
       const fromStatusId = activeProject.status?.id || "";

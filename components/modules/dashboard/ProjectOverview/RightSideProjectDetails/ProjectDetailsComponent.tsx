@@ -75,9 +75,9 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
   return (
     <div className="px-4 pb-4 space-y-4">
       <ProjectHeader
-        name={displayProject.name}
-        shortSummary={displayProject.shortSummary || ""}
-        icon={displayProject.icon}
+        name={displayProject?.name}
+        shortSummary={displayProject?.shortSummary || ""}
+        icon={displayProject?.icon}
         onUpdate={handleFieldUpdate}
       />
 
@@ -89,7 +89,7 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
             onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
             className="text-sm font-medium flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {displayProject.status ? (
+            {displayProject?.status ? (
               <>
                 <div 
                     className="w-3 h-3 rounded-full" 
@@ -104,7 +104,7 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
           <ProjectStatusDropdown
             isOpen={isStatusDropdownOpen}
             onClose={() => setIsStatusDropdownOpen(false)}
-            selectedStatus={displayProject.status?.id || ""}
+            selectedStatus={displayProject?.status?.id || ""}
             onSelectStatus={(status) => handleFieldUpdate("status", status)}
             buttonRef={statusButtonRef}
           />
@@ -117,8 +117,8 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
             onClick={() => setIsPriorityDropdownOpen(!isPriorityDropdownOpen)}
             className="text-sm text-gray-900 flex items-center gap-2 w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {displayProject.priority ? (
-              priorityOptions.find((opt) => opt.value === displayProject.priority)?.label || displayProject?.priority
+            {displayProject?.priority ? (
+              priorityOptions.find((opt) => opt.value === displayProject?.priority)?.label || displayProject?.priority
             ) : (
               <AiOutlineDash className="text-gray-900 w-5 h-5" />
             )}
@@ -157,7 +157,7 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
           <LeadDropdown
             isOpen={isLeadDropdownOpen}
             onClose={() => setIsLeadDropdownOpen(false)}
-            selectedLead={displayProject.lead?.id || null}
+            selectedLead={displayProject?.lead?.id || null}
             onSelectLead={(leadId) => handleFieldUpdate("lead", leadId)}
             buttonRef={leadButtonRef}
           />
@@ -170,13 +170,13 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
             onClick={() => setIsMembersDropdownOpen(!isMembersDropdownOpen)}
             className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
           >
-            {(displayProject.assignees && displayProject.assignees.length > 0) ? (
+            {(displayProject?.assignees && displayProject?.assignees?.length > 0) ? (
                 <div className="flex flex-wrap items-center gap-2">
-                    {displayProject.assignees.map((member) => {
+                    {displayProject?.assignees?.map((member) => {
                         if (!member) return null;
                         return (
-                            <div key={member.id} className="flex items-center gap-1.5">
-                                {member.avatarUrl ? (
+                            <div key={member?.id} className="flex items-center gap-1.5">
+                                {member?.avatarUrl ? (
                                     <Image
                                         src={member?.avatarUrl}
                                         alt={member?.displayName}
@@ -245,9 +245,9 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
               <>
                 {TeamIcon ? (
                      React.createElement(TeamIcon as React.FC<{ className?: string }>, { className: "w-5 h-5 text-blue-600" })
-                ) : (teamOptions.find((opt) => opt.value === displayProject.team?.identifier || opt.value === displayProject.team?.name)?.icon) ? (
+                ) : (teamOptions?.find((opt) => opt.value === displayProject?.team?.identifier || opt.value === displayProject?.team?.name)?.icon) ? (
                       <Image
-                        src={teamOptions.find((opt) => opt.value === displayProject.team?.identifier || opt.value === displayProject.team?.name)!.icon}
+                        src={teamOptions?.find((opt) => opt.value === displayProject?.team?.identifier || opt.value === displayProject?.team?.name)!.icon}
                         alt="Team"
                         width={20}
                         height={20}

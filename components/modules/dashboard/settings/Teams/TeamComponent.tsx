@@ -47,13 +47,13 @@ const TeamComponent = () => {
   const filteredTeams = useMemo(() => {
     return teams.filter((team: Team) => {
       const matchesSearch = team?.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
-      const teamStatus = team.status || "Active"; // Fallback to Active
+      const teamStatus = team?.status || "Active"; // Fallback to Active
       const matchesFilter = filterStatus === "All" || teamStatus === filterStatus;
       return matchesSearch && matchesFilter;
     });
   }, [teams, debouncedSearchQuery, filterStatus]);
 
-  const totalPages = Math.ceil(filteredTeams.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredTeams?.length / itemsPerPage);
   const paginatedTeams = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return filteredTeams.slice(startIndex, startIndex + itemsPerPage);
@@ -174,7 +174,7 @@ const TeamComponent = () => {
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                totalItems={filteredTeams.length}
+                totalItems={filteredTeams?.length}
                 itemsPerPage={itemsPerPage}
                 onPageChange={handlePageChange}
                 itemName="teams"

@@ -29,8 +29,8 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(task.startTime);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(task.endTime);
   
-  const currentStart = new Date(baseStart);
-  const currentEnd = new Date(baseEnd);
+  const currentStart = new Date(baseStart || new Date());
+  const currentEnd = new Date(baseEnd || new Date());
 
   if (isDragging) {
     if (draggingType === "move") {

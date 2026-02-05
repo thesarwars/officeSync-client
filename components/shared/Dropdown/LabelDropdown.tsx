@@ -194,16 +194,16 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                                             return Icon ? (
                                                 React.createElement(Icon, { 
                                                     className: "w-4 h-4",
-                                                    style: { color: label.color }
+                                                    style: { color: label?.color }
                                                 })
                                             ) : (
-                                                <div className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: label.color }} />
+                                                <div className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: label?.color }} />
                                             );
                                         })()}
                                     </div>
                                 <span className="text-sm text-gray-900">{label?.name}</span>
                             </div>
-                            {selectedLabels.includes(label.id) && (
+                            {selectedLabels.includes(label?.id) && (
                                 <IoCheckmark className="w-4 h-4 text-blue-600" />
                             )}
                         </button>

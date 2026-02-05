@@ -81,8 +81,8 @@ const FileCard: React.FC<FileCardProps> = ({
         >
           {isImage ? (
             <AuthenticatedImage
-              id={file.id}
-              alt={file.name}
+              id={file?.id}
+              alt={file?.name}
               fill
               className="object-cover hover:scale-110 transition-transform duration-300"
             />

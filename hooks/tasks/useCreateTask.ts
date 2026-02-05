@@ -70,17 +70,17 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
     // Handle data response - accumulate projects synchronoulsy during render
     if (projectsResponse && projectsResponse !== lastResponse) {
         setLastResponse(projectsResponse);
-        const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
+        const newItems = Array.isArray(projectsResponse?.data) ? projectsResponse?.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
         
         // Simple hasMore check based on page size (limit is 10)
-        setHasMoreProjects(newItems.length >= 10);
+        setHasMoreProjects(newItems?.length >= 10);
         
         if (projectPage === 1) {
             setAccumulatedProjects(newItems);
         } else {
             setAccumulatedProjects(prev => {
-                const existingIds = new Set(prev.map(p => p.id));
-                const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+                const existingIds = new Set(prev?.map(p => p?.id));
+                const filteredNew = newItems?.filter((p: any) => !existingIds.has(p?.id));
                 return [...prev, ...filteredNew];
             });
         }
@@ -116,34 +116,34 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
 
     const statusOptions = useMemo(() => {
         return (statusesData?.data || []).map((status: TaskStatus) => ({
-            value: status.id,
-            label: status.name,
-            color: status.color,
+            value: status?.id,
+            label: status?.name,
+            color: status?.color,
             icon: null, // Select requires icon if showIcons is true but we handle color dots separately if no icon
         }));
     }, [statusesData]);
 
     const teamOptions = useMemo(() => {
         return (teamsData?.data || []).map((team: Team) => ({
-            value: team.id,
-            label: team.name,
-            icon: getTeamIcon(team.icon || ""),
+            value: team?.id,
+            label: team?.name,
+            icon: getTeamIcon(team?.icon || ""),
         }));
     }, [teamsData]);
 
     const memberOptions = useMemo(() => {
         return (membersData?.data || []).map((member: Member) => ({
-            value: member.id,
-            label: member.displayName || "Unknown",
-            avatar: member.avatarUrl,
+            value: member?.id,
+            label: member?.displayName || "Unknown",
+            avatar: member?.avatarUrl,
         }));
     }, [membersData]);
 
     const projectOptionsMap = useMemo(() => {
-        return accumulatedProjects.map((project: Project) => ({
-            value: project.id,
-            label: project.name,
-            icon: getLibraryIcon(project.icon || ""),
+        return accumulatedProjects?.map((project: Project) => ({
+            value: project?.id,
+            label: project?.name,
+            icon: getLibraryIcon(project?.icon || ""),
         }));
     }, [accumulatedProjects]);
 
@@ -160,10 +160,10 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
 
     const labelOptionsMap = useMemo(() => {
         return (labelsData?.data || []).map((label: TaskLabel) => ({
-            value: label.id,
-            label: label.name,
-            color: label.color,
-            icon: getLibraryIcon(label.icon || ""),
+            value: label?.id,
+            label: label?.name,
+            color: label?.color,
+            icon: getLibraryIcon(label?.icon || ""),
         }));
     }, [labelsData]);
 

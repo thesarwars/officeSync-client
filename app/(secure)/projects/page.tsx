@@ -40,10 +40,17 @@ const AllProjectsPage = () => {
   };
 
   const handleTodayClick = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
     // Switch to daily view and scroll to today
     setGanttViewMode("daily");
     setGanttScrollToToday(true);
-    timeoutRef.current = setTimeout(() => setGanttScrollToToday(false), 100);
+    // timeoutRef.current = setTimeout(() => setGanttScrollToToday(false), 100);
+     timeoutRef.current = setTimeout(() => {
+      setGanttScrollToToday(false);
+      timeoutRef.current = null; // clear the reference
+    }, 100);
   };
 
   const handleMonthlyClick = () => {

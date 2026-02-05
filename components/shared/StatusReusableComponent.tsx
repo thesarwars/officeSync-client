@@ -182,7 +182,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   const renderStatusItem = (status: Status) => (
     <StatusItem
       status={status}
-      isEditing={editingStatusId === status.id}
+      isEditing={editingStatusId === status?.id}
       editingName={editingName}
       editingColor={editingColor}
       editingIcon={editingIcon}

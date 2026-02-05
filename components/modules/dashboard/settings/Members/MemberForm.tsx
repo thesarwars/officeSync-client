@@ -67,7 +67,7 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
       
       if (memberToEdit.status === "Active") {
         const m = memberToEdit as Member;
-        setValue("team", m.teamId || "");
+        setValue("team", m?.teamId || "");
       }
     } else {
       reset({
@@ -85,9 +85,9 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
     try {
       if (isUpdateMode && memberToEdit) {
         const payload = {
-          id: memberToEdit.id,
-          role: data.role.toLowerCase(),
-          teamId: data.team || null,
+          id: memberToEdit?.id,
+          role: data?.role?.toLowerCase(),
+          teamId: data?.team || null,
         };
         await updateMember(payload).unwrap();
         toast.success("Member updated successfully");
@@ -209,16 +209,16 @@ const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, varian
                 ) : (
                   teamsData?.data?.map((team: Team) => (
                     <button
-                      key={team.id}
+                      key={team?.id}
                       type="button"
-                      onClick={() => handleTeamSelect(team.id)}
+                      onClick={() => handleTeamSelect(team?.id)}
                       className={`w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors`}
                     >
                       <div className="flex items-center gap-3">
-                        <TeamIcon name={team.icon} className="w-4 h-4 text-gray-500" />
-                        <span className={`${textSize} text-gray-900`}>{team.name}</span>
+                        <TeamIcon name={team?.icon} className="w-4 h-4 text-gray-500" />
+                        <span className={`${textSize} text-gray-900`}>{team?.name}</span>
                       </div>
-                      {watchedTeamId === team.id && (
+                      {watchedTeamId === team?.id && (
                         <IoCheckmark className="w-4 h-4 text-blue-600" />
                       )}
                     </button>

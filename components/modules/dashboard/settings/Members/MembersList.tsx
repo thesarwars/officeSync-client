@@ -156,7 +156,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
               ref={dropdownRef}
               className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
             >
-              {member.status === "Active" ? (
+              {member?.status === "Active" ? (
                 <>
                   <button
                     onClick={() => {
@@ -169,7 +169,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      onDelete(member.id);
+                      onDelete(member?.id);
                       setIsMenuOpen(false);
                     }}
                     className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2 border-t border-gray-100"
@@ -181,7 +181,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
                 <>
                   <button
                     onClick={() => {
-                      onResend(member.id);
+                      onResend(member?.id);
                       setIsMenuOpen(false);
                     }}
                     disabled={isResending}
@@ -191,7 +191,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      onCancel(member.id);
+                      onCancel(member?.id);
                       setIsMenuOpen(false);
                     }}
                     disabled={isCanceling}
@@ -281,7 +281,7 @@ const MembersList: React.FC<MembersListProps> = ({
           </div>
 
           {/* Table Body */}
-          {Object.keys(groupedMembers).length === 0 ? (
+          {Object.keys(groupedMembers)?.length === 0 ? (
             <div className="px-6 py-12 text-center text-gray-500 border-b border-gray-200">
               <p className="text-sm">No members found</p>
               {searchQuery && (
@@ -290,7 +290,7 @@ const MembersList: React.FC<MembersListProps> = ({
             </div>
           ) : (
             <>
-              {Object.entries(groupedMembers).map(([status, members]) => (
+              {Object.entries(groupedMembers)?.map(([status, members]) => (
                 <div key={status}>
                   <button
                     onClick={() => toggleGroup(status)}
@@ -302,14 +302,14 @@ const MembersList: React.FC<MembersListProps> = ({
                       }`}
                     />
                     <span className="text-sm font-medium text-gray-950">
-                      {status} ({members.length})
+                      {status} ({members?.length})
                     </span>
                   </button>
 
                   {expandedGroups.includes(status) &&
-                    members.map((member, index) => (
+                    members?.map((member, index) => (
                       <MemberRow
-                        key={member.id}
+                        key={member?.id}
                         member={member}
                         index={index}
                         onDelete={setDeleteModalId}
@@ -318,7 +318,7 @@ const MembersList: React.FC<MembersListProps> = ({
                         onEdit={onEdit}
                         isResending={isResending}
                         isCanceling={isCanceling}
-                        isOnline={isUserOnline(member.id)}
+                        isOnline={isUserOnline(member?.id)}
                       />
                     ))}
                 </div>

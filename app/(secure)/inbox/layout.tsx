@@ -86,7 +86,7 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
       <div className={`flex gap-2 sm:gap-4 mt-2 sm:mt-4 flex-1 overflow-hidden ${showNewEmail ? "lg:flex hidden" : ""}`}>
         {/* EmailSidebar - Hidden on mobile when on detail route or showing new email */}
         <div className={`w-full lg:w-80 ${isDetailRoute ? "hidden lg:block" : "block"}`}>
-          <EmailSidebar searchQuery={searchQuery} />
+          <EmailSidebar searchQuery={searchQuery} folder="inbox" />
         </div>
 
         {/* Content Area - Show on desktop always, show on mobile only when on detail route */}

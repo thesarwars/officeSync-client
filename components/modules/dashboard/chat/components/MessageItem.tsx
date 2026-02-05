@@ -54,13 +54,21 @@ const MessageItem: React.FC<MessageItemProps> = ({
             )}
             <div className={`flex items-end gap-2 ${isCurrentUser ? "flex-row-reverse" : "flex-row"} group relative`}>
                 {!isCurrentUser && (
-                    <Image
-                        src={member?.avatar}
-                        alt={member?.name}
-                        width={28}
-                        height={28}
-                        className="w-7 h-7 rounded-full object-cover mb-1 grow-0"
-                    />
+                    member?.avatar ? (
+                        <Image
+                            src={member.avatar}
+                            alt={member?.name || "Member"}
+                            width={28}
+                            height={28}
+                            className="w-7 h-7 rounded-full object-cover mb-1 grow-0"
+                        />
+                    ) : (
+                        <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center mb-1 grow-0 border border-blue-200">
+                            <span className="text-blue-600 font-bold text-[10px]">
+                                {member?.name?.charAt(0).toUpperCase() || "?"}
+                            </span>
+                        </div>
+                    )
                 )}
                 <div className={`flex flex-col max-w-[85%] sm:max-w-[70%] ${isCurrentUser ? "items-end" : "items-start"}`}>
                     <div

@@ -137,7 +137,7 @@ const CreateProjectForm: React.FC<CreateProjectFormProps> = ({
           name="team"
           error={errors?.team}
           leftIcon={teamIcon}
-          showIcons={!!teamOptions.find((t: any) => t.icon)}
+          showIcons={!!teamOptions.find((t: any) => t?.icon)}
           placeholder="Select team"
           className="flex-1"
         />

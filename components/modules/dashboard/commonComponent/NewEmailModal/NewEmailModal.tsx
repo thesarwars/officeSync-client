@@ -120,17 +120,17 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   // Accumulate Projects during render
   if (projectsResponse && projectsResponse !== lastProjectsResponse) {
     setLastProjectsResponse(projectsResponse);
-    const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
-    const hasMore = newItems.length >= 20; // limit is 20
+    const newItems = Array.isArray(projectsResponse?.data) ? projectsResponse?.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
+    const hasMore = newItems?.length >= 20; // limit is 20
     
     setProjectsData(prev => {
       if (projectPage === 1) {
         return { items: newItems, hasMore };
       }
-      const existingIds = new Set(prev.items.map(p => p.id));
-      const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+      const existingIds = new Set(prev?.items?.map(p => p?.id));
+      const filteredNew = newItems.filter((p: any) => !existingIds.has(p?.id));
       return { 
-        items: [...prev.items, ...filteredNew], 
+        items: [...prev?.items, ...filteredNew], 
         hasMore 
       };
     });
@@ -139,53 +139,53 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   // Accumulate Tasks during render
   if (tasksResponse && tasksResponse !== lastTasksResponse) {
     setLastTasksResponse(tasksResponse);
-    const newItems = Array.isArray(tasksResponse.data) ? tasksResponse.data : (Array.isArray(tasksResponse) ? tasksResponse : []);
-    const hasMore = newItems.length >= 20; // limit is 20
+    const newItems = Array.isArray(tasksResponse?.data) ? tasksResponse?.data : (Array.isArray(tasksResponse) ? tasksResponse : []);
+    const hasMore = newItems?.length >= 20; // limit is 20
     
     setTasksData(prev => {
       if (taskPage === 1) {
         return { items: newItems, hasMore };
       }
-      const existingIds = new Set(prev.items.map(t => t.id));
-      const filteredNew = newItems.filter((t: any) => !existingIds.has(t.id));
+      const existingIds = new Set(prev?.items?.map(t => t?.id));
+      const filteredNew = newItems.filter((t: any) => !existingIds.has(t?.id));
       return { 
-        items: [...prev.items, ...filteredNew], 
+        items: [...prev?.items, ...filteredNew], 
         hasMore 
       };
     });
   }
 
   const projectOptions = useMemo(() => {
-    const options = projectsData.items.map((p: { id: string | number; name: string; icon?: string | null }) => ({
-      id: p.id.toString(),
-      name: p.name,
-      icon: p.icon,
+    const options = projectsData?.items?.map((p: { id: string | number; name: string; icon?: string | null }) => ({
+      id: p?.id?.toString(),
+      name: p?.name,
+      icon: p?.icon,
     }));
 
     // Inject initial project if not present
-    if (initialProject && !options.find(o => o.id === String(initialProject.id))) {
-      options.unshift({
-        id: String(initialProject.id),
-        name: initialProject.name,
-        icon: initialProject.icon
+    if (initialProject && !options?.find(o => o?.id === String(initialProject?.id))) {
+      options?.unshift({
+        id: String(initialProject?.id),
+        name: initialProject?.name,
+        icon: initialProject?.icon
       });
     }
     return options;
   }, [projectsData.items, initialProject]);
 
   const taskOptions = useMemo(() => {
-    const options = tasksData.items.map((t: { id: string | number; name: string; status?: { color?: string } }) => ({
-      id: t.id.toString(),
-      name: t.name,
-      color: t.status?.color
+    const options = tasksData?.items?.map((t: { id: string | number; name: string; status?: { color?: string } }) => ({
+      id: t?.id?.toString(),
+      name: t?.name,
+      color: t?.status?.color
     }));
 
     // Inject initial task if not present
-    if (initialTask && !options.find(o => o.id === String(initialTask.id))) {
-      options.unshift({
-        id: String(initialTask.id),
-        name: initialTask.name,
-        color: initialTask.status?.color
+    if (initialTask && !options?.find(o => o?.id === String(initialTask?.id))) {
+      options?.unshift({
+        id: String(initialTask?.id),
+        name: initialTask?.name,
+        color: initialTask?.status?.color
       });
     }
     return options;
@@ -197,7 +197,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   };
 
   const handleLoadMoreProjects = () => {
-    if (projectsData.hasMore && !isProjectsFetching && !isProjectsLoading) {
+    if (projectsData?.hasMore && !isProjectsFetching && !isProjectsLoading) {
       setProjectPage(prev => prev + 1);
     }
   };
@@ -208,7 +208,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   };
 
   const handleLoadMoreTasks = () => {
-    if (tasksData.hasMore && !isTasksFetching && !isTasksLoading) {
+    if (tasksData?.hasMore && !isTasksFetching && !isTasksLoading) {
       setTaskPage((prev: number) => prev + 1);
     }
   };
@@ -236,11 +236,11 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
 
     try {
       const payload: Record<string, any> = {
-        toRecipients: formData.to.map((email) => ({ email })),
-        ccRecipients: formData.cc.map((email) => ({ email })),
-        bccRecipients: formData.bcc.map((email) => ({ email })),
-        subject: formData.subject,
-        body: formData.body,
+        toRecipients: formData?.to?.map((email) => ({ email })),
+        ccRecipients: formData?.cc?.map((email) => ({ email })),
+        bccRecipients: formData?.bcc?.map((email) => ({ email })),
+        subject: formData?.subject,
+        body: formData?.body,
         bodyType: "HTML",
         // importance: "normal",
         ...(entityType !== "task" && { projectId: formData?.project || undefined }),
@@ -339,7 +339,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
                 disabled={entityType === "task"}
                 onSearchChange={handleProjectSearch}
                 onLoadMore={handleLoadMoreProjects}
-                hasMore={projectsData.hasMore}
+                hasMore={projectsData?.hasMore}
                 isLoadingMore={isProjectsFetching}
                 onChange={(value) => {
                   setFormData((prev) => ({ ...prev, project: value, task: "" }));
@@ -354,7 +354,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
                 isError={isTasksError}
                 onSearchChange={handleTaskSearch}
                 onLoadMore={handleLoadMoreTasks}
-                hasMore={tasksData.hasMore}
+                hasMore={tasksData?.hasMore}
                 isLoadingMore={isTasksFetching}
                 onChange={(value) =>
                   setFormData((prev) => ({ ...prev, task: value }))

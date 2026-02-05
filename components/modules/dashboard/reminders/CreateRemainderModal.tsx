@@ -191,8 +191,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                                         }
                                     })}
                                     onFocus={() => setIsTimePickerOpen(true)}
-                                    // Use a small delay on blur to allow option clicks to register
-                                    onBlur={() => setTimeout(() => setIsTimePickerOpen(false), 200)}
+                                    onBlur={() => setIsTimePickerOpen(false)} 
                                     className={`w-full h-12 px-3 pr-10 rounded-lg border text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 ${errors.time ? "border-red-500" : "border-gray-200"}`}
                                 />
                                 {errors.time && (

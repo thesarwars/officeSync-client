@@ -2,7 +2,7 @@
 "use client";
 import React, { useEffect, useRef, useMemo } from "react";
 import { GanttViewProps } from "./types";
-import { useGanttTimeline, normalizeDate } from "./hooks/useGanttTimeline";
+import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { GanttLabel, GanttLabelEvent } from "./types";
 import { getLibraryIcon } from "../Icons/libraryIcons";
@@ -11,6 +11,23 @@ import GanttHeader from "./components/GanttHeader";
 import GanttGrid from "./components/GanttGrid";
 import GanttTaskRow from "./components/GanttTaskRow";
 import GanttLabelRow from "./components/GanttLabelRow";
+
+const formatFullDate = (date: string | Date | null | undefined) => {
+  if (!date) return "Invalid Date";
+  let d: Date;
+  if (typeof date === 'string') {
+    // If it's a date-only string (no 'T'), force it to local midnight
+    if (!date.includes('T')) {
+      d = new Date(date + 'T00:00:00');
+    } else {
+      d = new Date(date);
+    }
+  } else {
+    d = new Date(date);
+  }
+  if (isNaN(d.getTime())) return "Invalid Date";
+  return d.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' });
+};
 
 const GanttView: React.FC<GanttViewProps> = ({
   projectData,
@@ -154,7 +171,7 @@ const GanttView: React.FC<GanttViewProps> = ({
         )}
 
         {projectData ? (
-            <div className="relative pt-0 pb-20" style={{ width: `${timelineDates.length * 44}px` }}>
+            <div className="relative pt-0 pb-20" style={{ width: `${timelineDates?.length * 44}px` }}>
                 <GanttGrid timelineDates={timelineDates} />
                 {/* Project Row */}
                 <div className="h-[44px] relative flex items-center">
@@ -163,27 +180,27 @@ const GanttView: React.FC<GanttViewProps> = ({
                         style={projectBarStyle}
                     >
                         <span className="text-sm font-semibold truncate" style={projectTitleStyle}>
-                            {projectData.project.name}
+                            {projectData?.project?.name}
                         </span>
                     </div>
                 </div>
 
                 {/* Task Rows */}
-                {projectData.tasks.length > 0 ? (
-                  projectData.tasks.map((task: any) => (
+                {projectData?.tasks?.length > 0 ? (
+                  projectData?.tasks?.map((task: any) => (
                       <GanttTaskRow 
-                          key={task.taskId}
+                          key={task?.taskId}
                           task={task}
-                          isDragging={draggingTask?.taskId === task.taskId && !draggingTask?.isLabel}
-                          daysOffset={draggingTask?.taskId === task.taskId ? daysOffset : 0}
-                          draggingType={draggingTask?.taskId === task.taskId ? draggingTask?.type : null}
+                          isDragging={draggingTask?.taskId === task?.taskId && !draggingTask?.isLabel}
+                          daysOffset={draggingTask?.taskId === task?.taskId ? daysOffset : 0}
+                          draggingType={draggingTask?.taskId === task?.taskId ? draggingTask?.type : null}
                           getPosition={getPosition}
                           handleMouseDown={handleMouseDown}
                           onDoubleClick={(t) => setSelectedTaskForDetail(t)}
-                          optimisticUpdate={optimisticUpdates.get(task.taskId)}
+                          optimisticUpdate={optimisticUpdates.get(task?.taskId)}
                       />
                   ))
-                ) : projectData.labels.length === 0 ? (
+                ) : projectData?.labels?.length === 0 ? (
                   <div className="h-40 flex items-center justify-center sticky left-0 right-0 w-full pointer-events-none">
                     <div className="bg-white/80 backdrop-blur-sm px-6 py-3 rounded-xl border border-gray-100 shadow-sm">
                       <span className="text-gray-500 text-sm font-medium italic">No tasks or label events available</span>
@@ -192,18 +209,18 @@ const GanttView: React.FC<GanttViewProps> = ({
                 ) : null}
 
                 {/* Label Event Rows */}
-                {projectData.labels.flatMap((label: any) => 
-                    label.events.map((event: any) => (
+                {projectData?.labels?.flatMap((label: any) => 
+                    label?.events?.map((event: any) => (
                         <GanttLabelRow 
-                            key={`${label.labelId}___${event.eventId}`}
+                            key={`${label?.labelId}___${event?.eventId}`}
                             label={label}
                             event={event}
                             draggingTask={draggingTask}
-                            daysOffset={draggingTask?.taskId === `${label.labelId}___${event.eventId}` ? daysOffset : 0}
+                            daysOffset={draggingTask?.taskId === `${label?.labelId}___${event?.eventId}` ? daysOffset : 0}
                             getPosition={getPosition}
                             handleMouseDown={handleMouseDown}
                             onDetailOpen={(l, e) => setSelectedEventForDetail({ label: l, event: e })}
-                            optimisticUpdate={optimisticUpdates.get(`${label.labelId}___${event.eventId}`)}
+                            optimisticUpdate={optimisticUpdates.get(`${label?.labelId}___${event?.eventId}`)}
                         />
                     ))
                 )}
@@ -240,17 +257,17 @@ const GanttView: React.FC<GanttViewProps> = ({
               <div className="flex items-center gap-4">
                 <div 
                   className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
-                  style={{ backgroundColor: selectedEventForDetail.label.color }}
+                  style={{ backgroundColor: selectedEventForDetail?.label?.color }}
                 >
                   {(() => {
-                    const Icon = selectedEventForDetail.label.icon ? getLibraryIcon(selectedEventForDetail.label.icon) : null;
+                    const Icon = selectedEventForDetail?.label?.icon ? getLibraryIcon(selectedEventForDetail?.label?.icon) : null;
                     return Icon ? React.createElement(Icon, { className: "w-7 h-7", color: "white" }) : <div className="w-3 h-3 rounded-full bg-white" />;
                   })()}
                 </div>
                 <div>
                   <p className="text-sm text-gray-400 font-medium">Label</p>
                   <p className="text-lg font-bold text-gray-900 leading-tight">
-                    {selectedEventForDetail.label.name}
+                    {selectedEventForDetail?.label?.name}
                   </p>
                 </div>
               </div>
@@ -261,7 +278,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active From</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {normalizeDate(selectedEventForDetail.event.activeFrom).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                   {formatFullDate(selectedEventForDetail?.event?.activeFrom)}
                     </p>
                   </div>
                 </div>
@@ -270,7 +287,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active To</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {normalizeDate(selectedEventForDetail.event.activeTo).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                      {formatFullDate(selectedEventForDetail?.event?.activeTo)}
                     </p>
                   </div>
                 </div>
@@ -293,9 +310,9 @@ const GanttView: React.FC<GanttViewProps> = ({
                   setIsDeleting(true);
                   try {
                     await onDeleteLabelEvent?.({
-                      id: projectData.project.id,
-                      labelId: selectedEventForDetail.label.labelId,
-                      eventId: selectedEventForDetail.event.eventId
+                      id: projectData?.project?.id,
+                      labelId: selectedEventForDetail?.label?.labelId,
+                      eventId: selectedEventForDetail?.event?.eventId
                     });
                     setSelectedEventForDetail(null);
                   } finally {
@@ -341,14 +358,14 @@ const GanttView: React.FC<GanttViewProps> = ({
               <div className="flex items-center gap-4">
                 <div 
                   className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
-                  style={{ backgroundColor: selectedTaskForDetail.color }}
+                  style={{ backgroundColor: selectedTaskForDetail?.color }}
                 >
                   <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
                 </div>
                 <div>
                   <p className="text-sm text-gray-400 font-medium">Task</p>
                   <p className="text-lg font-bold text-gray-900 leading-tight">
-                    {selectedTaskForDetail.name}
+                    {selectedTaskForDetail?.name}
                   </p>
                 </div>
               </div>
@@ -361,7 +378,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Start Date</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {normalizeDate(selectedTaskForDetail.startTime).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                      {formatFullDate(selectedTaskForDetail?.startTime)}
                     </p>
                   </div>
                 </div>
@@ -372,7 +389,7 @@ const GanttView: React.FC<GanttViewProps> = ({
                   <div>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">End Date</p>
                     <p className="text-sm font-semibold text-gray-700">
-                      {normalizeDate(selectedTaskForDetail.endTime).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                      {formatFullDate(selectedTaskForDetail?.endTime)}
                     </p>
                   </div>
                 </div>

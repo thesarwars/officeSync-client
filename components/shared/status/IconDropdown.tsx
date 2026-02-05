@@ -18,13 +18,13 @@ const IconDropdown: React.FC<IconDropdownProps> = ({
 
   return (
     <div className="absolute top-8 left-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-16">
-      {iconOptions.map((option) => {
-        const IconComponent = option.component;
+      {iconOptions?.map((option) => {
+        const IconComponent = option?.component;
         return (
           <button
-            key={option.value}
+            key={option?.value}
             onClick={() => {
-              onIconSelect(option.value);
+              onIconSelect(option?.value);
               onClose();
             }}
             className="w-full flex items-center gap-2 p-2 hover:bg-gray-100 rounded text-left"

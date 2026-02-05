@@ -67,7 +67,7 @@ const TaskContentInternal = ({
   // Filter statuses based on selected filter
   const filteredStatuses = useMemo(() => {
     if (statusFilter === "All" || activeView === "gantt") return statuses;
-    return statuses.filter((s: any) => s.name === statusFilter);
+    return statuses?.filter((s: any) => s?.name === statusFilter);
   }, [statuses, statusFilter, activeView]);
 
   const allTasks = useMemo(() => {
@@ -110,19 +110,19 @@ const TaskContentInternal = ({
   const ganttData = useMemo(() => {
     if (!selectedTaskId || !ganttApiData || !allTasks) return null;
     
-    const task = allTasks.find((t: Task) => t.id === selectedTaskId);
+    const task = allTasks?.find((t: Task) => t?.id === selectedTaskId);
     if (!task) return null;
 
     return {
       project: {
-        id: task.id,
-        name: task.name,
-        startDate: task.startDate,
-        endDate: task.endDate,
-        status: task.status
+        id: task?.id,
+        name: task?.name,
+        startDate: task?.startDate,
+        endDate: task?.endDate,
+        status: task?.status
       },
-      tasks: ganttApiData.tasks || [],
-      labels: ganttApiData.labels || []
+      tasks: ganttApiData?.tasks || [],
+      labels: ganttApiData?.labels || []
     };
   }, [selectedTaskId, ganttApiData, allTasks]);
 

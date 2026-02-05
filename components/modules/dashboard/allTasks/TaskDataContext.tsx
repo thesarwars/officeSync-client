@@ -45,7 +45,7 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const addTask = useCallback((task: Task) => {
     setTasksByStatus((prev) => {
-      const sId = task.status?.id || "unassigned";
+      const sId = task?.status?.id || "unassigned";
       const current = prev[sId] || { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
       if (current.data.some(t => t.id === task.id)) return prev;
       return {
@@ -63,7 +63,7 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setTasksByStatus((prev) => {
       const next = { ...prev };
       tasks.forEach(task => {
-        const sId = task.status?.id || "unassigned";
+        const sId = task?.status?.id || "unassigned";
         if (!next[sId]) {
           next[sId] = { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
         }

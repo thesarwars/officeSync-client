@@ -83,7 +83,7 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
       {/* Modals */}
       {isEmailModalOpen && (
         <NewEmailModal
-          key={task.id}
+          key={task?.id}
           isOpen={isEmailModalOpen}
           onClose={() => setIsEmailModalOpen(false)}
           entityType="task"

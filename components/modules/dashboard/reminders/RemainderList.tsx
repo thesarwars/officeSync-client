@@ -66,9 +66,9 @@ const RemainderList: React.FC<RemainderListProps> = ({
         return moment(isoString).fromNow();
     };
 
-    const displayedReminders = limit ? reminders.slice(0, limit) : reminders;
+    const displayedReminders = limit ? reminders?.slice(0, limit) : reminders;
 
-    if (displayedReminders.length === 0) {
+    if (displayedReminders?.length === 0) {
         return (
             <div className="text-center py-12">
                 <p className="text-gray-500 text-sm italic">{emptyMessage}</p>
@@ -78,7 +78,7 @@ const RemainderList: React.FC<RemainderListProps> = ({
 
     return (
         <div className="space-y-0">
-            {displayedReminders.map((reminder) => (
+            {displayedReminders?.map((reminder) => (
                 <div
                     key={reminder?.id}
                     className="flex items-center gap-3 p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"

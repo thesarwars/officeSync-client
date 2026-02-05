@@ -26,20 +26,20 @@ const ColorDropdown: React.FC<ColorDropdownProps> = ({
 
   return (
     <div className="absolute top-8 left-0 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-32">
-      {colorOptions.map((color) => (
+      {colorOptions?.map((color) => (
         <button
-          key={color.value}
+          key={color?.value}
           onClick={() => {
-            onColorSelect(color.value);
+            onColorSelect(color?.value);
             onClose();
           }}
           className="w-full flex items-center gap-2 p-2 hover:bg-gray-100 rounded text-left"
         >
           <div 
             className="w-4 h-4 rounded-full"
-            style={{ backgroundColor: color.value }}
+            style={{ backgroundColor: color?.value }}
           ></div>
-          <span className="text-sm">{color.label}</span>
+          <span className="text-sm">{color?.label}</span>
         </button>
       ))}
     </div>

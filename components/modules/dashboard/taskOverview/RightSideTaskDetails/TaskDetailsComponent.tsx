@@ -127,7 +127,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
                 ) : (
                   <OfficeBagSVGComponent color="#2563eb" />
                 )}
-                <span>{displayTask.team.name}</span>
+                <span>{displayTask?.team?.name}</span>
               </>
             ) : (
               <>
@@ -157,7 +157,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
                     {displayTask?.assignees?.slice(0, 1).map((member: any) => {
                         if (!member) return null;
                         return (
-                            <React.Fragment key={member.id}>
+                            <React.Fragment key={member?.id}>
                                 {member?.avatarUrl ? (
                                   <Image
                                     src={member?.avatarUrl}
@@ -277,10 +277,10 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
           >
               <div className="flex flex-wrap items-center gap-2">
                 {(displayTask?.activeLabels && displayTask?.activeLabels?.length > 0) ? (
-                  displayTask.activeLabels.map((label: any) => (
-                    <div key={label.id} className="flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
-                      <LabelSVGComponent color={label.color || "#2563eb"} className="w-4 h-4" />
-                      <span className="text-gray-900">{label.name}</span>
+                  displayTask?.activeLabels?.map((label: any) => (
+                    <div key={label?.id} className="flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                      <LabelSVGComponent color={label?.color || "#2563eb"} className="w-4 h-4" />
+                      <span className="text-gray-900">{label?.name}</span>
                     </div>
                   ))
                 ) : (

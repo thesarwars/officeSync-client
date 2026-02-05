@@ -25,7 +25,7 @@ const ProjectUpdatesComponent: React.FC = () => {
     try {
      
       
-      const updatePromises = statuses.map(s => 
+      const updatePromises = statuses?.map(s => 
         updateUpdateType(s).unwrap()
       );
       

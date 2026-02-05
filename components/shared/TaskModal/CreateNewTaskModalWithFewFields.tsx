@@ -120,8 +120,8 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             const result = await createTask(formData).unwrap();
             
             // Immediately add to local context for instant UI update
-            if (result && (result.data || result)) {
-              addTask(result.data || result);
+            if (result && (result?.data || result)) {
+              addTask(result?.data || result);
             }
 
             toast.success("Task created successfully!");
@@ -143,15 +143,15 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const labels = useMemo(() => labelsData?.data || [], [labelsData]);
 
     const selectedStatusData = useMemo(() => 
-        statuses.find((s: { id: string; name: string; color: string }) => s.id === taskStatus),
+        statuses?.find((s: { id: string; name: string; color: string }) => s?.id === taskStatus),
     [statuses, taskStatus]);
 
     const selectedMembersData = useMemo(() => 
-        members.filter((m: { id: string; displayName: string }) => assignees.includes(m.id)),
+        members?.filter((m: { id: string; displayName: string }) => assignees?.includes(m?.id)),
     [members, assignees]);
 
     const selectedLabelData = useMemo(() => 
-        labels.filter((l: { id: string; name: string; color: string; icon?: string | null }) => labelIds.includes(l.id)),
+        labels?.filter((l: { id: string; name: string; color: string; icon?: string | null }) => labelIds?.includes(l?.id)),
     [labels, labelIds]);
 
 
@@ -250,11 +250,11 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                 onClick={() => setIsAssigneeDropdownOpen(!isAssigneeDropdownOpen)}
                                 className="flex items-center gap-2 hover:bg-gray-50 rounded-lg px-3 py-2 transition-colors border border-gray-200"
                             >
-                                {selectedMembersData.length > 0 ? (
+                                {selectedMembersData?.length > 0 ? (
                                     <>
                                         <AssignMemberSVGComponent className="w-5 h-5" color="#09090b" />
                                         <span className="text-sm text-gray-700">
-                                            {selectedMembersData.length === 1
+                                            {selectedMembersData?.length === 1
                                                 ? (selectedMembersData[0] as { displayName: string }).displayName
                                                 : `${selectedMembersData.length} members`}
                                         </span>
@@ -286,21 +286,21 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                 {selectedLabelData.length > 0 ? (
                                     <div className="flex items-center gap-1.5 flex-wrap">
                                         {selectedLabelData.map((label: { id: string; name: string; color: string; icon?: string | null }, idx: number) => {
-                                            const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+                                            const Icon = label?.icon ? getLibraryIcon(label?.icon) : null;
                                             return (
                                                 <div 
                                                     key={idx}
                                                     className="w-6 h-6 rounded flex items-center justify-center"
-                                                    style={{ backgroundColor: hexToRgba(label.color, 0.15) }}
-                                                    title={label.name}
+                                                    style={{ backgroundColor: hexToRgba(label?.color, 0.15) }}
+                                                    title={label?.name}
                                                 >
                                                     {Icon ? (
                                                         React.createElement(Icon, { 
                                                             className: "w-4 h-4",
-                                                            style: { color: label.color }
+                                                            style: { color: label?.color }
                                                         })
                                                     ) : (
-                                                        <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: label.color }} />
+                                                        <div className="w-4 h-4 rounded-sm border border-gray-200" style={{ backgroundColor: label?.color }} />
                                                     )}
                                                 </div>
                                             );

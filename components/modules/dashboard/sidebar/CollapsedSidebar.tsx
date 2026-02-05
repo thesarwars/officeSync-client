@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
-import { IoChevronForwardOutline } from "react-icons/io5";
+import { IoChevronForwardOutline, IoSendOutline } from "react-icons/io5";
 import Image from "next/image";
 import Link from "next/link";
 import smallLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
@@ -77,6 +77,13 @@ const CollapsedSidebar = ({
               label="Inbox"
               href="/inbox"
               isActive={pathname === "/inbox"}
+              isCollapsed={true}
+            />
+            <MenuItem
+              IconComponent={IoSendOutline}
+              label="Sent Items"
+              href="/sentitems"
+              isActive={pathname === "/sentitems"}
               isCollapsed={true}
             />
             <MenuItem

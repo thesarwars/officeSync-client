@@ -90,17 +90,17 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({
         if (!projectToDelete) return;
 
         try {
-            await deleteProject(projectToDelete.id).unwrap();
+            await deleteProject(projectToDelete?.id).unwrap();
             
             // Find which status this project belonged to and remove it from context
             Object.keys(projectsByStatus).forEach(statusId => {
-                const belongsToStatus = projectsByStatus[statusId].data.some(p => p.id === projectToDelete.id);
+                const belongsToStatus = projectsByStatus[statusId]?.data?.some(p => p.id === projectToDelete?.id);
                 if (belongsToStatus) {
-                    removeProject(projectToDelete.id, statusId);
+                    removeProject(projectToDelete?.id, statusId);
                 }
             });
 
-            toast.success(`Project "${projectToDelete.name}" deleted successfully`);
+            toast.success(`Project "${projectToDelete?.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
             setProjectToDelete(null);
         } catch (error) {
@@ -131,7 +131,7 @@ const ProjectsTable: React.FC<ProjectsTableProps> = ({
                 ) : (
                     statuses?.map((status) => (
                         <ProjectGroup
-                            key={status.id}
+                            key={status?.id}
                             status={status}
                             sortBy={sortBy}
                             sortOrder={sortOrder}

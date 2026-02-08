@@ -51,6 +51,9 @@ export const TopbarChatWindows = ({
                             onMinimize={() => onMinimize(chatWindow.memberId)}
                             onClose={() => onClose(chatWindow.memberId)}
                             position={index}
+                            unreadCount={chat?.unreadCount || 0}
+                            lastMessageSenderId={chat?.lastMessage?.senderId}
+                            lastMessageId={chat?.lastMessage?.id}
                         />
                     );
                 })}

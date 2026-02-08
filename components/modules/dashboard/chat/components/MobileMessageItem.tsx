@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { createPortal } from "react-dom";
-import { BsReplyFill } from "react-icons/bs";
+import { BsReplyFill, BsCheckAll } from "react-icons/bs";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { FiEdit, FiFile } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
@@ -58,13 +58,21 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
             >
                 {!isCurrentUser && (
                     <div className="shrink-0 mb-1">
-                        <Image
-                            src={message?.sender?.avatarUrl || "/default-avatar.png"}
-                            alt={message?.sender?.displayName}
-                            width={24}
-                            height={24}
-                            className="w-6 h-6 rounded-full object-cover"
-                        />
+                        {message?.sender?.avatarUrl ? (
+                            <Image
+                                src={message.sender.avatarUrl}
+                                alt={message.sender.displayName}
+                                width={28}
+                                height={28}
+                                className="w-7 h-7 rounded-full object-cover mb-1 grow-0"
+                            />
+                        ) : (
+                            <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center mb-1 grow-0 border border-blue-200">
+                                <span className="text-blue-600 font-bold text-[10px]">
+                                    {message?.sender?.displayName?.charAt(0).toUpperCase() || "?"}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -119,8 +127,15 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                             </span>
                         )}
                         
-                        <div className={`text-[9px] mt-0.5 opacity-50 block ${isCurrentUser ? "text-right" : "text-left"}`}>
-                            {formatTime(messageDate)}
+                        <div className={`flex items-center gap-1 mt-0.5 ${isCurrentUser ? "justify-end opacity-70" : "justify-start opacity-50"}`}>
+                             <span className="text-[9px]">
+                                {formatTime(messageDate)}
+                            </span>
+                            {isCurrentUser && (
+                                <BsCheckAll 
+                                    className={`w-4 h-4 ${message.readByInfo?.isReadByAll ? "text-blue-300" : "text-white"}`} 
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

@@ -1,17 +1,24 @@
 import React, { useRef, useEffect, useState } from "react";
 import MessageItem from "./MessageItem";
-import { Message } from "@/types/chatType/messageType";
+import { MessageResponse } from "@/types/chatType/messageType";
 import { Member } from "@/types/chatType/chatType";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useChatScroll } from "@/hooks/useChatScroll";
+import { Loader2, ArrowDown } from "lucide-react";
 
 interface MessageListProps {
-    messages: Message[];
+    messages: MessageResponse[];
     member: Member;
-    editingMessage: Message | null;
-    onReply: (message: Message) => void;
-    onEdit: (message: Message) => void;
+    editingMessage: MessageResponse | null;
+    onReply: (message: MessageResponse) => void;
+    onEdit: (message: MessageResponse) => void;
     onUnsend: (messageId: string) => void;
+    hasMore: boolean;
+    loadMore: () => void;
+    isLoadingMore: boolean;
+    chatId: string;
 }
 
 const MessageList: React.FC<MessageListProps> = ({
@@ -21,19 +28,33 @@ const MessageList: React.FC<MessageListProps> = ({
     onReply,
     onEdit,
     onUnsend,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+    chatId,
 }) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
 
+    const chatContainerRef = useRef<HTMLDivElement>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [showDropdownId, setShowDropdownId] = useState<string | null>(null);
     const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const toggleRef = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages]);
+    const { observerRef } = useInfiniteScroll({
+        onLoadMore: loadMore,
+        hasMore,
+        isLoading: isLoadingMore,
+    });
+
+    const { showNewMessageIndicator, scrollToBottom } = useChatScroll({
+        chatContainerRef,
+        messagesEndRef,
+        messages,
+        chatId,
+    });
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -76,13 +97,26 @@ const MessageList: React.FC<MessageListProps> = ({
     };
 
     return (
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white">
+        <div 
+            ref={chatContainerRef}
+            className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white relative scroll-smooth"
+        >
+            {/* Sentinel for infinite scroll */}
+            <div ref={observerRef} className="h-1" />
+            
+            {isLoadingMore && (
+                <div className="flex justify-center py-2">
+                    <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                </div>
+            )}
+
+
             {messages.map((message, index) => {
                 const isCurrentUser = message?.senderId === currentUserId;
                 const showTimestamp =
                     index === 0 ||
-                    messages[index - 1]?.timestamp.getTime() !==
-                    message?.timestamp.getTime();
+                    new Date(messages[index - 1]?.createdAt).getTime() !==
+                    new Date(message?.createdAt).getTime();
 
                 return (
                     <MessageItem
@@ -105,7 +139,20 @@ const MessageList: React.FC<MessageListProps> = ({
                     />
                 );
             })}
-            <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} className="h-1" />
+
+            {/* New Message Indicator */}
+            {showNewMessageIndicator && (
+                <div className="sticky bottom-4 left-0 right-0 flex justify-center z-20 pointer-events-none">
+                    <button
+                        className="rounded-full shadow-lg bg-blue-600 hover:bg-blue-700 text-white pointer-events-auto flex items-center gap-2 animate-bounce px-4 py-2 text-sm font-medium transition-colors"
+                        onClick={() => scrollToBottom("smooth")}
+                    >
+                        <ArrowDown className="w-4 h-4" />
+                        New Messages
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

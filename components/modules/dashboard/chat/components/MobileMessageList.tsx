@@ -1,10 +1,13 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef } from "react";
 // import Image from "next/image";
 import MobileMessageItem from "./MobileMessageItem";
 import { MessageResponse } from "@/types/chatType/messageType";
 import { ChatParticipant } from "@/types/chatType/chatType";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useChatScroll } from "@/hooks/useChatScroll";
+import { Loader2, ArrowDown } from "lucide-react";
 
 interface MobileMessageListProps {
     messages: MessageResponse[];
@@ -19,6 +22,10 @@ interface MobileMessageListProps {
     setDropdownCoords: (coords: { top: number, left: number } | null) => void;
     optionsToggleRef: React.RefObject<HTMLButtonElement | null>;
     optionsRef: React.RefObject<HTMLDivElement | null>;
+    hasMore: boolean;
+    loadMore: () => void;
+    isLoadingMore: boolean;
+    chatId: string;
 }
 
 const MobileMessageList: React.FC<MobileMessageListProps> = ({
@@ -34,14 +41,28 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
     setDropdownCoords,
     optionsToggleRef,
     optionsRef,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+    chatId,
 }) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id;
 
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages]);
+    const { observerRef } = useInfiniteScroll({
+        onLoadMore: loadMore,
+        hasMore,
+        isLoading: isLoadingMore,
+    });
+
+    const { showNewMessageIndicator, scrollToBottom } = useChatScroll({
+        chatContainerRef,
+        messagesEndRef,
+        messages,
+        chatId,
+    });
 
     const formatTime = (date: Date) => {
         return new Intl.DateTimeFormat("en-US", {
@@ -77,7 +98,20 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
     }
 
     return (
-        <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-gray-50/30">
+        <div 
+            ref={chatContainerRef}
+            className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-gray-50/30 relative scroll-smooth"
+        >
+            {/* Sentinel for infinite scroll */}
+            <div ref={observerRef} className="h-1" />
+
+            {isLoadingMore && (
+                <div className="flex justify-center py-2">
+                    <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                </div>
+            )}
+
+
             {messages?.map((message, index) => {
                 const isCurrentUser = message?.senderId === currentUserId;
                 const showTimestamp = !!(
@@ -107,6 +141,19 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
                 );
             })}
             <div ref={messagesEndRef} className="h-2" />
+
+            {/* New Message Indicator */}
+            {showNewMessageIndicator && (
+                <div className="sticky bottom-4 left-0 right-0 flex justify-center z-20 pointer-events-none">
+                    <button
+                        className="rounded-full shadow-lg bg-blue-600 hover:bg-blue-700 text-white pointer-events-auto flex items-center gap-2 animate-bounce px-4 py-2 text-sm font-medium transition-colors"
+                        onClick={() => scrollToBottom("smooth")}
+                    >
+                        <ArrowDown className="w-4 h-4" />
+                        New Messages
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

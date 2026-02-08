@@ -16,6 +16,8 @@ interface ChatDropdownProps {
     onMemberSelect: (id: string, participant: ChatParticipant) => void;
     searchQuery: string;
     onSearchChange: (query: string) => void;
+    isLoadingChats?: boolean;
+    isLoadingMembers?: boolean;
 }
 
 type TabType = "chats" | "members";
@@ -27,11 +29,11 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     onMemberSelect,
     searchQuery,
     onSearchChange,
+    isLoadingChats = false,
+    isLoadingMembers = false,
 }) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
-    const [activeTab, setActiveTab] = useState<TabType>(
-        chats.length > 0 ? "chats" : "members"
-    );
+    const [activeTab, setActiveTab] = useState<TabType>("chats");
 
 
 
@@ -97,18 +99,21 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto min-h-[200px] flex flex-col">
                 {activeTab === "chats" ? (
-                    chats?.length > 0 ? (
-                        chats?.map((chat) => {
-                            return (
-                                <ChatListItem
-                                    key={chat?.id}
-                                    chat={chat}
-                                    onClick={() => onChatSelect(chat?.id)}
-                                />
-                            );
-                        })
+                    isLoadingChats && chats.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center p-12">
+                            <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
+                            <p className="text-gray-500 text-sm animate-pulse">Loading chats...</p>
+                        </div>
+                    ) : chats?.length > 0 ? (
+                        chats?.map((chat) => (
+                            <ChatListItem
+                                key={chat?.id}
+                                chat={chat}
+                                onClick={() => onChatSelect(chat?.id)}
+                            />
+                        ))
                     ) : (
                         <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                             <p className="text-gray-500 text-sm mb-2">No conversations yet</p>
@@ -121,7 +126,12 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         </div>
                     )
                 ) : (
-                    filteredUsers?.length > 0 ? (
+                    isLoadingMembers && filteredUsers.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center p-12">
+                            <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
+                            <p className="text-gray-500 text-sm animate-pulse">Loading members...</p>
+                        </div>
+                    ) : filteredUsers?.length > 0 ? (
                         filteredUsers?.map((user) => {
                             const existingChat = chats.find((c: Chat) => 
                                 c.type === "direct" && 

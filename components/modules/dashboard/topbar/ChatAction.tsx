@@ -14,14 +14,28 @@ interface ChatActionProps {
     onOpenChat: (chatId: string, participant?: ChatParticipant) => void;
 }
 
+const EMPTY_QUERY = {};
+
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedSearch = useDebounce(searchQuery, 500);
     const chatDropdownRef = useRef<HTMLDivElement>(null);
 
-    const { data: chatsData } = useGetChatsQuery({ search: debouncedSearch });
-    const { data: membersData } = useGetMembersQuery({});
+    const { 
+        data: chatsData,
+        isFetching: isFetchingChats 
+    } = useGetChatsQuery(
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY, 
+        { skip: !isChatDropdownOpen }
+    );
+    const { 
+        data: membersData,
+        isFetching: isFetchingMembers 
+    } = useGetMembersQuery(
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY, 
+        { skip: !isChatDropdownOpen }
+    );
 
     const chats = chatsData?.chats || [];
     const members = membersData?.data || [];
@@ -61,6 +75,8 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
                     onMemberSelect={handleMemberSelect}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
+                    isLoadingChats={isFetchingChats}
+                    isLoadingMembers={isFetchingMembers}
                 />
             )}
         </div>

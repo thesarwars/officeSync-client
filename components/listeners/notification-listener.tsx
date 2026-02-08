@@ -5,9 +5,9 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
-// import { baseApi } from '@/lib/api/baseApi';
 import { Notification } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
+import { chatApi } from '@/lib/api/chatApi';
 
 export function NotificationListener() {
   const { socket, isConnected } = useSocketContext();
@@ -18,7 +18,6 @@ export function NotificationListener() {
 
     // Listen for new notifications
     socket.on('notification:new', (notification: Notification) => {
-      console.log('[RT Debug] Received notification event:', notification);
       
       // Play sound
       playNotificationSound();
@@ -31,7 +30,18 @@ export function NotificationListener() {
       }
 
       // SMART INVALIDATION: Refresh relevant data based on notification type
-      // const { type, payload } = notification;
+      const { type } = notification;
+
+      // Deduplication: Chat synchronization is handled by ChatListener via chat events.
+      // NotificationListener only handles global UI alerts (toasts/sounds).
+      if (type === 'chat_message') {
+        const chatName = notification.payload?.chatName || 'New Message';
+        const preview = notification.payload?.preview || 'You received a new message';
+        toast.info(`${chatName}: ${preview}`);
+        
+        // Ensure invalidation happens
+        dispatch(chatApi.util.invalidateTags(['Chat']));
+      }
 
       // if (type && type.startsWith('project')) {
       //   console.log('RT Sync: Project update detected, refreshing project cache');
@@ -54,16 +64,14 @@ export function NotificationListener() {
     });
 
     // Listen for notification marked as read
-    socket.on('notification:read', (data: { notificationId: string }) => {
-      console.log('Notification marked as read:', data.notificationId);
+    socket.on('notification:read', () => {
       
       // Invalidate notification cache
       dispatch(notificationApi.util.invalidateTags(['Notification']));
     });
 
     // Listen for all notifications marked as read
-    socket.on('notification:all-read', (data: { timestamp: string }) => {
-      console.log('All notifications marked as read:', data.timestamp);
+    socket.on('notification:all-read', () => {
       
       // Invalidate notification cache
       dispatch(notificationApi.util.invalidateTags(['Notification']));

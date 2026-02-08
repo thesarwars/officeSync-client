@@ -9,31 +9,11 @@ import { MinimizedChat } from "./MinimizedChat";
 import { useGetChatByIdQuery } from "@/lib/api/chatApi";
 import { usePresence } from "@/hooks/usePresence";
 
+import { useChatManagerContext } from "./ChatManagerContext";
+
 export const ChatManager: React.FC = () => {
-    const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
+    const { chatWindows, minimizeChat, closeChat, restoreChat } = useChatManagerContext();
     const currentUser = useSelector((state: RootState) => state.user.user);
-
-    // openChat removed as it's unused in this component and available via useChatManager hook
-
-    const minimizeChat = (chatId: string) => {
-        setChatWindows((prev) =>
-            prev.map((w) =>
-                w.memberId === chatId ? { ...w, isMinimized: true } : w
-            )
-        );
-    };
-
-    const closeChat = (chatId: string) => {
-        setChatWindows((prev) => prev.filter((w) => w.memberId !== chatId));
-    };
-
-    const restoreChat = (chatId: string) => {
-        setChatWindows((prev) =>
-            prev.map((w) =>
-                w.memberId === chatId ? { ...w, isMinimized: false } : w
-            )
-        );
-    };
 
     return (
         <>

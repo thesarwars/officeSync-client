@@ -60,6 +60,12 @@ export interface INotificationPayload {
     targetName?: string;
     triggerAt?: string;
     status?: string;
+    chatId?: string;
+    chatName?: string;
+    messageId?: string;
+    senderId?: string;
+    senderName?: string;
+    preview?: string;
 }
 
 export interface INotification {

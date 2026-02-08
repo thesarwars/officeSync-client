@@ -15,6 +15,7 @@ interface MobileChatInputProps {
     participantName: string;
     onTyping?: () => void;
     onStopTyping?: () => void;
+    isSending?: boolean;
 }
 
 const MobileChatInput: React.FC<MobileChatInputProps> = ({
@@ -23,11 +24,12 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
     cancelReply,
     editingMessage,
     cancelEdit,
-    participantName,
     onTyping,
     onStopTyping,
+    isSending,
 }) => {
-    const currentUser = useSelector((state: RootState) => state?.user?.user);
+    const currentUser = useSelector((state: RootState) => state.user.user);
+    const currentUserId = currentUser?.id;
     const [messageText, setMessageText] = useState(editingMessage?.body || "");
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -46,7 +48,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
     }, []);
 
     const handleSend = () => {
-        if (messageText.trim() || selectedFiles?.length > 0) {
+        if (messageText.trim() || selectedFiles.length > 0) {
             onSend(messageText, selectedFiles);
             setMessageText("");
             setSelectedFiles([]);
@@ -78,114 +80,114 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
     };
 
     return (
-        <div className="shrink-0 bg-white border-t border-gray-100 pb-safe">
+        <div className="bg-white border-t border-gray-100 px-4 pt-3 pb-safe min-h-[85px] transition-all duration-300">
             {/* Reply Preview */}
             {replyingTo && (
-                <div className="px-4 py-2 bg-blue-50/50 border-b border-blue-100 flex items-center justify-between animate-in slide-in-from-bottom-2 duration-200">
-                    <div className="min-w-0 pr-4">
-                        <p className="text-[10px] font-bold text-blue-600 uppercase tracking-tight">
-                            Replying to {replyingTo?.senderId === currentUser?.id ? "yourself" : participantName.split(' ')[0]}
+                <div className="mb-3 p-3 bg-gray-50 rounded-2xl flex items-center justify-between border border-gray-100 animate-in slide-in-from-bottom-2 duration-200">
+                    <div className="min-w-0 border-l-4 border-blue-500 pl-3">
+                        <p className="text-[10px] font-black text-blue-600 uppercase tracking-wider mb-0.5">
+                            Replying to {replyingTo.senderId === currentUserId ? "yourself" : replyingTo.sender?.displayName}
                         </p>
-                       
-                        <p className="text-xs text-gray-600 truncate italic">&quot;{replyingTo?.body}&quot;</p>
+                        <p className="text-sm text-gray-500 truncate">{replyingTo.body}</p>
                     </div>
-                    <button onClick={cancelReply} className="p-1.5 hover:bg-blue-100 rounded-full transition-colors shrink-0">
-                        <X size={14} className="text-blue-500" />
+                    <button onClick={cancelReply} className="p-2 bg-gray-200/50 hover:bg-gray-200 rounded-full transition-colors ml-4">
+                        <X size={14} className="text-gray-500" />
                     </button>
                 </div>
             )}
 
             {/* Edit Preview */}
             {editingMessage && (
-                <div className="px-4 py-2 bg-yellow-50/50 border-b border-yellow-100 flex items-center justify-between animate-in slide-in-from-bottom-2 duration-200">
-                    <div className="min-w-0">
-                        <p className="text-[10px] font-bold text-yellow-600 uppercase tracking-tight">Editing your message</p>
-               
-                        <p className="text-xs text-gray-600 truncate italic">&quot;{editingMessage?.body}&quot;</p>
+                <div className="mb-3 p-3 bg-blue-50 rounded-2xl flex items-center justify-between border border-blue-100 animate-in slide-in-from-bottom-2 duration-200">
+                    <div className="min-w-0 border-l-4 border-blue-600 pl-3">
+                        <p className="text-[10px] font-black text-blue-700 uppercase tracking-wider mb-0.5">Editing message</p>
+                        <p className="text-sm text-gray-600 truncate">{editingMessage.body}</p>
                     </div>
-                    <button onClick={cancelEdit} className="p-1.5 hover:bg-yellow-100 rounded-full transition-colors shrink-0">
-                        <X size={14} className="text-yellow-500" />
+                    <button onClick={cancelEdit} className="p-2 bg-blue-100/50 hover:bg-blue-100 rounded-full transition-colors ml-4">
+                        <X size={14} className="text-blue-600" />
                     </button>
                 </div>
             )}
 
-            <FilePreview files={selectedFiles} onRemove={removeFile} />
-
-            <div className="p-3 relative bg-white">
-                <div className="flex items-center gap-2">
-                    <div className="flex-1 flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 rounded-[24px] transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 shadow-inner">
-                        <button
-                            onClick={() => fileInputRef.current?.click()}
-                            className="p-1 hover:bg-gray-200 rounded-full transition-colors group shrink-0"
-                        >
-                            <Paperclip size={20} className="text-gray-500 group-hover:text-blue-600" />
-                        </button>
-                        
-                        <input
-                            type="text"
-                            placeholder="Type reaching message..."
-                            value={messageText}
-                            onChange={(e) => {
-                                setMessageText(e.target.value);
-                                if (e.target.value.trim().length > 0) {
-                                    onTyping?.();
-                                } else {
-                                    onStopTyping?.();
-                                }
-                            }}
-                            onKeyDown={handleKeyDown}
-                            onBlur={onStopTyping}
-                            className="flex-1 bg-transparent outline-none text-[15px] text-gray-900 placeholder-gray-400 py-1"
-                        />
-                        
-                        <div className="relative shrink-0">
-                            <button
-                                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                className="p-1 hover:bg-gray-200 rounded-full transition-colors group"
-                            >
-                                <Smile size={20} className="text-gray-500 group-hover:text-yellow-500" />
-                            </button>
-                            
-                            {showEmojiPicker && (
-                                <div 
-                                    ref={emojiPickerRef}
-                                    className="absolute bottom-full right-[-50px] mb-3 z-[9999] shadow-2xl origin-bottom-right scale-95 sm:scale-100"
-                                >
-                                    <EmojiPicker
-                                        onEmojiClick={onEmojiClick}
-                                        theme={Theme.LIGHT}
-                                        width={280}
-                                        height={360}
-                                        lazyLoadEmojis={true}
-                                        searchDisabled={true}
-                                        skinTonesDisabled={true}
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <button
-                        onClick={handleSend}
-                        disabled={!messageText.trim() && selectedFiles?.length === 0}
-                        className={`p-3 rounded-full shadow-lg transition-all transform active:scale-95 shrink-0 ${
-                            (messageText.trim() || selectedFiles?.length > 0)
-                                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-200"
-                                : "bg-gray-200 text-gray-400"
-                        }`}
-                    >
-                        <Send size={18} />
-                    </button>
+            {/* File Previews */}
+            {selectedFiles.length > 0 && (
+                <div className="mb-3">
+                    <FilePreview files={selectedFiles} onRemove={removeFile} />
                 </div>
+            )}
+
+            <div className="flex items-end gap-3 pb-3">
+                <div className="flex-1 bg-gray-100 rounded-[24px] px-4 py-2 flex items-end gap-2 transition-all focus-within:bg-gray-200/50">
+                    <button 
+                        onClick={() => fileInputRef.current?.click()}
+                        className="p-1.5 text-gray-500 hover:text-blue-600 active:scale-95 transition-all mb-[1px]"
+                    >
+                        <Paperclip size={20} />
+                    </button>
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        multiple
+                        className="hidden"
+                    />
+                    
+                    <textarea
+                        value={messageText}
+                        onChange={(e) => {
+                            setMessageText(e.target.value);
+                            onTyping?.();
+                        }}
+                        onBlur={onStopTyping}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Type a message..."
+                        rows={1}
+                        className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-sm py-1.5 max-h-32 resize-none placeholder:text-gray-400 font-medium"
+                        style={{ height: 'auto' }}
+                    />
+
+                    <div className="relative shrink-0">
+                        <button 
+                            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                            className={`p-1.5 transition-all active:scale-95 mb-[1px] ${showEmojiPicker ? "text-yellow-500" : "text-gray-500 hover:text-yellow-500"}`}
+                        >
+                            <Smile size={20} />
+                        </button>
+                        {showEmojiPicker && (
+                            <div 
+                                ref={emojiPickerRef}
+                                className="absolute bottom-full right-[-50px] mb-3 z-[9999] shadow-2xl origin-bottom-right scale-95 sm:scale-100"
+                            >
+                                <EmojiPicker
+                                    onEmojiClick={onEmojiClick}
+                                    theme={Theme.LIGHT}
+                                    width={280}
+                                    height={360}
+                                    lazyLoadEmojis={true}
+                                    searchDisabled={true}
+                                    skinTonesDisabled={true}
+                                />
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <button
+                    onClick={handleSend}
+                    disabled={(!messageText.trim() && selectedFiles.length === 0) || isSending}
+                    className={`p-3 rounded-full transition-all shadow-lg active:scale-90 flex items-center justify-center min-w-[48px] min-h-[48px] ${
+                        (!messageText.trim() && selectedFiles.length === 0) || isSending
+                            ? "bg-gray-200 text-gray-400 shadow-none"
+                            : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-blue-200"
+                    }`}
+                >
+                    {isSending ? (
+                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                        <Send size={20} fill="currentColor" />
+                    )}
+                </button>
             </div>
-            
-            <input
-                type="file"
-                multiple
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-            />
         </div>
     );
 };

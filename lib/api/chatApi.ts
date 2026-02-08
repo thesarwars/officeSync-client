@@ -13,15 +13,22 @@ export const chatApi = baseApi.injectEndpoints({
     }),
 
     getChats: builder.query({
-      query: (params: { page?: number; limit?: number; search?: string }) => ({
+      query: (params: { page?: number; limit?: number; search?: string } = {}) => ({
         url: "/chats",
         method: "GET",
-        params,
+        params: { limit: 20, ...params },
       }),
       transformResponse: (response: any) => {
         return response.data || response;
       },
-      providesTags: ["Chat"],
+      providesTags: (result) => {
+        const chats = result?.chats || (Array.isArray(result) ? result : []);
+        return [
+          ...chats.map(({ id }: { id: string }) => ({ type: "Chat" as const, id })),
+          "Chat",
+          "ChatList"
+        ];
+      },
     }),
 
     CreateDirectChat: builder.mutation({
@@ -40,7 +47,7 @@ export const chatApi = baseApi.injectEndpoints({
       transformResponse: (response: any) => {
         return response.data || response;
       },
-      providesTags: ["Chat"],
+      providesTags: (_result, _error, id) => [{ type: "Chat", id }],
     }),
 
     updateChat: builder.mutation({
@@ -49,7 +56,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat"],
     }),
 
     deleteChat: builder.mutation({
@@ -57,19 +64,19 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, id) => [{ type: "Chat", id }, "Chat"],
     }),
 
     getChatMessages: builder.query({
-      query: ({ id, params }: { id: string; params?: { page?: number; limit?: number } }) => ({
+      query: ({ id, params = {} }: { id: string; params?: { page?: number; limit?: number } }) => ({
         url: `/chats/${id}/messages`,
         method: "GET",
-        params,
+        params: { limit: 20, ...params },
       }),
       transformResponse: (response: any) => {
         return response.data || response;
       },
-      providesTags: ["Chat"],
+      providesTags: (_result, _error, { id }) => [{ type: "ChatMessages", id }],
     }),
 
     addParticipants: builder.mutation({
@@ -78,7 +85,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat"],
     }),
 
     removeParticipant: builder.mutation({
@@ -86,7 +93,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${id}/participants/${userId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat"],
     }),
 
     markAllMessagesAsRead: builder.mutation({
@@ -94,7 +101,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${id}/read-all`,
         method: "POST",
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, id) => [{ type: "Chat", id }, "Chat"],
     }),
 
     editMessage: builder.mutation({
@@ -103,7 +110,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, { chatId }) => [{ type: "Chat", id: chatId }, "Chat"],
     }),
 
     deleteMessage: builder.mutation({
@@ -111,7 +118,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${chatId}/messages/${messageId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: (_result, _error, { chatId }) => [{ type: "Chat", id: chatId }, "Chat"],
     }),
   }),
 });

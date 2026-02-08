@@ -10,6 +10,8 @@ import { INotification } from "@/types/notificationTypes";
 import { Loader2 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useChatManagerContext } from "@/components/modules/dashboard/chat/ChatManagerContext";
 
 interface NotificationListProps {
     notifications: INotification[];
@@ -29,6 +31,8 @@ const NotificationList: React.FC<NotificationListProps> = ({
     const [markAsRead] = useMarkNotificationAsReadMutation();
     const [readingIds, setReadingIds] = React.useState<Set<string | number>>(new Set());
     const router = useRouter();
+    const isMobile = useIsMobile();
+    const { openChat } = useChatManagerContext();
 
     const handleMarkAsRead = async (id: string | number, isRead: boolean) => {
         if (isRead || readingIds.has(id)) return;
@@ -54,7 +58,20 @@ const NotificationList: React.FC<NotificationListProps> = ({
         }
 
         // Navigate based on payload
-        const { projectId, taskId } = notification?.payload;
+        const { projectId, taskId, chatId } = notification?.payload;
+        
+        if (notification?.type === "chat_message") {
+            const id = chatId;
+            if (id) {
+                if (isMobile) {
+                    router.push(`/chat/${id}`);
+                } else {
+                    openChat(id);
+                }
+            }
+            return;
+        }
+
         if (taskId) {
             router.push(`/task/${taskId}`);
         } else if (projectId) {
@@ -137,7 +154,13 @@ const NotificationList: React.FC<NotificationListProps> = ({
                         {/* Content */}
                         <div className="flex-1 min-w-0">
                             <div className={`text-sm leading-relaxed ${notification?.readAt ? 'text-gray-500' : 'text-gray-900 font-semibold'}`}>
-                                {notification?.payload?.message}
+                                {notification?.type === "chat_message" ? (
+                                    <>
+                                        <span className="font-bold">{notification.payload.senderName}:</span> {notification.payload.preview}
+                                    </>
+                                ) : (
+                                    notification?.payload?.message
+                                )}
                             </div>
                             <p className="text-xs text-gray-500 mt-1">
                                 {calculateTimeAgo(notification?.createdAt)}

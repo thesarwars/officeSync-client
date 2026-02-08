@@ -1,6 +1,7 @@
 "use client";
 
-import { MobileChatWindow } from "@/components/modules/dashboard/chat/MobileChatWindow";
+
+import MobileChatWindow from "@/components/modules/dashboard/chat/MobileChatWindow";
 import { use } from "react";
 
 interface ChatWindowPageProps {

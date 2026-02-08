@@ -28,7 +28,7 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
 
     const { data: reminders = [], isFetching } = useGetRemindersQuery({
         status: statusMap[activeTab],
-    });
+    }, { skip: !isOpen });
 
     if (!isOpen) return null;
 

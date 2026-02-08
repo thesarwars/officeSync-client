@@ -1,24 +1,24 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { BsReplyFill } from "react-icons/bs";
+import { BsReplyFill, BsCheckAll } from "react-icons/bs";
 import { HiOutlineDotsVertical } from "react-icons/hi";
-import { FiEdit } from "react-icons/fi";
+import { FiEdit, FiFile } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
-import { Message } from "@/types/chatType/messageType";
+import { MessageResponse } from "@/types/chatType/messageType";
 import { Member } from "@/types/chatType/chatType";
 
 
 
 interface MessageItemProps {
-    message: Message;
+    message: MessageResponse;
     member: Member;
     isCurrentUser: boolean;
     showTimestamp: boolean;
     formatTime: (date: Date) => string;
     isEditing: boolean;
-    onReply: (message: Message) => void;
-    onEdit: (message: Message) => void;
+    onReply: (message: MessageResponse) => void;
+    onEdit: (message: MessageResponse) => void;
     onUnsend: (messageId: string) => void;
     showDropdownId: string | null;
     setShowDropdownId: (id: string | null) => void;
@@ -49,7 +49,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
         <div>
             {showTimestamp && (
                 <div className="text-center text-xs text-gray-500 my-2">
-                    {formatTime(message?.timestamp)}
+                    {formatTime(new Date(message?.createdAt))}
                 </div>
             )}
             <div className={`flex items-end gap-2 ${isCurrentUser ? "flex-row-reverse" : "flex-row"} group relative`}>
@@ -77,8 +77,42 @@ const MessageItem: React.FC<MessageItemProps> = ({
                             : "bg-[#f3f4f6] text-gray-900 border border-gray-100"
                             } ${isEditing ? "ring-2 ring-blue-400" : ""}`}
                     >
-                        <p className="text-sm break-words whitespace-pre-wrap">{message?.text}</p>
+                        {/* Attachments */}
+                        {message?.attachments && message?.attachments?.length > 0 && (
+                            <div className="flex flex-col gap-2 mb-2 min-w-[150px]">
+                                {message?.attachments?.map((url, idx) => (
+                                    <div key={idx} className="rounded-lg overflow-hidden border border-black/5 bg-black/5">
+                                        {/\.(jpg|jpeg|png|webp|avif|gif|svg)$/.test(url.toLowerCase()) ? (
+                                            <Image 
+                                                src={url} 
+                                                alt="Attachment" 
+                                                width={200} 
+                                                height={150} 
+                                                className="w-full h-auto object-cover cursor-pointer hover:opacity-90"
+                                            />
+                                        ) : (
+                                            <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 p-2 hover:bg-black/10 transition-colors text-xs">
+                                                <FiFile size={16} />
+                                                <span className="truncate max-w-[120px]">File Attachment</span>
+                                            </a>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <p className="text-sm break-words whitespace-pre-wrap">{message?.body}</p>
                     </div>
+                   
+                    {isCurrentUser && (
+                        <div className="flex items-center gap-1 mt-0.5">
+                             <span className="text-[10px] text-gray-400">
+                                {new Date(message?.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            <BsCheckAll 
+                                className={`w-4 h-4 ${message.readByInfo?.isReadByAll ? "text-blue-500" : "text-gray-400"}`} 
+                            />
+                        </div>
+                    )}
                 </div>
 
                 <div className={`flex items-center gap-1 ${isCurrentUser ? "flex-row-reverse" : "flex-row"} transition-opacity duration-200 ${showDropdownId === message.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>

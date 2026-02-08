@@ -4,6 +4,8 @@ import Image from "next/image";
 import { BsThreeDots } from "react-icons/bs";
 import { AiOutlineDelete } from "react-icons/ai";
 import { toast } from "sonner";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 import { Chat } from "@/types/chatType/chatType";
 import { useDeleteChatMutation } from "@/lib/api/chatApi";
 import { usePresence } from "@/hooks/usePresence";
@@ -18,6 +20,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     chat,
     onClick,
 }) => {
+    const currentUser = useSelector((state: RootState) => state.user.user);
     const [showDropdown, setShowDropdown] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
@@ -102,7 +105,9 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     };
 
     const lastMessageBody = chat?.lastMessage?.body || "No messages yet";
-    const isUnread = chat?.unreadCount > 0;
+    
+    // Safety check: Only show as unread if the last message donor is NOT the current user
+    const isUnread = chat?.unreadCount > 0 && chat?.lastMessage?.senderId !== currentUser?.id;
 
     return (
         <div

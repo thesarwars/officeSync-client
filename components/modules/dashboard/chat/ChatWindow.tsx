@@ -14,6 +14,7 @@ import ChatHeader from "./components/ChatHeader";
 import MessageList from "./components/MessageList";
 import ChatInput from "./components/ChatInput";
 import TypingIndicator from "./components/TypingIndicator";
+import { Loader2 } from "lucide-react";
 
 interface ChatWindowProps {
     chatId: string;
@@ -47,6 +48,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         startTyping,
         stopTyping,
         isFetchingMessages,
+        isLoading: isLoadingMessages,
         hasMore,
         loadMore,
         markAsRead,
@@ -162,10 +164,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             />
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
-                {isFetchingMessages && messages.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center bg-gray-50/30">
-                        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-2" />
-                        <p className="text-xs text-gray-400 font-medium">Loading messages...</p>
+                {isLoadingMessages && messages.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center bg-white">
+                        <Loader2 className="w-8 h-8 text-blue-100 animate-pulse" />
                     </div>
                 ) : (
                     <MessageList

@@ -31,7 +31,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
     }
 
     // Fetch messages with pagination
-    const { data: initialMessagesData, isFetching: isFetchingMessages } = useGetChatMessagesQuery(
+    const { data: initialMessagesData, isFetching: isFetchingMessages, isLoading } = useGetChatMessagesQuery(
         { id: chatId as string, params: { page, limit: 20 } },
         { skip: !chatId }
     );
@@ -71,6 +71,15 @@ export function useChat(chatId: string | null, currentUserId: string) {
             setPage(prev => prev + 1);
         }
     }, [isFetchingMessages, hasMore]);
+
+    const markAsRead = useCallback(
+        (messageId: string | 'all') => {
+            if (!socket || !isConnected || !chatId) return;
+            // console.log('[useChat] Sending chat:read for:', messageId);
+            socket.emit('chat:read', { chatId, messageId });
+        },
+        [socket, isConnected, chatId]
+    );
 
     // Subscription and socket listeners are still in effects as they are external systems
 
@@ -146,15 +155,20 @@ export function useChat(chatId: string | null, currentUserId: string) {
         });
 
         socket.emit('chat:window:open', { chatId });
+        
+        // Initial mark as read when chat opens
+        markAsRead('all');
 
         return () => {
             // console.log('[useChat] Unsubscribing from room:', chatId);
-            socket.emit('chat:unsubscribe', { chatId });
             socket.emit('chat:window:close', { chatId });
+            socket.emit('chat:unsubscribe', { chatId });
             setIsSubscribed(false);
             setRealtimeMessages([]);
+            setPage(1);
+            setHasMore(true);
         };
-    }, [socket, isConnected, chatId]);
+    }, [socket, isConnected, chatId, markAsRead]);
 
     const handleTyping = useCallback((data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
         // console.log('[useChat] Incoming chat:typing raw data:', data);
@@ -195,6 +209,11 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
         const handleNewMessage = (message: MessageResponse) => {
             if (message.chatId === chatId) {
+                // If message is from someone else, mark it as read immediately since we are in the chat
+                if (message.senderId !== currentUserId) {
+                    markAsRead(message.id);
+                }
+
                 setRealtimeMessages((prev) => {
                     // 1. If we already have this exact server ID, do nothing
                     if (prev.some(m => m.id === message.id)) return prev;
@@ -348,7 +367,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
             socket.off('chat:delivered', handleDelivered);
             socket.off('chat:read-receipt', handleReadReceipt);
         };
-    }, [socket, isConnected, chatId, currentUserId, handleTyping]);
+    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead]);
 
     // Send message via WebSocket
     const sendMessage = useCallback(
@@ -452,14 +471,6 @@ export function useChat(chatId: string | null, currentUserId: string) {
         socket.emit('chat:typing:stop', { chatId });
     }, [socket, isConnected, chatId]);
 
-    const markAsRead = useCallback(
-        (messageId: string) => {
-            if (!socket || !isConnected || !chatId) return;
-            console.log('[useChat] Sending chat:read for:', messageId);
-            socket.emit('chat:read', { chatId, messageId });
-        },
-        [socket, isConnected, chatId]
-    );
 
     return {
         messages,
@@ -468,6 +479,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         isSubscribed,
         isConnected,
         isFetchingMessages,
+        isLoading,
         hasMore,
         loadMore,
         sendMessage,

@@ -100,7 +100,8 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
     return (
         <div 
             ref={chatContainerRef}
-            className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-gray-50/30 relative scroll-smooth"
+            className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-gray-50/30 relative"
+            style={{ overflowAnchor: 'none' }}
         >
             {/* Sentinel for infinite scroll */}
             <div ref={observerRef} className="h-1" />

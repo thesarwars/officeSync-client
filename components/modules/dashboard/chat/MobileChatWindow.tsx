@@ -43,6 +43,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         startTyping,
         stopTyping,
         isFetchingMessages,
+        isLoading: isLoadingMessages,
         hasMore,
         loadMore,
         markAsRead,
@@ -138,8 +139,10 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
 
     if (isLoadingChat) {
         return (
-            <div className="h-full flex items-center justify-center bg-white">
-                <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+            <div className="h-screen flex items-center justify-center bg-white">
+                <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center animate-pulse">
+                    <div className="w-6 h-6 rounded-full bg-blue-100" />
+                </div>
             </div>
         );
     }
@@ -163,10 +166,9 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
             />
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
-                {isFetchingMessages && socketMessages.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center bg-gray-50/30">
-                        <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-2" />
-                        <p className="text-sm text-gray-400 font-medium">Loading messages...</p>
+                {isLoadingMessages && socketMessages.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center bg-white">
+                        <Loader2 className="w-8 h-8 text-blue-100 animate-pulse" />
                     </div>
                 ) : (
                     <MobileMessageList

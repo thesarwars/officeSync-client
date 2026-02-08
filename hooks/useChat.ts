@@ -77,18 +77,35 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
     // Consolidate messages using useMemo
     const messages = useMemo(() => {
-        // IMPORTANT: realtimeMessages should come first so their newer versions 
-        // take precedence in the 'seen' filter below.
+        // Combined messages, giving preference to realtime state
         const combined = [...realtimeMessages, ...historicalMessages];
         if (combined.length === 0) return [];
 
-        const seen = new Set<string>();
+        const seenIds = new Set<string>();
+        const seenClientIds = new Set<string>();
+        
         return combined
+            // Sort so that messages with "real" IDs and more certain properties come first if they share a clientId
+            .sort((a, b) => {
+                const aIsTemp = a.id.startsWith('temp-');
+                const bIsTemp = b.id.startsWith('temp-');
+                if (aIsTemp !== bIsTemp) return aIsTemp ? 1 : -1;
+                return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            })
             .filter((m) => {
-                if (!m?.id || seen.has(m.id)) return false;
-                seen.add(m.id);
+                if (!m?.id) return false;
+                
+                // Deduplicate by database ID
+                if (seenIds.has(m.id)) return false;
+                
+                // Deduplicate by clientId if it's optimistic
+                if (m.clientId && seenClientIds.has(m.clientId)) return false;
+                
+                seenIds.add(m.id);
+                if (m.clientId) seenClientIds.add(m.clientId);
                 return true;
             })
+            // Final chronological sort
             .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     }, [historicalMessages, realtimeMessages]);
 
@@ -177,10 +194,21 @@ export function useChat(chatId: string | null, currentUserId: string) {
         if (!socket || !isConnected || !chatId) return;
 
         const handleNewMessage = (message: MessageResponse) => {
-            // console.log('[useChat] Incoming chat:message:new:', message);
             if (message.chatId === chatId) {
                 setRealtimeMessages((prev) => {
+                    // 1. If we already have this exact server ID, do nothing
                     if (prev.some(m => m.id === message.id)) return prev;
+                    
+                    // 2. If this is a real message with a clientId, check if it matches an optimistic one
+                    if (message.clientId) {
+                        const optimisticIndex = prev.findIndex(m => m.clientId === message.clientId);
+                        if (optimisticIndex !== -1) {
+                            // Replace optimistic message with the real one
+                            return prev.map((m, i) => i === optimisticIndex ? message : m);
+                        }
+                    }
+                    
+                    // 3. Otherwise add it
                     return [...prev, message];
                 });
             }

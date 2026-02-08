@@ -64,23 +64,24 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
     // Mark as read when chat opens or new messages arrive
     useEffect(() => {
+        const latestMsgId = lastMessageId;
         const shouldMarkAsRead = 
             chatId && 
             unreadCount > 0 && 
-            lastReadMessageIdRef.current !== lastMessageId &&
+            lastReadMessageIdRef.current !== latestMsgId &&
             lastMessageSenderId !== currentUser?.id;
 
-        if (shouldMarkAsRead && lastMessageId) {
-            lastReadMessageIdRef.current = lastMessageId;
-            console.log(`[ChatWindow] Emitting chat:read for messageId: ${lastMessageId}`);
-            markAsRead(lastMessageId);
+        if (shouldMarkAsRead && latestMsgId) {
+            lastReadMessageIdRef.current = latestMsgId;
+            console.log(`[ChatWindow] Marking as read: chatId=${chatId}, msgId=${latestMsgId}`);
+            markAsRead(latestMsgId);
             
             // Still call API to ensure backend persistence
             markAllAsReadMutation(chatId).unwrap().catch(err => {
                 console.error("Failed to mark all as read API:", err);
             });
         }
-    }, [chatId, unreadCount, lastMessageId, markAsRead, markAllAsReadMutation, lastMessageSenderId, currentUser?.id]);
+    }, [chatId, unreadCount, lastMessageId, lastMessageSenderId, currentUser?.id, markAsRead, markAllAsReadMutation]);
 
     const handleSendMessage = async (text: string, files: File[]) => {
         setIsSending(true);

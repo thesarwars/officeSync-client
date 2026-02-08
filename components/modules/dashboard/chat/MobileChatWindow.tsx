@@ -61,11 +61,14 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     // Mark as read when chat opens or new messages arrive
     useEffect(() => {
         const lastMessageId = chat?.lastMessage?.id;
+        const unreadCount = chat?.unreadCount || 0;
+        const lastSenderId = chat?.lastMessage?.senderId;
+
         const shouldMarkAsRead = 
             chatId && 
-            chat?.unreadCount > 0 && 
+            unreadCount > 0 && 
             lastReadMessageIdRef.current !== lastMessageId &&
-            chat?.lastMessage?.senderId !== currentUserId;
+            lastSenderId !== currentUserId;
 
         if (shouldMarkAsRead && lastMessageId) {
             lastReadMessageIdRef.current = lastMessageId;
@@ -77,7 +80,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 console.error("Failed to mark all as read API:", err);
             });
         }
-    }, [chatId, chat?.unreadCount, chat?.lastMessage?.id, markAsRead, markAllAsReadMutation, chat?.lastMessage?.senderId, currentUserId]);
+    }, [chatId, chat?.unreadCount, chat?.lastMessage?.id, chat?.lastMessage?.senderId, currentUserId, markAsRead, markAllAsReadMutation]);
 
     const participant = useMemo(() => {
         if (!chat || !currentUserId) return null;
@@ -137,11 +140,13 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         router.push("/chats");
     };
 
-    if (isLoadingChat) {
+    if (isLoadingChat && !participant) {
         return (
             <div className="h-screen flex items-center justify-center bg-white">
-                <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center animate-pulse">
-                    <div className="w-6 h-6 rounded-full bg-blue-100" />
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center animate-pulse">
+                        <div className="w-8 h-8 rounded-full bg-blue-100" />
+                    </div>
                 </div>
             </div>
         );

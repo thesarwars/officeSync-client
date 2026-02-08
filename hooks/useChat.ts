@@ -74,7 +74,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
     const markAsRead = useCallback(
         (messageId: string | 'all') => {
-            if (!socket || !isConnected || !chatId) return;
+            if (!socket || !isConnected || !chatId || !messageId) return;
             // console.log('[useChat] Sending chat:read for:', messageId);
             socket.emit('chat:read', { chatId, messageId });
         },

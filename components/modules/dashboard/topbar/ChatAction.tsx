@@ -1,6 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import { ChatDropdown } from "../chat/ChatDropdown";
 import { IconButton } from "./IconButton";
@@ -17,6 +20,7 @@ interface ChatActionProps {
 const EMPTY_QUERY = {};
 
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
+    const currentUser = useSelector((state: RootState) => state.user.user);
     const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedSearch = useDebounce(searchQuery, 500);
@@ -51,7 +55,9 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     }, []);
 
     const handleChatSelect = (chatId: string) => {
-        onOpenChat(chatId);
+        const chat = chats.find((c: any) => c.id === chatId);
+        const participant = chat?.participants.find((p: any) => p.id !== currentUser?.id);
+        onOpenChat(chatId, participant);
         setIsChatDropdownOpen(false);
     };
 

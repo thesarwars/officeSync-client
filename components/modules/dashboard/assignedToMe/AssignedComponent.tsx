@@ -24,8 +24,10 @@ const AssignedComponent = () => {
     const [sortBy, setSortBy] = useState<string>("New to Old");
 
 
-    const { data: projectStatusesData } = useGetProjectStatusesQuery({});
-    const { data: taskStatusesData } = useGetTaskStatusesQuery({});
+    const { data: projectStatusesData, isFetching: isFetchingProjectStatuses } = useGetProjectStatusesQuery({});
+    const { data: taskStatusesData, isFetching: isFetchingTaskStatuses } = useGetTaskStatusesQuery({});
+
+    const isFetchingStatuses = activeView === "projects" ? isFetchingProjectStatuses : isFetchingTaskStatuses;
 
     const projectStatuses: ProjectStatus[] = useMemo(() => projectStatusesData?.data || [], [projectStatusesData]);
     const taskStatuses: TaskStatus[] = useMemo(() => taskStatusesData?.data || [], [taskStatusesData]);
@@ -101,6 +103,7 @@ const AssignedComponent = () => {
                                 sortBy={apiSort.sortBy}
                                 sortOrder={apiSort.sortOrder}
                                 priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
+                                isLoading={isFetchingStatuses && filteredStatuses.length === 0}
                             />
                         </div>
                     </div>
@@ -114,6 +117,7 @@ const AssignedComponent = () => {
                                 sortBy={apiSort.sortBy}
                                 sortOrder={apiSort.sortOrder}
                                 priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
+                                isLoading={isFetchingStatuses && filteredStatuses.length === 0}
                             />
                         </div>
                     </div>

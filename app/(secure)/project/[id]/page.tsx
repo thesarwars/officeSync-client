@@ -15,6 +15,7 @@ import SideBarTogglingSVGComponent from "@/public/assets/dashboard-svg/SideBarTo
 import { useGetProjectByIdQuery } from "@/lib/api/projectsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { useProjectSubscription } from "@/hooks/useProjectSubscription";
 
 const ProjectOverviewPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -24,6 +25,9 @@ const ProjectOverviewPage = () => {
   const { data: project, isLoading, error } = useGetProjectByIdQuery(id as string, {
     skip: !id,
   });
+
+  // Subscribe to real-time project updates
+  useProjectSubscription(id as string);
 
   const ProjectIcon = React.useMemo(() => {
     if (!project?.icon) return null;

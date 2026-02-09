@@ -17,8 +17,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "@/lib/slice/userSlice";
 import { RootState } from "@/lib/store";
 import { clearSession } from "@/helpers/sessionHelper";
+import { useGetUnreadCountQuery } from "@/lib/api/notificationApi";
 
 const BottomNavigation = () => {
+    const { data: unreadCountData } = useGetUnreadCountQuery();
+    const unreadCount = unreadCountData?.count || 0;
     const [isProfileDropupOpen, setIsProfileDropupOpen] = useState(false);
     const dropupRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
@@ -125,7 +128,14 @@ const BottomNavigation = () => {
                     {/* Bell */}
                     <Link href="/notifications">
                         <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
-                            <BellSVGComponent color={pathname?.startsWith('/notifications') ? '#2563eb' : '#6b7280'} />
+                            <div className="relative">
+                                <BellSVGComponent color={pathname?.startsWith('/notifications') ? '#2563eb' : '#6b7280'} />
+                                {unreadCount > 0 && (
+                                    <div className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-red-500 rounded-full flex items-center justify-center text-[8px] text-white font-bold border border-white">
+                                        {unreadCount > 99 ? '99+' : unreadCount}
+                                    </div>
+                                )}
+                            </div>
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/notifications') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Notifications</span>
                         </div>
                     </Link>

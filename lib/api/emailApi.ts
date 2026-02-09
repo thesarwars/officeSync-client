@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
 
-const emailApi = baseApi.injectEndpoints({
+export const emailApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getMailFolders: builder.query({
       query: () => ({
@@ -92,10 +92,10 @@ const emailApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Email"],
+      invalidatesTags: ["Email","Reminder"],
     }),
 
-    markAsRead: builder.mutation({
+    markEmailAsRead: builder.mutation({
       query: (id: string) => ({
         url: `/email/messages/${id}/read`,
         method: "PATCH",
@@ -111,7 +111,7 @@ const emailApi = baseApi.injectEndpoints({
       invalidatesTags: ["Email"],
     }),
 
-    markMultipleAsRead: builder.mutation({
+    markMultipleEmailsAsRead: builder.mutation({
       query: (data: { messageIds: string[] }) => ({
         url: "/email/messages/mark-read",
         method: "POST",
@@ -140,8 +140,8 @@ export const {
   useReplyToEmailMutation,
   useForwardEmailMutation,
   useSetFollowUpReminderMutation,
-  useMarkAsReadMutation,
+  useMarkEmailAsReadMutation,
   useMarkAsUnreadMutation,
-  useMarkMultipleAsReadMutation,
+  useMarkMultipleEmailsAsReadMutation,
   useMarkMultipleAsUnreadMutation,
 } = emailApi;

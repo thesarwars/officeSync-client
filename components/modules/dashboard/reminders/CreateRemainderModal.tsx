@@ -14,8 +14,8 @@ interface CreateRemainderModalProps {
 }
 
 interface ReminderFormData {
-    body: string;
-    note: string;
+    title?: string;
+    note?: string;
     date: string;
     time: string;
 }
@@ -41,16 +41,47 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
         name: "time",
     });
 
+    // Generate time options and filter them based on input
+    const filteredTimeOptions = React.useMemo(() => {
+        const times = [];
+        for (let hour = 0; hour < 24; hour++) {
+            for (let minute = 0; minute < 60; minute += 30) {
+                const period = hour >= 12 ? "PM" : "AM";
+                const displayHour = hour % 12 || 12;
+                const displayMinute = minute.toString().padStart(2, "0");
+                const timeString = `${displayHour}:${displayMinute} ${period}`;
+                times.push(timeString);
+            }
+        }
+        
+        if (!selectedTime) return times;
+        const search = selectedTime.toLowerCase();
+        return times.filter(t => t.toLowerCase().includes(search));
+    }, [selectedTime]);
+
     if (!isOpen) return null;
 
     const combineDateTimeToISO = (dateStr: string, timeStr: string) => {
-        // timeStr format: "12:30 PM"
-        const [time, period] = timeStr.split(" ");
-        let [hours] = time.split(":").map(Number);
-        const [, minutes] = time.split(":").map(Number);
-        
-        if (period === "PM" && hours !== 12) hours += 12;
-        if (period === "AM" && hours === 12) hours = 0;
+        // timeStr format: "12:30 PM" or "12:30PM" or "14:30"
+        const normalized = timeStr.trim().toUpperCase();
+        const ampmMatch = normalized.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+        const militaryMatch = normalized.match(/^(\d{1,2}):(\d{2})$/);
+
+        let hours = 0;
+        let minutes = 0;
+
+        if (ampmMatch) {
+            hours = Number(ampmMatch[1]);
+            minutes = Number(ampmMatch[2]);
+            const period = ampmMatch[3];
+            if (period === "PM" && hours !== 12) hours += 12;
+            if (period === "AM" && hours === 12) hours = 0;
+        } else if (militaryMatch) {
+            hours = Number(militaryMatch[1]);
+            minutes = Number(militaryMatch[2]);
+        } else {
+            throw new Error("Invalid time format. Please use HH:MM AM/PM or HH:MM");
+        }
 
         const date = new Date(dateStr);
         date.setHours(hours, minutes, 0, 0);
@@ -60,9 +91,10 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
     const onSubmit = async (data: ReminderFormData) => {
         try {
             const triggerAt = combineDateTimeToISO(data.date, data.time);
+            // console.log(triggerAt);
             await createReminder({
-                body: data.body,
-                note: data.note,
+                title: data.title || "",
+                note: data.note || "",
                 triggerAt,
             }).unwrap();
             
@@ -74,23 +106,6 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
         }
     };
 
-    // Generate time options
-    const generateTimeOptions = () => {
-        const times = [];
-        for (let hour = 0; hour < 24; hour++) {
-            for (let minute = 0; minute < 60; minute += 30) {
-                const period = hour >= 12 ? "PM" : "AM";
-                const displayHour = hour % 12 || 12;
-                const displayMinute = minute.toString().padStart(2, "0");
-                const timeString = `${displayHour}:${displayMinute} ${period}`;
-                times.push(timeString);
-            }
-        }
-        return times;
-    };
-
-    const timeOptions = generateTimeOptions();
-
     return (
         <>
             {/* Overlay with glassmorphism */}
@@ -100,7 +115,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
             />
 
             {/* Modal */}
-            <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] sm:w-[500px] bg-white rounded-lg shadow-xl z-50 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] sm:w-[550px] bg-white rounded-lg shadow-xl z-50 max-h-[90vh] flex flex-col overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
                     <h2 className="text-lg font-semibold text-gray-900">Create Reminder</h2>
@@ -115,22 +130,17 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
 
                 {/* Form */}
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6 overflow-y-auto flex-1">
-                    {/* Title (mapped to body) */}
-                    <div className="mb-4">
-                        <label className="block text-sm font-medium text-gray-900 mb-2">
-                            Title
+                    {/* Message Body */}
+                    <div className="flex flex-col mb-4">
+                        <label className="text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1">
+                            Reminder Title
                         </label>
                         <input
                             type="text"
                             placeholder="Enter Reminder Title"
-                            {...register("body", { required: "Title is required" })}
+                            {...register("title")}
                             className="w-full h-12 px-4 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                         />
-                        {errors.body && (
-                            <span className="text-xs text-red-500 mt-1">
-                                {errors.body.message}
-                            </span>
-                        )}
                     </div>
 
                     {/* Note */}
@@ -159,6 +169,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                                 placeholder="Select"
                                 error={errors.date}
                                 isUpward={true}
+                                rules={{ required: "Date is required" }}
                             />
                         </div>
 
@@ -170,24 +181,39 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                             <div className="relative">
                                 <input
                                     type="text"
-                                    readOnly
-                                    value={selectedTime || ""}
-                                    placeholder="Select"
-                                    onClick={() => setIsTimePickerOpen(!isTimePickerOpen)}
-                                    className="w-full h-12 px-3 pr-10 rounded-lg border border-gray-200 text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 cursor-pointer"
+                                    autoComplete="off"
+                                    placeholder="Select or type (e.g. 12:30 PM)"
+                                    {...register("time", { 
+                                        required: "Time is required",
+                                        pattern: {
+                                            value: /^(\d{1,2}):(\d{2})(\s*[AP]M)?$/i,
+                                            message: "Use format HH:MM AM/PM or HH:MM"
+                                        }
+                                    })}
+                                    onFocus={() => setIsTimePickerOpen(true)}
+                                    // Use a small delay on blur to allow option clicks to register
+                                    onBlur={() => setTimeout(() => setIsTimePickerOpen(false), 200)}
+                                    className={`w-full h-12 px-3 pr-10 rounded-lg border text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500 ${errors.time ? "border-red-500" : "border-gray-200"}`}
                                 />
+                                {errors.time && (
+                                    <span className="text-xs text-red-500 mt-1">
+                                        {errors.time.message}
+                                    </span>
+                                )}
                                 <TimeSVGComponent
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 cursor-pointer pointer-events-none"
+                                    className="absolute right-3 top-6 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none"
                                 />
 
                                 {/* Time Dropdown */}
-                                {isTimePickerOpen && (
+                                {isTimePickerOpen && filteredTimeOptions.length > 0 && (
                                     <div className="absolute bottom-full left-0 right-0 z-50 mb-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                                        {timeOptions.map((time) => (
+                                        {filteredTimeOptions.map((time) => (
                                             <div
                                                 key={time}
-                                                onClick={() => {
-                                                    setValue("time", time);
+                                                onMouseDown={(e) => {
+                                                    // Prevent input blur before click registers
+                                                    e.preventDefault();
+                                                    setValue("time", time, { shouldValidate: true });
                                                     setIsTimePickerOpen(false);
                                                 }}
                                                 className="px-4 py-2 text-sm text-gray-900 hover:bg-gray-50 cursor-pointer transition-colors"

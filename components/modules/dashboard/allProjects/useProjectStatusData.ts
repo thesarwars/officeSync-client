@@ -28,7 +28,7 @@ export const useProjectStatusData = ({
   const [prevFilters, setPrevFilters] = useState<Record<string, any>>({});
 
   // Normalize statusId for context key vs API parameter
-  const contextKey = rawStatusId || "all";
+  const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
   // Reset when filters change (render phase)

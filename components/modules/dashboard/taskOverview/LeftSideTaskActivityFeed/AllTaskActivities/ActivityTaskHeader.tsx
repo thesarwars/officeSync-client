@@ -20,17 +20,17 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
   onUpdateTask,
   isUpdating,
 }) => {
- 
-  const existingSummary = task.shortSummary || "";
-
+  // States for visibility
   const [isEditingSummary, setIsEditingSummary] = useState(false);
-  const [summaryText, setSummaryText] = useState(existingSummary);
   const [isEditingName, setIsEditingName] = useState(false);
-  const [nameText, setNameText] = useState(task.name);
+
+  // States for local edits
+  const [summaryText, setSummaryText] = useState("");
+  const [nameText, setNameText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   const editor = useTipTapEditor({
-    initialContent: existingSummary,
+    initialContent: task.shortSummary || "",
     onUpdate: (content) => {
       setSummaryText(content);
     },
@@ -38,23 +38,30 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
     maxHeight: "200px",
   });
 
-  const handleSummaryClick = () => {
-    setIsEditingSummary(true);
+  // --- Handlers ---
+
+  const handleNameEditStart = () => {
+    setNameText(task.name); 
+    setIsEditingName(true);
   };
 
-  const removeFile = (index: number) => {
-    const newFiles = attachedFiles.filter((_, i) => i !== index);
-    setAttachedFiles(newFiles);
-  };
-
-  const handleNameSave = () => {
-    onUpdateTask({ name: nameText, files: [] });
+  const handleNameSave = async () => {
+    if (nameText.trim() === "") return;
+    await onUpdateTask({ name: nameText, files: [] });
     setIsEditingName(false);
   };
 
   const handleNameCancel = () => {
-    setNameText(task?.name);
     setIsEditingName(false);
+  };
+
+  const handleSummaryEditStart = () => {
+    const currentSummary = task.shortSummary || "";
+    setSummaryText(currentSummary);
+    if (editor) {
+      editor.commands.setContent(currentSummary);
+    }
+    setIsEditingSummary(true);
   };
 
   const handleSummarySave = async () => {
@@ -63,18 +70,17 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
       await onUpdateTask({ summary: cleanedSummary, files: attachedFiles });
       setIsEditingSummary(false);
     } catch (error) {
-      // Error is handled in the parent via toast
       console.error("Summary update failed", error);
     }
   };
 
   const handleSummaryCancel = () => {
-    setSummaryText(existingSummary);
-    setAttachedFiles([]);
     setIsEditingSummary(false);
-    if (editor) {
-      editor.commands.setContent(existingSummary);
-    }
+    setAttachedFiles([]);
+  };
+
+  const removeFile = (index: number) => {
+    setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -86,9 +92,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
               <input
                 type="text"
                 value={nameText}
-                onChange={(e) => {
-                  setNameText(e.target.value);
-                }}
+                onChange={(e) => setNameText(e.target.value)}
                 className="text-base sm:text-lg md:text-[20px] font-semibold text-gray-950 bg-transparent border-b border-blue-600 outline-none flex-1"
                 autoFocus
                 onKeyDown={(e) => {
@@ -118,30 +122,28 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
           ) : (
             <p 
               className="text-base sm:text-lg md:text-[20px] font-semibold text-gray-950 cursor-pointer hover:text-gray-700 transition-colors"
-              onClick={() => setIsEditingName(true)}
+              onClick={handleNameEditStart}
             >
-              {nameText}
+              {task.name}
             </p>
           )}
-          {task?.parentTaskIdentifier && (
-            <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span>{task?.name} created from</span>
-              <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3"></span>
-              <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
+
+          {task?.parentTaskIdentifier ? (
+            <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap mt-1">
+              <span>Created from</span>
+              <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5"></span>
+              <span className="text-gray-500 font-medium">{task.parentTaskIdentifier}</span>
             </p>
-          )}
-          {!task?.parentTaskIdentifier && (
-            <p className="text-gray-500 text-xs sm:text-sm">
-              Parent Task
-            </p>
+          ) : (
+            <p className="text-gray-500 text-xs sm:text-sm mt-1">Parent Task</p>
           )}
         </div>
-        {/* Show full button on md+, icon only on sm and xs */}
+
         <button
           onClick={onNewSubtask}
           className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm sm:text-base font-medium flex items-center justify-center gap-2 self-start sm:self-auto shrink-0"
         >
-          <FiPlus className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+          <FiPlus className="w-4 h-4 sm:w-5 sm:h-5" />
           <span className="hidden md:inline">New Sub-task</span>
         </button>
       </div>
@@ -149,51 +151,30 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
       <div className="px-3 sm:px-4 md:px-6 mt-3 sm:mt-4 space-y-3">
         {isEditingSummary ? (
           <div className="w-full rounded-lg border border-gray-200 flex flex-col">
-            {/* Toolbar */}
             {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
-
-            {/* Editor Body */}
-            <div className="min-h-[120px] max-h-[200px] p-3.5 overflow-hidden">
+            <div className="min-h-[120px] max-h-[200px] p-3.5 overflow-auto">
               {editor && <EditorContent editor={editor} />}
             </div>
-
-            {/* Separator */}
             <hr className="border-gray-200 w-full" />
-
-            {/* Bottom Section with Attach Button - Commented out */}
-            {/* <div className="w-full py-2 px-3.5 flex items-center justify-between">
-              <label className="bg-gray-100 p-1.5 rounded-lg hover:bg-gray-200 cursor-pointer">
-                <AttachSVGComponent />
-                <input
-                  type="file"
-                  onChange={handleFileChange}
-                  className="hidden"
-                  multiple
-                />
-              </label>
-            </div> */}
           </div>
         ) : (
           <div
-            onClick={handleSummaryClick}
+            onClick={handleSummaryEditStart}
             className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
           >
-            {!isHtmlEmpty(existingSummary) ? (
-              <SafeHtml html={existingSummary} />
+            {!isHtmlEmpty(task.shortSummary || "") ? (
+              <SafeHtml html={task.shortSummary || ""} />
             ) : (
               <span className="text-gray-500">Add a short Summary</span>
             )}
           </div>
         )}
 
-        {attachedFiles?.length > 0 && (
+        {attachedFiles.length > 0 && (
           <div className="space-y-1">
-            {attachedFiles?.map((file, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-2 text-sm text-gray-600"
-              >
-                <span>{file?.name}</span>
+            {attachedFiles.map((file, index) => (
+              <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
+                <span>{file.name}</span>
                 <button
                   onClick={() => removeFile(index)}
                   className="text-red-500 hover:text-red-700"
@@ -224,7 +205,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             <button
               onClick={handleSummaryCancel}
               disabled={isUpdating}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
             >
               Cancel
             </button>

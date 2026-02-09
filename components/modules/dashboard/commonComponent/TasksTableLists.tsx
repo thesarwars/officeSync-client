@@ -17,6 +17,7 @@ interface TasksTableProps {
     priorityFilter?: string;
     hideActions?: boolean;
     isMyView?: boolean;
+    isLoading?: boolean;
 }
 
 const TasksTable: React.FC<TasksTableProps> = ({ 
@@ -26,7 +27,8 @@ const TasksTable: React.FC<TasksTableProps> = ({
     sortOrder, 
     priorityFilter, 
     hideActions,
-    isMyView
+    isMyView,
+    isLoading
 }) => {
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
@@ -93,24 +95,31 @@ const TasksTable: React.FC<TasksTableProps> = ({
 
     return (
         <div className="w-full">
-            {statuses?.map((status) => (
-                <TaskStatusGroup
-                    key={status.id}
-                    status={status}
-                    projectId={projectId}
-                    sortBy={sortBy}
-                    sortOrder={sortOrder}
-                    priorityFilter={priorityFilter}
-                    isExpanded={!!expandedStatus[status.id]}
-                    onToggleStatus={toggleStatus}
-                    formatDate={formatDate}
-                    getStatusDotColor={getStatusDotColor}
-                    getStatusBgColor={getStatusBgColor}
-                    onDeleteTask={handleDeleteTask}
-                    hideActions={hideActions}
-                    isMyView={isMyView}
-                />
-            ))}
+            {isLoading ? (
+                <div className="flex flex-col items-center justify-center py-20 bg-white">
+                    <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
+                    <p className="text-gray-500 font-medium">Fetching tasks...</p>
+                </div>
+            ) : (
+                statuses?.map((status) => (
+                    <TaskStatusGroup
+                        key={status.id}
+                        status={status}
+                        projectId={projectId}
+                        sortBy={sortBy}
+                        sortOrder={sortOrder}
+                        priorityFilter={priorityFilter}
+                        isExpanded={!!expandedStatus[status.id]}
+                        onToggleStatus={toggleStatus}
+                        formatDate={formatDate}
+                        getStatusDotColor={getStatusDotColor}
+                        getStatusBgColor={getStatusBgColor}
+                        onDeleteTask={handleDeleteTask}
+                        hideActions={hideActions}
+                        isMyView={isMyView}
+                    />
+                ))
+            )}
 
             {/* Delete Confirmation Modal */}
             <DeleteConfirmationModal

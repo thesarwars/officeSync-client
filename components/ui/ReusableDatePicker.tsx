@@ -15,6 +15,7 @@ interface ReusableDatePickerProps {
   placeholder?: string;
   className?: string;
   isUpward?: boolean;
+  rules?: any;
 }
 
 const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
@@ -25,6 +26,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
   placeholder = "Select date",
   className = "",
   isUpward = false,
+  rules,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -46,6 +48,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
       <Controller
         name={name}
         control={control}
+        rules={rules}
         render={({ field }) => {
           const handleDateChange = (value: any) => {
             if (value instanceof Date) {

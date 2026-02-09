@@ -152,7 +152,7 @@ export function useDetailsState<T extends Record<string, any>>({
       apiValue = ids;
       const selectedLabels = labelsData?.data?.filter((l: any) => ids.includes(String(l.id)));
       updateOptimistic({ activeLabels: selectedLabels } as any);
-    } else if (field === "lead" && entityRef.current?.projectId) { // checking entityType implicitly by property or logic
+    } else if (field === "lead" && entityType === "project") {
         apiField = "leadId";
         const leadObj = membersData?.data?.find((m: any) => String(m.id) === String(value));
         if (leadObj) updateOptimistic({ lead: leadObj } as any);
@@ -181,7 +181,7 @@ export function useDetailsState<T extends Record<string, any>>({
       clearOptimistic();
     }
     // Removed entityType from dependency to satisfy linter
-  }, [statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess]);
+  }, [statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
 
   // --- Assignee Sync ---
   const [localAssignees, setLocalAssignees] = useState<string[]>([]);

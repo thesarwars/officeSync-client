@@ -1,20 +1,88 @@
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
-import { User, IChat } from "./types";
+import { BsThreeDots } from "react-icons/bs";
+import { AiOutlineDelete } from "react-icons/ai";
+import { toast } from "sonner";
+import { Chat } from "@/types/chatType/chatType";
+import { useDeleteChatMutation } from "@/lib/api/chatApi";
+import { usePresence } from "@/hooks/usePresence";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 
 interface ChatListItemProps {
-    chat: IChat;
-    user: User;
+    chat: Chat;
     onClick: () => void;
 }
 
 export const ChatListItem: React.FC<ChatListItemProps> = ({
     chat,
-    user,
     onClick,
 }) => {
-    const formatTime = (date?: Date) => {
-        if (!date) return "";
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+
+    const [deleteChat, { isLoading: isDeleting }] = useDeleteChatMutation();
+    const { isUserOnline } = usePresence();
+
+    // Determine the participant to display (the one who is NOT the current user)
+    // In a real app, you'd get the current user ID from a hook/store
+    // For now, we'll assume the chat object has displayName and displayAvatar as per the type
+    const isOnline = chat.type === "direct" && chat.participants.some(p => isUserOnline(p.id));
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                dropdownRef.current && 
+                !dropdownRef.current.contains(event.target as Node) &&
+                toggleRef.current &&
+                !toggleRef.current.contains(event.target as Node)
+            ) {
+                setShowDropdown(false);
+                setDropdownCoords(null);
+            }
+        };
+
+        const handleScroll = () => {
+            if (showDropdown) {
+                setShowDropdown(false);
+                setDropdownCoords(null);
+            }
+        };
+
+        if (showDropdown) {
+            document.addEventListener("mousedown", handleClickOutside);
+            window.addEventListener("scroll", handleScroll, true);
+            window.addEventListener("resize", handleScroll);
+        }
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            window.removeEventListener("scroll", handleScroll, true);
+            window.removeEventListener("resize", handleScroll);
+        };
+    }, [showDropdown]);
+
+    const handleDeleteClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsDeleteModalOpen(true);
+        setShowDropdown(false);
+    };
+
+    const confirmDelete = async () => {
+        try {
+            await deleteChat(chat.id).unwrap();
+            toast.success("Chat deleted successfully");
+            setIsDeleteModalOpen(false);
+        } catch (error) {
+            toast.error("Failed to delete chat");
+            console.error(error);
+        }
+    };
+
+    const formatTime = (dateStr: string) => {
+        const date = new Date(dateStr);
         const now = new Date();
         const diff = now.getTime() - date.getTime();
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -33,43 +101,112 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
         }
     };
 
+    const lastMessageBody = chat?.lastMessage?.body || "No messages yet";
+    const isUnread = chat?.unreadCount > 0;
+
     return (
         <div
             onClick={onClick}
-            className="flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-gray-50 cursor-pointer transition-colors"
+            className="group flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 hover:bg-gray-50 cursor-pointer transition-colors relative"
         >
             <div className="relative shrink-0">
-                <Image
-                    src={user.avatar}
-                    alt={user.name}
-                    width={48}
-                    height={48}
-                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
-                />
-                {user.isActive && (
-                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full" />
+                {chat?.displayAvatar ? (
+                    <Image
+                        src={chat?.displayAvatar}
+                        alt={chat?.displayName || "Chat"}
+                        width={48}
+                        height={48}
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border border-gray-100 shadow-sm"
+                    />
+                ) : (
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-blue-100 flex items-center justify-center border border-blue-200">
+                        <span className="text-blue-600 font-bold text-sm sm:text-base">
+                            {chat?.displayName?.charAt(0).toUpperCase() || "C"}
+                        </span>
+                    </div>
+                )}
+                {isOnline && (
+                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 border-2 border-white rounded-full shadow-sm" />
                 )}
             </div>
+            
             <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-semibold text-sm text-gray-900 truncate">
-                        {user.name}
+                <div className="flex items-center justify-between mb-0.5">
+                    <h4 className={`text-sm text-gray-900 truncate tracking-tight ${isUnread ? "font-bold" : "font-semibold"}`}>
+                        {chat?.displayName}
                     </h4>
-                    <span className="text-xs text-gray-500 ml-2 shrink-0">
-                        {formatTime(chat.updatedAt)}
+                    <span className={`text-[10px] sm:text-xs shrink-0 ml-2 ${isUnread ? "text-blue-600 font-bold" : "text-gray-500 font-medium"}`}>
+                        {formatTime(chat?.updatedAt)}
                     </span>
                 </div>
-                <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-500 truncate flex-1">
-                        {chat.lastMessage || "No messages yet"}
+                
+                <div className="flex items-center justify-between gap-2">
+                    <p className={`text-[13px] sm:text-sm truncate flex-1 leading-relaxed ${isUnread ? "text-gray-900 font-bold" : "text-gray-500 font-medium"}`}>
+                        {lastMessageBody}
                     </p>
-                    {chat.unreadCount && chat.unreadCount > 0 ? (
-                        <span className="ml-2 px-2 py-0.5 bg-blue-500 text-white text-xs rounded-full shrink-0">
-                            {chat.unreadCount}
-                        </span>
-                    ) : null}
+                    
+                    <div className="flex items-center gap-2 shrink-0">
+                        {isUnread && (
+                            <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-blue-600 text-white text-[10px] font-bold rounded-full shadow-sm shadow-blue-100">
+                                {chat?.unreadCount}
+                            </span>
+                        )}
+                        
+                        <div className="md:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-200">
+                            <button
+                                ref={toggleRef}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (showDropdown) {
+                                        setShowDropdown(false);
+                                        setDropdownCoords(null);
+                                    } else {
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        setShowDropdown(true);
+                                        setDropdownCoords({ top: rect.bottom, left: rect.right });
+                                    }
+                                }}
+                                className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-400 hover:text-gray-700 active:bg-gray-300"
+                                aria-label="Chat options"
+                            >
+                                <BsThreeDots className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            {showDropdown && dropdownCoords && typeof document !== 'undefined' && createPortal(
+                <div
+                    ref={dropdownRef}
+                    className="fixed w-44 bg-white border border-gray-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[9999] py-1.5 animate-in fade-in zoom-in duration-100 origin-top-right scale-95"
+                    style={{
+                        top: `${dropdownCoords.top + 8}px`,
+                        left: `${dropdownCoords.left}px`,
+                        transform: 'translateX(-90%)'
+                    }}
+                >
+                    <button
+                        onClick={handleDeleteClick}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 active:bg-red-100 transition-colors"
+                    >
+                        <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+                            <AiOutlineDelete className="w-4 h-4" />
+                        </div>
+                        <span>Delete chat</span>
+                    </button>
+                </div>,
+                document.body
+            )}
+
+            <DeleteConfirmationModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Conversation"
+                message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
+                isLoading={isDeleting}
+            />
         </div>
     );
 };

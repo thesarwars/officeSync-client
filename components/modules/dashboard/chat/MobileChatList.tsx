@@ -1,76 +1,125 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
-import { User, IChat } from "./types";
+import { Search, Loader2 } from "lucide-react";
 import { ChatListItem } from "./ChatListItem";
 import { MemberListItem } from "./MemberListItem";
-import { CURRENT_USER_ID, getOtherUserId, getUserById } from "./demoData";
+import { useGetChatsQuery } from "@/lib/api/chatApi";
+import { useGetMembersQuery } from "@/lib/api/membersApi";
+import useDebounce from "@/hooks/useDebounce";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
+import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 
-interface MobileChatListProps {
-    chats: IChat[];
-    users: User[];
-}
-
-type TabType = "chats" | "members";
-
-export const MobileChatList: React.FC<MobileChatListProps> = ({
-    chats,
-    users,
-}) => {
+export const MobileChatList: React.FC = () => {
     const router = useRouter();
-    const [activeTab, setActiveTab] = useState<TabType>(
-        chats.length > 0 ? "chats" : "members"
-    );
+    const currentUser = useSelector((state: RootState) => state.user.user);
+    const [activeTab, setActiveTab] = useState<"chats" | "members">("chats");
     const [searchQuery, setSearchQuery] = useState("");
+    const debouncedSearch = useDebounce(searchQuery, 400);
+    
+    // Pagination states
+    const [chatPage, setChatPage] = useState(1);
+    const [memberPage, setMemberPage] = useState(1);
+    const [allChats, setAllChats] = useState<Chat[]>([]);
+    const [allMembers, setAllMembers] = useState<ChatParticipant[]>([]);
+    
+    const scrollRef = useRef<HTMLDivElement>(null);
 
-    const filteredChats = useMemo(() => {
-        if (!searchQuery) return chats;
-        const query = searchQuery.toLowerCase();
-        return chats.filter((chat) => {
-            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
-            const user = getUserById(otherUserId);
-            return user?.name.toLowerCase().includes(query);
-        });
-    }, [chats, searchQuery]);
+    // API calls
+    const { 
+        data: chatsData, 
+        isFetching: isFetchingChats,
+        isLoading: isLoadingChats 
+    } = useGetChatsQuery({ 
+        page: chatPage, 
+        limit: 20, 
+        search: debouncedSearch 
+    }, {
+        skip: activeTab !== "chats"
+    });
 
-    const filteredUsers = useMemo(() => {
-        if (!searchQuery) return users.filter(u => u.id !== CURRENT_USER_ID);
-        const query = searchQuery.toLowerCase();
-        return users.filter((user) =>
-            user.id !== CURRENT_USER_ID && user.name.toLowerCase().includes(query)
-        );
-    }, [users, searchQuery]);
+    const { 
+        data: membersData, 
+        isFetching: isFetchingMembers,
+        isLoading: isLoadingMembers 
+    } = useGetMembersQuery({ 
+        page: memberPage, 
+        limit: 20, 
+        search: debouncedSearch 
+    }, {
+        skip: activeTab !== "members"
+    });
+
+    // Handle search reset
+    useEffect(() => {
+        setTimeout(() => {
+            setChatPage(1);
+            setAllChats([]);
+            setMemberPage(1);
+            setAllMembers([]);
+        }, 0);
+    }, [debouncedSearch]);
+
+    // Update cumulative lists
+    useEffect(() => {
+        if (chatsData?.chats) {
+            setTimeout(() => {
+                setAllChats(prev => {
+                    const currentChats = chatPage === 1 ? [] : prev;
+                    const newChats = chatsData.chats.filter(
+                        (nc: Chat) => !currentChats.some(pc => pc.id === nc.id)
+                    );
+                    return [...currentChats, ...newChats];
+                });
+            }, 0);
+        }
+    }, [chatsData, chatPage]);
+
+    useEffect(() => {
+        const membersList = (membersData?.data || membersData?.members || []) as ChatParticipant[];
+        const filteredList = membersList.filter(m => String(m?.id) !== String(currentUser?.id));
+        
+        if (filteredList.length > 0 || membersData) {
+            setTimeout(() => {
+                setAllMembers(prev => {
+                    const currentMembers = memberPage === 1 ? [] : prev;
+                    const newMembers = filteredList.filter(
+                        (nm: ChatParticipant) => !currentMembers.some(pm => pm.id === nm.id)
+                    );
+                    return [...currentMembers, ...newMembers];
+                });
+            }, 0);
+        }
+    }, [membersData, memberPage, currentUser?.id]);
+
+    const handleScroll = useCallback(() => {
+        if (!scrollRef.current) return;
+        const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+        if (scrollTop + clientHeight >= scrollHeight - 100) {
+            if (activeTab === "chats" && !isFetchingChats && chatsData?.total > allChats.length) {
+                setChatPage(prev => prev + 1);
+            } else if (activeTab === "members" && !isFetchingMembers && (membersData?.total || membersData?.length) > allMembers.length) {
+                setMemberPage(prev => prev + 1);
+            }
+        }
+    }, [activeTab, isFetchingChats, isFetchingMembers, chatsData, membersData, allChats.length, allMembers.length]);
+
+    const handleChatSelect = (chatId: string) => {
+        router.push(`/chat/${chatId}`);
+    };
 
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
 
-    const handleChatSelect = (chatId: number) => {
-        router.push(`/chat/${chatId}`);
-    };
-
-    const handleMemberSelect = (userId: number) => {
-        // Find existing chat with this user
-        const existingChat = chats.find(chat =>
-            getOtherUserId(chat, CURRENT_USER_ID) === userId
-        );
-
-        if (existingChat) {
-            // Open existing chat
-            router.push(`/chat/${existingChat.id}`);
-        } else {
-            // Create new chat - for now, navigate to a new chat page
-            // In real implementation, this would create a new chat via API
-            router.push(`/chat/new?userId=${userId}`);
-        }
-    };
+    const isInitialLoading = activeTab === "chats" ? (isLoadingChats && chatPage === 1) : (isLoadingMembers && memberPage === 1);
+    const isSearching = debouncedSearch !== searchQuery;
 
     return (
         <div className="h-full flex flex-col bg-white">
             {/* Fixed Header Section */}
             <div className="shrink-0 border-b border-gray-200 bg-white">
-                {/* Header */}
                 <div className="px-4 py-3 flex items-center justify-between">
                     <h1 className="text-xl font-bold text-gray-900">Chats</h1>
                 </div>
@@ -80,15 +129,20 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({
                     <div className="relative">
                         <Search
                             size={18}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                            className={`absolute left-3 top-1/2 -translate-y-1/2 transition-colors ${isSearching ? "text-blue-500" : "text-gray-400"}`}
                         />
                         <input
                             type="text"
                             placeholder={searchPlaceholder}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
+                            className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 focus:ring-2 focus:ring-blue-100 transition-all"
                         />
+                        {(isFetchingChats || isFetchingMembers) && searchQuery && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -98,7 +152,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({
                         onClick={() => setActiveTab("chats")}
                         className={`flex-1 py-3 text-sm font-semibold transition-colors relative ${activeTab === "chats"
                             ? "text-blue-600"
-                            : "text-gray-600"
+                            : "text-gray-600 hover:text-gray-900"
                             }`}
                     >
                         Chats
@@ -110,7 +164,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({
                         onClick={() => setActiveTab("members")}
                         className={`flex-1 py-3 text-sm font-semibold transition-colors relative ${activeTab === "members"
                             ? "text-blue-600"
-                            : "text-gray-600"
+                            : "text-gray-600 hover:text-gray-900"
                             }`}
                     >
                         Members
@@ -122,56 +176,82 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto bg-white">
-                {activeTab === "chats" ? (
-                    filteredChats.length > 0 ? (
-                        filteredChats.map((chat) => {
-                            const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
-                            const user = getUserById(otherUserId);
-                            if (!user) return null;
-                            return (
+            <div 
+                ref={scrollRef}
+                onScroll={handleScroll}
+                className="flex-1 overflow-y-auto bg-white custom-scrollbar"
+            >
+                {isInitialLoading ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-3" />
+                        <p className="text-gray-500 text-sm font-medium">Loading {activeTab}...</p>
+                    </div>
+                ) : activeTab === "chats" ? (
+                    allChats?.length > 0 ? (
+                        <div className="divide-y divide-gray-50">
+                            {allChats?.map((chat) => (
                                 <ChatListItem
-                                    key={chat.id}
+                                    key={chat?.id}
                                     chat={chat}
-                                    user={user}
-                                    onClick={() => handleChatSelect(chat.id)}
+                                    onClick={() => handleChatSelect(chat?.id)}
                                 />
-                            );
-                        })
+                            ))}
+                            {isFetchingChats && chatPage > 1 && (
+                                <div className="py-4 flex justify-center">
+                                    <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                                </div>
+                            )}
+                        </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                                <Search size={32} className="text-gray-400" />
+                            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                                <Search size={32} className="text-gray-300" />
                             </div>
-                            <p className="text-gray-900 font-semibold mb-1">No conversations yet</p>
-                            <p className="text-gray-500 text-sm mb-4">
-                                Start chatting with your team members
+                            <p className="text-gray-900 font-bold mb-1">No conversations yet</p>
+                            <p className="text-gray-500 text-sm mb-6 max-w-[200px]">
+                                {searchQuery ? "No matches found for your search." : "Start chatting with your team members to see them here."}
                             </p>
-                            <button
-                                onClick={() => setActiveTab("members")}
-                                className="px-6 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-full hover:bg-blue-700 transition-colors"
-                            >
-                                Start a conversation
-                            </button>
+                            {!searchQuery && (
+                                <button
+                                    onClick={() => setActiveTab("members")}
+                                    className="px-8 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-full hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95"
+                                >
+                                    Find Members
+                                </button>
+                            )}
                         </div>
                     )
                 ) : (
-                    filteredUsers.length > 0 ? (
-                        filteredUsers.map((user) => (
-                            <MemberListItem
-                                key={user.id}
-                                user={user}
-                                onClick={() => handleMemberSelect(user.id)}
-                            />
-                        ))
+                    allMembers?.length > 0 ? (
+                        <div className="divide-y divide-gray-50">
+                            {allMembers?.map((member) => {
+                                const existingChat = allChats.find((c: Chat) => 
+                                    c.type === "direct" && 
+                                    c.participants.some((p: ChatParticipant) => p.id === member.id)
+                                );
+                                return (
+                                    <MemberListItem
+                                        key={member?.id}
+                                        member={member}
+                                        existingChatId={existingChat?.id}
+                                        onSuccess={(chatId) => router.push(`/chat/${chatId}`)}
+                                    />
+                                );
+                            })}
+                            {isFetchingMembers && memberPage > 1 && (
+                                <div className="py-4 flex justify-center">
+                                    <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                                </div>
+                            )}
+                        </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                                <Search size={32} className="text-gray-400" />
+                            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                                <Search size={32} className="text-gray-300" />
                             </div>
-                            <p className="text-gray-900 font-semibold mb-1">No members found</p>
+                            <p className="text-gray-900 font-bold mb-1">No members found</p>
                             <p className="text-gray-500 text-sm">
-                                Try adjusting your search
+                                Try a different search term.
                             </p>
                         </div>
                     )

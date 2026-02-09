@@ -1,6 +1,7 @@
+"use client";
+
 import { MobileChatWindow } from "@/components/modules/dashboard/chat/MobileChatWindow";
-import { getChatById, getOtherUserId, getUserById, CURRENT_USER_ID } from "@/components/modules/dashboard/chat/demoData";
-import { notFound } from "next/navigation";
+import { use } from "react";
 
 interface ChatWindowPageProps {
     params: Promise<{
@@ -8,26 +9,8 @@ interface ChatWindowPageProps {
     }>;
 }
 
-export default async function ChatWindowPage({ params }: ChatWindowPageProps) {
-    const { chatId: chatIdStr } = await params;
-    const chatId = parseInt(chatIdStr);
+export default function ChatWindowPage({ params }: ChatWindowPageProps) {
+    const { chatId } = use(params);
 
-    // Find the chat
-    const chat = getChatById(chatId);
-
-    if (!chat) {
-        notFound();
-    }
-
-    // Get the other user in the chat
-    const otherUserId = getOtherUserId(chat, CURRENT_USER_ID);
-    const user = getUserById(otherUserId);
-
-    if (!user) {
-        notFound();
-    }
-
-    const messages = chat.messages || [];
-
-    return <MobileChatWindow chat={chat} user={user} messages={messages} />;
+    return <MobileChatWindow chatId={chatId} />;
 }

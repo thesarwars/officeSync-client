@@ -7,7 +7,7 @@ import RemainderList from "./RemainderList";
 import CreateRemainderModal from "./CreateRemainderModal";
 import { useGetRemindersQuery } from "@/lib/api/remindersApi";
 import { ReminderStatus } from "@/types/reminderTypes";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+
 
 interface RemainderModalProps {
     isOpen: boolean;
@@ -78,9 +78,18 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
 
                 {/* Reminder List */}
                 <div className="max-h-[400px] overflow-y-auto flex flex-col min-h-[100px]">
-                    {isFetching ? (
-                        <div className="flex-1 flex items-center justify-center p-8">
-                            <LoadingSpinner />
+                    {isFetching && reminders.length === 0 ? (
+                        <div className="p-4 space-y-4 animate-pulse">
+                            {[1, 2, 3, 4].map((i) => (
+                                <div key={i} className="flex items-center gap-3">
+                                    <div className="w-5 h-5 rounded-full bg-gray-100" />
+                                    <div className="w-10 h-10 rounded-full bg-gray-100" />
+                                    <div className="flex-1 space-y-2">
+                                        <div className="h-4 bg-gray-100 rounded w-3/4" />
+                                        <div className="h-3 bg-gray-100 rounded w-1/4" />
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     ) : (
                         <RemainderList 

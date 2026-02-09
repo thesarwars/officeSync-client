@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Send, Paperclip, Smile, X } from "lucide-react";
 import EmojiPicker, { EmojiClickData, Theme } from "emoji-picker-react";
-import { Message } from "@/types/chatType/messageType";
+import { MessageResponse } from "@/types/chatType/messageType";
 import { Member } from "@/types/chatType/chatType";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
@@ -9,13 +9,14 @@ import FilePreview from "./FilePreview";
 
 interface ChatInputProps {
     onSend: (text: string, files: File[]) => void;
-    replyingTo: Message | null;
+    replyingTo: MessageResponse | null;
     cancelReply: () => void;
-    editingMessage: Message | null;
+    editingMessage: MessageResponse | null;
     cancelEdit: () => void;
     member: Member;
     onTyping?: () => void;
     onStopTyping?: () => void;
+    isSending?: boolean;
 }
 
 const ChatInput: React.FC<ChatInputProps> = ({
@@ -27,11 +28,12 @@ const ChatInput: React.FC<ChatInputProps> = ({
     member,
     onTyping,
     onStopTyping,
+    isSending,
 }) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
   
-    const [messageText, setMessageText] = useState(editingMessage?.text || "");
+    const [messageText, setMessageText] = useState(editingMessage?.body || "");
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -65,7 +67,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     };
 
     const onEmojiClick = (emojiData: EmojiClickData) => {
-        setMessageText((prev) => prev + emojiData.emoji);
+        setMessageText((prev: string) => prev + emojiData.emoji);
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,7 +91,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                         <p className="text-xs font-semibold text-blue-600 truncate">
                             Replying to {replyingTo?.senderId === currentUserId ? "yourself" : member?.name}
                         </p>
-                        <p className="text-xs text-gray-500 truncate">{replyingTo?.text}</p>
+                        <p className="text-xs text-gray-500 truncate">{replyingTo?.body}</p>
                     </div>
                     <button onClick={cancelReply} className="p-1 hover:bg-gray-200 rounded-full transition-colors">
                         <X size={14} className="text-gray-500" />
@@ -102,7 +104,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 <div className="px-4 py-2 bg-blue-50 border-t border-blue-100 flex items-center justify-between">
                     <div className="min-w-0">
                         <p className="text-xs font-semibold text-blue-600">Editing message</p>
-                        <p className="text-xs text-gray-500 truncate">{editingMessage?.text}</p>
+                        <p className="text-xs text-gray-500 truncate">{editingMessage?.body}</p>
                     </div>
                     <button onClick={cancelEdit} className="p-1 hover:bg-blue-100 rounded-full transition-colors">
                         <X size={14} className="text-blue-500" />
@@ -128,12 +130,19 @@ const ChatInput: React.FC<ChatInputProps> = ({
                             className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500"
                         />
                         <button
-                            onClick={handleSend}
-                            disabled={!messageText.trim() && selectedFiles?.length === 0}
-                            className="p-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 rounded-full transition-colors shrink-0"
-                        >
-                            <Send size={14} className="text-white" />
-                        </button>
+                        onClick={handleSend}
+                        disabled={(!messageText.trim() && selectedFiles.length === 0) || isSending}
+                        className={`p-2 rounded-full transition-all ${(!messageText.trim() && selectedFiles.length === 0) || isSending
+                            ? "text-gray-300 cursor-not-allowed"
+                            : "bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg active:scale-95"
+                            }`}
+                    >
+                        {isSending ? (
+                             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <Send size={20} />
+                        )}
+                    </button>
                     </div>
                 </div>
                 <div className="flex items-center gap-3 sm:gap-4 px-2">

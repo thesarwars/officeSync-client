@@ -4,6 +4,8 @@ import Image from "next/image";
 import { BsThreeDots } from "react-icons/bs";
 import { AiOutlineDelete } from "react-icons/ai";
 import { toast } from "sonner";
+import { useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
 import { Chat } from "@/types/chatType/chatType";
 import { useDeleteChatMutation } from "@/lib/api/chatApi";
 import { usePresence } from "@/hooks/usePresence";
@@ -18,6 +20,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     chat,
     onClick,
 }) => {
+    const currentUser = useSelector((state: RootState) => state.user.user);
     const [showDropdown, setShowDropdown] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
@@ -27,10 +30,8 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const [deleteChat, { isLoading: isDeleting }] = useDeleteChatMutation();
     const { isUserOnline } = usePresence();
 
-    // Determine the participant to display (the one who is NOT the current user)
-    // In a real app, you'd get the current user ID from a hook/store
-    // For now, we'll assume the chat object has displayName and displayAvatar as per the type
-    const isOnline = chat.type === "direct" && chat.participants.some(p => isUserOnline(p.id));
+   
+    const isOnline = chat?.type === "direct" && chat?.participants?.some(p => isUserOnline(p.id));
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -67,7 +68,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsDeleteModalOpen(true);
-        setShowDropdown(false);
+        setShowDropdown(false); 
     };
 
     const confirmDelete = async () => {
@@ -102,7 +103,9 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     };
 
     const lastMessageBody = chat?.lastMessage?.body || "No messages yet";
-    const isUnread = chat?.unreadCount > 0;
+    
+    // Safety check: Only show as unread if the last message donor is NOT the current user
+    const isUnread = chat?.unreadCount > 0 && chat?.lastMessage?.senderId !== currentUser?.id;
 
     return (
         <div
@@ -179,11 +182,13 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
             {showDropdown && dropdownCoords && typeof document !== 'undefined' && createPortal(
                 <div
                     ref={dropdownRef}
+                    onClick={(e) => e.stopPropagation()}
+                    data-portal="true"
                     className="fixed w-44 bg-white border border-gray-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[9999] py-1.5 animate-in fade-in zoom-in duration-100 origin-top-right scale-95"
                     style={{
                         top: `${dropdownCoords.top + 8}px`,
                         left: `${dropdownCoords.left}px`,
-                        transform: 'translateX(-90%)'
+                        transform: 'translateX(-100%)'
                     }}
                 >
                     <button
@@ -199,14 +204,16 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
                 document.body
             )}
 
-            <DeleteConfirmationModal
-                isOpen={isDeleteModalOpen}
-                onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={confirmDelete}
-                title="Delete Conversation"
-                message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
-                isLoading={isDeleting}
-            />
+            <div onClick={(e) => e.stopPropagation()}>
+                <DeleteConfirmationModal
+                    isOpen={isDeleteModalOpen}
+                    onClose={() => setIsDeleteModalOpen(false)}
+                    onConfirm={confirmDelete}
+                    title="Delete Conversation"
+                    message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
+                    isLoading={isDeleting}
+                />
+            </div>
         </div>
     );
 };

@@ -7,9 +7,11 @@ import CircularCheckbox from "@/components/ui/CircularCheckbox";
 import { useMarkNotificationAsReadMutation } from "@/lib/api/notificationApi";
 import { toast } from "sonner";
 import { INotification } from "@/types/notificationTypes";
-import { Loader2 } from "lucide-react";
+
 
 import { useRouter } from "next/navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useChatManagerContext } from "@/components/modules/dashboard/chat/ChatManagerContext";
 
 interface NotificationListProps {
     notifications: INotification[];
@@ -29,6 +31,8 @@ const NotificationList: React.FC<NotificationListProps> = ({
     const [markAsRead] = useMarkNotificationAsReadMutation();
     const [readingIds, setReadingIds] = React.useState<Set<string | number>>(new Set());
     const router = useRouter();
+    const isMobile = useIsMobile();
+    const { openChat } = useChatManagerContext();
 
     const handleMarkAsRead = async (id: string | number, isRead: boolean) => {
         if (isRead || readingIds.has(id)) return;
@@ -54,7 +58,20 @@ const NotificationList: React.FC<NotificationListProps> = ({
         }
 
         // Navigate based on payload
-        const { projectId, taskId } = notification?.payload;
+        const { projectId, taskId, chatId } = notification?.payload;
+        
+        if (notification?.type === "chat_message") {
+            const id = chatId;
+            if (id) {
+                if (isMobile) {
+                    router.push(`/chat/${id}`);
+                } else {
+                    openChat(id);
+                }
+            }
+            return;
+        }
+
         if (taskId) {
             router.push(`/task/${taskId}`);
         } else if (projectId) {
@@ -68,9 +85,17 @@ const NotificationList: React.FC<NotificationListProps> = ({
 
     if (isLoading && notifications.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-2" />
-                <p className="text-gray-500 text-sm">Loading notifications...</p>
+            <div className="space-y-4 p-4">
+                {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="flex items-start gap-3 animate-pulse">
+                        <div className="w-5 h-5 rounded-full bg-gray-100 mt-2" />
+                        <div className="w-10 h-10 rounded-full bg-gray-100" />
+                        <div className="flex-1 space-y-2 py-1">
+                            <div className="h-4 bg-gray-100 rounded w-3/4" />
+                            <div className="h-3 bg-gray-100 rounded w-1/4" />
+                        </div>
+                    </div>
+                ))}
             </div>
         );
     }
@@ -137,7 +162,13 @@ const NotificationList: React.FC<NotificationListProps> = ({
                         {/* Content */}
                         <div className="flex-1 min-w-0">
                             <div className={`text-sm leading-relaxed ${notification?.readAt ? 'text-gray-500' : 'text-gray-900 font-semibold'}`}>
-                                {notification?.payload?.message}
+                                {notification?.type === "chat_message" ? (
+                                    <>
+                                        <span className="font-bold">{notification.payload.senderName}:</span> {notification.payload.preview}
+                                    </>
+                                ) : (
+                                    notification?.payload?.message
+                                )}
                             </div>
                             <p className="text-xs text-gray-500 mt-1">
                                 {calculateTimeAgo(notification?.createdAt)}

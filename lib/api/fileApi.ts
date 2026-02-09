@@ -34,7 +34,7 @@ const fileApi = baseApi.injectEndpoints({
       providesTags: ["Project", "Task"], // Or a dedicated "File" tag if added to baseApi
     }),
 
-    getFileMetadata: builder.query({
+    getFileDataById: builder.query({
       query: (id: string) => ({
         url: `/files/${id}`,
         method: "GET",
@@ -82,7 +82,7 @@ const fileApi = baseApi.injectEndpoints({
 export const {
   useUploadFileMutation,
   useListFilesQuery,
-  useGetFileMetadataQuery,
+  useGetFileDataByIdQuery,
   useRenameFileMutation,
   useDeleteFileMutation,
   useDownloadFileQuery,

@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
-import { useGetChatByIdQuery, useEditMessageMutation, useDeleteMessageMutation } from "@/lib/api/chatApi";
+import { useGetChatByIdQuery, useEditMessageMutation, useDeleteMessageMutation, useMarkAllMessagesAsReadMutation } from "@/lib/api/chatApi";
 import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useChat } from "@/hooks/useChat";
 import { MessageResponse } from "@/types/chatType/messageType";
@@ -14,14 +14,14 @@ import MobileChatHeader from "./components/MobileChatHeader";
 import MobileMessageList from "./components/MobileMessageList";
 import MobileChatInput from "./components/MobileChatInput";
 import TypingIndicator from "./components/TypingIndicator";
+import { MessageSkeleton } from "./components/MessageSkeleton";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 
 interface MobileChatWindowProps {
     chatId: string;
 }
 
-export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
+const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     chatId,
 }) => {
     const router = useRouter();
@@ -34,14 +34,23 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     const [uploadFile] = useUploadFileMutation();
     const [editMessageMutation] = useEditMessageMutation();
     const [deleteMessageMutation] = useDeleteMessageMutation();
+    const [markAllAsReadMutation] = useMarkAllMessagesAsReadMutation();
 
     const {
         messages: socketMessages,
         typingUsers,
         sendMessage,
+        finalizeMessage,
+        updateMessageMetadata,
         startTyping,
         stopTyping,
+        isFetchingMessages,
+        isLoading: isLoadingMessages,
+        hasMore,
+        loadMore,
         markAsRead,
+        editMessage,
+        deleteMessage,
     } = useChat(chatId, currentUserId);
 
     const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
@@ -51,80 +60,135 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     
     const optionsRef = useRef<HTMLDivElement>(null);
     const optionsToggleRef = useRef<HTMLButtonElement>(null);
+    const lastReadMessageIdRef = useRef<string | null>(null);
 
-    // Mark as read when messages arrive or window is open
+    // Mark as read when chat opens or new messages arrive
     useEffect(() => {
-        if (socketMessages.length > 0) {
-            const lastMsg = socketMessages[socketMessages.length - 1];
-            if (lastMsg.senderId !== currentUserId && !lastMsg.readBy.includes(currentUserId)) {
-                markAsRead(lastMsg.id);
-            }
+        const lastMessageId = chat?.lastMessage?.id;
+        const unreadCount = chat?.unreadCount || 0;
+        const lastSenderId = chat?.lastMessage?.senderId;
+
+        const shouldMarkAsRead = 
+            chatId && 
+            unreadCount > 0 && 
+            lastReadMessageIdRef.current !== lastMessageId &&
+            lastSenderId !== currentUserId;
+
+        if (shouldMarkAsRead && lastMessageId) {
+            lastReadMessageIdRef.current = lastMessageId;
+            console.log(`[MobileChatWindow] Emitting chat:read for messageId: ${lastMessageId}`);
+            markAsRead(lastMessageId);
+            
+            // Still call API to ensure backend persistence
+            markAllAsReadMutation(chatId).unwrap().catch(err => {
+                console.error("Failed to mark all as read API:", err);
+            });
         }
-    }, [socketMessages, currentUserId, markAsRead]);
+    }, [chatId, chat?.unreadCount, chat?.lastMessage?.id, chat?.lastMessage?.senderId, currentUserId, markAsRead, markAllAsReadMutation]);
 
     const participant = useMemo(() => {
         if (!chat || !currentUserId) return null;
-        return chat.participants.find((p: ChatParticipant) => p.id !== currentUserId) || chat.participants[0];
+        return chat?.participants?.find((p: ChatParticipant) => p?.id !== currentUserId) || chat?.participants[0];
     }, [chat, currentUserId]);
+
+    const [isSending, setIsSending] = useState(false);
 
     const handleSendMessage = async (text: string, files: File[]) => {
         if (editingMessage) {
+            setIsSending(true);
             try {
-                await editMessageMutation({
-                    chatId,
-                    messageId: editingMessage.id,
-                    data: { body: text }
-                }).unwrap();
-                setEditingMessage(null);
-            } catch (error:any) {
-                console.log(error);
-                toast.error("Failed to update message");
-            }
-        } else {
-            let attachmentUrls: string[] = [];
-            
-            if (files.length > 0) {
-                const uploadToast = toast.loading(`Uploading ${files.length} file(s)...`);
-                try {
+                let attachmentIds: string[] = [];
+                if (files?.length > 0) {
                     const uploadPromises = files.map(file => {
                         const formData = new FormData();
-                        formData.append("file", file);
+                        formData.append('file', file);
                         return uploadFile(formData).unwrap();
                     });
-                    
-                    const results = await Promise.all(uploadPromises);
-                    attachmentUrls = results?.map(res => res?.url || res?.data?.url);
-                    toast.dismiss(uploadToast);
-                } catch (error) {
-                     console.log(error);
-                    toast.error("File upload failed", { id: uploadToast });
-                    return;
+                    const responses = await Promise.all(uploadPromises);
+                    attachmentIds = responses?.map((res: any) => res?.data?.id || res?.fileId || "");
                 }
-            }
 
-            sendMessage(text, attachmentUrls, replyingTo?.id);
-            setReplyingTo(null);
+                // Use optimistic edit
+                const messageId = editingMessage?.id;
+                setEditingMessage(null);
+
+                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                if (result) {
+                    console.log("[MobileChatWindow] Edit failed, message was rolled back");
+                }
+            } catch (error) {
+                console.error("Failed to edit message:", error);
+            } finally {
+                setIsSending(false);
+            }
+            return;
+        }
+
+        // New message flow with optimistic UI
+        // Capture clientId from sendMessage for synchronization
+        const clientId = await sendMessage(text, files, replyingTo?.id || undefined);
+        if (!clientId) return;
+
+        setReplyingTo(null);
+
+        if (files.length > 0) {
+            const uploadResults: string[] = [];
+            let hasFailures = false;
+
+            const uploadPromises = files.map(async (file, index) => {
+                const tempId = `pending-${clientId}-${index}`;
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    const res = await uploadFile(formData).unwrap();
+                    const fileId = res.data?.id || res?.fileId;
+                    
+                    if (fileId) {
+                        uploadResults[index] = fileId;
+                        updateMessageMetadata(clientId, {
+                            uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
+                                Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'uploaded', fileId } : f) : prev
+                        });
+                    } else {
+                        throw new Error("No file ID returned");
+                    }
+                } catch (error) {
+                    console.error("Failed to upload file:", error);
+                    hasFailures = true;
+                    updateMessageMetadata(clientId, {
+                        uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
+                            Array.isArray(prev) ? prev?.map((f) => f?.id === tempId ? { ...f, status: 'failed' } : f) : prev
+                    });
+                }
+            });
+
+            await Promise.all(uploadPromises);
+
+            if (!hasFailures) {
+                finalizeMessage(clientId, uploadResults.filter(Boolean));
+            } else {
+                toast.error("Some files failed to upload. Please retry or remove them.");
+            }
         }
     };
 
     const handleUnsendMessage = async (message: MessageResponse) => {
-        try {
-            await deleteMessageMutation({ chatId, messageId: message?.id }).unwrap();
-            setShowOptionsId(null);
-        } catch (error:any) {
-             console.log(error);
-            toast.error("Failed to delete message");
-        }
+        await deleteMessage(message.id, deleteMessageMutation);
+        setShowOptionsId(null);
     };
 
     const handleBack = () => {
         router.push("/chats");
     };
 
-    if (isLoadingChat) {
+    if (isLoadingChat && !participant) {
         return (
-            <div className="h-full flex items-center justify-center bg-white">
-                <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+            <div className="flex flex-col h-screen bg-white">
+                <div className="h-16 border-b border-gray-100 flex items-center px-4">
+                    <div className="w-8 h-8 rounded-full bg-gray-50 mr-4" />
+                    <div className="h-4 bg-gray-50 rounded w-32" />
+                </div>
+                <MessageSkeleton />
             </div>
         );
     }
@@ -147,23 +211,34 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 onBack={handleBack}
             />
 
-            <MobileMessageList
-                messages={socketMessages}
-                participant={participant as ChatParticipant}
-                editingMessage={editingMessage}
-                onReply={setReplyingTo}
-                onEdit={(msg) => {
-                    setEditingMessage(msg);
-                    setShowOptionsId(null);
-                }}
-                onUnsend={handleUnsendMessage}
-                showOptionsId={showOptionsId}
-                setShowOptionsId={setShowOptionsId}
-                dropdownCoords={dropdownCoords}
-                setDropdownCoords={setDropdownCoords}
-                optionsToggleRef={optionsToggleRef}
-                optionsRef={optionsRef}
-            />
+            <div className="flex-1 overflow-hidden relative flex flex-col">
+                {isLoadingMessages && socketMessages?.length === 0 ? (
+                    <MessageSkeleton />
+                ) : (
+                    <MobileMessageList
+                        key={chatId}
+                        chatId={chatId}
+                        messages={socketMessages}
+                        participant={participant as ChatParticipant}
+                        editingMessage={editingMessage}
+                        onReply={setReplyingTo}
+                        onEdit={(msg) => {
+                            setEditingMessage(msg);
+                            setShowOptionsId(null);
+                        }}
+                        onUnsend={handleUnsendMessage}
+                        showOptionsId={showOptionsId}
+                        setShowOptionsId={setShowOptionsId}
+                        dropdownCoords={dropdownCoords}
+                        setDropdownCoords={setDropdownCoords}
+                        optionsToggleRef={optionsToggleRef}
+                        optionsRef={optionsRef}
+                        hasMore={hasMore}
+                        loadMore={loadMore}
+                        isLoadingMore={isFetchingMessages}
+                    />
+                )}
+            </div>
 
             <TypingIndicator typingUsers={typingUsers} />
 
@@ -177,7 +252,10 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 participantName={participant?.displayName}
                 onTyping={startTyping}
                 onStopTyping={stopTyping}
+                isSending={isSending}
             />
         </div>
     );
 };
+
+export default MobileChatWindow;

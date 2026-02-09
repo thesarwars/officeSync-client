@@ -23,9 +23,9 @@ export function useSocket() {
         }
 
          socketInstance = getSocket(token);
-//          socketInstance.onAny((event: string, data: any) => {
-//   console.log('Socket Event:', event, data);
-// });
+        //  socketInstance.onAny((event: string, data: any) => {
+        //   console.log('Socket Event:', event, data);
+        //   });
 
         // Connection event handlers
         socketInstance.on('connect', () => {

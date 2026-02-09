@@ -17,8 +17,11 @@ import { SocketProvider } from "@/providers/socket-provider";
 import { NotificationListener } from "@/components/listeners/notification-listener";
 import { ReminderListener } from "@/components/listeners/reminder-listener";
 import { EmailListener } from "@/components/listeners/email-listener";
+import { ChatListener } from "@/components/listeners/chat-listener";
 import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
 import { PresenceProvider } from "@/providers/presence-provider";
+import { ChatManagerProvider } from "@/components/modules/dashboard/chat/ChatManagerContext";
+import { ChatManager } from "@/components/modules/dashboard/chat/ChatManager";
 // import { SocketDebugPanel } from "@/components/debug/socket-debug-panel";
 
 export default function DashboardLayout({
@@ -47,8 +50,9 @@ export default function DashboardLayout({
   return (
     <SocketProvider>
       <PresenceProvider>
-        <ProjectDataProvider>
-          <TaskDataProvider>
+        <ChatManagerProvider>
+          <ProjectDataProvider>
+            <TaskDataProvider>
             <div className="flex h-screen overflow-hidden bg-gray-50">
               {/* Desktop Sidebar - Hidden on mobile/tablet */}
               <div className="hidden lg:block">
@@ -111,13 +115,17 @@ export default function DashboardLayout({
               <NotificationListener />
               <ReminderListener />
               <EmailListener />
+              <ChatListener />
               
               {/* Debug Panel (Development Only) */}
               {/* <SocketDebugPanel /> */}
+
+              <ChatManager />
             </div>
           </TaskDataProvider>
         </ProjectDataProvider>
-      </PresenceProvider>
+      </ChatManagerProvider>
+    </PresenceProvider>
     </SocketProvider>
   );
 }

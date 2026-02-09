@@ -8,32 +8,13 @@ import { ChatWindow } from "./ChatWindow";
 import { MinimizedChat } from "./MinimizedChat";
 import { useGetChatByIdQuery } from "@/lib/api/chatApi";
 import { usePresence } from "@/hooks/usePresence";
+import { ChatParticipant } from "@/types/chatType/chatType";
+
+import { useChatManagerContext } from "./ChatManagerContext";
 
 export const ChatManager: React.FC = () => {
-    const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
+    const { chatWindows, minimizeChat, closeChat, restoreChat } = useChatManagerContext();
     const currentUser = useSelector((state: RootState) => state.user.user);
-
-    // openChat removed as it's unused in this component and available via useChatManager hook
-
-    const minimizeChat = (chatId: string) => {
-        setChatWindows((prev) =>
-            prev.map((w) =>
-                w.memberId === chatId ? { ...w, isMinimized: true } : w
-            )
-        );
-    };
-
-    const closeChat = (chatId: string) => {
-        setChatWindows((prev) => prev.filter((w) => w.memberId !== chatId));
-    };
-
-    const restoreChat = (chatId: string) => {
-        setChatWindows((prev) =>
-            prev.map((w) =>
-                w.memberId === chatId ? { ...w, isMinimized: false } : w
-            )
-        );
-    };
 
     return (
         <>
@@ -44,6 +25,7 @@ export const ChatManager: React.FC = () => {
                     <ActiveChatWindow
                         key={chatWindow?.memberId}
                         chatId={chatWindow?.memberId}
+                        participant={chatWindow?.participant}
                         position={index}
                         onMinimize={() => minimizeChat(chatWindow?.memberId)}
                         onClose={() => closeChat(chatWindow?.memberId)}
@@ -74,22 +56,26 @@ const ActiveChatWindow: React.FC<{
     onMinimize: () => void;
     onClose: () => void;
     currentUserId?: string;
-}> = ({ chatId, position, onMinimize, onClose, currentUserId }) => {
+    participant?: ChatParticipant;
+}> = ({ chatId, position, onMinimize, onClose, currentUserId, participant: initialParticipant }) => {
     const { data: chat, isLoading } = useGetChatByIdQuery(chatId);
 
-    if (isLoading || !chat) {
+    // Get the other participant
+    const otherParticipant = initialParticipant || chat?.participants?.find((p: { id: string }) => p?.id !== currentUserId);
+
+    if (isLoading && !otherParticipant) {
         return (
             <div
-                className="fixed bottom-0 w-80 md:w-96 bg-white border border-gray-200 rounded-t-lg shadow-2xl z-50 h-[500px] flex items-center justify-center"
+                className="fixed bottom-0 w-80 md:w-96 bg-white border border-gray-200 rounded-t-lg shadow-2xl z-50 h-[500px] flex items-center justify-center transition-all duration-300"
                 style={{ right: `${20 + position * 340}px` }}
             >
-                <p className="text-gray-500">Loading chat...</p>
+                <div className="flex flex-col items-center gap-2">
+                    <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-gray-500 text-sm animate-pulse">Loading chat...</p>
+                </div>
             </div>
         );
     }
-
-    // Get the other participant (for direct chats)
-    const otherParticipant = chat?.participants?.find((p: { id: string }) => p.id !== currentUserId);
 
     if (!otherParticipant) return null;
 
@@ -100,6 +86,9 @@ const ActiveChatWindow: React.FC<{
             onMinimize={onMinimize}
             onClose={onClose}
             position={position}
+            unreadCount={chat?.unreadCount}
+            lastMessageId={chat?.lastMessage?.id}
+            lastMessageSenderId={chat?.lastMessage?.senderId}
         />
     );
 };

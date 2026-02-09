@@ -1,297 +1,193 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
-import { MessageResponse, TypingUser } from '@/types/chatType/messageType';
-import { useGetChatMessagesQuery } from '@/lib/api/chatApi';
+import { MessageResponse } from '@/types/chatType/messageType';
+import { useChatMessages } from './chat/useChatMessages';
+import { useChatSocket } from './chat/useChatSocket';
+import { useChatOptimistic } from './chat/useChatOptimistic';
 
 export function useChat(chatId: string | null, currentUserId: string) {
     const { socket, isConnected } = useSocketContext();
-    const [realtimeMessages, setRealtimeMessages] = useState<MessageResponse[]>([]);
-    const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
-    const [isSubscribed, setIsSubscribed] = useState(false);
 
-    const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-     const remoteTypingTimersRef = useRef<Record<string, NodeJS.Timeout>>({});
+    // useChatMessages handles state, pagination and memoization
+    const {
+        messages,
+        allMessagesRef,
+        setRealtimeMessages,
+        isFetchingMessages,
+        isLoading,
+        hasMore,
+        loadMore
+    } = useChatMessages(chatId);
 
-    // Fetch initial messages
-    const { data: initialMessagesData, isFetching: isFetchingMessages } = useGetChatMessagesQuery(
-        { id: chatId as string },
-        { skip: !chatId }
-    );
+    // useChatSocket handles connection, listeners and typing
+    const {
+        typingUsers,
+        isSubscribed,
+        startTyping,
+        stopTyping,
+        markAsRead
+    } = useChatSocket({
+        socket,
+        isConnected,
+        chatId,
+        currentUserId,
+        allMessagesRef,
+        setRealtimeMessages
+    });
 
+    const {
+        editMessage,
+        deleteMessage
+    } = useChatOptimistic({
+        chatId,
+        allMessagesRef,
+        setRealtimeMessages
+    });
 
- useEffect(() => {
-        return () => {
-            if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);          
-            Object.values(remoteTypingTimersRef.current).forEach(clearTimeout);
-            remoteTypingTimersRef.current = {};
+    /**
+     * Helper to emit chat:message event.
+     * Declared BEFORE sendMessage to avoid hoisting/access-before-declaration issues.
+     */
+    const emitSocketMessage = useCallback((body: string, attachments: string[], clientId: string, replyToMessageId?: string) => {
+        if (!socket || !chatId) return;
+
+        const payload = {
+            chatId,
+            message: {
+                body,
+                attachments,
+                replyToMessageId,
+                clientId,
+            },
         };
-    }, []);
-
-
-    // Consolidate messages using useMemo
-    const messages = useMemo(() => {
-        const history = (
-            Array.isArray(initialMessagesData) 
-                ? initialMessagesData 
-                : (initialMessagesData?.messages || initialMessagesData?.data || [])
-        ) as MessageResponse[];
-
-        const combined = [...history, ...realtimeMessages];
-        if (combined.length === 0) return [];
-
-        const seen = new Set<string>();
-        return combined
-            .filter((m) => {
-                if (!m?.id || seen.has(m.id)) return false;
-                seen.add(m.id);
-                return true;
-            })
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    }, [initialMessagesData, realtimeMessages]);
-
-    // Global debug listener
-    // useEffect(() => {
-    //     if (!socket) return;
-    //     const onAny = (event: string, ...args: any[]) => {
-    //         if (event.startsWith('chat:')) {
-    //             console.log(`[useChat Socket Event] ${event}:`, args);
-    //         }
-    //     };
-    //     socket.onAny(onAny);
-    //     return () => {
-    //         socket.offAny(onAny);
-    //     };
-    // }, [socket]);
-
-    // Subscribe to chat room
-    useEffect(() => {
-        if (!socket || !isConnected || !chatId) return;
-
-        console.log('[useChat] Sending chat:subscribe for:', chatId);
-        socket.emit('chat:subscribe', { chatId }, (response: { status: string; error?: string }) => {
-            console.log('[useChat] chat:subscribe ACK:', response);
-            if (response.status === 'subscribed' || response.status === 'ok') {
-                console.log('[useChat] Chat subscription active for:', chatId);
-                setIsSubscribed(true);
-            } else if (response.error) {
-                console.error('[useChat] Chat subscription error:', response.error);
-                toast.error('Failed to join chat', { description: response.error });
-            }
-        });
-
-        socket.emit('chat:window:open', { chatId });
-
-        return () => {
-            console.log('[useChat] Unsubscribing from room:', chatId);
-            socket.emit('chat:unsubscribe', { chatId });
-            socket.emit('chat:window:close', { chatId });
-            setIsSubscribed(false);
-            setRealtimeMessages([]);
-        };
-    }, [socket, isConnected, chatId]);
-
-    const handleTyping = useCallback((data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
-        if (data.chatId === chatId && data.userId !== currentUserId) {
-            setTypingUsers((prev) => {
-                const isAlreadyInList = prev.some((u) => u.userId === data.userId);
-
-                if (data.isTyping) {
-                    // if user is already in the list, clear the timer and start a new one
-                    if (remoteTypingTimersRef.current[data.userId]) {
-                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
-                    }
-
-                    remoteTypingTimersRef.current[data.userId] = setTimeout(() => {
-                        setTypingUsers(curr => curr.filter(u => u.userId !== data.userId));
-                        delete remoteTypingTimersRef.current[data.userId];
-                    }, 5000);
-
-                    if (!isAlreadyInList) {
-                        return [...prev, { userId: data.userId, displayName: data.displayName }];
-                    }
-                    return prev;
-                } else {
-                    // if user is typing stop event, clear the timer
-                    if (remoteTypingTimersRef.current[data.userId]) {
-                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
-                        delete remoteTypingTimersRef.current[data.userId];
-                    }
-                    return prev.filter((u) => u.userId !== data.userId);
-                }
-            });
-        }
-    }, [chatId, currentUserId]);
-
-    // Listen for socket events
-    useEffect(() => {
-        if (!socket || !isConnected || !chatId) return;
-
-        const handleNewMessage = (message: MessageResponse) => {
-            console.log('[useChat] Incoming chat:message:new:', message);
-            if (message.chatId === chatId) {
-                setRealtimeMessages((prev) => {
-                    if (prev.some(m => m.id === message.id)) return prev;
-                    return [...prev, message];
-                });
-            }
-        };
-
-        const handleMessageUpdated = (message: MessageResponse) => {
-            console.log('[useChat] Incoming chat:message:updated:', message);
-            if (message.chatId === chatId) {
-                setRealtimeMessages((prev) =>
-                    prev.map((m) => (m.id === message?.id ? message : m))
-                );
-            }
-        };
-
-        const handleMessageDeleted = (data: { messageId: string; chatId: string }) => {
-            console.log('[useChat] Incoming chat:message:deleted:', data);
-            if (data.chatId === chatId) {
-                setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data.messageId));
-            }
-        };
-
-        // const handleTyping = (data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
-        //     console.log('[useChat] Incoming chat:typing:', data);
-        //     if (data.chatId === chatId && data.userId !== currentUserId) {
-        //         setTypingUsers((prev) => {
-        //             if (data.isTyping) {
-        //                 if (!prev.some((u) => u?.userId === data?.userId)) {
-        //                     return [...prev, { userId: data?.userId, displayName: data?.displayName }];
-        //                 }
-        //                 return prev;
-        //             } else {
-        //                 return prev.filter((u) => u?.userId !== data?.userId);
-        //             }
-        //         });
-
-        //         if (data.isTyping) {
-        //             setTimeout(() => {
-        //                 setTypingUsers((prev) => prev.filter((u) => u?.userId !== data?.userId));
-        //             }, 5000);
-        //         }
-        //     }
-        // };
         
-        const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string }) => {
-            console.log('[useChat] Incoming chat:read-receipt:', data);
-            setRealtimeMessages((prev) =>
-                prev.map((m) => {
-                    if (m?.id === data.messageId) {
-                        const alreadyRead = m?.readBy?.includes(data.userId);
-                        if (alreadyRead) return m;
-                        
-                        return {
-                            ...m,
-                            readBy: [...m.readBy, data.userId],
-                            readByInfo: {
-                                ...m.readByInfo,
-                                readByUsers: [...m.readByInfo.readByUsers, { id: data.userId, displayName: data.displayName || 'Team Member' }],
-                            },
-                        };
-                    }
-                    return m;
-                })
-            );
-        };
+        socket.emit(
+            'chat:message',
+            payload,
+            (response: { status: string; message?: MessageResponse; error?: string }) => {
+                if (response.status === 'ok' && response.message) {
+                    setRealtimeMessages((prev) => 
+                        prev.map(m => m.clientId === clientId ? response.message! : m)
+                    );
+                } else if (response.error) {
+                    console.error('[useChat] Message send failed:', response.error);
+                    toast.error('Failed to send message', { description: response.error });
+                    setRealtimeMessages((prev) => 
+                        prev.map(m => m.clientId === clientId ? { ...m, metadata: { ...m.metadata, failed: true, isPending: false } } : m)
+                    );
+                }
+            }
+        );
+    }, [socket, chatId, setRealtimeMessages]);
 
-        socket.on('chat:message:new', handleNewMessage);
-        socket.on('chat:message:updated', handleMessageUpdated);
-        socket.on('chat:message:deleted', handleMessageDeleted);
-        socket.on('chat:typing', handleTyping);
-        socket.on('chat:read-receipt', handleReadReceipt);
-
-        return () => {
-            socket.off('chat:message:new', handleNewMessage);
-            socket.off('chat:message:updated', handleMessageUpdated);
-            socket.off('chat:message:deleted', handleMessageDeleted);
-            socket.off('chat:typing', handleTyping);
-            socket.off('chat:read-receipt', handleReadReceipt);
-        };
-    }, [socket, isConnected, chatId, currentUserId, handleTyping]);
-
-    // Send message via WebSocket
+    // Send message via WebSocket with multi-stage upload flow
     const sendMessage = useCallback(
-        async (body: string, attachments: string[] = [], replyToMessageId?: string) => {
+        async (body: string, files: File[] = [], replyToMessageId?: string) => {
             if (!socket || !isConnected || !chatId) {
                 console.warn('[useChat] Send message failed: disconnected or no chatId');
                 toast.error('Cannot send message', { description: 'Not connected to chat' });
-                return;
+                return null;
             }
 
             const clientId = `${currentUserId}-${Date.now()}-${Math.random()}`;
-            const payload = {
-                chatId,
-                message: {
-                    body,
-                    attachments,
-                    replyToMessageId,
-                    clientId,
-                },
-            };
             
-            console.log('[useChat] Emitting chat:message:', payload);
-            socket.emit(
-                'chat:message',
-                payload,
-                (response: { status: string; message?: MessageResponse; error?: string }) => {
-                    console.log('[useChat] chat:message emit ACK:', response);
-                    if (response.status === 'ok' && response.message) {
-                        console.log('[useChat] Message acknowledged. Server ID:', response.message.id);
-                        // Manually inject if broadcast doesn't arrive for sender
-                        setRealtimeMessages((prev) => {
-                            if (prev.some(m => m.id === response.message?.id || (m.clientId === clientId))) return prev;
-                            return [...prev, response.message!];
-                        });
-                    } else if (response.error) {
-                        console.error('[useChat] Message send failed:', response.error);
-                        toast.error('Failed to send message', { description: response.error });
-                    }
+            // Create initial optimistic metadata for files
+            const uploadingFiles = files.map((file, index) => ({
+                id: `pending-${clientId}-${index}`,
+                name: file.name,
+                type: file.type,
+                status: 'uploading' as 'uploading' | 'uploaded' | 'failed',
+                progress: 0,
+                fileObj: file // Keep reference for retry
+            }));
+
+            // Optimistic message
+            const optimisticMessage: MessageResponse = {
+                id: `temp-${clientId}`,
+                chatId,
+                senderId: currentUserId,
+                sender: {
+                    id: currentUserId,
+                    displayName: 'You',
+                    email: '',
+                    avatarUrl: null
+                },
+                body,
+                attachments: [], // Empty initially
+                deliveredTo: [],
+                readBy: [],
+                readByInfo: {
+                    readByUsers: [],
+                    isReadByAll: false
+                },
+                clientId,
+                replyToMessageId,
+                isEdited: false,
+                editedAt: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                metadata: {
+                    uploadingFiles,
+                    isPending: files.length > 0
                 }
-            );
+            };
+
+            setRealtimeMessages((prev) => [...prev, optimisticMessage]);
+
+            if (files.length === 0) {
+                // No files, just send message
+                emitSocketMessage(body, [], clientId, replyToMessageId);
+            }
+            
+            return clientId;
         },
-        [socket, isConnected, chatId, currentUserId]
+        [socket, isConnected, chatId, currentUserId, setRealtimeMessages, emitSocketMessage]
     );
 
-    const startTyping = useCallback(() => {
-        if (!socket || !isConnected || !chatId) return;
-
-        if (typingTimeoutRef.current) {
-            clearTimeout(typingTimeoutRef.current);
+    // Triggered when uploads are done
+    const finalizeMessage = useCallback((clientId: string, attachmentIds: string[]) => {
+        // Find message by clientId to get body and other properties
+        const msg = allMessagesRef.current.find(m => m?.clientId === clientId);
+        if (!msg) {
+            console.warn('[useChat] finalizeMessage: message not found for clientId:', clientId);
+            return;
         }
 
-        console.log('[useChat] Sending chat:typing:start');
-        socket.emit('chat:typing:start', { chatId });
+        // Trigger socket send OUTSIDE state setter
+        emitSocketMessage(msg.body, attachmentIds, clientId, msg.replyToMessageId || undefined);
 
-        typingTimeoutRef.current = setTimeout(() => {
-            socket.emit('chat:typing:stop', { chatId });
-        }, 3000);
-    }, [socket, isConnected, chatId]);
+        // Update local state to reflect final state
+        setRealtimeMessages(prev => prev.map(m => 
+            m?.clientId === clientId 
+                ? { ...m, attachments: attachmentIds, metadata: { ...m.metadata, isPending: false } } 
+                : m
+        ));
+    }, [emitSocketMessage, setRealtimeMessages, allMessagesRef]);
 
-    const stopTyping = useCallback(() => {
-        if (!socket || !isConnected || !chatId) return;
+    const updateMessageMetadata = useCallback((clientId: string, metadataUpdates: any) => {
+        setRealtimeMessages(prev => prev.map(m => {
+            if (m?.clientId !== clientId) return m;
 
-        if (typingTimeoutRef.current) {
-            clearTimeout(typingTimeoutRef.current);
-            typingTimeoutRef.current = null;
-        }
+            // Handle functional updates for individual metadata keys if provided
+            const updatedMetadata = { ...m.metadata };
+            Object.keys(metadataUpdates).forEach(key => {
+                const update = metadataUpdates[key];
+                if (typeof update === 'function') {
+                    // Pass the previous value of THIS metadata key to the function
+                    updatedMetadata[key] = update(updatedMetadata[key]);
+                } else {
+                    updatedMetadata[key] = update;
+                }
+            });
 
-        console.log('[useChat] Sending chat:typing:stop');
-        socket.emit('chat:typing:stop', { chatId });
-    }, [socket, isConnected, chatId]);
+            return { ...m, metadata: updatedMetadata };
+        }));
+    }, [setRealtimeMessages]);
 
-    const markAsRead = useCallback(
-        (messageId: string) => {
-            if (!socket || !isConnected || !chatId) return;
-            console.log('[useChat] Sending chat:read for:', messageId);
-            socket.emit('chat:read', { chatId, messageId });
-        },
-        [socket, isConnected, chatId]
-    );
 
     return {
         messages,
@@ -300,7 +196,14 @@ export function useChat(chatId: string | null, currentUserId: string) {
         isSubscribed,
         isConnected,
         isFetchingMessages,
+        isLoading,
+        hasMore,
+        loadMore,
         sendMessage,
+        finalizeMessage,
+        updateMessageMetadata,
+        editMessage,
+        deleteMessage,
         startTyping,
         stopTyping,
         markAsRead,

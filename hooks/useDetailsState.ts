@@ -43,6 +43,17 @@ export function useDetailsState<T extends Record<string, any>>({
   const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
   const [hasMoreProjects, setHasMoreProjects] = useState(true);
 
+
+    const entityRef = useRef(entity);
+
+       // --- Assignee Sync ---
+  const [localAssignees, setLocalAssignees] = useState<string[]>([]);
+  const debouncedAssignees = useDebounce(localAssignees, 1000);
+  const lastSyncedIdsRef = useRef<string | null>(null); 
+  const skipNextDebounce = useRef<boolean>(false);
+  const isHydrated = useRef<boolean>(false);
+
+
   // FIX: Avoid cascading renders by using queueMicrotask for state updates in useEffect
   useEffect(() => {
     queueMicrotask(() => {
@@ -88,7 +99,7 @@ export function useDetailsState<T extends Record<string, any>>({
     clearOptimistic,
   } = useOptimisticHandover<T>(entity);
 
-  const entityRef = useRef(entity);
+
   useEffect(() => { entityRef.current = entity; }, [entity]);
 
   // Enriched Display Data
@@ -183,12 +194,7 @@ export function useDetailsState<T extends Record<string, any>>({
     // Removed entityType from dependency to satisfy linter
   }, [statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
 
-  // --- Assignee Sync ---
-  const [localAssignees, setLocalAssignees] = useState<string[]>([]);
-  const debouncedAssignees = useDebounce(localAssignees, 1000);
-  const lastSyncedIdsRef = useRef<string | null>(null); 
-  const skipNextDebounce = useRef<boolean>(false);
-  const isHydrated = useRef<boolean>(false);
+
 
   useEffect(() => {
     if (entity) {

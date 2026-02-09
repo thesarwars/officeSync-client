@@ -17,28 +17,21 @@ import { IconButton } from "./topbar/IconButton";
 import { TopbarSearch } from "./topbar/TopbarSearch";
 import { ProfileDropdown } from "./topbar/ProfileDropdown";
 import { ChatAction } from "./topbar/ChatAction";
-import { TopbarChatWindows } from "./topbar/TopbarChatWindows";
-
 // Types and APIs
-import { ChatWindow as ChatWindowType } from "./chat/types";
-import { useGetChatsQuery } from "@/lib/api/chatApi";
 import { useGetUnreadCountQuery } from "@/lib/api/notificationApi";
-import { ChatParticipant } from "@/types/chatType/chatType";
+import { useChatManagerContext } from "./chat/ChatManagerContext";
 
 const Topbar = () => {
   const pathname = usePathname();
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
-  const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
+  const { openChat } = useChatManagerContext();
 
   const notificationModalRef = useRef<HTMLDivElement>(null);
   const reminderModalRef = useRef<HTMLDivElement>(null);
 
   const { data: unreadCountData } = useGetUnreadCountQuery();
   const unreadCount = unreadCountData?.count || 0;
-
-  const { data: chatsData } = useGetChatsQuery({});
-  const chats = chatsData?.chats || [];
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -66,41 +59,6 @@ const Topbar = () => {
     };
   }, []);
 
-  const openChat = (chatId: string, participant?: ChatParticipant) => {
-    const existingIndex = chatWindows.findIndex((w) => w.memberId === chatId);
-
-    if (existingIndex !== -1) {
-      if (chatWindows[existingIndex].isMinimized) {
-        setChatWindows((prev) =>
-          prev.map((w, i) =>
-            i === existingIndex ? { ...w, isMinimized: false } : w
-          )
-        );
-      }
-    } else {
-      setChatWindows((prev) => [...prev, { memberId: chatId, isMinimized: false, participant }]);
-    }
-  };
-
-  const minimizeChat = (memberId: string) => {
-    setChatWindows((prev) =>
-      prev.map((w) =>
-        w.memberId === memberId ? { ...w, isMinimized: true } : w
-      )
-    );
-  };
-
-  const closeChat = (memberId: string) => {
-    setChatWindows((prev) => prev.filter((w) => w.memberId !== memberId));
-  };
-
-  const restoreChat = (memberId: string) => {
-    setChatWindows((prev) =>
-      prev.map((w) =>
-        w.memberId === memberId ? { ...w, isMinimized: false } : w
-      )
-    );
-  };
 
   return (
     <>
@@ -144,14 +102,6 @@ const Topbar = () => {
           <ProfileDropdown />
         </div>
       </header>
-
-      <TopbarChatWindows
-        chatWindows={chatWindows}
-        chats={chats}
-        onMinimize={minimizeChat}
-        onClose={closeChat}
-        onRestore={restoreChat}
-      />
     </>
   );
 };

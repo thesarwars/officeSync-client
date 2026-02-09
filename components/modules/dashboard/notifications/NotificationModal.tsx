@@ -16,8 +16,7 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
     onClose,
 }) => {
     const { data, isLoading, isError } = useGetNotificationsQuery(
-        { limit: 5, page: 1 },
-        { skip: !isOpen }
+        { limit: 5, page: 1 }
     );
 
     if (!isOpen) return null;

@@ -2,10 +2,11 @@
 
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import { ChatWindow as ChatWindowType } from "./types";
+import { ChatParticipant } from "@/types/chatType/chatType";
 
 interface ChatManagerContextType {
     chatWindows: ChatWindowType[];
-    openChat: (chatId: string) => void;
+    openChat: (chatId: string, participant?: ChatParticipant) => void;
     minimizeChat: (chatId: string) => void;
     closeChat: (chatId: string) => void;
     restoreChat: (chatId: string) => void;
@@ -16,19 +17,19 @@ const ChatManagerContext = createContext<ChatManagerContextType | undefined>(und
 export const ChatManagerProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
 
-    const openChat = (chatId: string) => {
+    const openChat = (chatId: string, participant?: ChatParticipant) => {
         const existingIndex = chatWindows?.findIndex((w) => w?.memberId === chatId);
 
         if (existingIndex !== -1) {
             if (chatWindows[existingIndex].isMinimized) {
                 setChatWindows((prev) =>
                     prev.map((w, i) =>
-                        i === existingIndex ? { ...w, isMinimized: false } : w
+                        i === existingIndex ? { ...w, isMinimized: false, participant: participant || w.participant } : w
                     )
                 );
             }
         } else {
-            setChatWindows((prev) => [...prev, { memberId: chatId, isMinimized: false }]);
+            setChatWindows((prev) => [...prev, { memberId: chatId, isMinimized: false, participant }]);
         }
     };
 

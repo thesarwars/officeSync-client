@@ -21,7 +21,7 @@ const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({
   if (isLoading) {
     return (
       <div className={`rounded-lg overflow-hidden border border-black/5 bg-black/5 ${className}`}>
-        <div className="relative w-full h-[90px] xs:h-[100px] sm:h-[120px] flex items-center justify-center">
+        <div className="relative w-full h-[110px] sm:h-[120px] flex items-center justify-center">
           <div className="animate-pulse text-gray-400 text-xs">Loading...</div>
         </div>
         <div className="h-[32px] sm:h-[36px] bg-white border-t border-black/5 p-2 flex items-center gap-2">

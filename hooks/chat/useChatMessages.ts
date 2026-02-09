@@ -54,10 +54,19 @@ export function useChatMessages(chatId: string | null) {
 
         if (newMessages.length > 0) {
             setHistoricalMessages(prev => {
-                const seen = new Set(prev.map(m => m.id));
-                const uniqueNew = newMessages.filter(m => !seen.has(m.id));
-                if (uniqueNew.length === 0) return prev;
-                return [...uniqueNew, ...prev];
+                const map = new Map(prev?.map(m => [m?.id, m]));
+                let hasChanges = false;
+                
+                newMessages.forEach(m => {
+                    const existing = map.get(m?.id);
+                    if (!existing || JSON.stringify(existing) !== JSON.stringify(m)) {
+                        map.set(m?.id, m);
+                        hasChanges = true;
+                    }
+                });
+                
+                if (!hasChanges) return prev;
+                return Array.from(map.values());
             });
         }
 
@@ -75,29 +84,41 @@ export function useChatMessages(chatId: string | null) {
 
     // Consolidate messages using useMemo
     const messages = useMemo(() => {
-        const combined = [...realtimeMessages, ...historicalMessages];
-        if (combined.length === 0) return [];
+        const idMap = new Map<string, MessageResponse>();
+        const clientIdMap = new Map<string, MessageResponse>();
 
-        const seenIds = new Set<string>();
-        const seenClientIds = new Set<string>();
-        
-        return combined
+        const addMessage = (m: MessageResponse) => {
+            if (!m) return;
+            // Check if we already have this message by ID or ClientID
+            const existing = (m?.id && idMap.get(m?.id)) || (m?.clientId && clientIdMap.get(m?.clientId));
+            
+            // Merge: preserve fields from existing, but overwrite with new data
+            const merged = existing ? { ...existing, ...m } : m;
+            
+            if (merged?.id) idMap.set(merged?.id, merged);
+            if (merged.clientId) clientIdMap.set(merged.clientId, merged);
+        };
+
+        // Process historical first, then realtime to allow overwriting/merging
+        historicalMessages.forEach(addMessage);
+        realtimeMessages.forEach(addMessage);
+
+        // Deduplicate object references using a Set
+        const uniqueMessages = new Set<MessageResponse>([
+            ...idMap.values(),
+            ...clientIdMap.values()
+        ]);
+
+        return Array.from(uniqueMessages)
             .sort((a, b) => {
-                const aIsTemp = a.id.startsWith('temp-');
-                const bIsTemp = b.id.startsWith('temp-');
-                if (aIsTemp !== bIsTemp) return aIsTemp ? 1 : -1;
-                return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-            })
-            .filter((m) => {
-                if (!m?.id) return false;
-                if (seenIds.has(m.id)) return false;
-                if (m.clientId && seenClientIds.has(m.clientId)) return false;
+                const aTime = new Date(a?.createdAt).getTime();
+                const bTime = new Date(b?.createdAt).getTime();
                 
-                seenIds.add(m.id);
-                if (m.clientId) seenClientIds.add(m.clientId);
-                return true;
-            })
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+                if (aTime === bTime) {
+                    return (a?.clientId || a?.id || '').localeCompare(b?.clientId || b?.id || '');
+                }
+                return aTime - bTime;
+            });
     }, [historicalMessages, realtimeMessages]);
 
     const allMessagesRef = useRef<MessageResponse[]>([]);

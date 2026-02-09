@@ -4,6 +4,8 @@ import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { MessageResponse, TypingUser } from '@/types/chatType/messageType';
+import { useDispatch } from 'react-redux';
+import { chatApi } from '@/lib/api/chatApi';
 
 interface UseChatSocketProps {
     socket: Socket | null;
@@ -36,32 +38,34 @@ export function useChatSocket({
     );
 
     const handleTyping = useCallback((data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
-        if (data.chatId === chatId && data.userId !== currentUserId) {
+        if (data?.chatId === chatId && data?.userId !== currentUserId) {
             setTypingUsers((prev) => {
-                if (data.isTyping) {
-                    if (remoteTypingTimersRef.current[data.userId]) {
-                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
+                if (data?.isTyping) {
+                    if (remoteTypingTimersRef.current[data?.userId]) {
+                        clearTimeout(remoteTypingTimersRef.current[data?.userId]);
                     }
 
-                    remoteTypingTimersRef.current[data.userId] = setTimeout(() => {
-                        setTypingUsers(curr => curr.filter(u => u.userId !== data.userId));
-                        delete remoteTypingTimersRef.current[data.userId];
+                    remoteTypingTimersRef.current[data?.userId] = setTimeout(() => {
+                        setTypingUsers(curr => curr.filter(u => u?.userId !== data?.userId));
+                        delete remoteTypingTimersRef.current[data?.userId];
                     }, 5000);
 
-                    if (!prev.some(u => u.userId === data.userId)) {
-                        return [...prev, { userId: data.userId, displayName: data.displayName }];
+                    if (!prev.some(u => u?.userId === data?.userId)) {
+                        return [...prev, { userId: data?.userId, displayName: data?.displayName }];
                     }
                     return prev;
                 } else {
-                    if (remoteTypingTimersRef.current[data.userId]) {
-                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
-                        delete remoteTypingTimersRef.current[data.userId];
+                    if (remoteTypingTimersRef.current[data?.userId]) {
+                        clearTimeout(remoteTypingTimersRef.current[data?.userId]);
+                        delete remoteTypingTimersRef.current[data?.userId];
                     }
-                    return prev.filter((u) => u.userId !== data.userId);
+                    return prev.filter((u) => u?.userId !== data?.userId);
                 }
             });
         }
     }, [chatId, currentUserId]);
+
+    const dispatch = useDispatch();
 
     useEffect(() => {
         if (!socket || !isConnected || !chatId) return;
@@ -69,15 +73,16 @@ export function useChatSocket({
         console.log('[useChatSocket] Registering listeners for:', chatId);
 
         const handleNewMessage = (message: MessageResponse) => {
-            if (message.chatId === chatId) {
-                if (message.senderId !== currentUserId) {
+            // console.log('[useChatSocket] Received chat:message:new:', message);
+            if (message?.chatId === chatId) {
+                if (message?.senderId !== currentUserId) {
                     markAsRead(message.id);
                 }
 
                 setRealtimeMessages((prev) => {
-                    if (prev.some(m => m.id === message.id)) return prev;
-                    if (message.clientId) {
-                        const optimisticIndex = prev.findIndex(m => m.clientId === message.clientId);
+                    if (prev.some(m => m?.id === message?.id)) return prev;
+                    if (message?.clientId) {
+                        const optimisticIndex = prev.findIndex(m => m?.clientId === message?.clientId);
                         if (optimisticIndex !== -1) {
                             return prev.map((m, i) => i === optimisticIndex ? message : m);
                         }
@@ -88,45 +93,50 @@ export function useChatSocket({
         };
 
         const handleMessageUpdated = (updatedMessage: MessageResponse) => {
-            if (updatedMessage.chatId === chatId) {
+            console.log('[useChatSocket] Received chat:message:updated:', updatedMessage);
+            if (updatedMessage?.chatId === chatId) {
+                // Update local state
                 setRealtimeMessages((prev) => {
-                    const exists = prev.some(m => m.id === updatedMessage.id);
+                    const exists = prev.some(m => m?.id === updatedMessage?.id);
                     if (exists) {
-                        return prev.map((m) => (m.id === updatedMessage.id ? updatedMessage : m));
+                        return prev.map((m) => (m?.id === updatedMessage?.id ? updatedMessage : m));
                     }
                     return [...prev, updatedMessage];
                 });
+
+                // Invalidate query cache to ensure consistency across the app
+                dispatch(chatApi.util.invalidateTags([{ type: 'ChatMessages', id: chatId }]));
             }
         };
 
         const handleDelivered = (data: { messageId: string; userId: string; deliveredAt: string }) => {
             setRealtimeMessages((prev) => {
-                const existing = prev.find(m => m.id === data.messageId) || allMessagesRef.current.find(m => m.id === data.messageId);
+                const existing = prev.find(m => m?.id === data?.messageId) || allMessagesRef.current.find(m => m?.id === data?.messageId);
                 if (!existing) return prev;
 
-                const alreadyDelivered = existing.deliveredTo?.includes(data.userId);
+                const alreadyDelivered = existing?.deliveredTo?.includes(data?.userId);
                 const updated = {
                     ...existing,
-                    deliveredTo: alreadyDelivered ? existing.deliveredTo : [...(existing.deliveredTo || []), data.userId]
+                    deliveredTo: alreadyDelivered ? existing?.deliveredTo : [...(existing?.deliveredTo || []), data?.userId]
                 };
 
-                const isInRealtime = prev.some(m => m.id === data.messageId);
+                const isInRealtime = prev.some(m => m?.id === data?.messageId);
                 return isInRealtime 
-                    ? prev.map(m => m.id === data.messageId ? updated : m)
+                    ? prev.map(m => m?.id === data?.messageId ? updated : m)
                     : [...prev, updated];
             });
         };
 
         const handleMessageDeleted = (data: { messageId: string; chatId: string }) => {
-            if (data.chatId === chatId) {
-                setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data.messageId));
+            if (data?.chatId === chatId) {
+                setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data?.messageId));
             }
         };
     
         const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string; isReadByAll?: boolean }) => {
             setRealtimeMessages((prev) => {
                 const allSorted = allMessagesRef.current;
-                const readIndex = allSorted.findIndex(m => m.id === data.messageId);
+                const readIndex = allSorted.findIndex(m => m?.id === data?.messageId);
                 if (readIndex === -1) return prev;
 
                 const updates: MessageResponse[] = [];
@@ -134,23 +144,23 @@ export function useChatSocket({
 
                 for (let i = 0; i <= readIndex; i++) {
                     const m = allSorted[i];
-                    if (m.senderId === currentUserId && !m.readBy?.includes(data.userId)) {
+                    if (m?.senderId === currentUserId && !m?.readBy?.includes(data?.userId)) {
                         updates.push({
                             ...m,
-                            readBy: [...(m.readBy || []), data.userId],
+                            readBy: [...(m?.readBy || []), data?.userId],
                             readByInfo: {
-                                ...m.readByInfo,
-                                readByUsers: [...(m.readByInfo?.readByUsers || []), { id: data.userId, displayName: data.displayName || 'Team Member' }],
-                                isReadByAll: data.isReadByAll ?? true
+                                ...m?.readByInfo,
+                                readByUsers: [...(m?.readByInfo?.readByUsers || []), { id: data?.userId, displayName: data?.displayName || 'Team Member' }],
+                                isReadByAll: data?.isReadByAll ?? true
                             }
                         });
                         changed = true;
-                    } else if (m.id === data.messageId && m.readByInfo?.isReadByAll !== data.isReadByAll) {
+                    } else if (m?.id === data?.messageId && m?.readByInfo?.isReadByAll !== data?.isReadByAll) {
                          updates.push({
                             ...m,
                             readByInfo: {
-                                ...m.readByInfo,
-                                isReadByAll: data.isReadByAll ?? m.readByInfo?.isReadByAll
+                                ...m?.readByInfo,
+                                isReadByAll: data?.isReadByAll ?? m?.readByInfo?.isReadByAll
                             }
                         });
                         changed = true;
@@ -158,8 +168,8 @@ export function useChatSocket({
                 }
 
                 if (!changed) return prev;
-                const updatedIds = new Set(updates.map(u => u.id));
-                return [...prev.filter(m => !updatedIds.has(m.id)), ...updates];
+                const updatedIds = new Set(updates.map(u => u?.id));
+                return [...prev.filter(m => !updatedIds.has(m?.id)), ...updates];
             });
         };
 
@@ -172,11 +182,11 @@ export function useChatSocket({
 
         // Subscription logic
         socket.emit('chat:subscribe', { chatId }, (res: { status: string; error?: string }) => {
-            if (res.status === 'subscribed' || res.status === 'ok') {
+            if (res?.status === 'subscribed' || res?.status === 'ok') {
                 setIsSubscribed(true);
-            } else if (res.error) {
-                console.error('[useChatSocket] Subscription error:', res.error);
-                toast.error('Failed to join chat', { description: res.error });
+            } else if (res?.error) {
+                console.error('[useChatSocket] Subscription error:', res?.error);
+                toast.error('Failed to join chat', { description: res?.error });
             }
         });
 
@@ -195,7 +205,7 @@ export function useChatSocket({
             socket.emit('chat:unsubscribe', { chatId });
             setIsSubscribed(false);
         };
-    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, setRealtimeMessages, allMessagesRef]);
+    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, setRealtimeMessages, allMessagesRef, dispatch]);
 
     const startTyping = useCallback(() => {
         if (!socket || !isConnected || !chatId) return;

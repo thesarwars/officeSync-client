@@ -92,8 +92,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             setIsSending(true);
             try {
                 let attachmentIds: string[] = [];
-                if (files.length > 0) {
-                    const uploadPromises = files.map(file => {
+                if (files?.length > 0) {
+                    const uploadPromises = files?.map(file => {
                         const formData = new FormData();
                         formData.append('file', file);
                         return uploadFile(formData).unwrap();
@@ -103,11 +103,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 }
 
                 // Use optimistic edit
-                const result = await editMessage(editingMessage.id, text, attachmentIds.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                const messageId = editingMessage.id;
+                setEditingMessage(null);
                 
-                // If edit succeeded (no result returned), close edit mode
-                if (!result) {
-                    setEditingMessage(null);
+                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                
+                // If edit failed (result returned), we could potentially restore edit mode,
+                // but useChatOptimistic already handled the rollback of the message content.
+                if (result) {
+                    console.log("[ChatWindow] Edit failed, message was rolled back");
                 }
             } catch (error) {
                 console.error("Failed to edit message:", error);

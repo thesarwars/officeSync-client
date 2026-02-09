@@ -110,7 +110,11 @@ export const chatApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: (_result, _error, { chatId }) => [{ type: "Chat", id: chatId }, "Chat"],
+      invalidatesTags: (_result, _error, { chatId }) => [
+        { type: "Chat", id: chatId }, 
+        "Chat", 
+        { type: "ChatMessages", id: chatId }
+      ],
     }),
 
     deleteMessage: builder.mutation({
@@ -118,7 +122,11 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${chatId}/messages/${messageId}`,
         method: "DELETE",
       }),
-      invalidatesTags: (_result, _error, { chatId }) => [{ type: "Chat", id: chatId }, "Chat"],
+      invalidatesTags: (_result, _error, { chatId }) => [
+        { type: "Chat", id: chatId }, 
+        "Chat", 
+        { type: "ChatMessages", id: chatId }
+      ],
     }),
   }),
 });

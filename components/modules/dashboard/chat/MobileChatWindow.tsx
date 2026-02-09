@@ -98,20 +98,23 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
             setIsSending(true);
             try {
                 let attachmentIds: string[] = [];
-                if (files.length > 0) {
+                if (files?.length > 0) {
                     const uploadPromises = files.map(file => {
                         const formData = new FormData();
                         formData.append('file', file);
                         return uploadFile(formData).unwrap();
                     });
                     const responses = await Promise.all(uploadPromises);
-                    attachmentIds = responses.map((res: any) => res?.data?.id || res?.fileId || "");
+                    attachmentIds = responses?.map((res: any) => res?.data?.id || res?.fileId || "");
                 }
 
                 // Use optimistic edit
-                const result = await editMessage(editingMessage?.id, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
-                if (!result) {
-                    setEditingMessage(null);
+                const messageId = editingMessage?.id;
+                setEditingMessage(null);
+
+                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                if (result) {
+                    console.log("[MobileChatWindow] Edit failed, message was rolled back");
                 }
             } catch (error) {
                 console.error("Failed to edit message:", error);
@@ -138,7 +141,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                     const formData = new FormData();
                     formData.append('file', file);
                     const res = await uploadFile(formData).unwrap();
-                    const fileId = res.data?.id || res.fileId;
+                    const fileId = res.data?.id || res?.fileId;
                     
                     if (fileId) {
                         uploadResults[index] = fileId;
@@ -154,7 +157,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                     hasFailures = true;
                     updateMessageMetadata(clientId, {
                         uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
-                            Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'failed' } : f) : prev
+                            Array.isArray(prev) ? prev?.map((f) => f?.id === tempId ? { ...f, status: 'failed' } : f) : prev
                     });
                 }
             });

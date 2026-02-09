@@ -24,24 +24,30 @@ export function useChatOptimistic({
         editMessageMutation: any
     ) => {
         // Find the original message
-        const originalMessage = allMessagesRef.current.find(m => m.id === messageId);
+        const originalMessage = allMessagesRef.current.find(m => m?.id === messageId);
         if (!originalMessage) {
             console.warn('[useChatOptimistic] editMessage: message not found:', messageId);
             return;
         }
 
         // Optimistically update the message
-        setRealtimeMessages(prev => prev.map(m => 
-            m.id === messageId 
-                ? { 
-                    ...m, 
-                    body: newBody, 
-                    attachments: attachments || m.attachments,
-                    isEdited: true, 
-                    editedAt: new Date().toISOString() 
-                }
-                : m
-        ));
+        // If it's in realtimeMessages, it'll be updated; if it's in historical, 
+        // it'll be ADDED to realtimeMessages and thus OVERWRITE historical in the merging logic.
+        const updatedMessage = { 
+            ...originalMessage, 
+            body: newBody, 
+            attachments: attachments || originalMessage.attachments,
+            isEdited: true, 
+            editedAt: new Date().toISOString() 
+        };
+
+        setRealtimeMessages(prev => {
+            const exists = prev.some(m => m?.id === messageId);
+            if (exists) {
+                return prev.map(m => m?.id === messageId ? updatedMessage : m);
+            }
+            return [...prev, updatedMessage];
+        });
 
         try {
             await editMessageMutation({ 
@@ -54,12 +60,13 @@ export function useChatOptimistic({
             }).unwrap();
             
             toast.success('Message updated');
+            return null; // Success
         } catch (error) {
             console.error('[useChatOptimistic] Failed to edit message:', error);
             
             // Rollback on failure
-            setRealtimeMessages(prev => prev.map(m => 
-                m.id === messageId ? originalMessage : m
+            setRealtimeMessages(prev => prev?.map(m => 
+                m?.id === messageId ? originalMessage : m
             ));
             
             toast.error('Failed to update message', {
@@ -76,14 +83,14 @@ export function useChatOptimistic({
         messageId: string, 
         deleteMessageMutation: any
     ) => {
-        const originalMessage = allMessagesRef.current.find(m => m.id === messageId);
+        const originalMessage = allMessagesRef.current.find(m => m?.id === messageId);
         if (!originalMessage) {
             console.warn('[useChatOptimistic] deleteMessage: message not found:', messageId);
             return;
         }
 
         // Optimistically remove the message
-        setRealtimeMessages(prev => prev.filter(m => m.id !== messageId));
+        setRealtimeMessages(prev => prev?.filter(m => m?.id !== messageId));
 
         try {
             await deleteMessageMutation({ chatId, messageId }).unwrap();
@@ -94,8 +101,8 @@ export function useChatOptimistic({
             // Rollback on failure - restore the message
             setRealtimeMessages(prev => {
                 const messages = [...prev, originalMessage];
-                return messages.sort((a, b) => 
-                    new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+                return messages?.sort((a, b) => 
+                    new Date(a?.createdAt).getTime() - new Date(b?.createdAt).getTime()
                 );
             });
             

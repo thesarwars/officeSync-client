@@ -101,7 +101,6 @@ const MessageList: React.FC<MessageListProps> = ({
         <div 
             ref={chatContainerRef}
             className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 sm:space-y-3 bg-white relative"
-            style={{ overflowAnchor: 'none' }}
         >
             {/* Sentinel for infinite scroll */}
             <div ref={observerRef} className="h-1" />

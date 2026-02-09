@@ -72,8 +72,12 @@ export function useChatScroll({
 
                 if (isPrepend) {
                     // Prepend/Pagination maintenance
+                    // Only adjust manually if the browser didn't handle it via scroll-anchoring
+                    // However, many browsers still struggle with prepend anchoring in overflow containers
                     const scrollDiff = container.scrollHeight - lastScrollHeightRef.current;
-                    container.scrollTop = container.scrollTop + scrollDiff;
+                    if (scrollDiff > 0) {
+                        container.scrollTop = container.scrollTop + scrollDiff;
+                    }
                 } else {
                     // Append/New Message logic
                     const isNearBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 200;
@@ -93,7 +97,12 @@ export function useChatScroll({
             lastScrollHeightRef.current = container.scrollHeight;
             newestMessageIdRef.current = messages[messages.length - 1]?.id || null;
         } else {
-            // Keep scroll height updated even if message count didn't change (e.g. content updates)
+            // Keep scroll height updated even if message count didn't change (e.g. content updates like attachments loading)
+            // If we are at the bottom, stay at the bottom
+            const isNearBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+            if (isNearBottom && container.scrollHeight > lastScrollHeightRef.current) {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'instant' });
+            }
             lastScrollHeightRef.current = container.scrollHeight;
             newestMessageIdRef.current = messages[messages.length - 1]?.id || null;
         }

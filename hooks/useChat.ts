@@ -151,7 +151,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
     // Triggered when uploads are done
     const finalizeMessage = useCallback((clientId: string, attachmentIds: string[]) => {
         // Find message by clientId to get body and other properties
-        const msg = allMessagesRef.current.find(m => m.clientId === clientId);
+        const msg = allMessagesRef.current.find(m => m?.clientId === clientId);
         if (!msg) {
             console.warn('[useChat] finalizeMessage: message not found for clientId:', clientId);
             return;
@@ -162,7 +162,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
         // Update local state to reflect final state
         setRealtimeMessages(prev => prev.map(m => 
-            m.clientId === clientId 
+            m?.clientId === clientId 
                 ? { ...m, attachments: attachmentIds, metadata: { ...m.metadata, isPending: false } } 
                 : m
         ));
@@ -170,7 +170,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
     const updateMessageMetadata = useCallback((clientId: string, metadataUpdates: any) => {
         setRealtimeMessages(prev => prev.map(m => {
-            if (m.clientId !== clientId) return m;
+            if (m?.clientId !== clientId) return m;
 
             // Handle functional updates for individual metadata keys if provided
             const updatedMetadata = { ...m.metadata };

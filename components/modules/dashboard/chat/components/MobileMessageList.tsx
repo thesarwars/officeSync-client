@@ -102,7 +102,6 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
         <div 
             ref={chatContainerRef}
             className="flex-1 overflow-y-auto px-4 py-6 space-y-4 bg-gray-50/30 relative"
-            style={{ overflowAnchor: 'none' }}
         >
             {/* Sentinel for infinite scroll */}
             <div ref={observerRef} className="h-1" />
@@ -118,8 +117,8 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
                 const isCurrentUser = message?.senderId === currentUserId;
                 const showTimestamp = !!(
                     index === 0 ||
-                    (new Date(messages[index - 1].createdAt).getTime() < 
-                     new Date(message.createdAt).getTime() - 15 * 60 * 1000) // Show timestamp if > 15 mins gap
+                    (new Date(messages[index - 1]?.createdAt).getTime() < 
+                     new Date(message?.createdAt).getTime() - 15 * 60 * 1000) // Show timestamp if > 15 mins gap
                 );
 
                 return (

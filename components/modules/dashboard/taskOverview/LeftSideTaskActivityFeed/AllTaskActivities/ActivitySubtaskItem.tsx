@@ -51,19 +51,19 @@ const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
       {/* Right side: Label, Project, Dates, Assignees */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 overflow-x-auto scrollbar-hide">
         {/* Labels badges */}
-        {task?.labels && Array.isArray(task.labels) && task.labels.map((label) => {
-          const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+        {task?.labels && Array.isArray(task?.labels) && task?.labels?.map((label) => {
+          const Icon = label?.icon ? getLibraryIcon(label?.icon) : null;
           return (
             <div 
-              key={label.id}
+              key={label?.id}
               className="flex items-center gap-1.5 sm:gap-2 border border-gray-200 hover:bg-blue-50 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm md:text-base text-gray-950 whitespace-nowrap shrink-0"
-              style={{ borderColor: label.color }}
+              style={{ borderColor: label?.color }}
             >
               {Icon && React.createElement(Icon, { 
                 className: "w-4 h-4",
-                style: { color: label.color }
+                style: { color: label?.color }
               })}
-              <span style={{ color: label.color }}>{label.name}</span>
+              <span style={{ color: label?.color }}>{label?.name}</span>
             </div>
           );
         })}

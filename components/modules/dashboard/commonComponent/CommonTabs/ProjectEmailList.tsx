@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useUnlinkEmailFromProjectMutation } from "@/lib/api/projectsApi";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { useRole } from "@/hooks/useRole";
 
 interface ProjectEmailListProps {
   emails: Array<{
@@ -43,6 +44,7 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
   projectId,
   onEmailClick,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
   const [unlinkEmail, { isLoading: isUnlinking }] =
     useUnlinkEmailFromProjectMutation();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -103,8 +105,8 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-gray-900 truncate">
-                        {email?.conversation?.from?.name ||
-                          email?.conversation?.from?.email ||
+                        {email?.linkedBy?.displayName ||
+                          email?.linkedBy?.email ||
                           "Unknown Sender"}
                       </h3>
                       {!email?.conversation?.isRead && (
@@ -112,26 +114,28 @@ const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
                       )}
                     </div>
                     <span className="text-xs text-gray-500">
-                      {email?.conversation?.receivedDateTime &&
-                        moment(email?.conversation?.receivedDateTime).format(
+                      {email?.linkedAt &&
+                        moment(email?.linkedAt).format(
                           "ddd, MMM D, hh:mm A"
                         )}
                     </span>
                   </div>
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleUnlinkClick(
-                        email?.conversation?.id,
-                        email?.conversation?.subject
-                      );
-                    }}
-                    className="shrink-0 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200 hover:border-red-300"
-                    title="Unlink email"
-                  >
-                    Unlink
-                  </button>
+                  { (isAdminOrOwner || (isMember && user?.id === email?.linkedBy?.id)) && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleUnlinkClick(
+                          email?.conversation?.id,
+                          email?.conversation?.subject
+                        );
+                      }}
+                      className="shrink-0 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200 hover:border-red-300"
+                      title="Unlink email"
+                    >
+                      Unlink
+                    </button>
+                  )}
                 </div>
 
                 <div

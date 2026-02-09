@@ -34,7 +34,7 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
     }
   }, [isOpen]);
 
-  const currentStatus = statuses.find(s => s.name.toLowerCase().replace(/[^a-z]/g, '') === value);
+  const currentStatus = statuses?.find(s => s.name.toLowerCase().replace(/[^a-z]/g, '') === value);
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -50,7 +50,7 @@ const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
         <div className="absolute top-full left-0 mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50 min-w-[140px]">
           {statuses?.map((status) => (
             <div
-              key={status.id}
+              key={status?.id}
               onClick={() => {
                 onSelect(status?.name.toLowerCase().replace(/[^a-z]/g, ''));
                 setIsOpen(false);

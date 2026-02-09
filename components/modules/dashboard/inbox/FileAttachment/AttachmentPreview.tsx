@@ -34,14 +34,14 @@ const AttachmentPreview = ({
     return <IoDocument className="w-4 h-4 text-gray-500" />;
   };
 
-  if (attachments.length === 0) return null;
+  if (attachments?.length === 0) return null;
 
   return (
     <div className="border-t border-gray-200 p-3 bg-gray-50 rounded-md">
       <div className="flex flex-wrap gap-2">
         {attachments?.map((attachment) => (
           <div
-            key={attachment.id}
+            key={attachment?.id}
             className="flex items-center gap-2 bg-white border border-gray-200 rounded-md p-2 text-sm"
           >
             {getFileIcon(attachment?.type)}
@@ -54,7 +54,7 @@ const AttachmentPreview = ({
               </div>
             </div>
             <button
-              onClick={() => onRemove(attachment.id)}
+              onClick={() => onRemove(attachment?.id)}
               className="p-1 hover:bg-gray-100 rounded"
               title="Remove attachment"
             >

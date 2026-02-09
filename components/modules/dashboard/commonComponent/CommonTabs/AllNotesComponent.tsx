@@ -21,6 +21,7 @@ import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal
 import AddNoteModal from "../AddNoteModal/AddNoteModal";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
+import { useRole } from "@/hooks/useRole";
 
 interface Note {
   id: string;
@@ -48,6 +49,7 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
   entityId,
   entityType,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedNote, setSelectedNote] = useState<{
@@ -154,8 +156,10 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
   return (
     <div className="bg-white">
       <div className="divide-y divide-gray-100">
-        {notes?.map((note: Note) => (
-          <div key={note?.id} className="p-4 hover:bg-gray-50 transition-colors">
+        {notes?.map((note: Note) => {
+          const canManage = isAdminOrOwner || (isMember && user?.id === note?.author?.id);
+          return (
+            <div key={note?.id} className="p-4 hover:bg-gray-50 transition-colors">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden relative">
                 {note?.author?.avatarUrl ? (
@@ -182,47 +186,49 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                     </span>
                   </div>
 
-                  <div className="relative">
-                    <button
-                      onClick={() =>
-                        setActiveDropdown(
-                          activeDropdown === note?.id ? null : note.id
-                        )
-                      }
-                      className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
-                    >
-                      <BsThreeDotsVertical className="w-4 h-4" />
-                    </button>
+                  {canManage && (
+                    <div className="relative">
+                      <button
+                        onClick={() =>
+                          setActiveDropdown(
+                            activeDropdown === note?.id ? null : note.id
+                          )
+                        }
+                        className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
+                      >
+                        <BsThreeDotsVertical className="w-4 h-4" />
+                      </button>
 
-                    {activeDropdown === note?.id && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-10"
-                          onClick={() => setActiveDropdown(null)}
-                        />
-                        <div className="absolute right-0 mt-1 z-20 w-36 bg-white rounded-lg shadow-lg border border-gray-200 py-1 overflow-hidden">
-                          <button
-                            onClick={() =>
-                              openEditModal({ id: note?.id, body: note?.body })
-                            }
-                            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                          >
-                            <FiEdit className="w-4 h-4" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            onClick={() =>
-                              openDeleteModal({ id: note?.id, body: note?.body })
-                            }
-                            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                          >
-                            <AiOutlineDelete className="w-4 h-4" />
-                            <span>Delete</span>
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                      {activeDropdown === note?.id && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-10"
+                            onClick={() => setActiveDropdown(null)}
+                          />
+                          <div className="absolute right-0 mt-1 z-20 w-36 bg-white rounded-lg shadow-lg border border-gray-200 py-1 overflow-hidden">
+                            <button
+                              onClick={() =>
+                                openEditModal({ id: note?.id, body: note?.body })
+                              }
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                            >
+                              <FiEdit className="w-4 h-4" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              onClick={() =>
+                                openDeleteModal({ id: note?.id, body: note?.body })
+                              }
+                              className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              <AiOutlineDelete className="w-4 h-4" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="text-sm text-gray-700 leading-relaxed max-w-none">
@@ -230,8 +236,9 @@ const AllNotesComponent: React.FC<AllNotesComponentProps> = ({
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
 
       {/* Delete Confirmation Modal */}

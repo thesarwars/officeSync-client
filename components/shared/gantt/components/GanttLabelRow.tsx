@@ -32,8 +32,8 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(event.activeFrom);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(event.activeTo);
   
-  const currentStart = new Date(baseStart);
-  const currentEnd = new Date(baseEnd);
+  const currentStart = new Date(baseStart || new Date());
+  const currentEnd = new Date(baseEnd || new Date());
 
   if (isDragging) {
     if (draggingType === "move") {
@@ -90,7 +90,7 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
             <div className="w-2 h-2 rounded-full bg-white" />
           )}
         </div>
-        <span className="text-[12px] font-medium text-gray-700 truncate">{label.name}</span>
+        <span className="text-[12px] font-medium text-gray-700 truncate">{label?.name}</span>
 
         <div 
           className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"

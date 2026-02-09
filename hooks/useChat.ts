@@ -11,13 +11,25 @@ export function useChat(chatId: string | null, currentUserId: string) {
     const [realtimeMessages, setRealtimeMessages] = useState<MessageResponse[]>([]);
     const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
     const [isSubscribed, setIsSubscribed] = useState(false);
+
     const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+     const remoteTypingTimersRef = useRef<Record<string, NodeJS.Timeout>>({});
 
     // Fetch initial messages
     const { data: initialMessagesData, isFetching: isFetchingMessages } = useGetChatMessagesQuery(
         { id: chatId as string },
         { skip: !chatId }
     );
+
+
+ useEffect(() => {
+        return () => {
+            if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);          
+            Object.values(remoteTypingTimersRef.current).forEach(clearTimeout);
+            remoteTypingTimersRef.current = {};
+        };
+    }, []);
+
 
     // Consolidate messages using useMemo
     const messages = useMemo(() => {
@@ -28,19 +40,16 @@ export function useChat(chatId: string | null, currentUserId: string) {
         ) as MessageResponse[];
 
         const combined = [...history, ...realtimeMessages];
+        if (combined.length === 0) return [];
+
         const seen = new Set<string>();
-        
-        const sorted = combined
+        return combined
             .filter((m) => {
-                if (!m?.id) return false;
-                if (seen.has(m.id)) return false;
+                if (!m?.id || seen.has(m.id)) return false;
                 seen.add(m.id);
                 return true;
             })
             .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        
-        console.log(`[useChat] messages updated. history=${history.length}, realtime=${realtimeMessages.length}, total=${sorted.length}`);
-        return sorted;
     }, [initialMessagesData, realtimeMessages]);
 
     // Global debug listener
@@ -84,6 +93,38 @@ export function useChat(chatId: string | null, currentUserId: string) {
         };
     }, [socket, isConnected, chatId]);
 
+    const handleTyping = useCallback((data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
+        if (data.chatId === chatId && data.userId !== currentUserId) {
+            setTypingUsers((prev) => {
+                const isAlreadyInList = prev.some((u) => u.userId === data.userId);
+
+                if (data.isTyping) {
+                    // if user is already in the list, clear the timer and start a new one
+                    if (remoteTypingTimersRef.current[data.userId]) {
+                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
+                    }
+
+                    remoteTypingTimersRef.current[data.userId] = setTimeout(() => {
+                        setTypingUsers(curr => curr.filter(u => u.userId !== data.userId));
+                        delete remoteTypingTimersRef.current[data.userId];
+                    }, 5000);
+
+                    if (!isAlreadyInList) {
+                        return [...prev, { userId: data.userId, displayName: data.displayName }];
+                    }
+                    return prev;
+                } else {
+                    // if user is typing stop event, clear the timer
+                    if (remoteTypingTimersRef.current[data.userId]) {
+                        clearTimeout(remoteTypingTimersRef.current[data.userId]);
+                        delete remoteTypingTimersRef.current[data.userId];
+                    }
+                    return prev.filter((u) => u.userId !== data.userId);
+                }
+            });
+        }
+    }, [chatId, currentUserId]);
+
     // Listen for socket events
     useEffect(() => {
         if (!socket || !isConnected || !chatId) return;
@@ -114,28 +155,28 @@ export function useChat(chatId: string | null, currentUserId: string) {
             }
         };
 
-        const handleTyping = (data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
-            console.log('[useChat] Incoming chat:typing:', data);
-            if (data.chatId === chatId && data.userId !== currentUserId) {
-                setTypingUsers((prev) => {
-                    if (data.isTyping) {
-                        if (!prev.some((u) => u?.userId === data?.userId)) {
-                            return [...prev, { userId: data?.userId, displayName: data?.displayName }];
-                        }
-                        return prev;
-                    } else {
-                        return prev.filter((u) => u?.userId !== data?.userId);
-                    }
-                });
+        // const handleTyping = (data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
+        //     console.log('[useChat] Incoming chat:typing:', data);
+        //     if (data.chatId === chatId && data.userId !== currentUserId) {
+        //         setTypingUsers((prev) => {
+        //             if (data.isTyping) {
+        //                 if (!prev.some((u) => u?.userId === data?.userId)) {
+        //                     return [...prev, { userId: data?.userId, displayName: data?.displayName }];
+        //                 }
+        //                 return prev;
+        //             } else {
+        //                 return prev.filter((u) => u?.userId !== data?.userId);
+        //             }
+        //         });
 
-                if (data.isTyping) {
-                    setTimeout(() => {
-                        setTypingUsers((prev) => prev.filter((u) => u?.userId !== data?.userId));
-                    }, 5000);
-                }
-            }
-        };
-
+        //         if (data.isTyping) {
+        //             setTimeout(() => {
+        //                 setTypingUsers((prev) => prev.filter((u) => u?.userId !== data?.userId));
+        //             }, 5000);
+        //         }
+        //     }
+        // };
+        
         const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string }) => {
             console.log('[useChat] Incoming chat:read-receipt:', data);
             setRealtimeMessages((prev) =>
@@ -171,7 +212,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
             socket.off('chat:typing', handleTyping);
             socket.off('chat:read-receipt', handleReadReceipt);
         };
-    }, [socket, isConnected, chatId, currentUserId]);
+    }, [socket, isConnected, chatId, currentUserId, handleTyping]);
 
     // Send message via WebSocket
     const sendMessage = useCallback(

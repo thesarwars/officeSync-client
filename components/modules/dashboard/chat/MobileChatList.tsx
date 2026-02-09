@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState,  useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Loader2 } from "lucide-react";
 import { ChatListItem } from "./ChatListItem";
@@ -24,6 +25,10 @@ export const MobileChatList: React.FC = () => {
     const [memberPage, setMemberPage] = useState(1);
     const [allChats, setAllChats] = useState<Chat[]>([]);
     const [allMembers, setAllMembers] = useState<ChatParticipant[]>([]);
+
+    const [prevSearch, setPrevSearch] = useState(debouncedSearch);
+    const [processedChatsData, setProcessedChatsData] = useState<any>(null);
+    const [processedMembersData, setProcessedMembersData] = useState<any>(null);
     
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -53,58 +58,106 @@ export const MobileChatList: React.FC = () => {
     });
 
     // Handle search reset
-    useEffect(() => {
-        setTimeout(() => {
-            setChatPage(1);
-            setAllChats([]);
-            setMemberPage(1);
-            setAllMembers([]);
-        }, 0);
-    }, [debouncedSearch]);
+    // useEffect(() => {
+    //     setTimeout(() => {
+    //         setChatPage(1);
+    //         setAllChats([]);
+    //         setMemberPage(1);
+    //         setAllMembers([]);
+    //     }, 0);
+    // }, [debouncedSearch]);
+
+
+     if (debouncedSearch !== prevSearch) {
+        setPrevSearch(debouncedSearch);
+        setChatPage(1);
+        setMemberPage(1);
+        setAllChats([]);
+        setAllMembers([]);
+        setProcessedChatsData(null);
+        setProcessedMembersData(null);
+    }
 
     // Update cumulative lists
-    useEffect(() => {
-        if (chatsData?.chats) {
-            setTimeout(() => {
-                setAllChats(prev => {
-                    const currentChats = chatPage === 1 ? [] : prev;
-                    const newChats = chatsData.chats.filter(
-                        (nc: Chat) => !currentChats.some(pc => pc.id === nc.id)
-                    );
-                    return [...currentChats, ...newChats];
-                });
-            }, 0);
-        }
-    }, [chatsData, chatPage]);
+    // useEffect(() => {
+    //     if (chatsData?.chats) {
+    //         setTimeout(() => {
+    //             setAllChats(prev => {
+    //                 const currentChats = chatPage === 1 ? [] : prev;
+    //                 const newChats = chatsData?.chats?.filter(
+    //                     (nc: Chat) => !currentChats.some(pc => pc.id === nc.id)
+    //                 );
+    //                 return [...currentChats, ...newChats];
+    //             });
+    //         }, 0);
+    //     }
+    // }, [chatsData, chatPage]);
+        if (chatsData?.chats && chatsData !== processedChatsData) {
+        setProcessedChatsData(chatsData);
+        setAllChats((prev) => {
+            const base = chatPage === 1 ? [] : prev;
+            const existingIds = new Set(base.map(c => c.id));
+            const uniqueNew = chatsData.chats.filter((nc: Chat) => !existingIds.has(nc.id));
+            return [...base, ...uniqueNew];
+        });
+    }
 
-    useEffect(() => {
-        const membersList = (membersData?.data || membersData?.members || []) as ChatParticipant[];
-        const filteredList = membersList.filter(m => String(m?.id) !== String(currentUser?.id));
+    // useEffect(() => {
+    //     const membersList = (membersData?.data || membersData?.members || []) as ChatParticipant[];
+    //     const filteredList = membersList.filter(m => String(m?.id) !== String(currentUser?.id));
         
-        if (filteredList.length > 0 || membersData) {
-            setTimeout(() => {
-                setAllMembers(prev => {
-                    const currentMembers = memberPage === 1 ? [] : prev;
-                    const newMembers = filteredList.filter(
-                        (nm: ChatParticipant) => !currentMembers.some(pm => pm.id === nm.id)
-                    );
-                    return [...currentMembers, ...newMembers];
-                });
-            }, 0);
-        }
-    }, [membersData, memberPage, currentUser?.id]);
+    //     if (filteredList.length > 0 || membersData) {
+    //         setTimeout(() => {
+    //             setAllMembers(prev => {
+    //                 const currentMembers = memberPage === 1 ? [] : prev;
+    //                 const newMembers = filteredList.filter(
+    //                     (nm: ChatParticipant) => !currentMembers.some(pm => pm.id === nm.id)
+    //                 );
+    //                 return [...currentMembers, ...newMembers];
+    //             });
+    //         }, 0);
+    //     }
+    // }, [membersData, memberPage, currentUser?.id]);
+  if (membersData && membersData !== processedMembersData) {
+        setProcessedMembersData(membersData);
+        
+        const rawMembers = (membersData?.data || membersData?.members || []) as ChatParticipant[];
+        const filteredList = rawMembers.filter(m => String(m?.id) !== String(currentUser?.id));
 
-    const handleScroll = useCallback(() => {
-        if (!scrollRef.current) return;
+        setAllMembers((prev) => {
+            const base = memberPage === 1 ? [] : prev;
+            const existingIds = new Set(base.map(m => m.id));
+            const uniqueNew = filteredList.filter((nm: ChatParticipant) => !existingIds.has(nm.id));
+            return [...base, ...uniqueNew];
+        });
+    }
+
+
+
+    // const handleScroll = useCallback(() => {
+    //     if (!scrollRef.current) return;
+    //     const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    //     if (scrollTop + clientHeight >= scrollHeight - 100) {
+    //         if (activeTab === "chats" && !isFetchingChats && chatsData?.total > allChats.length) {
+    //             setChatPage(prev => prev + 1);
+    //         } else if (activeTab === "members" && !isFetchingMembers && (membersData?.total || membersData?.length) > allMembers.length) {
+    //             setMemberPage(prev => prev + 1);
+    //         }
+    //     }
+    // }, [activeTab, isFetchingChats, isFetchingMembers, chatsData, membersData, allChats.length, allMembers.length]);
+   const handleScroll = useCallback(() => {
+        if (!scrollRef.current || isFetchingChats || isFetchingMembers) return;
         const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-        if (scrollTop + clientHeight >= scrollHeight - 100) {
-            if (activeTab === "chats" && !isFetchingChats && chatsData?.total > allChats.length) {
+        if (scrollTop + clientHeight >= scrollHeight - 150) {
+            if (activeTab === "chats" && chatsData?.total > allChats.length) {
                 setChatPage(prev => prev + 1);
-            } else if (activeTab === "members" && !isFetchingMembers && (membersData?.total || membersData?.length) > allMembers.length) {
+            } else if (activeTab === "members" && (membersData?.total || membersData?.length) > allMembers.length) {
                 setMemberPage(prev => prev + 1);
             }
         }
     }, [activeTab, isFetchingChats, isFetchingMembers, chatsData, membersData, allChats.length, allMembers.length]);
+
+    // const isInitialLoading = activeTab === "chats" ? (isLoadingChats && chatPage === 1) : (isLoadingMembers && memberPage === 1);
 
     const handleChatSelect = (chatId: string) => {
         router.push(`/chat/${chatId}`);

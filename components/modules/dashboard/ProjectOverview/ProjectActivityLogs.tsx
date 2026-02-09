@@ -27,9 +27,9 @@ const ProjectActivityLogs = () => {
         if (data?.data) {
             queueMicrotask(() => {
                 setAccumulatedActivities((prev) => {
-                    if (page === 1) return data.data;
+                    if (page === 1) return data?.data;
                     const existingIds = new Set(prev.map((a) => a.id));
-                    const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
+                    const newItems = data?.data?.filter((a: ActivityLog) => !existingIds.has(a.id));
                     return [...prev, ...newItems];
                 });
             });

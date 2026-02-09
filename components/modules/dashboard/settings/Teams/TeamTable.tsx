@@ -25,7 +25,7 @@ const TeamTable: React.FC<TeamTableProps> = ({ teams, onEdit, onDelete }) => {
   // The API response doesn't show a 'status' field, so I'll default them to 'Active'.
   
   const groupedTeams = teams.reduce((acc, team) => {
-    const status = team.status || "Active";
+    const status = team?.status || "Active";
     if (!acc[status]) acc[status] = [];
     acc[status].push(team);
     return acc;
@@ -61,15 +61,15 @@ const TeamTable: React.FC<TeamTableProps> = ({ teams, onEdit, onDelete }) => {
                 }`}
               />
               <span className="text-sm font-medium text-gray-950">
-                {status} {groupTeams.length}
+                {status} {groupTeams?.length}
               </span>
             </button>
 
             {/* Team Rows */}
             {expandedGroups.includes(status) &&
-              groupTeams.map((team: any, index: number) => (
+              groupTeams?.map((team: any, index: number) => (
                 <TeamRow
-                  key={team.id}
+                  key={team?.id}
                   team={team}
                   index={index}
                   onEdit={onEdit}

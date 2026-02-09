@@ -34,12 +34,15 @@ interface ListMessagesResponse {
 
 interface EmailSidebarProps {
   searchQuery?: string;
+  folder?: "inbox" | "sentitems";
 }
 
-const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
+const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  
+  const isSentItems = folder === "sentitems";
   
   const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
 
@@ -56,8 +59,8 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
   // Create stable query key
   const queryKey = useMemo(() => 
-    `${searchQuery}|${urlFilter}`, 
-    [searchQuery, urlFilter]
+    `${searchQuery}|${urlFilter}|${folder}`, 
+    [searchQuery, urlFilter, folder]
   );
   
   // Reset when query changes (Adjustment during render)
@@ -70,12 +73,12 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
   //  Fetch emails with proper parameters
   const { data: emailData, isLoading, isFetching } = useListEmailMessagesQuery({
-    folder: "inbox",
+    folder: folder,
     search: searchQuery || undefined,
-    filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
+    filter: !isSentItems && urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
     top,
     skip: searchQuery ? undefined : skip,
-    unreadOnly: urlFilter === "Unread" ? true : undefined,
+    unreadOnly: !isSentItems && urlFilter === "Unread" ? true : undefined,
   });
 
   // Accumulate messages when data changes (Adjustment during render)
@@ -99,14 +102,16 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
     }
   }
 
-  const [markAsRead] = useMarkEmailAsReadMutation();
-  const [markAsUnread] = useMarkAsUnreadMutation();
+  const [markAsRead, { isLoading: isMarkingRead }] = useMarkEmailAsReadMutation();
+  const [markAsUnread, { isLoading: isMarkingUnread }] = useMarkAsUnreadMutation();
+  
+  const isUpdatingStatus = isMarkingRead || isMarkingUnread;
 
   //  Handle read/unread toggle
   const handleToggleReadStatus = useCallback(async (e: React.MouseEvent, email: Message) => {
     e.stopPropagation();
     
-    if (!isMountedRef.current) return;
+    if (!isMountedRef.current || isUpdatingStatus) return;
     
     try {
       if (email.isRead) {
@@ -122,7 +127,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
         console.error(err);
       }
     }
-  }, [markAsRead, markAsUnread]);
+  }, [markAsRead, markAsUnread, isUpdatingStatus]);
 
   //  Intersection Observer with proper cleanup
   const lastEmailElementRef = useCallback(
@@ -165,17 +170,18 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
   //  Handle email click
   const handleEmailClick = useCallback(async (email: Message) => {
-    router.push(`/inbox/${email.conversationId}`);
+    const basePath = isSentItems ? "/sentitems" : "/inbox";
+    router.push(`${basePath}/${email.conversationId}`);
     
-    // Automatically mark as read if it's currently unread
-    if (!email.isRead) {
+    // Automatically mark as read if it's currently unread (only for inbox)
+    if (!isSentItems && !email.isRead) {
       try {
         await markAsRead(email.id).unwrap();
       } catch (err) {
         console.error("Failed to mark email as read on click:", err);
       }
     }
-  }, [router, markAsRead]);
+  }, [router, markAsRead, isSentItems]);
 
   //  Format time helper
   const formatTime = useCallback((dateTime: string) => {
@@ -215,8 +221,11 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
   return (
     <div className="w-full bg-white rounded-lg flex flex-col h-full overflow-hidden">
       <div className="shrink-0 flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 relative">
-        <h2 className="text-base sm:text-lg font-semibold text-gray-900">Inbox</h2>
+        <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+          {isSentItems ? "Sent Items" : "Inbox"}
+        </h2>
 
+        {!isSentItems && (
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="relative">
             <div
@@ -265,6 +274,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
             )}
           </div>
         </div>
+        )}
       </div>
 
       <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin relative">
@@ -279,7 +289,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
               <div
                 key={email?.id}
                 ref={index === allMessages?.length - 1 ? lastEmailElementRef : null}
-                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email?.isRead ? "bg-blue-50/30" : ""}`}
+                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!isSentItems && !email?.isRead ? "bg-blue-50/30" : ""}`}
                 onClick={() => handleEmailClick(email)}
               >
                 <div className="flex items-start gap-2 sm:gap-3">
@@ -298,7 +308,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <p
-                        className={`text-xs sm:text-sm truncate ${!email?.isRead
+                        className={`text-xs sm:text-sm truncate ${!isSentItems && !email?.isRead
                           ? "font-bold text-gray-900"
                           : "font-medium text-gray-700"
                           }`}
@@ -306,8 +316,9 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
                         {email?.from?.name || email?.from?.email || "Unknown"}
                       </p>
                       <div className="flex items-center gap-2">
+                        {!isSentItems && (
                         <div
-                           className="group/toggle flex items-center justify-center p-1 hover:bg-white/50 rounded-full transition-all duration-200"
+                           className={`group/toggle flex items-center justify-center p-1 rounded-full transition-all duration-200 ${isUpdatingStatus ? "opacity-50 cursor-not-allowed" : "hover:bg-white/50 cursor-pointer"}`}
                            onClick={(e) => handleToggleReadStatus(e, email)}
                            title={email?.isRead ? "Mark as unread" : "Mark as read"}
                         >
@@ -317,13 +328,14 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
                              <MdOutlineMarkEmailRead className="w-3.5 h-3.5 text-blue-600 hover:text-blue-700 transition-colors" />
                            )}
                         </div>
+                        )}
                         <span className="text-[10px] sm:text-xs text-gray-500 shrink-0">
                           {formatTime(email?.receivedDateTime)}
                         </span>
                       </div>
                     </div>
                     <p
-                      className={`text-xs sm:text-sm mb-1 truncate ${!email?.isRead
+                      className={`text-xs sm:text-sm mb-1 truncate ${!isSentItems && !email?.isRead
                         ? "font-bold text-gray-900"
                         : "font-medium text-gray-800"
                         }`}

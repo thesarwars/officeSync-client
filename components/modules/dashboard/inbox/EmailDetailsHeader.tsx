@@ -263,11 +263,11 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
                             <div className="px-4 py-3 text-xs text-red-500 text-center italic">
                               Failed to load projects
                             </div>
-                          ) : projectsData.items.length > 0 ? (
+                          ) : projectsData?.items?.length > 0 ? (
                             <>
-                              {projectsData.items.map((project: any) => (
+                              {projectsData?.items?.map((project: any) => (
                                 <ProjectItem 
-                                  key={project.id} 
+                                  key={project?.id} 
                                   project={project} 
                                   onLink={handleLinkToProject} 
                                   isLinking={isLinking} 

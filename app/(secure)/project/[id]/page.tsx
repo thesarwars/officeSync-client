@@ -31,7 +31,7 @@ const ProjectOverviewPage = () => {
 
   const ProjectIcon = React.useMemo(() => {
     if (!project?.icon) return null;
-    return getLibraryIcon(project.icon);
+    return getLibraryIcon(project?.icon);
   }, [project]);
 
   if (isLoading) return <LoadingSpinner />;

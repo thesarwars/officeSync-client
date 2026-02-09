@@ -76,7 +76,7 @@ const BottomNavigation = () => {
                         >
                             {user?.avatarUrl ? (
                                 <Image
-                                    src={user.avatarUrl}
+                                    src={user?.avatarUrl}
                                     alt="Profile"
                                     width={22}
                                     height={22}

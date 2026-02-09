@@ -35,8 +35,12 @@ const MenuItem = ({
                 className={`flex items-center ${isCollapsed ? "justify-center" : "gap-2"
                     }`}
             >
-                <div className={isCollapsed ? "w-6 h-6" : ""}>
-                    <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
+                <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                    <IconComponent 
+                        color={isActive ? "#2563eb" : "#6b7280"} 
+                        width={24}
+                        height={24}
+                    />
                 </div>
                 {!isCollapsed && <span className="text-base">{label}</span>}
             </div>

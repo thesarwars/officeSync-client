@@ -143,7 +143,7 @@ const ProfilePage = () => {
         timezone: values.timezone,
         signature: emailSignature,
       };
-      console.log("Form submitted:", payload);
+      // console.log("Form submitted:", payload);
 
       await updateProfileSettings(payload).unwrap();
       toast.success("Profile updated successfully");

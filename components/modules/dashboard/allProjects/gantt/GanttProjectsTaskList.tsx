@@ -50,8 +50,8 @@ const ProjectRow = ({
   return (
     <div
       className="h-[44px] flex items-center justify-between gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors border-b border-gray-100"
-      style={{ backgroundColor: `${project.status?.color}20` }}
-      onClick={() => toggleProject(project.id)}
+      style={{ backgroundColor: `${project?.status?.color}20` }}
+      onClick={() => toggleProject(project?.id)}
     >
       <div className="flex items-center gap-2">
         <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
@@ -175,7 +175,7 @@ const GanttProjectsTaskList = ({
   const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
   
   // Infinite Scroll State
-  const statusId = useMemo(() => statusFilter !== "All" ? statuses.find(s => s.name === statusFilter)?.id : "all", [statusFilter, statuses]);
+  const statusId = useMemo(() => statusFilter !== "All" ? statuses?.find(s => s.name === statusFilter)?.id : "all", [statusFilter, statuses]);
 
   // Use the unified hook (generalized for Gantt)
   const { projects: rawProjects, hasMore, isFetching, isLoading, fetchNextPage, isFetchingNextPage } = useProjectStatusData({
@@ -284,7 +284,7 @@ const GanttProjectsTaskList = ({
         })}
 
         {/* Infinite scroll sentinel */}
-        {hasMore && projects.length > 0 && observerRef && <div key={projects.length} ref={observerRef} className="h-1" />}
+        {hasMore && projects?.length > 0 && observerRef && <div key={projects?.length} ref={observerRef} className="h-1" />}
         
         {/* Pagination Loading indicator */}
         {isFetchingNextPage && (
@@ -294,13 +294,13 @@ const GanttProjectsTaskList = ({
           </div>
         )}
 
-        {!hasMore && projects.length > 0 && (
+        {!hasMore && projects?.length > 0 && (
           <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic border-t border-gray-50 bg-white">
             No more projects
           </div>
         )}
 
-        {!isLoading && projects.length === 0 && (
+        {!isLoading && projects?.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center py-12 text-gray-500">
             <span className="text-sm">No projects found</span>
           </div>

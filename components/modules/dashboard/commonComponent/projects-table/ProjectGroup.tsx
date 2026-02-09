@@ -70,18 +70,18 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
 
     // Map logic
     const projects = React.useMemo(() => {
-        return rawProjects.map((p: any) => ({
-            id: p.id,
-            icon: p.icon,
-            name: p.name,
-            team: p.team,
-            priority: p.priority || "---",
-            lead: p.lead,
-            assignees: p.assignees || [],
-            endDate: p.endDate,
-            startDate: p.startDate,
-            status: p.status,
-            taskCount: p.taskCount,
+        return rawProjects?.map((p: any) => ({
+            id: p?.id,
+            icon: p?.icon,
+            name: p?.name,
+            team: p?.team,
+            priority: p?.priority || "---",
+            lead: p?.lead,
+            assignees: p?.assignees || [],
+            endDate: p?.endDate,
+            startDate: p?.startDate,
+            status: p?.status,
+            taskCount: p?.taskCount,
         }));
     }, [rawProjects]);
 
@@ -127,31 +127,31 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
                     {/* Infinite Scroll Sentinel & Indicators */}
                     <div className="bg-white">
                         {/* Always render sentinel when hasMore is true to keep observer attached */}
-                        {hasMore && <div key={projects.length} ref={observerRef} className="h-1" />}
+                        {hasMore && <div key={projects?.length} ref={observerRef} className="h-1" />}
                         
                         {isFetchingNextPage && (
                             <div className="flex items-center justify-center py-4">
                                 <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                                 <span className="ml-2 text-xs text-gray-500">
-                                    Loading more {status.name} projects...
+                                    Loading more {status?.name} projects...
                                 </span>
                             </div>
                         )}
 
-                        {!hasMore && projects.length > 0 && (
+                        {!hasMore && projects?.length > 0 && (
                             <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic border-t border-gray-50">
-                                No more projects in {status.name}
+                                No more projects in {status?.name}
                             </div>
                         )}
 
-                        {isLoading && projects.length === 0 && (
+                        {isLoading && projects?.length === 0 && (
                             <div className="flex items-center justify-center py-8">
                                 <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                                 <span className="ml-2 text-sm text-gray-500">Loading initial projects...</span>
                             </div>
                         )}
 
-                        {!isLoading && projects.length === 0 && (
+                        {!isLoading && projects?.length === 0 && (
                             <div className="flex items-center justify-center py-8 text-sm text-gray-500 italic">
                                 No projects found in this category
                             </div>

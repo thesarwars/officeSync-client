@@ -309,12 +309,12 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
                 </div>
               )}
 
-              {paginatedLabels.length === 0 && !isAddingNew ? (
+              {paginatedLabels?.length === 0 && !isAddingNew ? (
                 <div className="p-10 text-center text-gray-500">No labels found.</div>
               ) : (
-                paginatedLabels.map((label, index) => (
+                paginatedLabels?.map((label, index) => (
                   <div
-                    key={label.id}
+                    key={label?.id}
                     className={`grid grid-cols-[2fr_1fr_1.5fr_1fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
                       index % 2 === 1 ? "bg-black/[0.02]" : ""
                     }`}
@@ -322,25 +322,25 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
                     <div className="flex items-center gap-2">
                       <div
                         className="w-8 h-8 flex items-center justify-center rounded-full overflow-hidden"
-                        style={{ backgroundColor: `${label.color}20`, color: label.color }} // 15 is ~8% opacity
+                        style={{ backgroundColor: `${label?.color}20`, color: label?.color }} // 15 is ~8% opacity
                       >
-                        {label.icon ? (
+                        {label?.icon ? (
                           <div className="text-lg">
-                            {React.createElement(getLibraryIcon(label.icon) || "span")}
+                            {React.createElement(getLibraryIcon(label?.icon) || "span")}
                           </div>
                         ) : (
                           <div
                             className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: label.color }}
+                            style={{ backgroundColor: label?.color }}
                           />
                         )}
                       </div>
-                      <span className="text-sm text-gray-950 font-medium">{label.name}</span>
+                      <span className="text-sm text-gray-950 font-medium">{label?.name}</span>
                     </div>
 
-                    <div className="text-sm text-gray-600">{label.usage || "0"}</div>
+                    <div className="text-sm text-gray-600">{label?.usage || "0"}</div>
 
-                    <div className="text-sm text-gray-600">{label.lastApplied || "Never"}</div>
+                    <div className="text-sm text-gray-600">{label?.lastApplied || "Never"}</div>
 
                     <div className="flex items-center justify-between relative">
                       <span className="text-sm text-gray-600">
@@ -351,12 +351,12 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
                       </span>
                       <div className="relative">
                         <button
-                          onClick={() => setActiveMenuId(activeMenuId === label.id ? null : label.id)}
+                          onClick={() => setActiveMenuId(activeMenuId === label?.id ? null : label?.id)}
                           className="p-1 hover:bg-gray-200 rounded transition-colors"
                         >
                           <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
                         </button>
-                        {activeMenuId === label.id && (
+                        {activeMenuId === label?.id && (
                           <div
                             ref={menuRef}
                             className="absolute right-0 top-full mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1"
@@ -369,7 +369,7 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
                               Edit
                             </button>
                             <button
-                              onClick={() => handleDeleteLabel(label.id)}
+                              onClick={() => handleDeleteLabel(label?.id)}
                               className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                             >
                               <LuTrash2 className="w-4 h-4" />

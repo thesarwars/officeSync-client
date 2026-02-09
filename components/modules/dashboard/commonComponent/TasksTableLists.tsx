@@ -70,7 +70,7 @@ const TasksTable: React.FC<TasksTableProps> = ({
                 }
             });
 
-            toast.success(`Task "${taskToDelete.name}" deleted successfully`);
+            toast.success(`Task "${taskToDelete?.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
             setTaskToDelete(null);
         } catch (error) {
@@ -103,13 +103,13 @@ const TasksTable: React.FC<TasksTableProps> = ({
             ) : (
                 statuses?.map((status) => (
                     <TaskStatusGroup
-                        key={status.id}
+                        key={status?.id}
                         status={status}
                         projectId={projectId}
                         sortBy={sortBy}
                         sortOrder={sortOrder}
                         priorityFilter={priorityFilter}
-                        isExpanded={!!expandedStatus[status.id]}
+                        isExpanded={!!expandedStatus[status?.id]}
                         onToggleStatus={toggleStatus}
                         formatDate={formatDate}
                         getStatusDotColor={getStatusDotColor}

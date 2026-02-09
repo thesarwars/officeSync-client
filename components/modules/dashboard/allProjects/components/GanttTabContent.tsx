@@ -30,15 +30,15 @@ const GanttTabContent = ({
     if (!expandedProjectId || !ganttApiData?.project) return null;
     
     // The ganttApiData already includes the project details
-    const project = ganttApiData.project;
+    const project = ganttApiData?.project;
     
     return {
       project: { 
-        id: project.id, 
-        name: project.name, 
-        startDate: project.startDate, 
-        endDate: project.endDate, 
-        status: project.status 
+        id: project?.id, 
+        name: project?.name, 
+        startDate: project?.startDate, 
+        endDate: project?.endDate, 
+        status: project?.status 
       },
       tasks: ganttApiData?.tasks || [],
       labels: ganttApiData?.labels || []

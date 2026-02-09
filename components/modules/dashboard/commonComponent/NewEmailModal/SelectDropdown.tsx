@@ -81,8 +81,8 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   const filteredOptions = useMemo(() => {
     if (onSearchChange) return options; // Use server-side search results
     if (!searchQuery) return options;
-    return options.filter((opt) =>
-      opt.name.toLowerCase().includes(searchQuery.toLowerCase())
+    return options?.filter((opt) =>
+      opt?.name?.toLowerCase()?.includes(searchQuery?.toLowerCase())
     );
   }, [options, searchQuery, onSearchChange]);
 
@@ -94,22 +94,22 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
     }
   };
 
-  const selectedOption = options.find((opt) => opt.id === value);
+  const selectedOption = options?.find((opt) => opt?.id === value);
 
   const renderOptionIcon = (option: DropdownOption) => {
     if (type === "project") {
-      const LibIcon = option.icon ? getLibraryIcon(option.icon) : null;
+      const LibIcon = option?.icon ? getLibraryIcon(option?.icon) : null;
       return LibIcon ? (
         <LibIcon className="w-5 h-5 text-gray-600" />
       ) : (
         <div className="w-5 h-5 bg-gray-200 rounded" />
       );
     }
-    if (type === "task" && option.color) {
+    if (type === "task" && option?.color) {
       return (
         <div
           className="w-3 h-3 rounded-full"
-          style={{ backgroundColor: option.color }}
+          style={{ backgroundColor: option?.color }}
         />
       );
     }
@@ -128,7 +128,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
         <div className="flex items-center gap-2 overflow-hidden">
           <span className="shrink-0">{getIcon()}</span>
           <span className="text-gray-700 truncate">
-            {selectedOption ? selectedOption.name : getPlaceholder()}
+            {selectedOption ? selectedOption?.name : getPlaceholder()}
           </span>
         </div>
         <FaCaretDown className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -172,22 +172,22 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
               </div>
             ) : (
               <>
-                {filteredOptions.map((option) => (
+                {filteredOptions?.map((option) => (
                   <button
-                    key={option.id}
+                    key={option?.id}
                     onClick={() => {
-                      onChange(value === option.id ? "" : option.id);
+                      onChange(value === option?.id ? "" : option?.id);
                       setIsOpen(false);
                     }}
                     className={`w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-50 transition-colors ${
-                      value === option.id ? "bg-blue-50" : ""
+                      value === option?.id ? "bg-blue-50" : ""
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       {renderOptionIcon(option)}
-                      <span className="text-sm text-gray-700 truncate">{option.name}</span>
+                      <span className="text-sm text-gray-700 truncate">{option?.name}</span>
                     </div>
-                    <CircularCheckbox checked={value === option.id} />
+                    <CircularCheckbox checked={value === option?.id} />
                   </button>
                 ))}
 
@@ -205,7 +205,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
                       </div>
                     )}
 
-                    {!hasMore && filteredOptions.length > 0 && (
+                    {!hasMore && filteredOptions?.length > 0 && (
                       <div className="text-center text-[10px] text-gray-400 py-1 italic hover:text-blue-600 transition-colors">
                         No more {type}s
                       </div>

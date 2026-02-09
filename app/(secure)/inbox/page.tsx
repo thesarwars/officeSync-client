@@ -5,17 +5,21 @@ import { useGetOutlookIntegrationStatusQuery, useInitiateOutlookIntegrationMutat
 import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { useDispatch } from "react-redux";
+import { setRedirectPath } from "@/lib/slice/integrationRedirectSlice";
 
 const InboxPage = () => {
   const { data: statusData, isLoading: isStatusLoading } = useGetOutlookIntegrationStatusQuery({ type: "ms_outlook" });
   const [initiateIntegration, { isLoading: isInitiating }] = useInitiateOutlookIntegrationMutation();
   const router = useRouter();
+  const dispatch = useDispatch();
 
   const isConnected = statusData?.data?.connected;
   // console.log("statusData",statusData);
 
   const handleConnect = async () => {
     try {
+      dispatch(setRedirectPath("/inbox"));
       const response = await initiateIntegration({ type: "ms_outlook" }).unwrap();
    if(response?.data?.authUrl){
    router.push(response?.data?.authUrl);

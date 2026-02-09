@@ -16,7 +16,7 @@ import { useTaskSubscription } from "@/hooks/useTaskSubscription";
 const TaskOverviewPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const params = useParams();
-  const taskId = params.id as string;
+  const taskId = params?.id as string;
 
   // Fetch task data
   const { data: task, isLoading, error } = useGetTaskByIdQuery(taskId);

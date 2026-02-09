@@ -12,6 +12,7 @@ import ProjectTasks from "./ProjectTasks";
 import { TableProject } from "../ProjectsTableLists";
 
 import { useDropdown } from "@/hooks/useDropdown";
+import { useRole } from "@/hooks/useRole";
 
 interface ProjectRowProps {
     project: TableProject;
@@ -46,6 +47,8 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
         toggleDropdown,
         closeDropdown,
     } = useDropdown();
+
+    const { isMember } = useRole();
 
     const ProjectIcon = useGetLibraryIcon(project.icon);
     const TeamIcon = useGetTeamIcon(project.team?.icon);
@@ -192,9 +195,14 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
                         <button
                             ref={buttonRef}
                             onClick={toggleDropdown}
-                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                            disabled={isMember}
+                            className={`p-1.5 rounded transition-colors ${
+                                isMember 
+                                ? "opacity-30 cursor-not-allowed" 
+                                : "hover:bg-gray-200 text-gray-600"
+                            }`}
                         >
-                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                            <BsThreeDotsVertical className="w-4 h-4" />
                         </button>
 
                         {/* Dropdown Menu - Portaled */}

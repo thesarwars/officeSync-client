@@ -10,6 +10,7 @@ import ProjectStatusIcon from "@/components/shared/ProjectStatusIcon";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { ProjectUpdateItemProps } from "@/types/Timeline/TimelineType";
 import TimelineActionDropdown from "./TimelineActionDropdown";
+import { useRole } from "@/hooks/useRole";
 
 const ProjectUpdateItem = memo<ProjectUpdateItemProps>(({
   update,
@@ -19,6 +20,9 @@ const ProjectUpdateItem = memo<ProjectUpdateItemProps>(({
   activeDropdown,
   setActiveDropdown,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
+  const canManage = isAdminOrOwner || (isMember && user?.id === update?.author?.id);
+
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const actions = [
@@ -41,22 +45,24 @@ const ProjectUpdateItem = memo<ProjectUpdateItemProps>(({
         <p className="text-xs sm:text-sm text-gray-700 mb-3 sm:mb-4 whitespace-pre-wrap">
           {update?.body}
         </p>
-        <div className="relative">
-          <button
-            ref={buttonRef}
-            onClick={() => setActiveDropdown(activeDropdown === update?.id ? null : update?.id)}
-            className="p-1 hover:bg-gray-200 rounded transition-colors text-gray-600"
-          >
-            <BsThreeDotsVertical className="text-sm sm:text-base" />
-          </button>
+        {canManage && (
+          <div className="relative">
+            <button
+              ref={buttonRef}
+              onClick={() => setActiveDropdown(activeDropdown === update?.id ? null : update?.id)}
+              className="p-1 hover:bg-gray-200 rounded transition-colors text-gray-600"
+            >
+              <BsThreeDotsVertical className="text-sm sm:text-base" />
+            </button>
 
-          <TimelineActionDropdown
-            isOpen={activeDropdown === update?.id}
-            onClose={() => setActiveDropdown(null)}
-            actions={actions}
-            buttonRef={buttonRef}
-          />
-        </div>
+            <TimelineActionDropdown
+              isOpen={activeDropdown === update?.id}
+              onClose={() => setActiveDropdown(null)}
+              actions={actions}
+              buttonRef={buttonRef}
+            />
+          </div>
+        )}
       </div>
 
       {/* Attachment Files */}

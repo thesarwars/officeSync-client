@@ -57,9 +57,9 @@ const ReuseableTextEditorForEmail = ({
     const newAttachments: AttachedFile[] = files.map((file) => ({
       id: Math.random().toString(36).substring(2, 9),
       file,
-      name: file.name,
-      size: file.size,
-      type: file.type,
+      name: file?.name,
+      size: file?.size,
+      type: file?.type,
     }));
     setAttachments((prev) => [...prev, ...newAttachments]);
   };

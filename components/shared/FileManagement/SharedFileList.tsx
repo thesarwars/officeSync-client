@@ -63,7 +63,7 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
     );
   }
 
-  if (!displayedFiles || displayedFiles.length === 0) {
+  if (!displayedFiles || displayedFiles?.length === 0) {
     return (
       <div className="text-center py-12 text-gray-500">
         <div className="flex justify-center mb-4">
@@ -77,11 +77,11 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
   return (
     <div className="w-full overflow-x-auto scrollbar-thin">
       <div className="space-y-3 min-w-max pb-2">
-        {displayedFiles.map((file: FileItem, index: number) => (
+        {displayedFiles?.map((file: FileItem, index: number) => (
           <FileCard
-            key={file.id}
+            key={file?.id}
             file={file}
-            isEditing={editingId === file.id}
+            isEditing={editingId === file?.id}
             newName={newName}
             setNewName={setNewName}
             onRename={handleRename}
@@ -94,7 +94,7 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
             setEditingId={setEditingId}
             isRenaming={isRenaming}
             hideView={hideView}
-            lastFileElementRef={index === displayedFiles.length - 1 ? lastFileElementRef : undefined}
+            lastFileElementRef={index === displayedFiles?.length - 1 ? lastFileElementRef : undefined}
           />
         ))}
       </div>

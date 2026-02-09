@@ -54,13 +54,13 @@ const ActivityLogsSection: React.FC<ActivityLogsSectionProps> = ({
             </div>
           )}
 
-          {!isLoading && !isError && activities.length === 0 && (
+          {!isLoading && !isError && activities?.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-gray-500">
               No activity logs found for this {activities[0]?.entityType || 'item'}.
             </div>
           )}
 
-          {!isLoading && !isError && activities.length > 0 && (
+          {!isLoading && !isError && activities?.length > 0 && (
             <ActivityLogsComponent
               activities={activities}
               isLoadingMore={isLoadingMore}

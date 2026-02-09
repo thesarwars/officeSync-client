@@ -9,6 +9,7 @@ import SafeHtml from "@/components/shared/SafeHtml";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { ProjectNoteItemProps } from "@/types/Timeline/TimelineType";
 import TimelineActionDropdown from "./TimelineActionDropdown";
+import { useRole } from "@/hooks/useRole";
 
 const ProjectNoteItem = memo<ProjectNoteItemProps>(({
   note,
@@ -17,6 +18,9 @@ const ProjectNoteItem = memo<ProjectNoteItemProps>(({
   activeDropdown,
   setActiveDropdown,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
+  const canManage = isAdminOrOwner || (isMember && user?.id === note?.author?.id);
+
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const actions = [
@@ -51,22 +55,24 @@ const ProjectNoteItem = memo<ProjectNoteItemProps>(({
                 <span className="text-xs font-medium text-gray-700">{note?.author?.displayName}</span>
             </div>
         </div>
-        <div className="relative">
-          <button
-            ref={buttonRef}
-            onClick={() => setActiveDropdown(activeDropdown === note?.id ? null : note?.id)}
-            className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
-          >
-            <BsThreeDotsVertical className="text-sm" />
-          </button>
+        {canManage && (
+          <div className="relative">
+            <button
+              ref={buttonRef}
+              onClick={() => setActiveDropdown(activeDropdown === note?.id ? null : note?.id)}
+              className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
+            >
+              <BsThreeDotsVertical className="text-sm" />
+            </button>
 
-          <TimelineActionDropdown
-            isOpen={activeDropdown === note?.id}
-            onClose={() => setActiveDropdown(null)}
-            actions={actions}
-            buttonRef={buttonRef}
-          />
-        </div>
+            <TimelineActionDropdown
+              isOpen={activeDropdown === note?.id}
+              onClose={() => setActiveDropdown(null)}
+              actions={actions}
+              buttonRef={buttonRef}
+            />
+          </div>
+        )}
       </div>
 
       <div className="text-sm text-gray-700 leading-relaxed">

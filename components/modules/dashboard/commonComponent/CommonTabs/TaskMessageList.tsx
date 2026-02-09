@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useUnlinkEmailFromTaskMutation } from "@/lib/api/tasksApi";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { useRole } from "@/hooks/useRole";
 
 interface TaskMessageListProps {
   messages: Array<{
@@ -77,6 +78,7 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
   taskId,
   onMessageClick,
 }) => {
+  const { user, isAdminOrOwner, isMember } = useRole();
   const [unlinkMessage, { isLoading: isUnlinking }] =
     useUnlinkEmailFromTaskMutation();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -114,7 +116,7 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
       <div className="divide-y divide-gray-200">
         {messages?.map((item) => (
           <div
-            key={item.id}
+            key={item?.id}
             className="py-4 hover:bg-gray-50 transition-colors"
           >
             <div className="flex items-start gap-3 px-4">
@@ -136,9 +138,9 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
                 <div className="flex items-start justify-between gap-4 mb-2">
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-gray-900 truncate">
-                        {item?.message?.from?.name ||
-                          item?.message?.from?.email ||
+                     <h3 className="text-sm font-semibold text-gray-900 truncate">
+                        {item?.linkedBy?.displayName ||
+                          item?.linkedBy?.email ||
                           "Unknown Sender"}
                       </h3>
                       {!item?.message?.isRead && (
@@ -146,27 +148,29 @@ const TaskMessageList: React.FC<TaskMessageListProps> = ({
                       )}
                     </div>
                     <span className="text-xs text-gray-500">
-                      {item?.message?.receivedDateTime &&
-                        moment(item?.message?.receivedDateTime).format(
+                      {item?.linkedAt &&
+                        moment(item?.linkedAt).format(
                           "ddd, MMM D, hh:mm A"
                         )}
                     </span>
                   </div>
 
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleUnlinkClick(item.message.id, item.message.subject);
-                    }}
-                    className="shrink-0 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200 hover:border-red-300"
-                    title="Unlink message"
-                  >
-                    Unlink
-                  </button>
+                  { (isAdminOrOwner || (isMember && user?.id === item?.linkedBy?.id)) && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleUnlinkClick(item?.message?.id, item?.message?.subject);
+                      }}
+                      className="shrink-0 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200 hover:border-red-300"
+                      title="Unlink message"
+                    >
+                      Unlink
+                    </button>
+                  )}
                 </div>
 
                 <div
-                  onClick={() => onMessageClick(item.message.id)}
+                  onClick={() => onMessageClick(item?.message?.id)}
                   className="cursor-pointer"
                 >
                   <h4 className="text-sm font-medium text-gray-900 mb-1 truncate">

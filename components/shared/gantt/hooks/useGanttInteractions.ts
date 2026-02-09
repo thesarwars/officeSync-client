@@ -275,38 +275,85 @@ export const useGanttInteractions = (
     lastSeenData.current = projectData;
   }, [projectData, optimisticUpdates, isMatch]);
 
-  const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
-    e.stopPropagation();
+  // const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
+  //   e.stopPropagation();
     
-    if (draggingTaskRef.current) return;
+  //   if (draggingTaskRef.current) return;
 
-    const task = isLabel 
-      ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
-      : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
+  //   const task = isLabel 
+  //     ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
+  //     : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
 
-    if (!task || !scrollContainerRef.current) return;
+  //   if (!task || !scrollContainerRef.current) return;
 
-    const initialDraggingState: DraggingTask = {
-      taskId,
-      isLabel,
-      initialStartTime: normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime),
-      initialEndTime: normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime),
-      type,
-      startX: e.clientX,
-      initialScrollLeft: scrollContainerRef.current.scrollLeft,
-    };
+  //   const initialDraggingState: DraggingTask = {
+  //     taskId,
+  //     isLabel,
+  //     initialStartTime: normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime),
+  //     initialEndTime: normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime),
+  //     type,
+  //     startX: e.clientX,
+  //     initialScrollLeft: scrollContainerRef.current.scrollLeft,
+  //   };
 
-    initialTimelineStartRef.current = new Date(currentTimelineStartRef.current);
-    draggingTaskRef.current = initialDraggingState;
-    daysOffsetRef.current = 0;
+  //   initialTimelineStartRef.current = new Date(currentTimelineStartRef.current);
+  //   draggingTaskRef.current = initialDraggingState;
+  //   daysOffsetRef.current = 0;
     
-    setDraggingTask(initialDraggingState);
-    setDaysOffset(0);
+  //   setDraggingTask(initialDraggingState);
+  //   setDaysOffset(0);
 
-    (draggingTaskRef.current as any).currentClientX = e.clientX;
-    startAutoScrollLoop();
-  }, [scrollContainerRef, startAutoScrollLoop]);
+  //   (draggingTaskRef.current as any).currentClientX = e.clientX;
+  //   startAutoScrollLoop();
+  // }, [scrollContainerRef, startAutoScrollLoop]);
+const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
+  e.stopPropagation();
+  
+  if (draggingTaskRef.current) return;
 
+  const task = isLabel 
+    ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
+    : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
+
+  if (!task || !scrollContainerRef.current) return;
+
+
+  const start = normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime);
+  const end = normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime);
+
+  
+    if (!start || !end) {
+    console.error(`Cannot drag task ${taskId}: Invalid date format.`, { start, end });
+    
+    toast.error("Unable to move task", {
+      description: "This task has invalid date values. Please verify the start and end dates.",
+      duration: 4000,
+    });
+    
+    return;
+  }
+
+
+  const initialDraggingState: DraggingTask = {
+    taskId,
+    isLabel,
+    initialStartTime: start, 
+    initialEndTime: end,     
+    type,
+    startX: e.clientX,
+    initialScrollLeft: scrollContainerRef.current.scrollLeft,
+  };
+
+  initialTimelineStartRef.current = new Date(currentTimelineStartRef.current);
+  draggingTaskRef.current = initialDraggingState;
+  daysOffsetRef.current = 0;
+  
+  setDraggingTask(initialDraggingState);
+  setDaysOffset(0);
+
+  (draggingTaskRef.current as any).currentClientX = e.clientX;
+  startAutoScrollLoop();
+}, [scrollContainerRef, startAutoScrollLoop]);
   const handleMouseUp = useCallback(async () => {
     const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;

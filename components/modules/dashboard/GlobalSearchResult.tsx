@@ -31,9 +31,9 @@ const SearchResultRow = ({ item, type, onClick }: { item: any, type: "project" |
   const libIcon = useGetLibraryIcon(item.icon || (type === "task" ? item.project?.icon : null));
   const teamIcon = useGetTeamIcon(item.team?.icon);
   
-  const statusColor = item.status?.color || "#D1D5DB";
-  const identifier = type === "project" ? item.identifier : item.taskIdentifier;
-  const createdAt = formatDate(item.createdAt);
+  const statusColor = item?.status?.color || "#D1D5DB";
+  const identifier = type === "project" ? item?.identifier : item?.taskIdentifier;
+  const createdAt = formatDate(item?.createdAt);
   
   return (
     <button
@@ -58,10 +58,10 @@ const SearchResultRow = ({ item, type, onClick }: { item: any, type: "project" |
           <div 
              className="w-2.5 h-2.5 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,0.05)] shrink-0" 
              style={{ backgroundColor: statusColor }}
-             title={item.status?.name || "No status"}
+             title={item?.status?.name || "No status"}
           />
           <span className="text-sm font-bold text-gray-900 truncate tracking-tight">
-            {item.name}
+            {item?.name}
           </span>
           {identifier && (
             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border uppercase shrink-0 ${
@@ -80,43 +80,43 @@ const SearchResultRow = ({ item, type, onClick }: { item: any, type: "project" |
           <div className="flex items-center gap-3 min-w-0">
             {/* Avatars Group */}
             <div className="flex -space-x-2 shrink-0">
-              {item.lead && (
+              {item?.lead && (
                 <div 
                   className="relative w-7 h-7 rounded-full border-2 border-white shadow-sm ring-1 ring-black/5 overflow-hidden bg-indigo-50 flex items-center justify-center" 
-                  title={`Lead: ${item.lead.displayName}`}
+                  title={`Lead: ${item?.lead?.displayName}`}
                 >
-                  {item.lead.avatarUrl ? (
-                    <Image src={item.lead.avatarUrl} alt={item.lead.displayName} fill className="object-cover" />
+                  {item?.lead?.avatarUrl ? (
+                    <Image src={item?.lead?.avatarUrl} alt={item?.lead?.displayName} fill className="object-cover" />
                   ) : (
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase">{item.lead.displayName?.[0]}</span>
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase">{item?.lead?.displayName?.[0]}</span>
                   )}
                 </div>
               )}
-              {item.createdBy && (
+              {item?.createdBy && (
                 <div 
                   className="relative w-7 h-7 rounded-full border-2 border-white shadow-sm ring-1 ring-black/5 overflow-hidden bg-gray-50 flex items-center justify-center" 
-                  title={`Creator: ${item.createdBy.displayName}`}
+                  title={`Creator: ${item?.createdBy?.displayName}`}
                 >
-                  {item.createdBy.avatarUrl ? (
-                    <Image src={item.createdBy.avatarUrl} alt={item.createdBy.displayName} fill className="object-cover" />
+                  {item?.createdBy?.avatarUrl ? (
+                    <Image src={item?.createdBy?.avatarUrl} alt={item?.createdBy?.displayName} fill className="object-cover" />
                   ) : (
-                    <span className="text-[10px] font-bold text-gray-400 uppercase">{item.createdBy.displayName?.[0]}</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">{item?.createdBy?.displayName?.[0]}</span>
                   )}
                 </div>
               )}
             </div>
 
             {/* Team Icon */}
-            {item.team && (
-              <div className="p-1 rounded-md text-gray-400 border border-gray-100 flex items-center justify-center shrink-0" title={`Team: ${item.team.name}`}>
+            {item?.team && (
+              <div className="p-1 rounded-md text-gray-400 border border-gray-100 flex items-center justify-center shrink-0" title={`Team: ${item?.team?.name}`}>
                 {teamIcon ? React.createElement(teamIcon, { size: 14 }) : null}
               </div>
             )}
 
             {/* In Project (for Tasks) */}
-            {type === "task" && item.project && (
+            {type === "task" && item?.project && (
               <span className="text-[11px] text-gray-400 font-medium truncate italic">
-                {item.project.name}
+                {item?.project?.name}
               </span>
             )}
           </div>
@@ -157,19 +157,19 @@ const GlobalSearchResult = ({ query, onClose, className = "" }: GlobalSearchResu
 
   if (data && data !== lastResponse) {
     setLastResponse(data);
-    const searchData = data.data || {};
-    const newProjects = searchData.projects || [];
-    const newTasks = searchData.tasks || [];
-    const hasMoreItems = newProjects.length >= 10 || newTasks.length >= 10;
+    const searchData = data?.data || {};
+    const newProjects = searchData?.projects || [];
+    const newTasks = searchData?.tasks || [];
+    const hasMoreItems = newProjects?.length >= 10 || newTasks?.length >= 10;
 
     setResults((prev) => {
       if (page === 1) {
         return { projects: newProjects, tasks: newTasks, hasMore: hasMoreItems };
       }
-      const existingProjectIds = new Set(prev.projects.map((p) => p.id));
-      const filteredNewProjects = newProjects.filter((p: any) => !existingProjectIds.has(p.id));
-      const existingTaskIds = new Set(prev.tasks.map((t) => t.id));
-      const filteredNewTasks = newTasks.filter((t: any) => !existingTaskIds.has(t.id));
+      const existingProjectIds = new Set(prev?.projects?.map((p) => p?.id));
+      const filteredNewProjects = newProjects.filter((p: any) => !existingProjectIds.has(p?.id));
+      const existingTaskIds = new Set(prev?.tasks?.map((t) => t?.id));
+      const filteredNewTasks = newTasks.filter((t: any) => !existingTaskIds.has(t?.id));
 
       return {
         projects: [...prev.projects, ...filteredNewProjects],
@@ -198,7 +198,7 @@ const GlobalSearchResult = ({ query, onClose, className = "" }: GlobalSearchResu
 
   if (!query) return null;
 
-  const hasResults = results.projects.length > 0 || results.tasks.length > 0;
+  const hasResults = results?.projects?.length > 0 || results?.tasks?.length > 0;
 
   const containerBg = className.includes("bg-") ? "" : "bg-white";
 
@@ -227,42 +227,42 @@ const GlobalSearchResult = ({ query, onClose, className = "" }: GlobalSearchResu
           </div>
         ) : (
           <div className="py-2">
-            {results.projects.length > 0 && (
+            {results?.projects?.length > 0 && (
               <div className="mb-3">
                 <div className="px-5 py-2.5 text-[10px] font-black text-gray-400 uppercase tracking-[.25em] flex items-center justify-between">
                   <span>Projects</span>
                   <span className="w-8 h-[1px] bg-gray-100" />
                 </div>
-                {results.projects.map((project) => (
+                {results?.projects?.map((project) => (
                   <SearchResultRow 
-                    key={project.id} 
+                    key={project?.id} 
                     item={project} 
                     type="project" 
-                    onClick={() => handleItemClick("project", project.id)} 
+                    onClick={() => handleItemClick("project", project?.id)} 
                   />
                 ))}
               </div>
             )}
 
-            {results.tasks.length > 0 && (
+            {results?.tasks?.length > 0 && (
               <div className="mb-3">
                 <div className="px-5 py-2.5 text-[10px] font-black text-gray-400 uppercase tracking-[.25em] flex items-center justify-between">
                   <span>Tasks</span>
                   <span className="w-8 h-[1px] bg-gray-100" />
                 </div>
-                {results.tasks.map((task) => (
+                {results?.tasks?.map((task) => (
                   <SearchResultRow 
-                    key={task.id} 
+                    key={task?.id} 
                     item={task} 
                     type="task" 
-                    onClick={() => handleItemClick("task", task.id)} 
+                    onClick={() => handleItemClick("task", task?.id)} 
                   />
                 ))}
               </div>
             )}
 
             <div className="py-6 px-4">
-              {results.hasMore ? (
+              {results?.hasMore ? (
                 <div ref={observerRef as any} className="flex justify-center">
                   <div className="flex gap-1.5">
                     <div className="w-1.5 h-1.5 bg-blue-600/40 rounded-full animate-bounce [animation-delay:-0.3s]" />

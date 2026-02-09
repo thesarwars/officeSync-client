@@ -102,7 +102,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
         
         {/* Infinite Scroll Sentinel & Indicators */}
         <div className="pt-1">
-            {hasMore && <div key={tasks.length} ref={observerRef} className="h-1" />}
+            {hasMore && <div key={tasks?.length} ref={observerRef} className="h-1" />}
             
             {isFetchingNextPage && (
                 <div className="flex items-center justify-center py-2">
@@ -111,20 +111,20 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
                 </div>
             )}
 
-            {!hasMore && tasks.length > 0 && (
+            {!hasMore && tasks?.length > 0 && (
                 <div className="flex items-center justify-center py-2 text-gray-400 text-[9px] italic border-t border-gray-50 uppercase tracking-wider">
                     No more tasks
                 </div>
             )}
 
-            {isLoading && tasks.length === 0 && (
+            {isLoading && tasks?.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                     <span className="text-xs text-gray-500 font-medium italic">Preparing column...</span>
                 </div>
             )}
 
-            {!isLoading && tasks.length === 0 && (
+            {!isLoading && tasks?.length === 0 && (
                 <div className="flex items-center justify-center py-10 text-xs text-gray-400 italic font-medium">
                     Pull tasks here
                 </div>

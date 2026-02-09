@@ -62,24 +62,24 @@ const MemberComponent = () => {
   // Combine and format data
   const unifiedData: UnifiedMember[] = useMemo(() => {
     const activeMembers: Member[] = (membersData?.data || []).map((m: ApiMember) => ({
-      id: m.id,
-      name: m.displayName || "Unknown",
-      email: m.email,
-      role: m.role || "Member",
-      joined: new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      id: m?.id,
+      name: m?.displayName || "Unknown",
+      email: m?.email,
+      role: m?.role || "Member",
+      joined: new Date(m?.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       lastSeen: "", // Handled real-time in MembersList
       status: "Active",
-      avatarUrl: m.avatarUrl,
-      teamId: m.team?.id,
-      teamName: m.team?.name,
+      avatarUrl: m?.avatarUrl,
+      teamId: m?.team?.id,
+      teamName: m?.team?.name,
     }));
 
     const invitedMembers: Invite[] = (invitesData?.data || []).map((i: ApiInvite) => ({
-      id: i.id,
-      name: i.email.split("@")[0], // Fallback name from email
-      email: i.email,
-      role: `${i.tenantRole} (Invited)`,
-      joined: new Date(i.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      id: i?.id,
+      name: i?.email.split("@")[0], // Fallback name from email
+      email: i?.email,
+      role: `${i?.tenantRole} (Invited)`,
+      joined: new Date(i?.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       lastSeen: "", // Handled real-time in MembersList
       status: "Invited",
       avatarUrl: null,
@@ -94,16 +94,16 @@ const MemberComponent = () => {
 
     // Filter by Status
     if (filterStatus !== "All") {
-      data = data.filter((item) => item.status === filterStatus);
+      data = data?.filter((item) => item?.status === filterStatus);
     }
 
     // Search
     if (debouncedSearchQuery.trim()) {
       const query = debouncedSearchQuery.toLowerCase();
-      data = data.filter(
+      data = data?.filter(
         (item) =>
-          item.name.toLowerCase().includes(query) ||
-          item.email.toLowerCase().includes(query)
+          item?.name?.toLowerCase()?.includes(query) ||
+          item?.email?.toLowerCase()?.includes(query)
       );
     }
 
@@ -121,8 +121,8 @@ const MemberComponent = () => {
   // Grouping for Display
   const groupedMembers = useMemo(() => {
     return paginatedData.reduce((acc, member) => {
-      if (!acc[member.status]) acc[member.status] = [];
-      acc[member.status].push(member);
+      if (!acc[member?.status]) acc[member?.status] = [];
+      acc[member?.status].push(member);
       return acc;
     }, {} as Record<string, UnifiedMember[]>);
   }, [paginatedData]);
@@ -151,12 +151,12 @@ const MemberComponent = () => {
     });
 
     const exportData = filteredData.map((member) => ({
-      Name: member.name,
-      Email: member.email,
-      Role: member.role,
-      Joined: member.joined,
-      "Last Seen": member.lastSeen,
-      Status: member.status,
+      Name: member?.name,
+      Email: member?.email,
+      Role: member?.role,
+      Joined: member?.joined,
+      "Last Seen": member?.lastSeen,
+      Status: member?.status,
     }));
 
     const csv = generateCsv(csvConfig)(exportData);

@@ -33,16 +33,16 @@ const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ tas
 
         {/* Tabs */}
         <div className="flex gap-1.5 sm:gap-2 overflow-x-auto scrollbar-hide pb-1">
-          {tabs.map((tab) => (
+          {tabs?.map((tab) => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              key={tab?.id}
+              onClick={() => setActiveTab(tab?.id)}
               className={`px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${activeTab === tab.id
                   ? "bg-gray-900 text-white"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
             >
-              {tab.label}
+              {tab?.label}
             </button>
           ))}
         </div>

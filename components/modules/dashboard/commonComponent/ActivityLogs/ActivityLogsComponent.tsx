@@ -23,8 +23,8 @@ const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
         </button>
       </div> */}
       <div className="space-y-4 pt-2">
-        {activities.map((activity: ActivityLog) => (
-          <ActivityLogItem key={activity.id} activity={activity} />
+        {activities?.map((activity: ActivityLog) => (
+          <ActivityLogItem key={activity?.id} activity={activity} />
         ))}
 
         {/* Sentinel element for infinite scroll */}
@@ -36,7 +36,7 @@ const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
           </div>
         )}
 
-        {!hasMore && activities.length > 0 && (
+        {!hasMore && activities?.length > 0 && (
            <div className="flex items-center justify-center py-4 text-gray-500 text-xs italic">
              No more activity logs
            </div>

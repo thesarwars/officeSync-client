@@ -57,7 +57,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                             "Write a task short summary"
                         )}
                     </button>
-                    {errors.taskName && (
+                    {errors?.taskName && (
                         <p className="text-sm text-red-600">
                             {errors.taskName.message}
                         </p>
@@ -72,7 +72,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={statusOptions}
                     control={control}
                     name="status"
-                    error={errors.status}
+                    error={errors?.status}
                     showIcons
                     placeholder="Select status"
                     className="flex-1"
@@ -86,7 +86,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={teamOptions}
                     control={control}
                     name="team"
-                    error={errors.team}
+                    error={errors?.team}
                     showIcons
                     placeholder="Select team"
                     className="flex-1"
@@ -100,7 +100,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={memberOptions}
                     control={control}
                     name="assignees"
-                    error={errors.assignees}
+                    error={errors?.assignees}
                     leftIcon={UserIconSVGComponent}
                     showAvatars
                     enableSearch
@@ -118,7 +118,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={projectOptionsMap}
                     control={control}
                     name="project"
-                    error={errors.project}
+                    error={errors?.project}
                     showIcons
                     enableSearch
                     searchPlaceholder="Search projects..."
@@ -137,7 +137,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                 <ReusableDatePicker
                     control={control}
                     name="startDate"
-                    error={errors.startDate}
+                    error={errors?.startDate}
                     placeholder="Select"
                     className="flex-1"
                 />
@@ -149,7 +149,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                 <ReusableDatePicker
                     control={control}
                     name="endDate"
-                    error={errors.endDate}
+                    error={errors?.endDate}
                     placeholder="Select"
                     className="flex-1"
                 />
@@ -162,7 +162,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={priorityOptions}
                     control={control}
                     name="priority"
-                    error={errors.priority}
+                    error={errors?.priority}
                     placeholder="No priority"
                     className="flex-1"
                 />
@@ -175,7 +175,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     options={labelOptionsMap}
                     control={control}
                     name="labelIds"
-                    error={errors.labelIds as unknown as FieldError}
+                    error={errors?.labelIds as unknown as FieldError}
                     showIcons
                     multiSelect
                     placeholder="Select labels"
@@ -190,7 +190,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                     placeholder="Enter a budget"
                     register={register}
                     name="budget"
-                    error={errors.budget}
+                    error={errors?.budget}
                     className="flex-1"
                 />
             </div>
@@ -228,7 +228,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
                         {uploadedFile && (
                             <div className="mt-2 p-2 bg-blue-50 rounded border flex items-center justify-between">
                                 <p className="text-sm text-blue-700">
-                                    Selected: {uploadedFile.name}
+                                    Selected: {uploadedFile?.name}
                                 </p>
                                 <button
                                     type="button"

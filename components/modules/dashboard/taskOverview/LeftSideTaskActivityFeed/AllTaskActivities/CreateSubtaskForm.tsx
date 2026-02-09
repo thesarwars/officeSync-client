@@ -101,12 +101,12 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
 
   const onSubmitHandler = useCallback(async (data: any) => {
     const mappedData = {
-      name: data.title || null,
-      shortSummary: isHtmlEmpty(data.summary) ? "" : data.summary,
-      statusId: data.status || null,
-      assignees: data.assignees || [],
-      priority: data.priority || null,
-      labelIds: data.labelIds || [],
+      name: data?.title || null,
+      shortSummary: isHtmlEmpty(data?.summary) ? "" : data?.summary,
+      statusId: data?.status || null,
+      assignees: data?.assignees || [],
+      priority: data?.priority || null,
+      labelIds: data?.labelIds || [],
       startDate: data.startDate || null,
       endDate: data.endDate || null,
     };

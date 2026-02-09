@@ -18,6 +18,7 @@ import TeamsSVGComponent from "@/public/assets/dashboard-svg/Teams";
 import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
+import { IoSendOutline } from "react-icons/io5";
 
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
@@ -119,6 +120,14 @@ const MobileSidebar = ({
                                 onClick={onClose}
                             />
                             <MenuItem
+                                IconComponent={IoSendOutline}
+                                label="Sent Items"
+                                href="/sentitems"
+                                isActive={pathname === "/sentitems"}
+                                isCollapsed={false}
+                                onClick={onClose}
+                            />
+                            <MenuItem
                                 IconComponent={CalenderSVGComponent}
                                 label="Calendar"
                                 href="/calendar"
@@ -197,13 +206,13 @@ const MobileSidebar = ({
                                     </div>
                                 ) : isError ? (
                                     <div className="px-3 py-2 text-xs text-red-500">Error loading projects</div>
-                                ) : projects.length > 0 ? (
-                                    projects.map((project) => {
-                                        const ProjectIcon = project.icon ? getLibraryIcon(project.icon) : null;
-                                        const projectPath = `/project/${project.id}`;
+                                ) : projects?.length > 0 ? (
+                                    projects?.map((project) => {
+                                        const ProjectIcon = project?.icon ? getLibraryIcon(project?.icon) : null;
+                                        const projectPath = `/project/${project?.id}`;
                                         return (
                                             <Link
-                                                key={project.id}
+                                                key={project?.id}
                                                 href={projectPath}
                                                 onClick={onClose}
                                             >
@@ -221,7 +230,7 @@ const MobileSidebar = ({
                                                         )}
                                                     </div>
                                                     <span className="text-base truncate flex-1">
-                                                        {truncateName(project.name)}
+                                                        {truncateName(project?.name)}
                                                     </span>
                                                     <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
                                                         <span className="text-lg">+</span>

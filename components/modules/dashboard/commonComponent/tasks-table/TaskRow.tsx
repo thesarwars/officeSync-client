@@ -10,6 +10,7 @@ import { Task } from "@/types/tasks/Tasks";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 import { useDropdown } from "@/hooks/useDropdown";
+import { useRole } from "@/hooks/useRole";
 
 interface TaskRowProps {
     task: Task;
@@ -36,6 +37,8 @@ const TaskRow: React.FC<TaskRowProps> = ({
         toggleDropdown,
         closeDropdown,
     } = useDropdown();
+
+    const { isMember } = useRole();
     
     const router = useRouter();
   
@@ -63,7 +66,7 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 <div className="relative group/priority">
                     <BsInfoSquare className="w-4 h-4 text-gray-400 shrink-0 cursor-pointer" />
                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/priority:opacity-100 transition-opacity whitespace-nowrap z-50 capitalize">
-                        {task.priority || "Normal"}
+                        {task?.priority || "Normal"}
                     </div>
                 </div>
                 <span
@@ -71,11 +74,11 @@ const TaskRow: React.FC<TaskRowProps> = ({
                     style={getStatusDotColor(color)}
                 ></span>
                 <div className="flex items-center gap-2 text-sm text-gray-900">
-                    <span className="font-medium">{task.name}</span>
-                    {task.parentTaskIdentifier && (
+                    <span className="font-medium">{task?.name}</span>
+                    {task?.parentTaskIdentifier && (
                         <>
                             <span className="text-gray-400">›</span>
-                            <span className="text-gray-600">{task.parentTaskIdentifier}</span>
+                            <span className="text-gray-600">{task?.parentTaskIdentifier}</span>
                         </>
                     )}
                 </div>
@@ -84,27 +87,27 @@ const TaskRow: React.FC<TaskRowProps> = ({
             {/* Right Side - Metadata */}
             <div className="flex items-center gap-3">
                 {/* Labels */}
-                {task.activeLabels && task.activeLabels.length > 0 && (
+                {task?.activeLabels && task?.activeLabels?.length > 0 && (
                     <div className="flex items-center gap-1.5">
-                        {task.activeLabels.map((label) => {
-                            const LabelIcon = label.icon ? getLibraryIcon(label.icon) : null;
+                        {task?.activeLabels?.map((label) => {
+                            const LabelIcon = label?.icon ? getLibraryIcon(label?.icon) : null;
                             return (
-                                <div key={label.id} className="relative group/label">
+                                <div key={label?.id} className="relative group/label">
                                     <div 
                                         className="flex items-center justify-center w-8 h-8 rounded-full border border-gray-200 bg-white cursor-pointer transition-transform hover:scale-110"
-                                        style={{ backgroundColor: `${label.color}20` }}
+                                        style={{ backgroundColor: `${label?.color}20` }}
                                     >
                                         {LabelIcon ? (
                                             React.createElement(LabelIcon, { 
                                                 className: "w-4 h-4",
-                                                color: label.color 
+                                                color: label?.color 
                                             })
                                         ) : (
-                                            <LabelSVGComponent className="w-4 h-4" color={label.color} />
+                                            <LabelSVGComponent className="w-4 h-4" color={label?.color} />
                                         )}
                                     </div>
                                     <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/label:opacity-100 transition-opacity whitespace-nowrap z-50">
-                                        {label.name}
+                                        {label?.name}
                                     </div>
                                 </div>
                             );
@@ -114,14 +117,14 @@ const TaskRow: React.FC<TaskRowProps> = ({
 
                 {/* Project */}
                 <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
-                    {task.project ? (
+                    {task?.project ? (
                         <>
                             {ProjectIcon ? (
                                 React.createElement(ProjectIcon, { className: "w-4 h-4 text-blue-600" })
                             ) : (
                                 <div className="w-4 h-4 bg-gray-100 rounded" />
                             )}
-                            <span className="text-sm text-gray-700">{task.project.name}</span>
+                            <span className="text-sm text-gray-700">{task?.project?.name}</span>
                         </>
                     ) : (
                         <>
@@ -134,9 +137,9 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 {/* From Date */}
                 <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
                     <DateSVGComponent className="w-4 h-4" />
-                    {task.startDate ? (
+                    {task?.startDate ? (
                         <span className="text-sm text-gray-700">
-                            {formatDate(task.startDate)}
+                            {formatDate(task?.startDate)}
                         </span>
                     ) : (
                         <span className="text-sm text-gray-400 italic">---</span>
@@ -146,9 +149,9 @@ const TaskRow: React.FC<TaskRowProps> = ({
                 {/* To Date */}
                 <div className="flex items-center gap-2 py-1 px-3 rounded-full border border-gray-200 bg-white">
                     <DateSVGComponent className="w-4 h-4" />
-                    {task.endDate ? (
+                    {task?.endDate ? (
                         <span className="text-sm text-gray-700">
-                            {formatDate(task.endDate)}
+                            {formatDate(task?.endDate)}
                         </span>
                     ) : (
                         <span className="text-sm text-gray-400 italic">---</span>
@@ -157,24 +160,24 @@ const TaskRow: React.FC<TaskRowProps> = ({
 
                 {/* Member */}
                 <div className="flex -space-x-2">
-                    {task.assignees && task.assignees.length > 0 ? (
-                        task.assignees.map((assignee) => (
-                            <div key={assignee.id} className="relative group/member">
-                                {assignee.avatarUrl ? (
+                    {task?.assignees && task?.assignees?.length > 0 ? (
+                        task?.assignees?.map((assignee) => (
+                            <div key={assignee?.id} className="relative group/member">
+                                {assignee?.avatarUrl ? (
                                     <Image
-                                        src={assignee.avatarUrl}
-                                        alt={assignee.displayName}
+                                        src={assignee?.avatarUrl}
+                                        alt={assignee?.displayName}
                                         width={32}
                                         height={32}
                                         className="rounded-full border-2 border-white w-8 h-8 object-cover"
                                     />
                                 ) : (
                                     <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold border-2 border-white">
-                                        {assignee.displayName.split(" ").map((n) => n[0]).join("")}
+                                        {assignee?.displayName?.split(" ").map((n) => n[0]).join("")}
                                     </div>
                                 )}
                                 <div className="absolute left-0 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity whitespace-nowrap z-50">
-                                    {assignee.displayName}
+                                    {assignee?.displayName}
                                 </div>
                             </div>
                         ))
@@ -191,9 +194,14 @@ const TaskRow: React.FC<TaskRowProps> = ({
                         <button
                             ref={buttonRef}
                             onClick={toggleDropdown}
-                            className="p-1.5 hover:bg-gray-200 rounded transition-colors"
+                            disabled={isMember}
+                            className={`p-1.5 rounded transition-colors ${
+                                isMember 
+                                ? "opacity-30 cursor-not-allowed" 
+                                : "hover:bg-gray-200 text-gray-600"
+                            }`}
                         >
-                            <BsThreeDotsVertical className="w-4 h-4 text-gray-600" />
+                            <BsThreeDotsVertical className="w-4 h-4" />
                         </button>
 
                         {/* Dropdown Menu - Portaled */}

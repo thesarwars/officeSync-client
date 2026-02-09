@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
-import { IoChevronBackOutline } from "react-icons/io5";
+import { IoChevronBackOutline, IoSendOutline } from "react-icons/io5";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
@@ -72,6 +72,13 @@ const OpenSidebar = ({
               label="Inbox"
               href="/inbox"
               isActive={pathname === "/inbox"}
+              isCollapsed={false}
+            />
+            <MenuItem
+              IconComponent={IoSendOutline}
+              label="Sent Items"
+              href="/sentitems"
+              isActive={pathname === "/sentitems"}
               isCollapsed={false}
             />
             <MenuItem

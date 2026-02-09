@@ -101,7 +101,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
                     <div className="min-w-0">
                         <p className="text-[10px] font-bold text-yellow-600 uppercase tracking-tight">Editing your message</p>
                
-                        <p className="text-xs text-gray-600 truncate italic">&quot;{editingMessage.body}&quot;</p>
+                        <p className="text-xs text-gray-600 truncate italic">&quot;{editingMessage?.body}&quot;</p>
                     </div>
                     <button onClick={cancelEdit} className="p-1.5 hover:bg-yellow-100 rounded-full transition-colors shrink-0">
                         <X size={14} className="text-yellow-500" />

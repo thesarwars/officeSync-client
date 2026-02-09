@@ -218,20 +218,37 @@ export function useDetailsState<T extends Record<string, any>>({
     }
   }, [debouncedAssignees, handleFieldUpdate, entity?.id]);
 
-  const metadata = useMemo(() => ({
-    statuses: statusesData?.data,
-    teams: teamsData?.data,
-    members: membersData?.data,
-    projects: {
-      items: accumulatedProjects,
-      hasMore: hasMoreProjects,
-      isFetching: isProjectsFetching,
-      handleSearch: handleProjectSearch,
-      handleLoadMore: handleLoadMoreProjects,
-      searchQuery: projectSearch
-    },
-    labels: labelsData?.data
-  }), [statusesData, teamsData, membersData, accumulatedProjects, hasMoreProjects, isProjectsFetching, handleLoadMoreProjects, projectSearch, labelsData]);
+  // const metadata = useMemo(() => ({
+  //   statuses: statusesData?.data,
+  //   teams: teamsData?.data,
+  //   members: membersData?.data,
+  //   projects: {
+  //     items: accumulatedProjects,
+  //     hasMore: hasMoreProjects,
+  //     isFetching: isProjectsFetching,
+  //     handleSearch: handleProjectSearch,
+  //     handleLoadMore: handleLoadMoreProjects,
+  //     searchQuery: projectSearch
+  //   },
+  //   labels: labelsData?.data
+  // }), [statusesData, teamsData, membersData, accumulatedProjects, hasMoreProjects, isProjectsFetching, handleLoadMoreProjects, projectSearch, labelsData]);
+
+const projectMetadata = useMemo(() => ({
+  items: accumulatedProjects,
+  hasMore: hasMoreProjects,
+  isFetching: isProjectsFetching,
+  handleSearch: handleProjectSearch,
+  handleLoadMore: handleLoadMoreProjects,
+  searchQuery: projectSearch
+}), [accumulatedProjects, hasMoreProjects, isProjectsFetching, handleLoadMoreProjects, projectSearch]);
+
+const metadata = useMemo(() => ({
+  statuses: statusesData?.data,
+  teams: teamsData?.data,
+  members: membersData?.data,
+  projects: projectMetadata,
+  labels: labelsData?.data
+}), [statusesData, teamsData, membersData, projectMetadata, labelsData]);
 
   return useMemo(() => ({
     displayData,

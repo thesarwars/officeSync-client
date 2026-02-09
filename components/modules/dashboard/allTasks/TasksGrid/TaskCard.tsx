@@ -159,9 +159,9 @@ const TaskCard: React.FC<TaskCardProps> = ({
           <div className="flex items-center gap-2">
             {latestLabel && (
               <div className="relative group/label">
-                <LabelSVGComponent color={latestLabel.color} className="w-4 h-4 cursor-help" />
+                <LabelSVGComponent color={latestLabel?.color} className="w-4 h-4 cursor-help" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover/label:block bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap z-50">
-                  {latestLabel.name}
+                  {latestLabel?.name}
                 </div>
               </div>
             )}

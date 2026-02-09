@@ -76,7 +76,7 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
             projectId={project?.id}
           />
           <AssigneesSection assignees={project?.assignees || []} />
-          <ProjectActivityLogs />
+          <ProjectActivityLogs key={project?.id} />
         </div>
       </div>
 

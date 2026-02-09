@@ -3,6 +3,7 @@ import { baseApi } from "./api/baseApi";
 import authReducer from "./slice/authSlice";
 import userReducer from "./slice/userSlice";
 import onboardingReducer from "./slice/onboardingSlice";
+import integrationRedirectReducer from "./slice/integrationRedirectSlice";
 import storage from "redux-persist/lib/storage";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import {
@@ -31,9 +32,15 @@ const persistOnboardingConfig = {
   storage,
 };
 
+const persistIntegrationRedirectConfig = {
+  key: "integrationRedirect",
+  storage,
+};
+
 const persistedAuthReducer = persistReducer(persistAuthConfig, authReducer);
 const persistedUserReducer = persistReducer(persistUserConfig, userReducer);
 const persistedOnboardingReducer = persistReducer(persistOnboardingConfig, onboardingReducer);
+const persistedIntegrationRedirectReducer = persistReducer(persistIntegrationRedirectConfig, integrationRedirectReducer);
 
 export const store = configureStore({
   reducer: {
@@ -41,6 +48,7 @@ export const store = configureStore({
     auth: persistedAuthReducer,
     user: persistedUserReducer,
     onboarding: persistedOnboardingReducer,
+    integrationRedirect: persistedIntegrationRedirectReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

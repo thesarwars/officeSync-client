@@ -38,7 +38,7 @@ export default function DashboardLayout({
   
   const projectsData = useMemo(() => {
     if (!projectsResponse) return [];
-    return Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
+    return Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse?.data || []);
   }, [projectsResponse]);
 
 

@@ -180,19 +180,19 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
                 </button>
                 {statuses?.map((status) => (
                   <button
-                    key={status.id}
-                    onClick={() => handleStatusSelect(status.name)}
+                    key={status?.id}
+                    onClick={() => handleStatusSelect(status?.name)}
                     className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center gap-2 transition-colors ${
-                      currentStatus === status.name ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
+                      currentStatus === status?.name ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
                     }`}
                   >
-                    {status.color && (
+                    {status?.color && (
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: status.color }}
+                        style={{ backgroundColor: status?.color }}
                       ></span>
                     )}
-                    <span className="truncate">{status.name}</span>
+                    <span className="truncate">{status?.name}</span>
                   </button>
                 ))}
               </div>
@@ -210,7 +210,7 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
                 >
                   All Priority
                 </button>
-                {priorities.map((p) => (
+                {priorities?.map((p) => (
                   <button
                     key={p}
                     onClick={() => handlePrioritySelect(p)}

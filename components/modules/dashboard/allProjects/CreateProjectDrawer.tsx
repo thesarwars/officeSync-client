@@ -116,8 +116,8 @@ const CreateProjectDrawer = ({
       const result = await createProject(payload).unwrap();
       
       // If the API returns the created project, add it to our context immediately
-      if (result && (result.data || result)) {
-        addProject(result.data || result);
+      if (result && (result?.data || result)) {
+        addProject(result?.data || result);
       }
 
       toast.success("Project created successfully");

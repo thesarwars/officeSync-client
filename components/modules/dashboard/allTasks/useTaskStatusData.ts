@@ -83,12 +83,12 @@ export const useTaskStatusData = ({
   // Sync with context
   useEffect(() => {
     if (data) {
-      const pagination = data.pagination || data.meta || {};
-      const newItems = Array.isArray(data) ? data : (data.data || []);
+      const pagination = data?.pagination || data?.meta || {};
+      const newItems = Array.isArray(data) ? data : (data?.data || []);
       
-      const totalItems = pagination.totalItems || pagination.total || pagination.count || 0;
-      const itemsPerPage = pagination.limit || pagination.itemsPerPage || limit;
-      const apiTotalPages = pagination.totalPages || pagination.pages || 0;
+      const totalItems = pagination?.totalItems || pagination?.total || pagination?.count || 0;
+      const itemsPerPage = pagination?.limit || pagination?.itemsPerPage || limit;
+      const apiTotalPages = pagination?.totalPages || pagination?.pages || 0;
       const calculatedTotalPages = apiTotalPages || (totalItems > 0 ? Math.ceil(totalItems / itemsPerPage) : 0);
       const currentPage = pagination.currentPage || pagination.page || page;
 

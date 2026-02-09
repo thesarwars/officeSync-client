@@ -14,8 +14,8 @@ import MobileChatHeader from "./components/MobileChatHeader";
 import MobileMessageList from "./components/MobileMessageList";
 import MobileChatInput from "./components/MobileChatInput";
 import TypingIndicator from "./components/TypingIndicator";
+import { MessageSkeleton } from "./components/MessageSkeleton";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 
 interface MobileChatWindowProps {
     chatId: string;
@@ -142,12 +142,12 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
 
     if (isLoadingChat && !participant) {
         return (
-            <div className="h-screen flex items-center justify-center bg-white">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center animate-pulse">
-                        <div className="w-8 h-8 rounded-full bg-blue-100" />
-                    </div>
+            <div className="flex flex-col h-screen bg-white">
+                <div className="h-16 border-b border-gray-100 flex items-center px-4">
+                    <div className="w-8 h-8 rounded-full bg-gray-50 mr-4" />
+                    <div className="h-4 bg-gray-50 rounded w-32" />
                 </div>
+                <MessageSkeleton />
             </div>
         );
     }
@@ -172,9 +172,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
                 {isLoadingMessages && socketMessages.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center bg-white">
-                        <Loader2 className="w-8 h-8 text-blue-100 animate-pulse" />
-                    </div>
+                    <MessageSkeleton />
                 ) : (
                     <MobileMessageList
                         key={chatId}

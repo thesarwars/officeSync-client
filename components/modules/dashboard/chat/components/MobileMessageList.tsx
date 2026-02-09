@@ -7,7 +7,8 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useChatScroll } from "@/hooks/useChatScroll";
-import { Loader2, ArrowDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
+import { MessageItemSkeleton } from "./MessageSkeleton";
 
 interface MobileMessageListProps {
     messages: MessageResponse[];
@@ -107,8 +108,8 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
             <div ref={observerRef} className="h-1" />
 
             {isLoadingMore && (
-                <div className="flex justify-center py-2">
-                    <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                <div className="py-2">
+                    <MessageItemSkeleton isCurrentUser={false} />
                 </div>
             )}
 

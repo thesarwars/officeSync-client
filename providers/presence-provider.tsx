@@ -21,7 +21,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
 
     // Get initial online users
     socket.emit('presence:get-online-users', (response: { onlineUsers: string[] }) => {
-      console.log('[Presence] Initial online users:', response.onlineUsers);
+      //console.log('[Presence] Initial online users:', response.onlineUsers);
       setOnlineUsers((prev) => {
         const next = new Map(prev);
         response.onlineUsers.forEach((userId) => {

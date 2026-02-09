@@ -32,7 +32,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
 
     // Fetch messages with pagination
     const { data: initialMessagesData, isFetching: isFetchingMessages, isLoading } = useGetChatMessagesQuery(
-        { id: chatId as string, params: { page, limit: 20 } },
+        { id: chatId as string, params: { page, limit: 40 } },
         { skip: !chatId }
     );
 
@@ -124,19 +124,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         allMessagesRef.current = messages;
     }, [messages]);
 
-    // Global debug listener
-    // useEffect(() => {
-    //     if (!socket) return;
-    //     const onAny = (event: string, ...args: any[]) => {
-    //         if (event.startsWith('chat:')) {
-    //             console.log(`[useChat Socket Event] ${event}:`, args);
-    //         }
-    //     };
-    //     socket.onAny(onAny);
-    //     return () => {
-    //         socket.offAny(onAny);
-    //     };
-    // }, [socket]);
+   
 
     // Subscribe to chat room
     useEffect(() => {
@@ -271,28 +259,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
                 setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data.messageId));
             }
         };
-
-        // const handleTyping = (data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
-        //     console.log('[useChat] Incoming chat:typing:', data);
-        //     if (data.chatId === chatId && data.userId !== currentUserId) {
-        //         setTypingUsers((prev) => {
-        //             if (data.isTyping) {
-        //                 if (!prev.some((u) => u?.userId === data?.userId)) {
-        //                     return [...prev, { userId: data?.userId, displayName: data?.displayName }];
-        //                 }
-        //                 return prev;
-        //             } else {
-        //                 return prev.filter((u) => u?.userId !== data?.userId);
-        //             }
-        //         });
-
-        //         if (data.isTyping) {
-        //             setTimeout(() => {
-        //                 setTypingUsers((prev) => prev.filter((u) => u?.userId !== data?.userId));
-        //             }, 5000);
-        //         }
-        //     }
-        // };
+    
         
         const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string; isReadByAll?: boolean }) => {
             console.log('[useChat] Incoming chat:read-receipt:', data);

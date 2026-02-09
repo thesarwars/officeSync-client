@@ -14,7 +14,7 @@ import ChatHeader from "./components/ChatHeader";
 import MessageList from "./components/MessageList";
 import ChatInput from "./components/ChatInput";
 import TypingIndicator from "./components/TypingIndicator";
-import { Loader2 } from "lucide-react";
+import { MessageSkeleton } from "./components/MessageSkeleton";
 
 interface ChatWindowProps {
     chatId: string;
@@ -166,9 +166,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
                 {isLoadingMessages && messages.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center bg-white">
-                        <Loader2 className="w-8 h-8 text-blue-100 animate-pulse" />
-                    </div>
+                    <MessageSkeleton />
                 ) : (
                     <MessageList
                         key={chatId}

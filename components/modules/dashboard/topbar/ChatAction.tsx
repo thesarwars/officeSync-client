@@ -30,15 +30,13 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
         data: chatsData,
         isFetching: isFetchingChats 
     } = useGetChatsQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY, 
-        { skip: !isChatDropdownOpen }
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY
     );
     const { 
         data: membersData,
         isFetching: isFetchingMembers 
     } = useGetMembersQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY, 
-        { skip: !isChatDropdownOpen }
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY
     );
 
     const chats = chatsData?.chats || [];

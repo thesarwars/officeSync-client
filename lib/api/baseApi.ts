@@ -12,7 +12,7 @@ export const baseApi = createApi({
   // refetchOnReconnect: true,  // Do refetch when network is reconnected
  
   endpoints: () => ({}),
-  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Project", "Task", "Calendar"],
+  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Project", "Task", "Calendar", "Reminder"],
 
 
 

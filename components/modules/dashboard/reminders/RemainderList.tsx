@@ -1,41 +1,83 @@
 "use client";
 
 import React from "react";
+import moment from "moment";
 import { IReminder } from "@/types/reminderTypes";
-import { formatTimeAgo } from "@/data/reminderData";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import CircularCheckbox from "@/components/ui/CircularCheckbox";
+import { useCompleteReminderMutation } from "@/lib/api/remindersApi";
+import { toast } from "sonner";
 
 interface RemainderListProps {
     reminders: IReminder[];
-    selectedReminders: Set<string>;
-    onToggleReminder: (id: string) => void;
+    limit?: number;
+    emptyMessage?: string;
 }
 
 const RemainderList: React.FC<RemainderListProps> = ({
     reminders,
-    selectedReminders,
-    onToggleReminder,
+    limit,
+    emptyMessage = "No reminders found",
 }) => {
-    if (reminders.length === 0) {
+    const [completeReminder] = useCompleteReminderMutation();
+    const [completingIds, setCompletingIds] = React.useState<Set<string>>(new Set());
+
+    const handleToggle = async (id: string, currentStatus: string) => {
+        if (currentStatus === "completed" || completingIds.has(id)) return;
+        
+        setCompletingIds(prev => new Set(prev).add(id));
+        try {
+            await completeReminder({ id }).unwrap();
+            toast.success("Reminder marked as completed");
+        } catch {
+            toast.error("Failed to complete reminder");
+        } finally {
+            setCompletingIds(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(id);
+                return newSet;
+            });
+        }
+    };
+
+    const formatTriggerAt = (isoString: string) => {
+        const date = new Date(isoString);
+        return date.toLocaleString("en-US", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+        }).replace(",", " at");
+    };
+
+    const calculateTimeAgo = (isoString: string) => {
+        return moment(isoString).fromNow();
+    };
+
+    const displayedReminders = limit ? reminders.slice(0, limit) : reminders;
+
+    if (displayedReminders.length === 0) {
         return (
             <div className="text-center py-12">
-                <p className="text-gray-500 text-sm">No reminders found</p>
+                <p className="text-gray-500 text-sm italic">{emptyMessage}</p>
             </div>
         );
     }
 
     return (
         <div className="space-y-0">
-            {reminders.map((reminder) => (
+            {displayedReminders.map((reminder) => (
                 <div
                     key={reminder.id}
                     className="flex items-center gap-3 p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
                 >
                     {/* Custom Circular Checkbox (Toggleable) */}
                     <CircularCheckbox
-                        checked={selectedReminders.has(reminder.id)}
-                        onChange={() => onToggleReminder(reminder.id)}
+                        checked={reminder.status === "completed"}
+                        isLoading={completingIds.has(reminder.id)}
+                        onChange={() => handleToggle(reminder.id, reminder.status)}
                     />
 
                     {/* Clock Icon */}
@@ -46,17 +88,17 @@ const RemainderList: React.FC<RemainderListProps> = ({
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-900 mb-0.5">
-                            {reminder.title}
+                            {reminder.body}
                         </p>
                         <p className="text-xs text-gray-600">
-                            {reminder.date} at {reminder.time}
+                            {formatTriggerAt(reminder.triggerAt)}
                         </p>
                     </div>
 
                     {/* Time */}
                     <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs text-gray-500">
-                            {formatTimeAgo(reminder.createdAt)}
+                            {calculateTimeAgo(reminder.triggerAt)}
                         </span>
                     </div>
                 </div>

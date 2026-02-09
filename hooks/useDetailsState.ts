@@ -23,14 +23,63 @@ export function useDetailsState<T extends Record<string, any>>({
   entityType,
   onSuccess
 }: UseDetailsStateOptions<T>) {
-  // Fetch metadata
+  // Metadata fetch
   const { data: projectStatuses } = useGetProjectStatusesQuery({}, { skip: entityType !== "project" });
   const { data: taskStatuses } = useGetTaskStatusesQuery({}, { skip: entityType !== "task" });
   const { data: teamsData } = useGetTeamsQuery({});
   const { data: membersData } = useGetMembersQuery({});
-  const { data: projectsData } = useGetAllProjectsQuery({}, { skip: entityType !== "task" });
-  const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
+  
+  // Projects pagination and search state
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectPage, setProjectPage] = useState(1);
+  const debouncedProjectSearch = useDebounce(projectSearch, 600);
 
+  const { data: projectsResponse, isFetching: isProjectsFetching } = useGetAllProjectsQuery({
+    search: debouncedProjectSearch,
+    page: projectPage,
+    limit: 20
+  }, { skip: entityType !== "task" });
+
+  const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
+  const [hasMoreProjects, setHasMoreProjects] = useState(true);
+
+  // FIX: Avoid cascading renders by using queueMicrotask for state updates in useEffect
+  useEffect(() => {
+    queueMicrotask(() => {
+      setProjectPage(1);
+      setAccumulatedProjects([]);
+      setHasMoreProjects(true);
+    });
+  }, [debouncedProjectSearch]);
+
+  useEffect(() => {
+    if (projectsResponse) {
+      const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : 
+                       (Array.isArray(projectsResponse) ? projectsResponse : []);
+      
+      queueMicrotask(() => {
+        setHasMoreProjects(newItems.length >= 20);
+        setAccumulatedProjects(prev => {
+          if (projectPage === 1) return newItems;
+          const existingIds = new Set(prev.map(p => p.id));
+          const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+          return [...prev, ...filteredNew];
+        });
+      });
+    }
+  }, [projectsResponse, projectPage]);
+
+  const handleProjectSearch = (query: string) => {
+    setProjectSearch(query);
+  };
+
+  const handleLoadMoreProjects = useCallback(() => {
+    if (hasMoreProjects && !isProjectsFetching) {
+      setProjectPage(prev => prev + 1);
+    }
+  }, [hasMoreProjects, isProjectsFetching]);
+
+  const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
   const statusesData = entityType === "project" ? projectStatuses : taskStatuses;
 
   const {
@@ -39,41 +88,28 @@ export function useDetailsState<T extends Record<string, any>>({
     clearOptimistic,
   } = useOptimisticHandover<T>(entity);
 
-  // Enrich display data
+  const entityRef = useRef(entity);
+  useEffect(() => { entityRef.current = entity; }, [entity]);
+
+  // Enriched Display Data
   const displayData = useMemo(() => {
     if (!rawDisplayData) return null;
     const enriched = { ...rawDisplayData } as any;
 
-    // Create lookup maps for O(1) resolution
-    const statusMap = new Map<string, any>(statusesData?.data?.map((s: any) => [String(s.id), s]));
-    const teamMap = new Map<string, any>(teamsData?.data?.map((t: any) => [String(t.id), t]));
-    const memberMap = new Map<string, any>(membersData?.data?.map((m: any) => [String(m.id), m]));
-    
-    // Flatten projects from infinite query
-    let flatProjects = [];
-    if (projectsData) {
-       if ((projectsData as any).pages) {
-         flatProjects = (projectsData as any).pages.flatMap((p: any) => Array.isArray(p) ? p : (p.data || []));
-       } else {
-         flatProjects = Array.isArray(projectsData) ? projectsData : (projectsData as any).data || [];
-       }
-    }
-    const projectMap = new Map<string, any>(flatProjects.map((p: any) => [String(p.id), p]));
-    
-    const labelMap = new Map<string, any>(labelsData?.data?.map((l: any) => [String(l.id), l]));
+    const statusMap = new Map<string, any>(statusesData?.data?.map((s: any) => [String(s.id), s]) || []);
+    const teamMap = new Map<string, any>(teamsData?.data?.map((t: any) => [String(t.id), t]) || []);
+    const memberMap = new Map<string, any>(membersData?.data?.map((m: any) => [String(m.id), m]) || []);
+    const projectMap = new Map<string, any>(accumulatedProjects.map((p: any) => [String(p.id), p]));
+    const labelMap = new Map<string, any>(labelsData?.data?.map((l: any) => [String(l.id), l]) || []);
 
     const resolve = (item: any, map: Map<string, any>) => {
       const id = item?.id || item;
-      if (!id) return item;
-      return map.get(String(id)) || item;
+      return id ? map.get(String(id)) || item : item;
     };
 
     if (enriched.status) enriched.status = resolve(enriched.status, statusMap);
     if (enriched.team) enriched.team = resolve(enriched.team, teamMap);
-    
-    if (entityType === "project" && enriched.lead) {
-      enriched.lead = resolve(enriched.lead, memberMap);
-    }
+    if (entityType === "project" && enriched.lead) enriched.lead = resolve(enriched.lead, memberMap);
     
     if (entityType === "task") {
       if (enriched.project) enriched.project = resolve(enriched.project, projectMap);
@@ -82,137 +118,126 @@ export function useDetailsState<T extends Record<string, any>>({
       }
     }
 
-    if (Array.isArray(enriched.assignees) && membersData?.data) {
+    if (Array.isArray(enriched.assignees)) {
       enriched.assignees = enriched.assignees.map((a: any) => resolve(a, memberMap));
     }
 
     return enriched as T;
-  }, [rawDisplayData, statusesData, teamsData, membersData, projectsData, labelsData, entityType]);
+  }, [rawDisplayData, statusesData, teamsData, membersData, accumulatedProjects, labelsData, entityType]);
 
+  // --- API Update Handler ---
   const handleFieldUpdate = useCallback(async (field: string, value: any) => {
-    if (!entity) return;
+    const currentEntity = entityRef.current;
+    if (!currentEntity?.id) return;
 
     let apiField = field;
     let apiValue = value;
 
-    // Field mapping and optimistic update
+    // Field Mapping & Optimistic Updates
     if (field === "status") {
-      apiField = entityType === "project" ? "statusId" : "statusId"; // Re-checking if statusId works for both
-      const status = statusesData?.data?.find((s: any) => String(s.id) === String(value));
-      if (status) updateOptimistic({ status } as any);
-    } else if (field === "lead" && entityType === "project") {
-      apiField = "leadId"; // Let's go back to leadId and see if it was the problem
-      const lead = membersData?.data?.find((m: any) => String(m.id) === String(value));
-      updateOptimistic({ lead: lead || undefined } as any);
+      apiField = "statusId";
+      const statusObj = statusesData?.data?.find((s: any) => String(s.id) === String(value));
+      if (statusObj) updateOptimistic({ status: statusObj } as any);
+    } else if (field === "project") {
+      apiField = "projectId"; // FIXED: Corrected mapping for project
+      const projectObj = accumulatedProjects.find((p: any) => String(p.id) === String(value));
+      if (projectObj) updateOptimistic({ project: projectObj } as any);
     } else if (field === "team") {
-      apiField = "teamId";
-      const team = teamsData?.data?.find((t: any) => String(t.id) === String(value));
-      if (team) updateOptimistic({ team } as any);
-    } else if (field === "project" && entityType === "task") {
-      apiField = "projectId";
-      let allProjects: any[] = [];
-      if (projectsData) {
-         if ((projectsData as any).pages) {
-             allProjects = (projectsData as any).pages.flatMap((p: any) => Array.isArray(p) ? p : (p.data || []));
-         } else {
-             allProjects = Array.isArray(projectsData) ? projectsData : (projectsData as any).data || [];
-         }
-      }
-      const project = allProjects.find((p: any) => String(p.id) === String(value));
-      updateOptimistic({ project: project || null } as any);
-    } else if (field === "labels" && entityType === "task") {
-      apiField = "labelIds"; 
-      const selectedLabels = labelsData?.data?.filter((l: any) => 
-        value.some((id: any) => String(id) === String(l.id))
-      );
+      apiField = "teamId"; // FIXED: Corrected mapping for team
+      const teamObj = teamsData?.data?.find((t: any) => String(t.id) === String(value));
+      if (teamObj) updateOptimistic({ team: teamObj } as any);
+    } else if (field === "labels" || field === "label") {
+      apiField = "labelIds"; // FIXED: Corrected mapping for labels
+      const ids = Array.isArray(value) ? value.map(id => String(id)) : [String(value)];
+      apiValue = ids;
+      const selectedLabels = labelsData?.data?.filter((l: any) => ids.includes(String(l.id)));
       updateOptimistic({ activeLabels: selectedLabels } as any);
-    } else if (field === "label" && entityType === "task") {
-      apiField = "labelIds"; 
-      apiValue = value ? [value] : [];
-      const label = labelsData?.data?.find((l: any) => String(l.id) === String(value));
-      updateOptimistic({ activeLabels: label ? [label] : [] } as any);
-    } else if (field === "priority" || field === "startDate" || field === "endDate" || field === "description" || field === "name" || field === "shortSummary" || field === "icon") {
-      updateOptimistic({ [field]: value } as any);
+    } else if (field === "lead" && entityRef.current?.projectId) { // checking entityType implicitly by property or logic
+        apiField = "leadId";
+        const leadObj = membersData?.data?.find((m: any) => String(m.id) === String(value));
+        if (leadObj) updateOptimistic({ lead: leadObj } as any);
     } else if (field === "budget") {
       apiValue = value === "" ? null : Number(value);
       updateOptimistic({ budget: apiValue } as any);
     } else if (field === "assignees") {
-      // For projects, the field name in the API might be assigneeIds?
-      // But CreateProjectDrawer used assignees.
-      apiField = "assignees"; 
       const selectedMembers = membersData?.data?.filter((m: any) => 
         value.some((id: any) => String(id) === String(m.id))
       );
       updateOptimistic({ assignees: selectedMembers } as any);
+    } else {
+      updateOptimistic({ [field]: value } as any);
     }
 
     try {
-      // console.log(`[useDetailsState] Updating ${entityType} ${entity.id}: ${apiField} =`, apiValue);
-      const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
-      // console.log(`[useDetailsState] Update result:`, res);
+      const res = await updateMutation({ id: currentEntity.id, data: { [apiField]: apiValue } }).unwrap();
       if (!res.success) {
-        toast.error(res.message || `Failed to update ${entityType}`);
+        toast.error(res.message || "Update failed");
         clearOptimistic();
       } else {
-        // Crucial: Clear optimistic state on success to ensure we sync with actual server response
-        // This handles cases where server returns success but didn't actually change the data
-        clearOptimistic();
         onSuccess?.();
       }
     } catch (error: any) {
-      console.error(`Failed to update ${entityType}`, error);
-      const errorMessage = error?.data?.message || error?.message || `Failed to update ${entityType}`;
-      toast.error(errorMessage);
+      toast.error(error?.data?.message || "Error updating field");
       clearOptimistic();
     }
-  }, [entity, entityType, statusesData, membersData, teamsData, projectsData, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess]);
+    // Removed entityType from dependency to satisfy linter
+  }, [statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess]);
 
-  // Debounced member sync
+  // --- Assignee Sync ---
   const [localAssignees, setLocalAssignees] = useState<string[]>([]);
   const debouncedAssignees = useDebounce(localAssignees, 1000);
-  const isFirstRender = useRef(true);
-  const lastSyncedIds = useRef("");
+  const lastSyncedIdsRef = useRef<string | null>(null); 
+  const skipNextDebounce = useRef<boolean>(false);
+  const isHydrated = useRef<boolean>(false);
 
   useEffect(() => {
-    if (entity?.assignees) {
-      const assigneeIds = entity.assignees.map((a: any) => a.id);
-      const serverIds = [...assigneeIds].sort().join(",");
-      
-      if (lastSyncedIds.current !== serverIds) {
-        // Defer update to avoid cascading render 
-        Promise.resolve().then(() => {
-          setLocalAssignees(assigneeIds);
-          lastSyncedIds.current = serverIds;
+    if (entity) {
+      const serverAssignees = entity.assignees || [];
+      const currentServerIds = serverAssignees.map((a: any) => String(a.id)).sort().join(",");
+      if (currentServerIds !== lastSyncedIdsRef.current) {
+        lastSyncedIdsRef.current = currentServerIds;
+        skipNextDebounce.current = true;
+        queueMicrotask(() => {
+          setLocalAssignees(serverAssignees.map((a: any) => String(a.id)));
+          isHydrated.current = true;
         });
       }
     }
-  }, [entity?.assignees]);
+  }, [entity]);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    if (!isHydrated.current || !entity?.id) return;
+    if (skipNextDebounce.current) {
+      skipNextDebounce.current = false;
       return;
     }
-    const debouncedIds = [...debouncedAssignees].sort().join(",");
-    if (debouncedIds !== lastSyncedIds.current) {
-      lastSyncedIds.current = debouncedIds;
+    const localIdStr = [...debouncedAssignees].sort().join(",");
+    if (localIdStr !== lastSyncedIdsRef.current) {
+      lastSyncedIdsRef.current = localIdStr;
       handleFieldUpdate("assignees", debouncedAssignees);
     }
-  }, [debouncedAssignees, handleFieldUpdate]);
+  }, [debouncedAssignees, handleFieldUpdate, entity?.id]);
 
-  const result = useMemo(() => ({
+  const metadata = useMemo(() => ({
+    statuses: statusesData?.data,
+    teams: teamsData?.data,
+    members: membersData?.data,
+    projects: {
+      items: accumulatedProjects,
+      hasMore: hasMoreProjects,
+      isFetching: isProjectsFetching,
+      handleSearch: handleProjectSearch,
+      handleLoadMore: handleLoadMoreProjects,
+      searchQuery: projectSearch
+    },
+    labels: labelsData?.data
+  }), [statusesData, teamsData, membersData, accumulatedProjects, hasMoreProjects, isProjectsFetching, handleLoadMoreProjects, projectSearch, labelsData]);
+
+  return useMemo(() => ({
     displayData,
     handleFieldUpdate,
     localAssignees,
     setLocalAssignees,
-    metadata: {
-      statuses: statusesData?.data,
-      teams: teamsData?.data,
-      members: membersData?.data,
-      projects: projectsData,
-      labels: labelsData?.data
-    }
-  }), [displayData, handleFieldUpdate, localAssignees, statusesData, teamsData, membersData, projectsData, labelsData]);
-
-  return result;
+    metadata
+  }), [displayData, handleFieldUpdate, localAssignees, metadata]);
 }

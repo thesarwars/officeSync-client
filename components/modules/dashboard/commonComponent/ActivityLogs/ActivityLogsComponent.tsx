@@ -5,7 +5,7 @@ import { LoadingSpinner } from "../../../../ui/LoadingSpinner";
 interface ActivityLogsComponentProps {
   activities: ActivityLog[];
   isLoadingMore: boolean;
-  observerRef: React.RefObject<HTMLDivElement | null>;
+  observerRef: (node: HTMLDivElement | null) => void;
   hasMore: boolean;
 }
 

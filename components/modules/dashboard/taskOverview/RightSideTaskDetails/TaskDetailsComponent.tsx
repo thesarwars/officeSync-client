@@ -60,7 +60,8 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
     displayData: displayTask,
     handleFieldUpdate,
     localAssignees,
-    setLocalAssignees
+    setLocalAssignees,
+    metadata
   } = useDetailsState<Task>({
     entity: task,
     updateMutation: updateTask,
@@ -217,6 +218,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             selectedProject={displayTask?.project?.id || null}
             onSelectProject={(value: string | null) => handleFieldUpdate("project", value)}
             buttonRef={projectButtonRef}
+            projects={metadata.projects}
           />
         </DetailRow>
 

@@ -21,12 +21,13 @@ interface TaskLabel { id: string; name: string; color: string; icon?: string; }
 
 interface UseCreateTaskProps {
     onClose: () => void;
+    isOpen?: boolean;
     initialStatusId?: string;
     initialProjectId?: string;
     parentTaskId?: string;
 }
 
-export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, parentTaskId }: UseCreateTaskProps) => {
+export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initialProjectId, parentTaskId }: UseCreateTaskProps) => {
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
     const [taskSummary, setTaskSummary] = useState("");
@@ -37,15 +38,10 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
     const [projectPage, setProjectPage] = useState(1);
     const debouncedProjectSearch = useDebounce(projectSearch, 600);
 
-    const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
-    const [hasMoreProjects, setHasMoreProjects] = useState(true);
-    const [lastResponse, setLastResponse] = useState<any>(null);
-    const [prevProjectSearch, setPrevProjectSearch] = useState("");
-
     // API Queries
-    const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery({});
-    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
-    const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({});
+    const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery({}, { skip: !isOpen });
+    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({}, { skip: !isOpen });
+    const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({}, { skip: !isOpen });
     const { 
         data: projectsResponse, 
         isLoading: isProjectsLoading,
@@ -53,10 +49,16 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
     } = useGetAllProjectsQuery({
         search: debouncedProjectSearch,
         page: projectPage,
-        limit: 20
-    });
+        limit: 10
+    }, { skip: !isOpen });
 
-    // Reset when search changes (render phase)
+    // Reset and accumulation logic using render-phase adjustment for efficiency and to avoid useEffect lint errors
+    const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
+    const [hasMoreProjects, setHasMoreProjects] = useState(true);
+    const [prevProjectSearch, setPrevProjectSearch] = useState(debouncedProjectSearch);
+    const [lastResponse, setLastResponse] = useState<any>(null);
+
+    // Handle search change - reset everything synchronoulsy during render
     if (prevProjectSearch !== debouncedProjectSearch) {
         setPrevProjectSearch(debouncedProjectSearch);
         setProjectPage(1);
@@ -65,15 +67,13 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
         setLastResponse(null);
     }
 
-    // Accumulate Projects during render
+    // Handle data response - accumulate projects synchronoulsy during render
     if (projectsResponse && projectsResponse !== lastResponse) {
         setLastResponse(projectsResponse);
-        const newItems = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse.data || []);
-        const pagination = projectsResponse.pagination || {};
-        const totalPages = pagination.totalPages || 1;
-        const currentPage = pagination.currentPage || projectPage;
-
-        setHasMoreProjects(currentPage < totalPages);
+        const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
+        
+        // Simple hasMore check based on page size (limit is 10)
+        setHasMoreProjects(newItems.length >= 10);
         
         if (projectPage === 1) {
             setAccumulatedProjects(newItems);
@@ -86,7 +86,7 @@ export const useCreateTask = ({ onClose, initialStatusId, initialProjectId, pare
         }
     }
 
-    const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery({});
+    const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery({}, { skip: !isOpen });
     
     // Mutation
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();

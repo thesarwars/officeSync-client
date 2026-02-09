@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { mockReminders, formatTimeAgo } from "@/data/reminderData";
-import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
-import CircularCheckbox from "@/components/ui/CircularCheckbox";
+import RemainderList from "./RemainderList";
 import CreateRemainderModal from "./CreateRemainderModal";
+import { useGetRemindersQuery } from "@/lib/api/remindersApi";
+import { ReminderStatus } from "@/types/reminderTypes";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface RemainderModalProps {
     isOpen: boolean;
@@ -17,30 +18,25 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
     isOpen,
     onClose,
 }) => {
-    const [selectedReminders, setSelectedReminders] = useState<Set<string>>(new Set());
+    const [activeTab, setActiveTab] = useState<"todo" | "done">("todo");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-    if (!isOpen) return null;
-
-    // Get only the 5 most recent reminders that are not done
-    const recentReminders = mockReminders.filter(r => !r.isDone).slice(0, 5);
-
-    const toggleReminder = (id: string) => {
-        setSelectedReminders(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(id)) {
-                newSet.delete(id);
-            } else {
-                newSet.add(id);
-            }
-            return newSet;
-        });
+    const statusMap: Record<string, ReminderStatus> = {
+        todo: "scheduled",
+        done: "completed",
     };
+
+    const { data: reminders = [], isFetching } = useGetRemindersQuery({
+        status: statusMap[activeTab],
+    });
+
+    if (!isOpen) return null;
 
     return (
         <>
             {/* Overlay */}
             <div
+                className="fixed inset-0 z-40"
                 onClick={onClose}
             />
 
@@ -60,51 +56,39 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
 
                 {/* Tabs */}
                 <div className="flex gap-6 px-4 pt-4 border-b border-gray-200">
-                    <button className="pb-3 text-sm font-medium text-blue-600 relative">
+                    <button 
+                        onClick={() => setActiveTab("todo")}
+                        className={`pb-3 text-sm font-medium relative transition-colors ${
+                            activeTab === "todo" ? "text-blue-600" : "text-gray-600 hover:text-gray-900"
+                        }`}
+                    >
                         To Do
-                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
+                        {activeTab === "todo" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />}
                     </button>
-                    <button className="pb-3 text-sm font-medium text-gray-600 hover:text-gray-900">
+                    <button 
+                        onClick={() => setActiveTab("done")}
+                        className={`pb-3 text-sm font-medium relative transition-colors ${
+                            activeTab === "done" ? "text-blue-600" : "text-gray-600 hover:text-gray-900"
+                        }`}
+                    >
                         Done
+                        {activeTab === "done" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />}
                     </button>
                 </div>
 
                 {/* Reminder List */}
-                <div className="max-h-[400px] overflow-y-auto">
-                    {recentReminders.map((reminder) => (
-                        <div
-                            key={reminder.id}
-                            className="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
-                        >
-                            <div className="flex items-center gap-3">
-                                {/* Custom Circular Checkbox (Toggleable) */}
-                                <CircularCheckbox
-                                    checked={selectedReminders.has(reminder.id)}
-                                    onChange={() => toggleReminder(reminder.id)}
-                                />
-
-                                {/* Clock Icon */}
-                                <div className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full border border-gray-200">
-                                    <ClockSVGComponent className="w-5 h-5" />
-                                </div>
-
-                                {/* Content */}
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-gray-900 mb-0.5">
-                                        {reminder.title}
-                                    </p>
-                                    <p className="text-xs text-gray-600 mb-1">
-                                        {reminder.date} at {reminder.time}
-                                    </p>
-                                </div>
-
-                                {/* Time */}
-                                <span className="text-xs text-gray-500 shrink-0">
-                                    {formatTimeAgo(reminder.createdAt)}
-                                </span>
-                            </div>
+                <div className="max-h-[400px] overflow-y-auto flex flex-col min-h-[100px]">
+                    {isFetching ? (
+                        <div className="flex-1 flex items-center justify-center p-8">
+                            <LoadingSpinner />
                         </div>
-                    ))}
+                    ) : (
+                        <RemainderList 
+                            reminders={reminders} 
+                            limit={5} 
+                            emptyMessage="No reminders in this category"
+                        />
+                    )}
                 </div>
 
                 {/* Footer */}

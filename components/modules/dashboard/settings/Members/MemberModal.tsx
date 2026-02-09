@@ -50,7 +50,7 @@ const MemberModal: React.FC<MemberModalProps> = ({
     }, 300);
   }, [onClose]);
 
-  if (!isOpen) return null;
+if (!isOpen && !isAnimating) return null;
 
   const title = isUpdateMode ? "Update Member" : "Add New Member";
 

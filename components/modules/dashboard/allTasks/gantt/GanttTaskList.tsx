@@ -10,14 +10,14 @@ import { BsCopy } from "react-icons/bs";
 import { TaskStatus } from "@/types/tasks/Tasks";
 import { useTaskStatusData } from "../useTaskStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import React, { useMemo } from "react";
+
 
 interface GanttTaskListProps {
   statuses: TaskStatus[];
   projectId?: string;
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
   selectedTaskId?: string | null;
   onTaskSelect?: (taskId: string) => void;
 }
@@ -26,7 +26,7 @@ const GanttTaskList = ({
   projectId,
   sortBy,
   sortOrder,
-  prioritySort,
+  priorityFilter,
   selectedTaskId,
   onTaskSelect,
 }: GanttTaskListProps) => {
@@ -43,6 +43,7 @@ const GanttTaskList = ({
     limit: 15,
     sortBy,
     sortOrder,
+    priority: priorityFilter,
   });
 
   const { observerRef } = useInfiniteScroll({
@@ -51,25 +52,7 @@ const GanttTaskList = ({
     isLoading: isFetching || isLoading,
   });
 
-  // Local Priority Sorting Fallback
-  const tasks = useMemo(() => {
-    const items = [...rawTasks];
-    if (prioritySort) {
-      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-      items.sort((a, b) => {
-        const pA = a.priority?.toLowerCase() || "";
-        const pB = b.priority?.toLowerCase() || "";
-        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-        if (prioritySort === "Medium") {
-          const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-          return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-        }
-        return 0;
-      });
-    }
-    return items;
-  }, [rawTasks, prioritySort]);
+  const tasks = rawTasks;
   const handleCopyTaskUrl = (taskId: string) => {
     const url = `${window.location.origin}/task/${taskId}`;
     navigator.clipboard.writeText(url).then(() => {

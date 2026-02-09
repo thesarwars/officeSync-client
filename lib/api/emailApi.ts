@@ -20,7 +20,6 @@ const emailApi = baseApi.injectEndpoints({
         folder?: string;
         search?: string;
         filter?: string;
-        sort?: string;
         top?: number;
         skip?: number;
         unreadOnly?: boolean;

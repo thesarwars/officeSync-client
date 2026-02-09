@@ -42,7 +42,6 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
   const pathname = usePathname();
   
   const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
-  const urlSort = useMemo(() => searchParams.get("sort") || "newest", [searchParams]);
 
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   
@@ -57,14 +56,14 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
   // Create stable query key
   const queryKey = useMemo(() => 
-    `${searchQuery}|${urlFilter}|${urlSort}`, 
-    [searchQuery, urlFilter, urlSort]
+    `${searchQuery}|${urlFilter}`, 
+    [searchQuery, urlFilter]
   );
   
-  //  Track previous query to detect changes
-  const [prevQueryKey, setPrevQueryKey] = useState(queryKey);
-  if (queryKey !== prevQueryKey) {
-    setPrevQueryKey(queryKey);
+  // Reset when query changes (Adjustment during render)
+  const [lastQueryKey, setLastQueryKey] = useState(queryKey);
+  if (queryKey !== lastQueryKey) {
+    setLastQueryKey(queryKey);
     setSkip(0);
     setAllMessages([]);
   }
@@ -74,26 +73,24 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
     folder: "inbox",
     search: searchQuery || undefined,
     filter: urlFilter !== "All" && urlFilter !== "Unread" ? urlFilter : undefined,
-    sort: urlSort,
     top,
     skip: searchQuery ? undefined : skip,
     unreadOnly: urlFilter === "Unread" ? true : undefined,
   });
 
-  // Accumulate messages when data changes (State adjustment during render)
-  const [prevEmailData, setPrevEmailData] = useState(emailData);
-  if (emailData !== prevEmailData) {
-    setPrevEmailData(emailData);
+  // Accumulate messages when data changes (Adjustment during render)
+  const [lastEmailData, setLastEmailData] = useState<ListMessagesResponse | undefined>(undefined);
+  if (emailData && emailData !== lastEmailData) {
+    setLastEmailData(emailData);
     const data = emailData as ListMessagesResponse | undefined;
-
     if (data?.messages) {
       setAllMessages(prev => {
-        // If skip is 0, replace all messages (fresh start)
+        // If skip is 0, we should replace (fresh start for this query)
         if (skip === 0) {
           return data.messages;
         }
 
-        // Otherwise, append new messages avoiding duplicates
+        // Otherwise, append avoiding duplicates
         const newMessages = data.messages.filter(
           msg => !prev.some(p => p.id === msg.id)
         );
@@ -231,35 +228,35 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
 
             {showFilterDropdown && (
               <div className="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-40">
-                {filterOptions.map((option) => {
-                  const IconComponent = option.icon;
+                {filterOptions?.map((option) => {
+                  const IconComponent = option?.icon;
                   return (
                     <div
-                      key={option.label}
+                      key={option?.label}
                       className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
                       onClick={() => {
-                        updateUrl("filter", option.label);
+                        updateUrl("filter", option?.label);
                         setShowFilterDropdown(false);
                       }}
                     >
-                      {urlFilter === option.label && (
+                      {urlFilter === option?.label && (
                         <IoCheckmark className="w-4 h-4 text-blue-600" />
                       )}
                       <IconComponent
                         className={
-                          urlFilter === option.label
+                          urlFilter === option?.label
                             ? "text-blue-600"
                             : "text-gray-700"
                         }
                       />
                       <span
                         className={
-                          urlFilter === option.label
+                          urlFilter === option?.label
                             ? "text-blue-600"
                             : "text-gray-700"
                         }
                       >
-                        {option.label}
+                        {option?.label}
                       </span>
                     </div>
                   );
@@ -271,24 +268,24 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
       </div>
 
       <div className="flex-1 flex flex-col overflow-y-auto scrollbar-thin relative">
-        {isLoading && skip === 0 ? (
+        {(isLoading || isFetching) && allMessages?.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
             <p className="text-sm text-gray-500">Loading emails...</p>
           </div>
         ) : (
           <>
-            {allMessages.map((email, index) => (
+            {allMessages?.map((email, index) => (
               <div
-                key={email.id}
-                ref={index === allMessages.length - 1 ? lastEmailElementRef : null}
-                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email.isRead ? "bg-blue-50/30" : ""}`}
+                key={email?.id}
+                ref={index === allMessages?.length - 1 ? lastEmailElementRef : null}
+                className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${!email?.isRead ? "bg-blue-50/30" : ""}`}
                 onClick={() => handleEmailClick(email)}
               >
                 <div className="flex items-start gap-2 sm:gap-3">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden border border-gray-100">
-                    {email.from?.name ? (
-                      <span className="text-sm font-bold">{email.from.name[0].toUpperCase()}</span>
+                    {email?.from?.name ? (
+                      <span className="text-sm font-bold">{email?.from?.name[0].toUpperCase()}</span>
                     ) : (
                       <Image
                         src={officesyncLogo}
@@ -301,40 +298,40 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <p
-                        className={`text-xs sm:text-sm truncate ${!email.isRead
+                        className={`text-xs sm:text-sm truncate ${!email?.isRead
                           ? "font-bold text-gray-900"
                           : "font-medium text-gray-700"
                           }`}
                       >
-                        {email.from?.name || email.from?.email || "Unknown"}
+                        {email?.from?.name || email?.from?.email || "Unknown"}
                       </p>
                       <div className="flex items-center gap-2">
                         <div
                            className="group/toggle flex items-center justify-center p-1 hover:bg-white/50 rounded-full transition-all duration-200"
                            onClick={(e) => handleToggleReadStatus(e, email)}
-                           title={email.isRead ? "Mark as unread" : "Mark as read"}
+                           title={email?.isRead ? "Mark as unread" : "Mark as read"}
                         >
-                           {email.isRead ? (
+                           {email?.isRead ? (
                              <MdOutlineMarkEmailUnread className="w-3.5 h-3.5 text-gray-400 group-hover/toggle:text-blue-500 transition-colors" />
                            ) : (
                              <MdOutlineMarkEmailRead className="w-3.5 h-3.5 text-blue-600 hover:text-blue-700 transition-colors" />
                            )}
                         </div>
                         <span className="text-[10px] sm:text-xs text-gray-500 shrink-0">
-                          {formatTime(email.receivedDateTime)}
+                          {formatTime(email?.receivedDateTime)}
                         </span>
                       </div>
                     </div>
                     <p
-                      className={`text-xs sm:text-sm mb-1 truncate ${!email.isRead
+                      className={`text-xs sm:text-sm mb-1 truncate ${!email?.isRead
                         ? "font-bold text-gray-900"
                         : "font-medium text-gray-800"
                         }`}
                     >
-                      {email.subject || "(No Subject)"}
+                      {email?.subject || "(No Subject)"}
                     </p>
                     <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                      {email.bodyPreview}
+                      {email?.bodyPreview}
                     </p>
                   </div>
                 </div>
@@ -348,7 +345,7 @@ const EmailSidebar = ({ searchQuery = "" }: EmailSidebarProps) => {
               </div>
             )}
 
-            {allMessages.length === 0 && !isLoading && (
+            {allMessages?.length === 0 && !isLoading && !isFetching && (
               <div className="p-8 text-center text-gray-500">
                 <p className="text-sm">No emails found</p>
                 {searchQuery && (

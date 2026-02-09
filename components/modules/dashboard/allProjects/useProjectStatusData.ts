@@ -10,6 +10,7 @@ interface UseProjectStatusDataProps {
   skip?: boolean;
   sortBy?: string;
   sortOrder?: string;
+  priority?: string;
   isMyView?: boolean;
 }
 
@@ -19,6 +20,7 @@ export const useProjectStatusData = ({
   skip = false,
   sortBy,
   sortOrder,
+  priority,
   isMyView = false,
 }: UseProjectStatusDataProps) => {
   const { projectsByStatus, setProjects } = useProjectData();
@@ -34,9 +36,10 @@ export const useProjectStatusData = ({
     prevFilters.apiStatusId !== apiStatusId ||
     prevFilters.limit !== limit ||
     prevFilters.sortBy !== sortBy ||
-    prevFilters.sortOrder !== sortOrder
+    prevFilters.sortOrder !== sortOrder ||
+    prevFilters.priority !== priority
   ) {
-    setPrevFilters({ apiStatusId, limit, sortBy, sortOrder });
+    setPrevFilters({ apiStatusId, limit, sortBy, sortOrder, priority });
     setPage(1);
   }
 
@@ -47,6 +50,7 @@ export const useProjectStatusData = ({
       limit,
       sortBy,
       sortOrder,
+      priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       page,
     },
     {
@@ -60,6 +64,7 @@ export const useProjectStatusData = ({
       limit,
       sortBy,
       sortOrder,
+      priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       page,
     },
     {

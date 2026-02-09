@@ -13,7 +13,7 @@ const projectsApi = baseApi.injectEndpoints({
       invalidatesTags: ["Project"],
     }),
 
-    getAllProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
+    getAllProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
       query: (params) => ({
         url: "/projects",
         method: "GET",

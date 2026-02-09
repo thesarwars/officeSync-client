@@ -22,7 +22,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
     case "project.update":
       return event.update ? (
         <ProjectUpdateItem
-          update={event.update}
+          update={event?.update}
           onEdit={onEditUpdate}
           onDelete={onDeleteUpdate}
           onDownload={onDownloadFile}
@@ -33,7 +33,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
     case "project.task.created":
       return (
         <TaskCreatedItem
-          task={event.task}
+          task={event?.task}
           onDelete={onDeleteTask}
           activeDropdown={activeDropdown}
           setActiveDropdown={setActiveDropdown}
@@ -42,7 +42,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
     case "project.note":
       return (
         <ProjectNoteItem
-          note={event.note}
+          note={event?.note}
           onEdit={onEditNote}
           onDelete={onDeleteNote}
           activeDropdown={activeDropdown}

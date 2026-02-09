@@ -190,7 +190,9 @@ export const useGanttInteractions = (
     return Math.abs(sStart - oStart) < 1000 && Math.abs(sEnd - oEnd) < 1000;
   }, []);
 
-  useEffect(() => {
+  
+
+ useEffect(() => {
     if (!projectData || optimisticUpdates.size === 0) {
       lastSeenData.current = projectData;
       return;
@@ -200,11 +202,21 @@ export const useGanttInteractions = (
       const newMap = new Map(prev);
       let changed = false;
 
+      // Create O(1) lookup maps for tasks
       const taskMap = new Map(projectData.tasks.map(t => [t.taskId, t]));
       const lastTaskMap = new Map(lastSeenData.current?.tasks.map(t => [t.taskId, t]) || []);
       
-      const labelMap = new Map(projectData.labels.map(l => [l.labelId, l]));
-      const lastLabelMap = new Map(lastSeenData.current?.labels.map(l => [l.labelId, l]) || []);
+      // Create O(1) lookup maps for label events
+      const labelEventMap = new Map(
+        projectData.labels.flatMap(l => 
+          l.events.map(e => [`${l.labelId}___${e.eventId}`, { label: l, event: e }])
+        )
+      );
+      const lastLabelEventMap = new Map(
+        (lastSeenData.current?.labels || []).flatMap(l => 
+          l.events.map(e => [`${l.labelId}___${e.eventId}`, { label: l, event: e }])
+        )
+      );
 
       for (const [taskId, optimistic] of newMap.entries()) {
         const isLabel = taskId.includes("___");
@@ -215,6 +227,7 @@ export const useGanttInteractions = (
         let lastServerEnd: string | Date | undefined;
 
         if (!isLabel) {
+          // O(1) lookup instead of O(N)
           const task = taskMap.get(taskId);
           const lastTask = lastTaskMap.get(taskId);
           if (task) {
@@ -226,19 +239,17 @@ export const useGanttInteractions = (
             lastServerEnd = lastTask.endTime;
           }
         } else {
-          const [labelId, eventId] = taskId.split("___");
-          const label = labelMap.get(labelId);
-          const event = label?.events.find(e => e.eventId === eventId);
-          const lastLabel = lastLabelMap.get(labelId);
-          const lastEvent = lastLabel?.events.find(e => e.eventId === eventId);
+          // O(1) lookup instead of O(N × M)
+          const eventData = labelEventMap.get(taskId);
+          const lastEventData = lastLabelEventMap.get(taskId);
           
-          if (event) {
-            currentServerStart = event.activeFrom;
-            currentServerEnd = event.activeTo;
+          if (eventData) {
+            currentServerStart = eventData.event.activeFrom;
+            currentServerEnd = eventData.event.activeTo;
           }
-          if (lastEvent) {
-            lastServerStart = lastEvent.activeFrom;
-            lastServerEnd = lastEvent.activeTo;
+          if (lastEventData) {
+            lastServerStart = lastEventData.event.activeFrom;
+            lastServerEnd = lastEventData.event.activeTo;
           }
         }
 
@@ -361,7 +372,7 @@ export const useGanttInteractions = (
           if ((res as any)?.error) {
             throw new Error((res as any).error?.data?.message || "Failed to update task");
           }
-          
+          if (!isMounted.current) return;
           toast.success("Task updated");
         } else {
           const [labelId, eventId] = currentDraggingTask.taskId.split("___");
@@ -379,7 +390,7 @@ export const useGanttInteractions = (
           if ((res as any)?.error) {
             throw new Error((res as any).error?.data?.message || "Failed to update label event");
           }
-
+          if (!isMounted.current) return;
           toast.success("Label event updated");
         }
       } catch (error: any) {

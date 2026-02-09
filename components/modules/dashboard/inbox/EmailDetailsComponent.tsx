@@ -127,7 +127,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
   }
 
   // No data state
-  if (!data || !data?.messages || data.messages.length === 0) {
+  if (!data || !data?.messages || data?.messages?.length === 0) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-8">
         <p className="text-sm text-gray-500">No messages found in this conversation</p>
@@ -146,7 +146,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
 
   // Show forward card if any message is being forwarded
   if (forwardMessageId) {
-    const messageToForward = messages.find((m: ConversationMessage) => m.id === forwardMessageId);
+    const messageToForward = messages?.find((m: ConversationMessage) => m?.id === forwardMessageId);
     if (messageToForward) {
       return (
         <div className="h-full w-full flex flex-col overflow-hidden">
@@ -155,14 +155,14 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
               onClose={handleForwardClose}
               fromEmail={userEmail}
               originalMessage={{
-                id: messageToForward.id,
-                senderName: messageToForward.from?.name || "Unknown",
+                id: messageToForward?.id,
+                senderName: messageToForward?.from?.name || "Unknown",
                 senderImage: null,
-                senderEmail: messageToForward.from?.email || "unknown@email.com",
-                toEmail: messageToForward.toRecipients.map((r: { email: string }) => r.email).join(", "),
-                dateTime: messageToForward.receivedDateTime,
-                body: messageToForward.body?.content || messageToForward.bodyPreview || "",
-                subject: messageToForward.subject,
+                senderEmail: messageToForward?.from?.email || "unknown@email.com",
+                toEmail: messageToForward?.toRecipients?.map((r: { email: string }) => r?.email).join(", "),
+                dateTime: messageToForward?.receivedDateTime,
+                body: messageToForward?.body?.content || messageToForward?.bodyPreview || "",
+                subject: messageToForward?.subject,
               }}
             />
           </div>
@@ -223,12 +223,12 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                       </div>
                       <div className="text-xs sm:text-sm text-gray-600 mt-1">
                         <span className="font-medium">To:</span>{" "}
-                        {message?.toRecipients?.map((r: { email: string }) => r.email).join(", ") || "Unknown"}
+                        {message?.toRecipients?.map((r: { email: string }) => r?.email).join(", ") || "Unknown"}
                       </div>
-                      {message?.ccRecipients && message?.ccRecipients.length > 0 && (
+                      {message?.ccRecipients && message?.ccRecipients?.length > 0 && (
                         <div className="text-xs sm:text-sm text-gray-600 mt-1">
                           <span className="font-medium">Cc:</span>{" "}
-                          {message?.ccRecipients.map((r: { email: string }) => r.email).join(", ")}
+                          {message?.ccRecipients?.map((r: { email: string }) => r?.email).join(", ")}
                         </div>
                       )}
                     </div>
@@ -276,7 +276,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                         {emailContent?.quotedContent && (
                           <div className="mt-3">
                             <button
-                              onClick={() => toggleQuotedContent(message.id)}
+                              onClick={() => toggleQuotedContent(message?.id)}
                               className="flex items-center gap-2 text-xs text-gray-500 hover:text-gray-700 transition-colors"
                             >
                               {isExpanded ? (
@@ -295,7 +295,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                             {/* Quoted content - shown when expanded */}
                             {isExpanded && (
                               <SafeHtml 
-                                html={emailContent.quotedContent || ""} 
+                                html={emailContent?.quotedContent || ""} 
                                 className="mt-2 pl-3 border-l-2 border-gray-300 text-sm text-gray-600 bg-gray-50 p-2 rounded email-content"
                               />
                             )}

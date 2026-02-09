@@ -23,6 +23,8 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   onDoubleClick,
   optimisticUpdate,
 }) => {
+
+
   // Use normalized dates to prevent timezone rollovers
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(task.startTime);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(task.endTime);

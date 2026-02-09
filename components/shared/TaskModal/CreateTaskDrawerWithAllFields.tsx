@@ -39,7 +39,7 @@ const CreateTaskDrawer = ({ isOpen, onClose, initialStatusId, projectId, parentT
         handleCloseEditorModal,
         handleSaveSummary,
         onSubmit,
-    } = useCreateTask({ onClose, initialStatusId, initialProjectId: projectId, parentTaskId });
+    } = useCreateTask({ onClose, isOpen, initialStatusId, initialProjectId: projectId, parentTaskId });
 
     return (
         <>

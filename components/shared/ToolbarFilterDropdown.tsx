@@ -11,6 +11,8 @@ interface StatusOption {
 interface ToolbarFilterDropdownProps {
   currentStatus: string;
   onStatusChange: (status: string) => void;
+  currentPriority: string;
+  onPriorityChange: (priority: string) => void;
   statuses: StatusOption[];
   label?: string;
   className?: string;
@@ -25,6 +27,8 @@ interface DropdownPosition {
 const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
   currentStatus,
   onStatusChange,
+  currentPriority,
+  onPriorityChange,
   statuses,
   label = "Filter",
   className = "",
@@ -47,8 +51,8 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
   const updatePosition = useCallback(() => {
     if (isOpen && buttonRef.current) {
       const buttonRect = buttonRef.current.getBoundingClientRect();
-      const DROPDOWN_WIDTH = 192; // w-48
-      const DROPDOWN_HEIGHT = 200; // Approximate height for filters
+      const DROPDOWN_WIDTH = 240; // Increased width for better section layout
+      const DROPDOWN_HEIGHT = 350; // Approximate height for both sections
       
       const spaceBelow = window.innerHeight - buttonRect.bottom;
       const spaceAbove = buttonRect.top;
@@ -110,10 +114,13 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
     }
   }, [isOpen, handleClickOutside]);
 
-  const handleSelect = useCallback((status: string) => {
+  const handleStatusSelect = useCallback((status: string) => {
     onStatusChange(status);
-    setIsOpen(false);
   }, [onStatusChange]);
+
+  const handlePrioritySelect = useCallback((priority: string) => {
+    onPriorityChange(priority);
+  }, [onPriorityChange]);
 
   const dropdownStyle: React.CSSProperties = useMemo(() => {
     if (!dropdownPosition) return {};
@@ -121,15 +128,22 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
       position: "fixed",
       top: dropdownPosition.top,
       left: dropdownPosition.left,
-      width: "192px", // w-48
+      width: "240px",
       transform: dropdownPosition.shouldOpenAbove ? "translateY(-100%)" : "none",
       zIndex: 9999,
     };
   }, [dropdownPosition]);
 
   const displayFilterText = useMemo(() => {
-    return currentStatus === "All" ? label : currentStatus;
-  }, [currentStatus, label]);
+    const parts = [];
+    if (currentStatus !== "All") parts.push(currentStatus);
+    if (currentPriority !== "All") parts.push(currentPriority);
+    
+    if (parts.length === 0) return label;
+    return parts.join(", ");
+  }, [currentStatus, currentPriority, label]);
+
+  const priorities = ["Low", "Medium", "High"];
 
   return (
     <>
@@ -140,7 +154,7 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
         title={label}
       >
         <FilterSVGComponent color="#71717A" />
-        <span className="text-sm font-medium text-gray-700">
+        <span className="text-sm font-medium text-gray-700 truncate max-w-[120px]">
           {displayFilterText}
         </span>
       </button>
@@ -150,37 +164,72 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
           <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-lg border border-gray-200 py-2 animate-in fade-in zoom-in duration-200"
+            className="bg-white rounded-lg shadow-lg border border-gray-200 py-3 animate-in fade-in zoom-in duration-200 max-h-[400px] overflow-y-auto"
           >
-            <button
-              onClick={() => handleSelect("All")}
-              className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 ${
-                currentStatus === "All"
-                  ? "bg-blue-50 text-blue-600 font-medium"
-                  : "text-gray-700"
-              }`}
-            >
-              All
-            </button>
-            {statuses?.map((status) => (
-              <button
-                key={status.id}
-                onClick={() => handleSelect(status.name)}
-                className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 ${
-                  currentStatus === status.name
-                    ? "bg-blue-50 text-blue-600 font-medium"
-                    : "text-gray-700"
-                }`}
-              >
-                {status.color && (
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: status.color }}
-                  ></span>
-                )}
-                <span className="truncate">{status.name}</span>
-              </button>
-            ))}
+            {/* Status Section */}
+            <div className="px-3 pb-2 border-b border-gray-100 last:border-0">
+              <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 px-1">Status</h3>
+              <div className="space-y-1">
+                <button
+                  onClick={() => handleStatusSelect("All")}
+                  className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
+                    currentStatus === "All" ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
+                  }`}
+                >
+                  All Status
+                </button>
+                {statuses?.map((status) => (
+                  <button
+                    key={status.id}
+                    onClick={() => handleStatusSelect(status.name)}
+                    className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center gap-2 transition-colors ${
+                      currentStatus === status.name ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
+                    }`}
+                  >
+                    {status.color && (
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: status.color }}
+                      ></span>
+                    )}
+                    <span className="truncate">{status.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Priority Section */}
+            <div className="px-3 pt-3">
+              <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 px-1">Priority</h3>
+              <div className="space-y-1">
+                <button
+                  onClick={() => handlePrioritySelect("All")}
+                  className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
+                    currentPriority === "All" ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
+                  }`}
+                >
+                  All Priority
+                </button>
+                {priorities.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => handlePrioritySelect(p)}
+                    className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
+                      currentPriority === p ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
+                    }`}
+                  >
+                    <span>{p}</span>
+                    {currentPriority === p && (
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Apply/Reset footer could go here if needed, but current pattern is instant selection */}
           </div>,
           document.body
         )}

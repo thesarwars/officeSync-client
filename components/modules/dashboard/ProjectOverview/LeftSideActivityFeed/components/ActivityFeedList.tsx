@@ -89,9 +89,9 @@ const ActivityFeedList = memo<ActivityFeedListProps>(({
 
   return (
     <div className="space-y-4">
-      {events.map((event) => (
+      {events?.map((event) => (
         <TimelineEventItem
-          key={event.id}
+          key={event?.id}
           event={event}
           onEditUpdate={onEditUpdate}
           onDeleteUpdate={onDeleteUpdate}
@@ -116,7 +116,7 @@ const ActivityFeedList = memo<ActivityFeedListProps>(({
       )}
 
       {/* End of list message */}
-      {!hasMore && events.length > 0 && (
+      {!hasMore && events?.length > 0 && (
         <div className="flex items-center justify-center py-6 text-gray-500 text-sm italic">
           No more activities
         </div>

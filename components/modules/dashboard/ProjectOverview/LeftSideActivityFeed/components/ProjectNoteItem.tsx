@@ -28,7 +28,7 @@ const ProjectNoteItem = memo<ProjectNoteItemProps>(({
     {
       label: "Delete Note",
       icon: <AiOutlineDelete className="w-4 h-4" />,
-      onClick: () => onDelete(note.id),
+      onClick: () => onDelete(note?.id),
       variant: "danger" as const,
     },
   ];
@@ -54,14 +54,14 @@ const ProjectNoteItem = memo<ProjectNoteItemProps>(({
         <div className="relative">
           <button
             ref={buttonRef}
-            onClick={() => setActiveDropdown(activeDropdown === note.id ? null : note.id)}
+            onClick={() => setActiveDropdown(activeDropdown === note?.id ? null : note?.id)}
             className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
           >
             <BsThreeDotsVertical className="text-sm" />
           </button>
 
           <TimelineActionDropdown
-            isOpen={activeDropdown === note.id}
+            isOpen={activeDropdown === note?.id}
             onClose={() => setActiveDropdown(null)}
             actions={actions}
             buttonRef={buttonRef}

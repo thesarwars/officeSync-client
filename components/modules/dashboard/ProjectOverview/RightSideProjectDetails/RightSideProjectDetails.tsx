@@ -1,19 +1,21 @@
 "use client";
 import React, { useState } from "react";
-import CreateTaskWithAllFieldsModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
-import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
+import dynamic from "next/dynamic";
+import ProjectDetailsSection from "./ProjectDetailsSection";
+import ResourcesSection from "../../commonComponent/ResourcesSection";
+import AssigneesSection from "../../commonComponent/AssigneesSection";
+import ProjectActivityLogs from "../ProjectActivityLogs";
+import { Project } from "@/types/projects/Projects";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
 // import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
-import ProjectDetailsSection from "./ProjectDetailsSection";
-import ResourcesSection from "../../commonComponent/ResourcesSection";
-import AssigneesSection from "../../commonComponent/AssigneesSection";
 
-import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
-import { Project } from "@/types/projects/Projects";
-import NewEmailModal from "../../commonComponent/NewEmailModal/NewEmailModal";
-import ProjectActivityLogs from "../ProjectActivityLogs";
+// Lazy-loaded components
+const NewEmailModal = dynamic(() => import("../../commonComponent/NewEmailModal/NewEmailModal"));
+const AddNoteModal = dynamic(() => import("../../commonComponent/AddNoteModal/AddNoteModal"));
+const CreateTaskWithAllFieldsModal = dynamic(() => import("@/components/shared/TaskModal/CreateTaskWithAllFieldsModal"));
+const CreateTaskDrawer = dynamic(() => import("@/components/shared/TaskModal/CreateTaskDrawerWithAllFields"));
 
 interface RightSideProjectDetailsProps {
   project: Project;
@@ -78,34 +80,44 @@ const RightSideProjectDetails: React.FC<RightSideProjectDetailsProps> = ({ proje
         </div>
       </div>
 
-      <NewEmailModal
-        key={project?.id}
-        isOpen={isEmailModalOpen}
-        onClose={() => setIsEmailModalOpen(false)}
-        entityType="project"
-        entityId={project?.id}
-      />
+      {/* Modals */}
+      {isEmailModalOpen && (
+        <NewEmailModal
+          key={project?.id}
+          isOpen={isEmailModalOpen}
+          onClose={() => setIsEmailModalOpen(false)}
+          entityType="project"
+          entityId={project?.id}
+          initialProject={project}
+        />
+      )}
 
-      <AddNoteModal
-        isOpen={isNoteModalOpen}
-        onClose={() => setIsNoteModalOpen(false)}
-        noteType="project"
-        entityId={project?.id}
-      />
+      {isNoteModalOpen && (
+        <AddNoteModal
+          isOpen={isNoteModalOpen}
+          onClose={() => setIsNoteModalOpen(false)}
+          noteType="project"
+          entityId={project?.id}
+        />
+      )}
 
       <div className="md:hidden">
-        <CreateTaskDrawer
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={project?.id}
-        />
+        {isTaskModalOpen && (
+          <CreateTaskDrawer
+            isOpen={isTaskModalOpen}
+            onClose={() => setIsTaskModalOpen(false)}
+            projectId={project?.id}
+          />
+        )}
       </div>
       <div className="hidden md:block">
-        <CreateTaskWithAllFieldsModal
-          isOpen={isTaskModalOpen}
-          onClose={() => setIsTaskModalOpen(false)}
-          projectId={project?.id}
-        />
+        {isTaskModalOpen && (
+          <CreateTaskWithAllFieldsModal
+            isOpen={isTaskModalOpen}
+            onClose={() => setIsTaskModalOpen(false)}
+            projectId={project?.id}
+          />
+        )}
       </div>
     </>
   );

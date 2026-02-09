@@ -382,8 +382,8 @@ const AllActivitiesComponent = () => {
         onClose={handleCloseNote}
         noteType="project"
         entityId={projectId}
-        noteId={noteConfig.id}
-        initialContent={noteConfig.body}
+        noteId={noteConfig?.id}
+        initialContent={noteConfig?.body}
         isEditing={true}
       />
 

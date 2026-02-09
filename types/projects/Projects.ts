@@ -53,6 +53,8 @@ export interface ProjectMember {
   avatarUrl: string | null;
   email: string;
   role?: string;
+  assignedProjectsCount?: number;
+  assignedTasksCount?: number;
 }
 
 export interface ProjectStatus {

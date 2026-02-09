@@ -23,6 +23,7 @@ const TasksPage = () => {
   // statuses is no longer used here as it's passed/fetched in TaskContent
 
   const [statusFilter, setStatusFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("New to Old");
 
   useEffect(() => {
@@ -64,6 +65,8 @@ const TasksPage = () => {
           onViewChange={setActiveView}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
+          priorityFilter={priorityFilter}
+          onPriorityFilterChange={setPriorityFilter}
           sortBy={sortBy}
           onSortChange={setSortBy}
           ganttScrollToToday={ganttScrollToToday}

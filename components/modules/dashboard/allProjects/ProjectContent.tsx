@@ -12,11 +12,13 @@ interface ProjectContentProps {
   ganttScrollToToday?: boolean;
   ganttViewMode?: "daily" | "monthly";
   statusFilter: string;
+  priorityFilter: string;
   sortBy: string;
   statuses: any[];
   isLoading?: boolean;
   onViewChange: (view: string) => void;
   onStatusFilterChange: (status: string) => void;
+  onPriorityFilterChange: (priority: string) => void;
   onSortChange: (sort: string) => void;
   onTodayClick: () => void;
   onMonthlyClick: () => void;
@@ -27,11 +29,13 @@ const ProjectContentInternal = ({
   ganttScrollToToday = false,
   ganttViewMode = "daily",
   statusFilter,
+  priorityFilter,
   sortBy,
   statuses,
   isLoading = false,
   onViewChange,
   onStatusFilterChange,
+  onPriorityFilterChange,
   onSortChange,
   onTodayClick,
   onMonthlyClick,
@@ -56,7 +60,7 @@ const ProjectContentInternal = ({
       "Old to New": { sortBy: "createdAt", sortOrder: "asc" },
       "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
       "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
-      "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
+      // "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
     };
     return mapping[sortBy] || { sortBy: undefined, sortOrder: undefined };
   }, [sortBy]);
@@ -109,6 +113,8 @@ const ProjectContentInternal = ({
           onViewChange={onViewChange}
           onStatusFilterChange={onStatusFilterChange}
           currentStatusFilter={statusFilter}
+          onPriorityFilterChange={onPriorityFilterChange}
+          currentPriorityFilter={priorityFilter}
           onSortChange={onSortChange}
           currentSort={sortBy}
           statuses={statuses}
@@ -126,7 +132,7 @@ const ProjectContentInternal = ({
                     statuses={filteredStatuses as any} 
                     sortBy={apiSort.sortBy}
                     sortOrder={apiSort.sortOrder}
-                    prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                    priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
                     isLoading={isLoading}
                   />
                 </div>
@@ -141,7 +147,7 @@ const ProjectContentInternal = ({
                 statuses={filteredStatuses} 
                 sortBy={apiSort.sortBy}
                 sortOrder={apiSort.sortOrder}
-                prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
+                priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
                 isLoading={isLoading}
               />
             </div>
@@ -177,17 +183,8 @@ const ProjectContentInternal = ({
 
 
 
-import { ProjectDataProvider } from "./ProjectDataContext";
-import { TaskDataProvider } from "../allTasks/TaskDataContext";
-
 const ProjectContent = (props: ProjectContentProps) => {
-  return (
-    <ProjectDataProvider>
-      <TaskDataProvider>
-        <ProjectContentInternal {...props} />
-      </TaskDataProvider>
-    </ProjectDataProvider>
-  );
+  return <ProjectContentInternal {...props} />;
 };
 
 export default ProjectContent;

@@ -4,7 +4,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import ProjectCard from "./ProjectCard";
 import CreateProjectDrawer from "./CreateProjectDrawer";
-import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
+import { ProjectStatus as Status } from "@/types/projects/Projects";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useProjectStatusData } from "./useProjectStatusData";
 
@@ -13,7 +13,7 @@ interface ProjectColumnProps {
   borderColor: string;
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
 }
 
 const getColorClasses = (color: string) => {
@@ -56,7 +56,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
   borderColor,
   sortBy,
   sortOrder,
-  prioritySort,
+  priorityFilter,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { setNodeRef } = useDroppable({
@@ -75,26 +75,10 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
     limit: 15,
     sortBy,
     sortOrder,
+    priority: priorityFilter,
   });
 
-  const projects = useMemo(() => {
-    const result = [...rawProjects];
-    if (prioritySort) {
-      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-      result.sort((a: Project, b: Project) => {
-        const pA = a.priority?.toLowerCase() || "";
-        const pB = b.priority?.toLowerCase() || "";
-        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-        if (prioritySort === "Medium") {
-           const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-           return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-        }
-        return 0;
-      });
-    }
-    return result;
-  }, [rawProjects, prioritySort]);
+  const projects = rawProjects;
 
   // Infinite scroll hook
   const { observerRef } = useInfiniteScroll({

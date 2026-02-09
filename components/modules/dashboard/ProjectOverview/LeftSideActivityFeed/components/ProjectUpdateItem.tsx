@@ -30,7 +30,7 @@ const ProjectUpdateItem = memo<ProjectUpdateItemProps>(({
     {
       label: "Delete Update",
       icon: <AiOutlineDelete className="w-4 h-4" />,
-      onClick: () => onDelete(update.id),
+      onClick: () => onDelete(update?.id),
       variant: "danger" as const,
     },
   ];
@@ -51,7 +51,7 @@ const ProjectUpdateItem = memo<ProjectUpdateItemProps>(({
           </button>
 
           <TimelineActionDropdown
-            isOpen={activeDropdown === update.id}
+            isOpen={activeDropdown === update?.id}
             onClose={() => setActiveDropdown(null)}
             actions={actions}
             buttonRef={buttonRef}

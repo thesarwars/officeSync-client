@@ -36,10 +36,10 @@ const LeftSideActivityFeed = () => {
         <div className="flex gap-2 overflow-x-auto flex-nowrap">
           {tabs.map((tab) => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              key={tab?.id}
+              onClick={() => setActiveTab(tab?.id)}
               className={`px-3 sm:px-4 py-1 rounded-lg md:text-sm text-xs font-medium transition-colors whitespace-nowrap ${
-                activeTab === tab.id
+                activeTab === tab?.id
                   ? "bg-gray-900 text-white"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
               }`}

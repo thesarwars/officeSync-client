@@ -21,7 +21,7 @@ interface TaskBoardProps {
   projectId?: string;
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
 }
 
 
@@ -30,7 +30,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
   projectId, 
   sortBy, 
   sortOrder, 
-  prioritySort 
+  priorityFilter 
 }) => {
   const { tasksByStatus, moveTask } = useTaskData();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
@@ -67,7 +67,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
     moveTask(taskId, oldStatusId!, newStatusId, { 
       sortBy, 
       sortOrder, 
-      prioritySort 
+      priority: priorityFilter 
     });
 
     try {
@@ -80,7 +80,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
           moveTask(taskId, newStatusId, oldStatusId, { 
             sortBy, 
             sortOrder, 
-            prioritySort 
+            priority: priorityFilter 
           });
         }
         toast.warning("Failed to update task status: Status mismatch");
@@ -95,7 +95,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
         moveTask(taskId, newStatusId, oldStatusId, { 
           sortBy, 
           sortOrder, 
-          prioritySort 
+          priority: priorityFilter 
         });
       }
     }
@@ -121,7 +121,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
             projectId={projectId}
             sortBy={sortBy}
             sortOrder={sortOrder}
-            prioritySort={prioritySort}
+            priorityFilter={priorityFilter}
             style={getBorderColor(status?.color)}
           />
         ))}

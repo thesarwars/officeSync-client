@@ -9,14 +9,9 @@ import ProjectsTable from "../commonComponent/ProjectsTableLists";
 import TasksTable from "../commonComponent/TasksTableLists";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
-import { useGetMyProjectsQuery, useGetMyTasksQuery } from "@/lib/api/myApi";
 import { useGetProjectStatusesQuery, useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import Pagination from "@/components/shared/Pagination/Pagination";
-import { Project, ProjectStatus } from "@/types/projects/Projects";
-import { Task, TaskStatus } from "@/types/tasks/Tasks";
-import { ProjectDataProvider } from "../allProjects/ProjectDataContext";
-import { TaskDataProvider } from "../allTasks/TaskDataContext";
+import { ProjectStatus } from "@/types/projects/Projects";
+import { TaskStatus } from "@/types/tasks/Tasks";
 
 const AssignedComponent = () => {
     const [activeView, setActiveView] = useState<"projects" | "tasks">("projects");
@@ -25,104 +20,46 @@ const AssignedComponent = () => {
 
     // Filter and Sort State
     const [statusFilter, setStatusFilter] = useState<string>("All");
-    const [sortBy, setSortBy] = useState<string>("");
-    const [page, setPage] = useState(1);
-    const itemsPerPage = activeView === "projects" ? 10 : 8;
+    const [priorityFilter, setPriorityFilter] = useState<string>("All");
+    const [sortBy, setSortBy] = useState<string>("New to Old");
 
-    // Data Fetching
-    const { data: projects, isLoading: projectsLoading } = useGetMyProjectsQuery({}, { skip: activeView !== "projects" });
-    const { data: tasks, isLoading: tasksLoading } = useGetMyTasksQuery({}, { skip: activeView !== "tasks" });
+
     const { data: projectStatusesData } = useGetProjectStatusesQuery({});
     const { data: taskStatusesData } = useGetTaskStatusesQuery({});
 
-    const projectStatuses = useMemo(() => projectStatusesData?.data || [], [projectStatusesData]);
-    const taskStatuses = useMemo(() => taskStatusesData?.data || [], [taskStatusesData]);
+    const projectStatuses: ProjectStatus[] = useMemo(() => projectStatusesData?.data || [], [projectStatusesData]);
+    const taskStatuses: TaskStatus[] = useMemo(() => taskStatusesData?.data || [], [taskStatusesData]);
 
     const handleViewChange = (view: "projects" | "tasks") => {
         setActiveView(view);
-        setPage(1);
         setStatusFilter("All");
-        setSortBy("");
+        setPriorityFilter("All");
+        setSortBy("New to Old");
     };
 
-    // Projects Processing Logic
-    const processedProjects = useMemo(() => {
-        if (!projects) return [];
-        let filtered = [...projects];
+    // Filter statuses based on selected filter
+    const filteredStatuses = useMemo(() => {
+        const statuses = activeView === "projects" ? projectStatuses : taskStatuses;
+        if (statusFilter === "All") return statuses;
+        return (statuses as (ProjectStatus | TaskStatus)[]).filter(s => s.name === statusFilter);
+    }, [activeView, projectStatuses, taskStatuses, statusFilter]);
 
-        if (statusFilter !== "All") {
-            filtered = filtered.filter((p: Project) => p.status?.name === statusFilter);
-        }
-
-        filtered.sort((a: Project, b: Project) => {
-            const priorityOrder: { [key: string]: number } = { high: 3, medium: 2, low: 1 };
-            
-            if (sortBy === "New to Old" || sortBy === "All") {
-                return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-            }
-            if (sortBy === "Old to New") {
-                return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
-            }
-            if (sortBy === "High") {
-                return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
-            }
-            if (sortBy === "Low") {
-                return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
-            }
-            if (sortBy === "Medium") {
-                const mediumOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
-                return (mediumOrder[b.priority] || 0) - (mediumOrder[a.priority] || 0);
-            }
-            return 0;
-        });
-
-        return filtered;
-    }, [projects, statusFilter, sortBy]);
-
-    // Tasks Processing Logic
-    const processedTasks = useMemo(() => {
-        if (!tasks) return [];
-        let filtered = [...tasks];
-
-        if (statusFilter !== "All") {
-            filtered = filtered.filter((t: Task) => t.status?.name === statusFilter);
-        }
-
-        filtered.sort((a: Task, b: Task) => {
-            const priorityOrder: { [key: string]: number } = { high: 3, medium: 2, low: 1 };
-            
-            if (sortBy === "New to Old" || sortBy === "All") {
-                return new Date(b.startDate || 0).getTime() - new Date(a.startDate || 0).getTime();
-            }
-            if (sortBy === "Old to New") {
-                return new Date(a.startDate || 0).getTime() - new Date(b.startDate || 0).getTime();
-            }
-            if (sortBy === "High") {
-                return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
-            }
-            if (sortBy === "Low") {
-                return (priorityOrder[a.priority] || 0) - (priorityOrder[b.priority] || 0);
-            }
-            if (sortBy === "Medium") {
-                const mediumOrder: { [key: string]: number } = { medium: 3, high: 2, low: 1 };
-                return (mediumOrder[b.priority] || 0) - (mediumOrder[a.priority] || 0);
-            }
-            return 0;
-        });
-
-        return filtered;
-    }, [tasks, statusFilter, sortBy]);
-
-    const totalPages = Math.ceil(
-        (activeView === "projects" ? processedProjects.length : processedTasks.length) / itemsPerPage
-    );
+    // Map UI sort options to API parameters
+    const apiSort = useMemo(() => {
+        const mapping: Record<string, { sortBy?: string; sortOrder?: string }> = {
+            "New to Old": { sortBy: activeView === "projects" ? "createdAt" : "startDate", sortOrder: "desc" },
+            "Old to New": { sortBy: activeView === "projects" ? "createdAt" : "startDate", sortOrder: "asc" },
+            "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
+            "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
+        };
+        return mapping[sortBy] || { sortBy: "createdAt", sortOrder: "desc" };
+    }, [sortBy, activeView]);
 
     const handleCreateProject = () => setIsDrawerOpen(true);
     const handleCreateTask = () => setIsTaskModalOpen(true);
     const handleCloseDrawer = () => setIsDrawerOpen(false);
     const handleCloseTaskModal = () => setIsTaskModalOpen(false);
 
-    const isLoading = projectsLoading || tasksLoading;
 
     return (
         <div>
@@ -143,61 +80,57 @@ const AssignedComponent = () => {
             <AssignedToolbar 
                 activeView={activeView} 
                 onViewChange={handleViewChange} 
-                onStatusFilterChange={(status) => { setStatusFilter(status); setPage(1); }}
+                onStatusFilterChange={setStatusFilter}
                 currentStatusFilter={statusFilter}
-                onSortChange={(sort) => { setSortBy(sort); setPage(1); }}
+                onPriorityFilterChange={setPriorityFilter}
+                currentPriorityFilter={priorityFilter}
+                onSortChange={setSortBy}
                 currentSort={sortBy}
                 statuses={activeView === "projects" ? projectStatuses : taskStatuses}
             />
 
-            <ProjectDataProvider>
-                <TaskDataProvider>
-                    {isLoading ? (
-                <LoadingSpinner className="h-[400px]" />
-            ) : (activeView === "projects" && processedProjects?.length === 0) || (activeView === "tasks" && processedTasks?.length === 0) ? (
-                <div className="flex flex-col items-center justify-center h-[400px] text-gray-500 bg-white rounded-lg">
-                    <p>No {activeView} found matching your criteria.</p>
-                </div>
-            ) : (
-                <div className="space-y-4">
-                    {activeView === "projects" ? (
-                        <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
-                            <div className="min-w-[850px]">
-                                <ProjectsTable statuses={projectStatuses as ProjectStatus[]} isMyView={true} hideActions={true} hideTasks={true} />
-                            </div>
+            <div className="space-y-4">
+                {activeView === "projects" ? (
+                    <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
+                        <div className="min-w-[850px]">
+                            <ProjectsTable 
+                                statuses={filteredStatuses as ProjectStatus[]} 
+                                isMyView={true} 
+                                hideActions={true} 
+                                hideTasks={true} 
+                                sortBy={apiSort.sortBy}
+                                sortOrder={apiSort.sortOrder}
+                                priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
+                            />
                         </div>
-                    ) : (
-                        <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
-                            <div className="min-w-[850px]">
-                                <TasksTable statuses={taskStatuses as TaskStatus[]} isMyView={true} hideActions={true} />
-                            </div>
+                    </div>
+                ) : (
+                    <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
+                        <div className="min-w-[850px]">
+                            <TasksTable 
+                                statuses={filteredStatuses as TaskStatus[]} 
+                                isMyView={true} 
+                                hideActions={true} 
+                                sortBy={apiSort.sortBy}
+                                sortOrder={apiSort.sortOrder}
+                                priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
+                            />
                         </div>
-                    )}
+                    </div>
+                )}
+            </div>
 
-                    <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        totalItems={activeView === "projects" ? processedProjects?.length : processedTasks?.length}
-                        itemsPerPage={itemsPerPage}
-                        onPageChange={setPage}
-                        itemName={activeView}
-                    />
-                </div>
-            )}
+            <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
 
-                <CreateProjectDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
+            <div className="block md:hidden">
+                <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
 
-                <div className="block md:hidden">
-                    <CreateTaskDrawer isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-                </div>
-
-                <div className="hidden md:block">
-                    <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
-                </div>
-            </TaskDataProvider>
-        </ProjectDataProvider>
-    </div>
-);
+            <div className="hidden md:block">
+                <CreateTaskModal isOpen={isTaskModalOpen} onClose={handleCloseTaskModal} />
+            </div>
+        </div>
+    );
 };
 
 export default AssignedComponent;

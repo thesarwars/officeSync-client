@@ -1,33 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import { mockReminders } from "@/data/reminderData";
 import RemainderToolbar from "./RemainderToolbar";
 import RemainderList from "./RemainderList";
 import CreateRemainderModal from "./CreateRemainderModal";
+import { useGetRemindersQuery } from "@/lib/api/remindersApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { ReminderStatus } from "@/types/reminderTypes";
 
 const RemainderPageComponent = () => {
     const [activeTab, setActiveTab] = useState<"todo" | "completed">("todo");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [selectedReminders, setSelectedReminders] = useState<Set<string>>(new Set());
 
-    const toggleReminder = (id: string) => {
-        setSelectedReminders(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(id)) {
-                newSet.delete(id);
-            } else {
-                newSet.add(id);
-            }
-            return newSet;
-        });
+    const statusMap: Record<string, ReminderStatus> = {
+        todo: "scheduled",
+        completed: "completed",
     };
 
-    // Filter reminders based on active tab
-    const filteredReminders = mockReminders.filter((reminder) => {
-        if (activeTab === "todo") return !reminder.isDone;
-        if (activeTab === "completed") return reminder.isDone;
-        return true;
+    const { data: reminders = [], isFetching, error } = useGetRemindersQuery({
+        status: statusMap[activeTab],
     });
 
     return (
@@ -51,12 +42,18 @@ const RemainderPageComponent = () => {
             <RemainderToolbar activeTab={activeTab} onTabChange={setActiveTab} />
 
             {/* Reminder List */}
-            <div className="bg-white rounded-lg overflow-hidden">
-                <RemainderList
-                    reminders={filteredReminders}
-                    selectedReminders={selectedReminders}
-                    onToggleReminder={toggleReminder}
-                />
+            <div className="bg-white rounded-lg overflow-hidden min-h-[400px] flex flex-col">
+                {isFetching ? (
+                    <div className="flex-1 flex items-center justify-center">
+                        <LoadingSpinner />
+                    </div>
+                ) : error ? (
+                    <div className="flex-1 flex items-center justify-center text-red-500">
+                        Failed to load reminders.
+                    </div>
+                ) : (
+                    <RemainderList reminders={reminders} />
+                )}
             </div>
 
             {/* Create Reminder Modal */}

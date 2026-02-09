@@ -9,7 +9,7 @@ interface AssigneesComponentProps {
 }
 
 const AssigneesComponent: React.FC<AssigneesComponentProps> = ({ assignees }) => {
-  if (!assignees || assignees.length === 0) {
+  if (!assignees || assignees?.length === 0) {
     return <div className="p-4 text-sm text-gray-500">No assignees</div>;
   }
 
@@ -36,7 +36,7 @@ const AssigneesComponent: React.FC<AssigneesComponentProps> = ({ assignees }) =>
             )}
             <span className="text-sm text-gray-900">{member?.displayName}</span>
           </div>
-          <span className="text-sm text-gray-500">{member?.role}</span>
+          <span className="text-sm text-gray-500">{member?.assignedTasksCount}</span>
         </div>
       ))}
     </div>

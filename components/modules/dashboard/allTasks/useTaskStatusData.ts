@@ -12,6 +12,7 @@ interface UseTaskStatusDataProps {
   skip?: boolean;
   sortBy?: string;
   sortOrder?: string;
+  priority?: string;
   search?: string;
   isMyView?: boolean;
 }
@@ -23,6 +24,7 @@ export const useTaskStatusData = ({
   skip = false,
   sortBy,
   sortOrder,
+  priority,
   search,
   isMyView = false,
 }: UseTaskStatusDataProps) => {
@@ -41,9 +43,10 @@ export const useTaskStatusData = ({
     prevFilters.limit !== limit ||
     prevFilters.sortBy !== sortBy ||
     prevFilters.sortOrder !== sortOrder ||
+    prevFilters.priority !== priority ||
     prevFilters.search !== search
   ) {
-    setPrevFilters({ apiStatusId, projectId, limit, sortBy, sortOrder, search });
+    setPrevFilters({ apiStatusId, projectId, limit, sortBy, sortOrder, priority, search });
     setPage(1);
   }
 
@@ -54,6 +57,7 @@ export const useTaskStatusData = ({
       limit,
       sortBy,
       sortOrder,
+      priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       search,
       page,
     },
@@ -67,6 +71,7 @@ export const useTaskStatusData = ({
       limit,
       sortBy,
       sortOrder,
+      priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       search,
       page,
     },

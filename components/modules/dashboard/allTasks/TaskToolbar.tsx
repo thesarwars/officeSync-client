@@ -11,6 +11,8 @@ interface TaskToolbarProps {
   onViewChange: (view: string) => void;
   onStatusChange: (status: string) => void;
   currentStatus: string;
+  onPriorityChange: (priority: string) => void;
+  currentPriority: string;
   onSortChange: (sort: string) => void;
   currentSort: string;
   statuses: TaskStatus[];
@@ -25,6 +27,8 @@ const TaskToolbar = ({
   onViewChange,
   onStatusChange,
   currentStatus,
+  onPriorityChange,
+  currentPriority,
   onSortChange,
   currentSort,
   statuses,
@@ -38,8 +42,8 @@ const TaskToolbar = ({
     { id: "gantt", icon: LuChartGantt, label: "Gantt" },
   ];
 
-  const sortOptions = ["Name (A-Z)", "Name (Z-A)", "Date Created", "End Date"];
-  const filterSortOptions = ["All", "Low", "Medium", "High", "New to Old", "Old to New"];
+  const sortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)", "Date Created", "End Date"];
+  const filterSortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"];
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
@@ -100,6 +104,8 @@ const TaskToolbar = ({
             <ToolbarFilterDropdown
               currentStatus={currentStatus}
               onStatusChange={onStatusChange}
+              currentPriority={currentPriority}
+              onPriorityChange={onPriorityChange}
               statuses={statuses}
               label="Filter"
             />

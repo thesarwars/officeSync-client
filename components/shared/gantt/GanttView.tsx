@@ -23,6 +23,11 @@ const GanttView: React.FC<GanttViewProps> = ({
   isLoading,
   error,
 }) => {
+
+// const parentRenderCount = useRef(0);
+//   parentRenderCount.current++;
+//   console.log(`%c >>> GanttView (Parent) Render Count: ${parentRenderCount.current}`, "color: blue; font-size: 14px;");
+
   const [selectedEventForDetail, setSelectedEventForDetail] = React.useState<{ label: GanttLabel; event: GanttLabelEvent } | null>(null);
   const [selectedTaskForDetail, setSelectedTaskForDetail] = React.useState<any | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -95,6 +100,7 @@ const GanttView: React.FC<GanttViewProps> = ({
     lastScrollToToday.current = scrollToToday;
   }, [scrollToToday, getPosition, activeScrollRef]);
 
+
   const projectBarStyle = useMemo(() => {
     if (!projectData) return {};
     const start = projectData.project.startDate || new Date();
@@ -113,6 +119,8 @@ const GanttView: React.FC<GanttViewProps> = ({
     if (!projectData) return {};
     return { color: projectData.project.status?.color || '#3B82F6' };
   }, [projectData]);
+
+
 
   return (
     <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">

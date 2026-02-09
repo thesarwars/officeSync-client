@@ -134,9 +134,9 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask]);
 
     // Stabilize API data references
-    const { data: statusesData } = useGetTaskStatusesQuery({});
-    const { data: membersData } = useGetMembersQuery({});
-    const { data: labelsData } = useGetTaskLabelsQuery({});
+    const { data: statusesData } = useGetTaskStatusesQuery({}, { skip: !isOpen });
+    const { data: membersData } = useGetMembersQuery({}, { skip: !isOpen });
+    const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: !isOpen });
 
     const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
     const members = useMemo(() => membersData?.data || [], [membersData]);

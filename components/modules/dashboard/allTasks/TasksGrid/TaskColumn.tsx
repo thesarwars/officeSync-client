@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import { TaskStatus } from "@/types/tasks/Tasks";
@@ -14,7 +14,7 @@ interface TaskColumnProps {
   projectId?: string;
   sortBy?: string;
   sortOrder?: string;
-  prioritySort?: string;
+  priorityFilter?: string;
   style?: React.CSSProperties;
 }
 
@@ -23,7 +23,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
   projectId,
   sortBy,
   sortOrder,
-  prioritySort,
+  priorityFilter,
   style,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -40,6 +40,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
     limit: 12,
     sortBy,
     sortOrder,
+    priority: priorityFilter,
   });
 
   const { observerRef } = useInfiniteScroll({
@@ -48,25 +49,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
     isLoading: isFetching || isLoading,
   });
 
-  // Local Sorting Fallback for Priority
-  const tasks = useMemo(() => {
-    const items = [...rawTasks];
-    if (prioritySort) {
-      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
-      items.sort((a, b) => {
-        const pA = a.priority?.toLowerCase() || "";
-        const pB = b.priority?.toLowerCase() || "";
-        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
-        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
-        if (prioritySort === "Medium") {
-          const mediumSizedOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
-          return (mediumSizedOrder[pB] || 0) - (mediumSizedOrder[pA] || 0);
-        }
-        return 0;
-      });
-    }
-    return items;
-  }, [rawTasks, prioritySort]);
+  const tasks = rawTasks;
 
   const { setNodeRef } = useDroppable({
     id: status.id,

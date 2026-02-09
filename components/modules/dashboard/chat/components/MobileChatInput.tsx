@@ -86,9 +86,9 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
                 <div className="mb-3 p-3 bg-gray-50 rounded-2xl flex items-center justify-between border border-gray-100 animate-in slide-in-from-bottom-2 duration-200">
                     <div className="min-w-0 border-l-4 border-blue-500 pl-3">
                         <p className="text-[10px] font-black text-blue-600 uppercase tracking-wider mb-0.5">
-                            Replying to {replyingTo.senderId === currentUserId ? "yourself" : replyingTo.sender?.displayName}
+                            Replying to {replyingTo?.senderId === currentUserId ? "yourself" : replyingTo?.sender?.displayName}
                         </p>
-                        <p className="text-sm text-gray-500 truncate">{replyingTo.body}</p>
+                        <p className="text-sm text-gray-500 truncate">{replyingTo?.body}</p>
                     </div>
                     <button onClick={cancelReply} className="p-2 bg-gray-200/50 hover:bg-gray-200 rounded-full transition-colors ml-4">
                         <X size={14} className="text-gray-500" />
@@ -101,7 +101,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
                 <div className="mb-3 p-3 bg-blue-50 rounded-2xl flex items-center justify-between border border-blue-100 animate-in slide-in-from-bottom-2 duration-200">
                     <div className="min-w-0 border-l-4 border-blue-600 pl-3">
                         <p className="text-[10px] font-black text-blue-700 uppercase tracking-wider mb-0.5">Editing message</p>
-                        <p className="text-sm text-gray-600 truncate">{editingMessage.body}</p>
+                        <p className="text-sm text-gray-600 truncate">{editingMessage?.body}</p>
                     </div>
                     <button onClick={cancelEdit} className="p-2 bg-blue-100/50 hover:bg-blue-100 rounded-full transition-colors ml-4">
                         <X size={14} className="text-blue-600" />

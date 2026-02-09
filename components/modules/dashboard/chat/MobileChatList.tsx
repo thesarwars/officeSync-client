@@ -75,7 +75,7 @@ export const MobileChatList: React.FC = () => {
         setAllChats((prev) => {
             const base = chatPage === 1 ? [] : prev;
             const existingIds = new Set(base.map(c => c.id));
-            const uniqueNew = chatsData.chats.filter((nc: Chat) => !existingIds.has(nc.id));
+            const uniqueNew = chatsData?.chats?.filter((nc: Chat) => !existingIds.has(nc.id));
             return [...base, ...uniqueNew];
         });
     }
@@ -90,7 +90,7 @@ export const MobileChatList: React.FC = () => {
         setAllMembers((prev) => {
             const base = memberPage === 1 ? [] : prev;
             const existingIds = new Set(base.map(m => m.id));
-            const uniqueNew = filteredList.filter((nm: ChatParticipant) => !existingIds.has(nm.id));
+            const uniqueNew = filteredList?.filter((nm: ChatParticipant) => !existingIds.has(nm.id));
             return [...base, ...uniqueNew];
         });
     }
@@ -253,9 +253,9 @@ export const MobileChatList: React.FC = () => {
                     allMembers?.length > 0 ? (
                         <div className="divide-y divide-gray-50">
                             {allMembers?.map((member) => {
-                                const existingChat = allChats.find((c: Chat) => 
-                                    c.type === "direct" && 
-                                    c.participants.some((p: ChatParticipant) => p.id === member.id)
+                                const existingChat = allChats?.find((c: Chat) => 
+                                    c?.type === "direct" && 
+                                    c?.participants?.some((p: ChatParticipant) => p?.id === member?.id)
                                 );
                                 return (
                                     <MemberListItem

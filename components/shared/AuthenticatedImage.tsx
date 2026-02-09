@@ -26,22 +26,27 @@ const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
 }) => {
   const { data: blobData, isLoading, isError } = useViewFileQuery(id);
 
-  // Derive the object URL directly from blobData using useMemo
-  const objectUrl = React.useMemo(() => {
-    if (blobData) {
-      return URL.createObjectURL(blobData as Blob);
-    }
-    return null;
-  }, [blobData]);
-
-  // Cleanup effect - only runs when objectUrl changes or component unmounts
+  const [objectUrl, setObjectUrl] = React.useState<string | null>(null);
+  
+  // Manage object URL lifecycle
   useEffect(() => {
-    return () => {
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-  }, [objectUrl]);
+    let active = true;
+
+    if (blobData) {
+      const url = URL.createObjectURL(blobData as Blob);
+      
+      // Use a microtask to avoid cascading render warning and ensure lifecycle stability
+      Promise.resolve().then(() => {
+        if (active) setObjectUrl(url);
+      });
+      
+      return () => {
+        active = false;
+        URL.revokeObjectURL(url);
+        setObjectUrl(null);
+      };
+    }
+  }, [blobData]);
 
   if (isLoading) {
     return (

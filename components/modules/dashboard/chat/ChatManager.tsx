@@ -61,7 +61,7 @@ const ActiveChatWindow: React.FC<{
     const { data: chat, isLoading } = useGetChatByIdQuery(chatId);
 
     // Get the other participant
-    const otherParticipant = initialParticipant || chat?.participants?.find((p: { id: string }) => p.id !== currentUserId);
+    const otherParticipant = initialParticipant || chat?.participants?.find((p: { id: string }) => p?.id !== currentUserId);
 
     if (isLoading && !otherParticipant) {
         return (

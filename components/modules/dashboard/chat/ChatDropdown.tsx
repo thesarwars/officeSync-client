@@ -153,9 +153,9 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         </div>
                     ) : filteredUsers?.length > 0 ? (
                         filteredUsers?.map((user) => {
-                            const existingChat = chats.find((c: Chat) => 
+                            const existingChat = chats?.find((c: Chat) => 
                                 c.type === "direct" && 
-                                c.participants.some((p: ChatParticipant) => p.id === user.id)
+                                c.participants.some((p: ChatParticipant) => p?.id === user?.id)
                             );
                             return (
                                 <MemberListItem

@@ -45,7 +45,7 @@ export function useChatOptimistic({
 
         try {
             await editMessageMutation({ 
-                id: chatId, 
+                chatId, 
                 messageId, 
                 data: {
                     body: newBody,
@@ -86,7 +86,7 @@ export function useChatOptimistic({
         setRealtimeMessages(prev => prev.filter(m => m.id !== messageId));
 
         try {
-            await deleteMessageMutation({ id: chatId, messageId }).unwrap();
+            await deleteMessageMutation({ chatId, messageId }).unwrap();
             toast.success('Message deleted');
         } catch (error) {
             console.error('[useChatOptimistic] Failed to delete message:', error);

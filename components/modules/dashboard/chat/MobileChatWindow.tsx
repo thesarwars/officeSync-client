@@ -88,7 +88,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
 
     const participant = useMemo(() => {
         if (!chat || !currentUserId) return null;
-        return chat.participants.find((p: ChatParticipant) => p.id !== currentUserId) || chat.participants[0];
+        return chat?.participants?.find((p: ChatParticipant) => p?.id !== currentUserId) || chat?.participants[0];
     }, [chat, currentUserId]);
 
     const [isSending, setIsSending] = useState(false);
@@ -105,11 +105,11 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                         return uploadFile(formData).unwrap();
                     });
                     const responses = await Promise.all(uploadPromises);
-                    attachmentIds = responses.map((res: any) => res.data?.id || res.fileId || "");
+                    attachmentIds = responses.map((res: any) => res?.data?.id || res?.fileId || "");
                 }
 
                 // Use optimistic edit
-                const result = await editMessage(editingMessage.id, text, attachmentIds.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                const result = await editMessage(editingMessage?.id, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
                 if (!result) {
                     setEditingMessage(null);
                 }
@@ -209,7 +209,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
             />
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
-                {isLoadingMessages && socketMessages.length === 0 ? (
+                {isLoadingMessages && socketMessages?.length === 0 ? (
                     <MessageSkeleton />
                 ) : (
                     <MobileMessageList

@@ -30,10 +30,8 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const [deleteChat, { isLoading: isDeleting }] = useDeleteChatMutation();
     const { isUserOnline } = usePresence();
 
-    // Determine the participant to display (the one who is NOT the current user)
-    // In a real app, you'd get the current user ID from a hook/store
-    // For now, we'll assume the chat object has displayName and displayAvatar as per the type
-    const isOnline = chat.type === "direct" && chat.participants.some(p => isUserOnline(p.id));
+   
+    const isOnline = chat?.type === "direct" && chat?.participants?.some(p => isUserOnline(p.id));
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

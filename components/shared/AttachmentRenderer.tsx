@@ -21,12 +21,12 @@ const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({
   if (isLoading) {
     return (
       <div className={`rounded-lg overflow-hidden border border-black/5 bg-black/5 ${className}`}>
-        <div className="relative w-full h-[120px] flex items-center justify-center">
-          <div className="animate-pulse text-gray-400">Loading...</div>
+        <div className="relative w-full h-[90px] xs:h-[100px] sm:h-[120px] flex items-center justify-center">
+          <div className="animate-pulse text-gray-400 text-xs">Loading...</div>
         </div>
-        <div className="h-[36px] bg-white border-t border-black/5 p-2 flex items-center gap-2">
-           <div className="w-4 h-4 bg-gray-100 rounded animate-pulse" />
-           <div className="h-3 w-24 bg-gray-50 rounded animate-pulse" />
+        <div className="h-[32px] sm:h-[36px] bg-white border-t border-black/5 p-2 flex items-center gap-2">
+           <div className="w-3 h-3 sm:w-4 sm:h-4 bg-gray-100 rounded animate-pulse" />
+           <div className="h-2 w-20 sm:h-3 sm:w-24 bg-gray-50 rounded animate-pulse" />
         </div>
       </div>
     );
@@ -44,7 +44,7 @@ const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({
   if (isImage) {
     return (
       <div className={`rounded-lg overflow-hidden border border-black/5 bg-black/5 cursor-pointer ${className}`}>
-        <div className="relative w-full h-[120px]">
+        <div className="relative w-full h-[110px] sm:h-[120px]">
           <AuthenticatedImage 
             id={fileId}
             alt={fileName}

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
 import { useViewFileQuery, useGetFileDataByIdQuery } from "@/lib/api/fileApi";
 import { Loader2, Volume2, Play } from "lucide-react";
 
@@ -12,22 +12,27 @@ const AuthenticatedMedia: React.FC<AuthenticatedMediaProps> = ({ id, className =
   const { data: fileData, isLoading: isLoadingMeta } = useGetFileDataByIdQuery(id);
   const { data: blobData, isLoading: isLoadingBlob, isError } = useViewFileQuery(id);
 
-  // Derive the object URL directly from blobData using useMemo
-  const objectUrl = useMemo(() => {
-    if (blobData) {
-      return URL.createObjectURL(blobData as Blob);
-    }
-    return null;
-  }, [blobData]);
+  const [objectUrl, setObjectUrl] = React.useState<string | null>(null);
 
-  // Cleanup effect - only runs when objectUrl changes or component unmounts
+  // Manage object URL lifecycle
   useEffect(() => {
-    return () => {
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-  }, [objectUrl]);
+    let active = true;
+
+    if (blobData) {
+      const url = URL.createObjectURL(blobData as Blob);
+
+      // Use a microtask to avoid cascading render warning and ensure lifecycle stability
+      Promise.resolve().then(() => {
+        if (active) setObjectUrl(url);
+      });
+
+      return () => {
+        active = false;
+        URL.revokeObjectURL(url);
+        setObjectUrl(null);
+      };
+    }
+  }, [blobData]);
 
   const isLoading = isLoadingMeta || isLoadingBlob;
   const mimeType = fileData?.mimeType || "";

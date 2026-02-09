@@ -135,7 +135,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     const formData = new FormData();
                     formData.append('file', file);
                     const res = await uploadFile(formData).unwrap();
-                    const fileId = res.data?.id || res.fileId;
+                    const fileId = res?.data?.id || res?.fileId;
                     
                     if (fileId) {
                         uploadResults[index] = fileId;
@@ -206,7 +206,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             />
 
             <div className="flex-1 overflow-hidden relative flex flex-col">
-                {isLoadingMessages && messages.length === 0 ? (
+                {isLoadingMessages && messages?.length === 0 ? (
                     <MessageSkeleton />
                 ) : (
                     <MessageList

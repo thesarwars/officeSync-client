@@ -33,7 +33,7 @@ export const TopbarSearch = () => {
         <Search size={20} className="text-gray-400" />
         <input
           type="text"
-          placeholder="Search projects, tasks, members..."
+          placeholder="Search projects, tasks..."
           className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
           value={searchQuery}
           onChange={(e) => {

@@ -2,10 +2,12 @@ import React, { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { BsReplyFill, BsCheckAll } from "react-icons/bs";
 import { HiOutlineDotsVertical } from "react-icons/hi";
-import { FiEdit, FiFile } from "react-icons/fi";
+import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
 import { MessageResponse } from "@/types/chatType/messageType";
 import Image from "next/image";
+import FilePreviewModal from "./FilePreviewModal";
+import AttachmentRenderer from "@/components/shared/AttachmentRenderer";
 
 interface MobileMessageItemProps {
     message: MessageResponse;
@@ -40,14 +42,17 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
     optionsToggleRef,
     optionsRef,
 }) => {
+    const [previewFileId, setPreviewFileId] = React.useState<string | null>(null);
     const messageDate = useMemo(() => new Date(message.createdAt), [message.createdAt]);
-
-    const isImage = (url: string) => {
-        return /\.(jpg|jpeg|png|webp|avif|gif|svg)$/.test(url.toLowerCase());
-    };
 
     return (
         <div className="w-full">
+            {previewFileId && (
+                <FilePreviewModal 
+                    fileId={previewFileId} 
+                    onClose={() => setPreviewFileId(null)} 
+                />
+            )}
             {showTimestamp && (
                 <div className="text-center text-[10px] font-bold text-gray-400 my-4 uppercase tracking-widest">
                     {formatTime(messageDate)}
@@ -97,24 +102,13 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                     >
                         {/* Attachments */}
                         {message?.attachments && message?.attachments?.length > 0 && (
-                            <div className="flex flex-col gap-2 mb-2 min-w-[150px]">
-                                {message?.attachments?.map((url, idx) => (
-                                    <div key={idx} className="rounded-lg overflow-hidden border border-black/5 bg-black/5">
-                                        {isImage(url) ? (
-                                            <Image 
-                                                src={url} 
-                                                alt="Attachment" 
-                                                width={200} 
-                                                height={150} 
-                                                className="w-full h-auto object-cover cursor-pointer hover:opacity-90"
-                                            />
-                                        ) : (
-                                            <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 p-2 hover:bg-black/10 transition-colors">
-                                                <FiFile size={16} />
-                                                <span className="text-xs truncate max-w-[120px]">File Attachment</span>
-                                            </a>
-                                        )}
-                                    </div>
+                            <div className="flex flex-col gap-2 mb-2 w-[240px] max-w-full">
+                                {message?.attachments?.map((fileId, idx) => (
+                                    <AttachmentRenderer
+                                        key={idx}
+                                        fileId={fileId}
+                                        onPreview={() => setPreviewFileId(fileId)}
+                                    />
                                 ))}
                             </div>
                         )}
@@ -181,7 +175,11 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                     }}
                                 >
                                     <button
-                                        onClick={() => onEdit(message)}
+                                        onClick={() => {
+                                            setShowOptionsId(null);
+                                            setDropdownCoords(null);
+                                            onEdit(message);
+                                        }}
                                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-colors"
                                     >
                                         <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
@@ -190,7 +188,11 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                         <span>Edit</span>
                                     </button>
                                     <button
-                                        onClick={() => onUnsend(message)}
+                                        onClick={() => {
+                                            setShowOptionsId(null);
+                                            setDropdownCoords(null);
+                                            onUnsend(message);
+                                        }}
                                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 active:bg-red-100 transition-colors"
                                     >
                                         <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-600">

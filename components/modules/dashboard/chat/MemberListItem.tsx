@@ -36,24 +36,14 @@ export const MemberListItem: React.FC<MemberListItemProps> = ({
 
         // For new chats
         try {
-            // On desktop (where onSuccess is used to open ChatWindow), we can open "instantly"
-            // by passing the member as a temporary participant
-            if (onSuccess && window.innerWidth >= 1024) { // 1024 is 'lg' breakpoint
-                onSuccess(member.id, member);
-                
-                // Still create the chat in the background
-                createDirectChat(member.id).unwrap().catch(err => {
-                    console.error("Failed to create chat in background:", err);
-                    toast.error("Failed to initialize chat");
-                });
+            // On mobile or if no onSuccess, wait for creation
+            const response = await createDirectChat(member?.id).unwrap();
+            const chatId = response?.data?.id || response?.id;
+            
+            if (onSuccess) {
+                onSuccess(chatId);
             } else {
-                // On mobile or if no onSuccess, wait for creation
-                const chat = await createDirectChat(member?.id).unwrap();
-                if (onSuccess) {
-                    onSuccess(chat?.id);
-                } else {
-                    router.push(`/chat/${chat?.id}`);
-                }
+                router.push(`/chat/${chatId}`);
             }
         } catch (error) {
             toast.error("Failed to start chat");

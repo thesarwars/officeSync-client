@@ -3,7 +3,7 @@
 
 import React, { useState,  useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, CircleX } from "lucide-react";
 import { ChatListItem } from "./ChatListItem";
 import { MemberListItem } from "./MemberListItem";
 import { useGetChatsQuery } from "@/lib/api/chatApi";
@@ -57,41 +57,19 @@ export const MobileChatList: React.FC = () => {
         skip: activeTab !== "members"
     });
 
-    // Handle search reset
-    // useEffect(() => {
-    //     setTimeout(() => {
-    //         setChatPage(1);
-    //         setAllChats([]);
-    //         setMemberPage(1);
-    //         setAllMembers([]);
-    //     }, 0);
-    // }, [debouncedSearch]);
 
 
      if (debouncedSearch !== prevSearch) {
         setPrevSearch(debouncedSearch);
         setChatPage(1);
         setMemberPage(1);
-        setAllChats([]);
-        setAllMembers([]);
+        // Don't clear lists immediately to avoid flicker; the effect below handles it
+        // when chatsData/membersData updates for the new query.
         setProcessedChatsData(null);
         setProcessedMembersData(null);
     }
 
-    // Update cumulative lists
-    // useEffect(() => {
-    //     if (chatsData?.chats) {
-    //         setTimeout(() => {
-    //             setAllChats(prev => {
-    //                 const currentChats = chatPage === 1 ? [] : prev;
-    //                 const newChats = chatsData?.chats?.filter(
-    //                     (nc: Chat) => !currentChats.some(pc => pc.id === nc.id)
-    //                 );
-    //                 return [...currentChats, ...newChats];
-    //             });
-    //         }, 0);
-    //     }
-    // }, [chatsData, chatPage]);
+
         if (chatsData?.chats && chatsData !== processedChatsData) {
         setProcessedChatsData(chatsData);
         setAllChats((prev) => {
@@ -102,22 +80,7 @@ export const MobileChatList: React.FC = () => {
         });
     }
 
-    // useEffect(() => {
-    //     const membersList = (membersData?.data || membersData?.members || []) as ChatParticipant[];
-    //     const filteredList = membersList.filter(m => String(m?.id) !== String(currentUser?.id));
-        
-    //     if (filteredList.length > 0 || membersData) {
-    //         setTimeout(() => {
-    //             setAllMembers(prev => {
-    //                 const currentMembers = memberPage === 1 ? [] : prev;
-    //                 const newMembers = filteredList.filter(
-    //                     (nm: ChatParticipant) => !currentMembers.some(pm => pm.id === nm.id)
-    //                 );
-    //                 return [...currentMembers, ...newMembers];
-    //             });
-    //         }, 0);
-    //     }
-    // }, [membersData, memberPage, currentUser?.id]);
+    
   if (membersData && membersData !== processedMembersData) {
         setProcessedMembersData(membersData);
         
@@ -166,8 +129,13 @@ export const MobileChatList: React.FC = () => {
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
 
-    const isInitialLoading = activeTab === "chats" ? (isLoadingChats && chatPage === 1) : (isLoadingMembers && memberPage === 1);
-    const isSearching = debouncedSearch !== searchQuery;
+    // Loading state: showing full page spinner if we have NO data AND are fetching (initially or after reset)
+    const isInitialLoading = activeTab === "chats" 
+        ? ((isLoadingChats || (isFetchingChats && !processedChatsData)) && allChats.length === 0) || (searchQuery === "" && debouncedSearch !== "")
+        : ((isLoadingMembers || (isFetchingMembers && !processedMembersData)) && allMembers.length === 0) || (searchQuery === "" && debouncedSearch !== "");
+    
+    // We are searching if the current input is not empty
+    const isSearching = debouncedSearch !== "" || searchQuery !== "";
 
     return (
         <div className="h-full flex flex-col bg-white">
@@ -189,13 +157,20 @@ export const MobileChatList: React.FC = () => {
                             placeholder={searchPlaceholder}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 focus:ring-2 focus:ring-blue-100 transition-all"
+                            className="w-full pl-10 pr-12 py-2.5 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 focus:ring-2 focus:ring-blue-100 transition-all font-medium"
                         />
-                        {(isFetchingChats || isFetchingMembers) && searchQuery && (
-                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                            {(isFetchingChats || isFetchingMembers) && searchQuery ? (
                                 <Loader2 size={16} className="animate-spin text-blue-500" />
-                            </div>
-                        )}
+                            ) : searchQuery ? (
+                                <button
+                                    onClick={() => setSearchQuery("")}
+                                    className="text-gray-400 hover:text-gray-600 transition-colors"
+                                >
+                                    <CircleX size={18} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 

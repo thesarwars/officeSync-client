@@ -113,34 +113,45 @@ const MessageList: React.FC<MessageListProps> = ({
             )}
 
 
-            {messages.map((message, index) => {
-                const isCurrentUser = message?.senderId === currentUserId;
-                const showTimestamp =
-                    index === 0 ||
-                    new Date(messages[index - 1]?.createdAt).getTime() !==
-                    new Date(message?.createdAt).getTime();
+            {messages.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                    <h3 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">
+                        Say hello to {member?.name?.split(' ')[0]}!
+                    </h3>
+                    <p className="text-base text-gray-500 max-w-[300px] leading-relaxed">
+                        Start a conversation and build a great connection.
+                    </p>
+                </div>
+            ) : (
+                messages.map((message, index) => {
+                    const isCurrentUser = message?.senderId === currentUserId;
+                    const showTimestamp =
+                        index === 0 ||
+                        new Date(messages[index - 1]?.createdAt).getTime() !==
+                        new Date(message?.createdAt).getTime();
 
-                return (
-                    <MessageItem
-                        key={message?.id}
-                        message={message}
-                        member={member}
-                        isCurrentUser={isCurrentUser}
-                        showTimestamp={showTimestamp}
-                        formatTime={formatTime}
-                        isEditing={editingMessage?.id === message?.id}
-                        onReply={onReply}
-                        onEdit={onEdit}
-                        onUnsend={onUnsend}
-                        showDropdownId={showDropdownId}
-                        setShowDropdownId={setShowDropdownId}
-                        dropdownCoords={dropdownCoords}
-                        setDropdownCoords={setDropdownCoords}
-                        dropdownRef={dropdownRef}
-                        toggleRef={toggleRef}
-                    />
-                );
-            })}
+                    return (
+                        <MessageItem
+                            key={message?.id}
+                            message={message}
+                            member={member}
+                            isCurrentUser={isCurrentUser}
+                            showTimestamp={showTimestamp}
+                            formatTime={formatTime}
+                            isEditing={editingMessage?.id === message?.id}
+                            onReply={onReply}
+                            onEdit={onEdit}
+                            onUnsend={onUnsend}
+                            showDropdownId={showDropdownId}
+                            setShowDropdownId={setShowDropdownId}
+                            dropdownCoords={dropdownCoords}
+                            setDropdownCoords={setDropdownCoords}
+                            dropdownRef={dropdownRef}
+                            toggleRef={toggleRef}
+                        />
+                    );
+                })
+            )}
             <div ref={messagesEndRef} className="h-1" />
 
             {/* New Message Indicator */}

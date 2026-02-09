@@ -23,6 +23,7 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [activeTab, setActiveTab] = useState<"chats" | "members">("chats");
     const debouncedSearch = useDebounce(searchQuery, 500);
     const chatDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -30,13 +31,15 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
         data: chatsData,
         isFetching: isFetchingChats 
     } = useGetChatsQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY,
+        { skip: activeTab !== "chats" }
     );
     const { 
         data: membersData,
         isFetching: isFetchingMembers 
     } = useGetMembersQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY
+        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY,
+        { skip: activeTab !== "members" }
     );
 
     const chats = chatsData?.chats || [];
@@ -44,7 +47,9 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (chatDropdownRef.current && !chatDropdownRef.current.contains(event.target as Node)) {
+            const target = event.target as HTMLElement;
+            if (target.closest('[data-portal="true"]')) return;
+            if (chatDropdownRef.current && !chatDropdownRef.current.contains(target)) {
                 setIsChatDropdownOpen(false);
             }
         };
@@ -75,6 +80,8 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
                 <ChatDropdown
                     chats={chats}
                     users={members}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
                     onChatSelect={handleChatSelect}
                     onMemberSelect={handleMemberSelect}
                     searchQuery={searchQuery}

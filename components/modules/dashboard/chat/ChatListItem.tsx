@@ -70,7 +70,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsDeleteModalOpen(true);
-        setShowDropdown(false);
+        setShowDropdown(false); 
     };
 
     const confirmDelete = async () => {
@@ -184,11 +184,13 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
             {showDropdown && dropdownCoords && typeof document !== 'undefined' && createPortal(
                 <div
                     ref={dropdownRef}
+                    onClick={(e) => e.stopPropagation()}
+                    data-portal="true"
                     className="fixed w-44 bg-white border border-gray-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[9999] py-1.5 animate-in fade-in zoom-in duration-100 origin-top-right scale-95"
                     style={{
                         top: `${dropdownCoords.top + 8}px`,
                         left: `${dropdownCoords.left}px`,
-                        transform: 'translateX(-90%)'
+                        transform: 'translateX(-100%)'
                     }}
                 >
                     <button
@@ -204,14 +206,16 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
                 document.body
             )}
 
-            <DeleteConfirmationModal
-                isOpen={isDeleteModalOpen}
-                onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={confirmDelete}
-                title="Delete Conversation"
-                message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
-                isLoading={isDeleting}
-            />
+            <div onClick={(e) => e.stopPropagation()}>
+                <DeleteConfirmationModal
+                    isOpen={isDeleteModalOpen}
+                    onClose={() => setIsDeleteModalOpen(false)}
+                    onConfirm={confirmDelete}
+                    title="Delete Conversation"
+                    message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
+                    isLoading={isDeleting}
+                />
+            </div>
         </div>
     );
 };

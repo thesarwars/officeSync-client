@@ -78,6 +78,14 @@ const SearchModal = ({ isOpen, onClose }: SearchModalProps) => {
                             }}
                             onFocus={() => setShowSearchResults(true)}
                         />
+                        {searchQuery && (
+                            <button
+                                onClick={() => setSearchQuery("")}
+                                className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        )}
                         <button
                             onClick={onClose}
                             className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-200/50 hover:bg-gray-300/50 transition-colors"

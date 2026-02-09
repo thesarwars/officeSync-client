@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import { useViewFileQuery } from "@/lib/api/fileApi";
@@ -10,6 +10,9 @@ interface AuthenticatedImageProps {
   alt: string;
   className?: string;
   fill?: boolean;
+  width?: number;
+  height?: number;
+  onClick?: () => void;
 }
 
 const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
@@ -17,22 +20,28 @@ const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   alt,
   className,
   fill = false,
+  width,
+  height,
+  onClick,
 }) => {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const { data: blobData, isLoading, isError } = useViewFileQuery(id);
 
-  useEffect(() => {
+  // Derive the object URL directly from blobData using useMemo
+  const objectUrl = React.useMemo(() => {
     if (blobData) {
-      // It is safe to cast here as we know the API returns a blob (the raw image data). It creates a temporary, local URL for that blob
-      const url = URL.createObjectURL(blobData as Blob);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setObjectUrl(url);
-
-      return () => {
-        URL.revokeObjectURL(url);
-      };
+      return URL.createObjectURL(blobData as Blob);
     }
+    return null;
   }, [blobData]);
+
+  // Cleanup effect - only runs when objectUrl changes or component unmounts
+  useEffect(() => {
+    return () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [objectUrl]);
 
   if (isLoading) {
     return (
@@ -55,7 +64,10 @@ const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
       src={objectUrl}
       alt={alt}
       fill={fill}
+      width={!fill ? width : undefined}
+      height={!fill ? height : undefined}
       className={className}
+      onClick={onClick}
       unoptimized
     />
   );

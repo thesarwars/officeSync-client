@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Search } from "lucide-react";
+import React, { useMemo } from "react";
+import { Search, CircleX } from "lucide-react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
@@ -12,6 +12,8 @@ import { MemberListItem } from "./MemberListItem";
 interface ChatDropdownProps {
     chats: Chat[];
     users: ChatParticipant[];
+    activeTab: "chats" | "members";
+    setActiveTab: (tab: "chats" | "members") => void;
     onChatSelect: (id: string) => void;
     onMemberSelect: (id: string, participant: ChatParticipant) => void;
     searchQuery: string;
@@ -20,11 +22,11 @@ interface ChatDropdownProps {
     isLoadingMembers?: boolean;
 }
 
-type TabType = "chats" | "members";
-
 export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     chats,
     users,
+    activeTab,
+    setActiveTab,
     onChatSelect,
     onMemberSelect,
     searchQuery,
@@ -33,7 +35,6 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     isLoadingMembers = false,
 }) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
-    const [activeTab, setActiveTab] = useState<TabType>("chats");
 
 
 
@@ -65,8 +66,16 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         placeholder={searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
+                        className="w-full pl-9 sm:pl-10 pr-10 py-2 bg-gray-100 rounded-full text-sm outline-none focus:bg-gray-200 transition-colors"
                     />
+                    {searchQuery && (
+                        <button
+                            onClick={() => onSearchChange("")}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                        >
+                            <CircleX size={16} />
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -99,9 +108,9 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto min-h-[200px] flex flex-col">
+            <div className="flex-1 overflow-y-auto min-h-[200px] flex flex-col relative">
                 {activeTab === "chats" ? (
-                    isLoadingChats && chats.length === 0 ? (
+                    isLoadingChats ? (
                         <div className="p-4 space-y-4 animate-pulse">
                             {[1, 2, 3, 4, 5].map((i) => (
                                 <div key={i} className="flex items-center gap-3">
@@ -133,7 +142,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                         </div>
                     )
                 ) : (
-                    isLoadingMembers && filteredUsers.length === 0 ? (
+                    isLoadingMembers ? (
                         <div className="p-4 space-y-4 animate-pulse">
                             {[1, 2, 3, 4, 5].map((i) => (
                                 <div key={i} className="flex items-center gap-3">

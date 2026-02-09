@@ -40,6 +40,8 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         messages: socketMessages,
         typingUsers,
         sendMessage,
+        finalizeMessage,
+        updateMessageMetadata,
         startTyping,
         stopTyping,
         isFetchingMessages,
@@ -47,6 +49,8 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         hasMore,
         loadMore,
         markAsRead,
+        editMessage,
+        deleteMessage,
     } = useChat(chatId, currentUserId);
 
     const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
@@ -90,50 +94,84 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     const [isSending, setIsSending] = useState(false);
 
     const handleSendMessage = async (text: string, files: File[]) => {
-        setIsSending(true);
-        try {
-            let attachmentIds: string[] = [];
+        if (editingMessage) {
+            setIsSending(true);
+            try {
+                let attachmentIds: string[] = [];
+                if (files.length > 0) {
+                    const uploadPromises = files.map(file => {
+                        const formData = new FormData();
+                        formData.append('file', file);
+                        return uploadFile(formData).unwrap();
+                    });
+                    const responses = await Promise.all(uploadPromises);
+                    attachmentIds = responses.map((res: any) => res.data?.id || res.fileId || "");
+                }
 
-            if (files.length > 0) {
-                const uploadPromises = files.map(file => {
+                // Use optimistic edit
+                const result = await editMessage(editingMessage.id, text, attachmentIds.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                if (!result) {
+                    setEditingMessage(null);
+                }
+            } catch (error) {
+                console.error("Failed to edit message:", error);
+            } finally {
+                setIsSending(false);
+            }
+            return;
+        }
+
+        // New message flow with optimistic UI
+        // Capture clientId from sendMessage for synchronization
+        const clientId = await sendMessage(text, files, replyingTo?.id || undefined);
+        if (!clientId) return;
+
+        setReplyingTo(null);
+
+        if (files.length > 0) {
+            const uploadResults: string[] = [];
+            let hasFailures = false;
+
+            const uploadPromises = files.map(async (file, index) => {
+                const tempId = `pending-${clientId}-${index}`;
+                try {
                     const formData = new FormData();
                     formData.append('file', file);
-                    return uploadFile(formData).unwrap();
-                });
-                const responses = await Promise.all(uploadPromises);
-                attachmentIds = responses.map((res: { fileId: string }) => res.fileId);
-            }
-
-            if (editingMessage) {
-                await editMessageMutation({
-                    chatId,
-                    messageId: editingMessage.id,
-                    data: { 
-                        body: text,
-                        attachments: [...(editingMessage.attachments || []), ...attachmentIds]
+                    const res = await uploadFile(formData).unwrap();
+                    const fileId = res.data?.id || res.fileId;
+                    
+                    if (fileId) {
+                        uploadResults[index] = fileId;
+                        updateMessageMetadata(clientId, {
+                            uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
+                                Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'uploaded', fileId } : f) : prev
+                        });
+                    } else {
+                        throw new Error("No file ID returned");
                     }
-                }).unwrap();
-                setEditingMessage(null);
+                } catch (error) {
+                    console.error("Failed to upload file:", error);
+                    hasFailures = true;
+                    updateMessageMetadata(clientId, {
+                        uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
+                            Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'failed' } : f) : prev
+                    });
+                }
+            });
+
+            await Promise.all(uploadPromises);
+
+            if (!hasFailures) {
+                finalizeMessage(clientId, uploadResults.filter(Boolean));
             } else {
-                await sendMessage(text, attachmentIds, replyingTo?.id);
-                setReplyingTo(null);
+                toast.error("Some files failed to upload. Please retry or remove them.");
             }
-        } catch (error) {
-            console.error("Failed to send message:", error);
-            toast.error("Failed to send message");
-        } finally {
-            setIsSending(false);
         }
     };
 
     const handleUnsendMessage = async (message: MessageResponse) => {
-        try {
-            await deleteMessageMutation({ chatId, messageId: message?.id }).unwrap();
-            setShowOptionsId(null);
-        } catch (error: any) {
-            console.log(error);
-            toast.error("Failed to delete message");
-        }
+        await deleteMessage(message.id, deleteMessageMutation);
+        setShowOptionsId(null);
     };
 
     const handleBack = () => {

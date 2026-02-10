@@ -19,6 +19,7 @@ interface LabelDropdownProps {
     selectedLabels: string[]; // Array of Label IDs
     onSelectLabels: (labelIds: string[]) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
+    isPending?: boolean; // Loading state during API call
 }
 
 // Convert hex color to rgba with reduced opacity
@@ -42,6 +43,7 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
     selectedLabels = [],
     onSelectLabels,
     buttonRef,
+    isPending = false,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
@@ -176,38 +178,45 @@ const LabelDropdown: React.FC<LabelDropdownProps> = ({
                         Failed to load labels
                     </div>
                 ) : labels?.length > 0 ? (
-                    labels?.map((label: Label) => (
-                        <button
-                            key={label?.id}
-                            type="button"
-                            onClick={() => handleSelect(label?.id)}
-                            className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
-                        >
-                            <div className="flex items-center gap-3">
-                                {/* Icon with colored background */}
-                                    <div 
-                                        className="w-6 h-6 rounded flex items-center justify-center"
-                                        style={{ backgroundColor: hexToRgba(label?.color, 0.15) }}
-                                    >
-                                        {(() => {
-                                            const Icon = label?.icon ? getLibraryIcon(label?.icon) : null;
-                                            return Icon ? (
-                                                React.createElement(Icon, { 
-                                                    className: "w-4 h-4",
-                                                    style: { color: label?.color }
-                                                })
-                                            ) : (
-                                                <div className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: label?.color }} />
-                                            );
-                                        })()}
-                                    </div>
-                                <span className="text-sm text-gray-900">{label?.name}</span>
-                            </div>
-                            {selectedLabels.includes(label?.id) && (
-                                <IoCheckmark className="w-4 h-4 text-blue-600" />
-                            )}
-                        </button>
-                    ))
+                    labels?.map((label: Label) => {
+                        const isSelected = selectedLabels.includes(label?.id);
+                        
+                        return (
+                            <button
+                                key={label?.id}
+                                type="button"
+                                onClick={() => handleSelect(label?.id)}
+                                disabled={isPending}
+                                className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
+                                    isPending ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'
+                                }`}
+                            >
+                                <div className="flex items-center gap-3">
+                                    {/* Icon with colored background */}
+                                        <div 
+                                            className="w-6 h-6 rounded flex items-center justify-center"
+                                            style={{ backgroundColor: hexToRgba(label?.color, 0.15) }}
+                                        >
+                                            {(() => {
+                                                const Icon = label?.icon ? getLibraryIcon(label?.icon) : null;
+                                                return Icon ? (
+                                                    React.createElement(Icon, { 
+                                                        className: "w-4 h-4",
+                                                        style: { color: label?.color }
+                                                    })
+                                                ) : (
+                                                    <div className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: label?.color }} />
+                                                );
+                                            })()}
+                                        </div>
+                                    <span className="text-sm text-gray-900">{label?.name}</span>
+                                </div>
+                                {isSelected && (
+                                    <IoCheckmark className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                                )}
+                            </button>
+                        );
+                    })
                 ) : (
                     <div className="px-4 py-3 text-xs text-gray-500 text-center italic">
                         No labels found

@@ -60,7 +60,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
     displayData: displayTask,
     handleFieldUpdate,
     localAssignees,
-    setLocalAssignees,
+    pendingFields,
     metadata
   } = useDetailsState<Task>({
     entity: task,
@@ -187,8 +187,9 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
             isOpen={isMemberDropdownOpen}
             onClose={() => setIsMemberDropdownOpen(false)}
             selectedAssignees={localAssignees}
-            onSelectAssignees={(assigneeIds: string[]) => setLocalAssignees(assigneeIds)}
+            onSelectAssignees={(assigneeIds: string[]) => handleFieldUpdate("assignees", assigneeIds)}
             buttonRef={memberButtonRef}
+            isPending={pendingFields.has('assignees')}
           />
         </DetailRow>
 
@@ -299,6 +300,7 @@ const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => 
               handleFieldUpdate("labels", values);
             }}
             buttonRef={labelButtonRef}
+            isPending={pendingFields.has('labels')}
           />
         </DetailRow>
 

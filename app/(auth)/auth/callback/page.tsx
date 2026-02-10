@@ -88,7 +88,7 @@ const AuthCallbackPage = () => {
     const handleAuthSuccess = async () => {
       if (!data?.success) return;
 
-      const { accessToken, refreshToken, user } = data.data;
+      const { accessToken, refreshToken, user } = data?.data;
 
       try {
         await setTokenInCookies(accessToken, refreshToken);
@@ -154,9 +154,18 @@ const AuthCallbackPage = () => {
       
       showToast(successMessage);
       dispatch(clearAuthAction());
-      navigateTo("/");
+      
+      // Check if there's a redirectTo in the auth response data
+      const redirectTo = data?.data?.redirectTo;
+      
+      // Validate redirectTo is a safe relative path (starts with /)
+      if (redirectTo && typeof redirectTo === 'string' && redirectTo.startsWith('/')) {
+        navigateTo(redirectTo);
+      } else {
+        navigateTo("/");
+      }
     } else {
-      const redirectPath = getOnboardingRedirectPath(onboardingData.data);
+      const redirectPath = getOnboardingRedirectPath(onboardingData?.data);
       showToast("Please complete your onboarding steps");
       dispatch(clearAuthAction());
       navigateTo(redirectPath);
@@ -170,7 +179,8 @@ const AuthCallbackPage = () => {
     action, 
     dispatch, 
     showToast, 
-    navigateTo
+    navigateTo,
+    data
   ]);
 
   // Loading state

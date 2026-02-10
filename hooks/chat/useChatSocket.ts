@@ -128,6 +128,7 @@ export function useChatSocket({
         };
 
         const handleMessageDeleted = (data: { messageId: string; chatId: string }) => {
+            console.log('handleMessageDeleted', data);
             if (data?.chatId === chatId) {
                 setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data?.messageId));
             }

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat } from "@/types/chatType/chatType";
-import { useDeleteChatMutation } from "@/lib/api/chatApi";
+import { useLeaveChatMutation } from "@/lib/api/chatApi";
 import { usePresence } from "@/hooks/usePresence";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 
@@ -27,7 +27,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const dropdownRef = useRef<HTMLDivElement>(null);
     const toggleRef = useRef<HTMLButtonElement>(null);
 
-    const [deleteChat, { isLoading: isDeleting }] = useDeleteChatMutation();
+    const [deleteChat, { isLoading: isDeleting }] = useLeaveChatMutation();
     const { isUserOnline } = usePresence();
 
    
@@ -198,7 +198,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
                         <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-600">
                             <AiOutlineDelete className="w-4 h-4" />
                         </div>
-                        <span>Delete chat</span>
+                        <span>Leave chat</span>
                     </button>
                 </div>,
                 document.body
@@ -209,8 +209,8 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
                     isOpen={isDeleteModalOpen}
                     onClose={() => setIsDeleteModalOpen(false)}
                     onConfirm={confirmDelete}
-                    title="Delete Conversation"
-                    message={`Are you sure you want to delete your conversation? This will clear all messages for you.`}
+                    title="Leave Conversation"
+                    message={`Are you sure you want to leave this conversation? This will clear the chat from your device. if other users send a new message, your chat will be restored again.`}
                     isLoading={isDeleting}
                 />
             </div>

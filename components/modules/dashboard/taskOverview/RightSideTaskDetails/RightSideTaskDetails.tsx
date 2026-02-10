@@ -76,7 +76,7 @@ const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => 
             taskId={task?.id}
           />
           <AssigneesSection assignees={task?.assignees || []} />
-          <TaskActivityLogs />
+          <TaskActivityLogs key={task?.id} />
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
@@ -12,6 +12,9 @@ import { chatApi } from '@/lib/api/chatApi';
 export function NotificationListener() {
   const { socket, isConnected } = useSocketContext();
   const dispatch = useDispatch();
+  
+  // Toast deduplication: Track recently shown messages
+  const recentToasts = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (!socket || !isConnected) return;
@@ -26,7 +29,22 @@ export function NotificationListener() {
       // We skip reminders and emails because they are handled by their own listeners
       const skipToastTypes = ['reminder', 'email_new', 'email_reply'];
       if (notification?.payload?.message && !skipToastTypes.includes(notification.type)) {
-        toast.info(notification.payload.message);
+        // Deduplication: Check if we've shown this exact message recently (within 2 seconds)
+        const message = notification.payload.message;
+        const now = Date.now();
+        const lastShown = recentToasts.current.get(message);
+        
+        if (!lastShown || now - lastShown > 2000) {
+          toast.info(message);
+          recentToasts.current.set(message, now);
+          
+          // Cleanup old entries (older than 5 seconds)
+          for (const [msg, timestamp] of recentToasts.current.entries()) {
+            if (now - timestamp > 5000) {
+              recentToasts.current.delete(msg);
+            }
+          }
+        }
       }
 
       // SMART INVALIDATION: Refresh relevant data based on notification type

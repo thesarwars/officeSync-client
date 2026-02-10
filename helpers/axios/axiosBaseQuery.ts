@@ -39,13 +39,13 @@ export const axiosBaseQuery =
         responseType,
       });
 
-      return { data: result.data };
+      return { data: result?.data };
     } catch (axiosError) {
       const err = axiosError as any;
       return {
         error: {
-          status: err.statusCode || err.response?.status,
-          data: err.response?.data || err,
+          status: err?.statusCode || err?.response?.status,
+          data: err?.response?.data || err,
           // data: err.response?.data || err.message || err,
         },
       };

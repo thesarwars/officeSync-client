@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, {  useState } from "react";
 import { ActivityLog } from "../../../../types/ActivityLogs";
 import { useGetTaskActivitiesQuery } from "../../../../lib/api/tasksApi";
 import ActivityLogsSection from "../commonComponent/ActivityLogs/ActivityLogsSection";
@@ -8,6 +9,7 @@ const TaskActivityLogs = () => {
     const { id } = useParams();
     const [page, setPage] = useState(1);
     const [accumulatedActivities, setAccumulatedActivities] = useState<ActivityLog[]>([]);
+    const [prevData, setPrevData] = useState<any>(null);
 
     const { data, isLoading, isError, isFetching } = useGetTaskActivitiesQuery({
         id: id as string,
@@ -16,25 +18,37 @@ const TaskActivityLogs = () => {
     });
 
     // Reset and accumulation logic
-    useEffect(() => {
-        queueMicrotask(() => {
-            setAccumulatedActivities([]);
-            setPage(1);
-        });
-    }, [id]);
+    // useEffect(() => {
+    //     queueMicrotask(() => {
+    //         setAccumulatedActivities([]);
+    //         setPage(1);
+    //     });
+    // }, [id]);
 
-    useEffect(() => {
-        if (data?.data) {
-            queueMicrotask(() => {
-                setAccumulatedActivities((prev) => {
-                    if (page === 1) return data.data;
-                    const existingIds = new Set(prev.map((a) => a.id));
-                    const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
-                    return [...prev, ...newItems];
-                });
-            });
-        }
-    }, [data, page]);
+    // useEffect(() => {
+    //     if (data?.data) {
+    //         queueMicrotask(() => {
+    //             setAccumulatedActivities((prev) => {
+    //                 if (page === 1) return data.data;
+    //                 const existingIds = new Set(prev.map((a) => a.id));
+    //                 const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
+    //                 return [...prev, ...newItems];
+    //             });
+    //         });
+    //     }
+    // }, [data, page]);
+
+    if (data && data !== prevData) {
+        setPrevData(data); 
+
+        setAccumulatedActivities((prev) => {
+            if (page === 1) return data.data;
+
+            const existingIds = new Set(prev.map((a) => a.id));
+            const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
+            return [...prev, ...newItems];
+        });
+    }
 
     const handleLoadMore = () => {
         if (data?.meta?.hasNext && !isFetching) {

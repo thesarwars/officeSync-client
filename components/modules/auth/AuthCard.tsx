@@ -8,7 +8,7 @@ import ReuseableAuthButton from "./ReuseableAuthButton";
 import { useAuthenticateMutation } from "@/lib/api/authApi";
 import { useDispatch } from "react-redux";
 import { setAuthAction } from "@/lib/slice/authSlice";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 interface AuthCardProps {
@@ -29,12 +29,20 @@ const AuthCard: React.FC<AuthCardProps> = ({
   const [authenticate, { isLoading }] = useAuthenticateMutation();
   const dispatch = useDispatch();
   const router = useRouter();
+  const searchParams = useSearchParams();
   // const actionfromstore = useSelector((state: RootState) => state.auth.action);
   // console.log("actionfromstore", actionfromstore);
 
   const handleAuth = async () => {
     try {
-      const response = await authenticate(action).unwrap();
+      // Get redirectTo from URL params
+      const redirectTo = searchParams.get('redirectTo');
+      
+      const response = await authenticate({ 
+        action, 
+        redirectTo: redirectTo ? `${window.location.origin}${redirectTo}` : undefined 
+      }).unwrap();
+      
       if (response?.success && response?.data) {
         // console.log("action", response.data.action);
         dispatch(setAuthAction(response.data.action));    

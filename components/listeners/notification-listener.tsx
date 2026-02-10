@@ -55,10 +55,21 @@ export function NotificationListener() {
       if (type === 'chat_message') {
         const chatName = notification.payload?.chatName || 'New Message';
         const preview = notification.payload?.preview || 'You received a new message';
+        const chatId = notification.payload?.chatId;
+
         toast.info(`${chatName}: ${preview}`);
         
-        // Ensure invalidation happens
-        dispatch(chatApi.util.invalidateTags(['Chat']));
+        if (chatId) {
+          dispatch(chatApi.util.invalidateTags([
+            { type: 'Chat', id: chatId },
+            { type: 'ChatMessages', id: chatId },
+            'ChatList'
+          ]));
+        } else {
+          dispatch(chatApi.util.invalidateTags(['Chat', 'ChatList']));
+        }
+        // Always invalidate unread count on chat message notification
+        dispatch(chatApi.util.invalidateTags(['UnreadCount']));
       }
 
       // if (type && type.startsWith('project')) {

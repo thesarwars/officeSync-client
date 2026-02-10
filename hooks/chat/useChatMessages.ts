@@ -10,6 +10,8 @@ export function useChatMessages(chatId: string | null) {
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(true);
 
+    const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
     // Reset state during render when chatId changes
     const [prevChatId, setPrevChatId] = useState(chatId);
     if (chatId !== prevChatId) {
@@ -18,7 +20,16 @@ export function useChatMessages(chatId: string | null) {
         setHasMore(true);
         setHistoricalMessages([]);
         setRealtimeMessages([]);
+        setDeletedIds(new Set());
     }
+
+    const removeMessage = useCallback((messageId: string) => {
+        setDeletedIds(prev => {
+            const next = new Set(prev);
+            next.add(messageId);
+            return next;
+        });
+    }, []);
 
     // Fetch messages with pagination
     const { data: initialMessagesData, isFetching: isFetchingMessages, isLoading, error } = useGetChatMessagesQuery(
@@ -110,6 +121,7 @@ export function useChatMessages(chatId: string | null) {
         ]);
 
         return Array.from(uniqueMessages)
+            .filter(m => !deletedIds.has(m?.id))
             .sort((a, b) => {
                 const aTime = new Date(a?.createdAt).getTime();
                 const bTime = new Date(b?.createdAt).getTime();
@@ -119,7 +131,7 @@ export function useChatMessages(chatId: string | null) {
                 }
                 return aTime - bTime;
             });
-    }, [historicalMessages, realtimeMessages]);
+    }, [historicalMessages, realtimeMessages, deletedIds]);
 
     const allMessagesRef = useRef<MessageResponse[]>([]);
     useEffect(() => {
@@ -136,6 +148,7 @@ export function useChatMessages(chatId: string | null) {
         isFetchingMessages,
         isLoading,
         hasMore,
-        loadMore
+        loadMore,
+        removeMessage
     };
 }

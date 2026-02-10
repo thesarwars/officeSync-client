@@ -155,12 +155,30 @@ const AuthCallbackPage = () => {
       showToast(successMessage);
       dispatch(clearAuthAction());
       
-      // Check if there's a redirectTo in the auth response data
-      const redirectTo = data?.data?.redirectTo;
+      // Check if there's a redirectTo or nextPageUrl in the auth response data
+      const redirectTo = data?.data?.nextPageUrl || data?.data?.redirectTo;
       
-      // Validate redirectTo is a safe relative path (starts with /)
-      if (redirectTo && typeof redirectTo === 'string' && redirectTo.startsWith('/')) {
-        navigateTo(redirectTo);
+      if (redirectTo && typeof redirectTo === 'string') {
+        try {
+          // If it's an absolute URL, extract the path
+          if (redirectTo.startsWith('http')) {
+            const url = new URL(redirectTo);
+            // Only redirect if it's the same origin to prevent open redirect vulnerabilities
+            if (url.origin === window.location.origin) {
+              navigateTo(url.pathname + url.search + url.hash);
+            } else {
+              navigateTo("/");
+            }
+          } else if (redirectTo.startsWith('/')) {
+            // It's a relative path
+            navigateTo(redirectTo);
+          } else {
+            navigateTo("/");
+          }
+        } catch {
+          console.error("Invalid redirect URL:", redirectTo);
+          navigateTo("/");
+        }
       } else {
         navigateTo("/");
       }

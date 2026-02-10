@@ -191,6 +191,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         name: participant?.displayName,
         avatar: participant?.avatarUrl,
         isActive: isUserOnline(participant?.id),
+        leftAt: participant?.leftAt,
     };
 
     // Responsive positioning

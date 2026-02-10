@@ -18,31 +18,68 @@ export function ChatListener() {
       if (chatId) {
         dispatch(chatApi.util.invalidateTags([
           { type: 'Chat', id: chatId },
+          { type: 'ChatMessages', id: chatId },
           'ChatList'
         ]));
       } else {
         dispatch(chatApi.util.invalidateTags(['ChatList']));
       }
+      // Always invalidate total unread count on new message
+      dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     };
 
     const handleReadReceipt = (data: any) => {
       const chatId = data.chatId || data.payload?.chatId;
-      dispatch(chatApi.util.invalidateTags(chatId ? [{ type: 'Chat', id: chatId }, 'ChatList'] : ['ChatList']));
+      if (chatId) {
+        dispatch(chatApi.util.invalidateTags([
+          { type: 'Chat', id: chatId }, 
+          { type: 'ChatMessages', id: chatId },
+          'ChatList'
+        ]));
+      } else {
+        dispatch(chatApi.util.invalidateTags(['ChatList']));
+      }
+      dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     };
 
     const handleReadAll = (data: any) => {
       const chatId = data.chatId || data.payload?.chatId;
-      dispatch(chatApi.util.invalidateTags(chatId ? [{ type: 'Chat', id: chatId }, 'ChatList'] : ['ChatList']));
+      if (chatId) {
+        dispatch(chatApi.util.invalidateTags([
+          { type: 'Chat', id: chatId }, 
+          { type: 'ChatMessages', id: chatId },
+          'ChatList'
+        ]));
+      } else {
+        dispatch(chatApi.util.invalidateTags(['ChatList']));
+      }
+      dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     }
+
+    const handleMessageDeleted = (data: any) => {
+      const chatId = data.chatId || data.payload?.chatId;
+      if (chatId) {
+        dispatch(chatApi.util.invalidateTags([
+          { type: 'Chat', id: chatId }, 
+          { type: 'ChatMessages', id: chatId },
+          'ChatList'
+        ]));
+      } else {
+        dispatch(chatApi.util.invalidateTags(['ChatList']));
+      }
+      dispatch(chatApi.util.invalidateTags(['UnreadCount']));
+    };
 
     socket.on('chat:message:new', handleNewMessage);
     socket.on('chat:read-receipt', handleReadReceipt);
     socket.on('chat:read-all', handleReadAll);
+    socket.on('chat:message:deleted', handleMessageDeleted);
 
     return () => {
       socket.off('chat:message:new', handleNewMessage);
       socket.off('chat:read-receipt', handleReadReceipt);
       socket.off('chat:read-all', handleReadAll);
+      socket.off('chat:message:deleted', handleMessageDeleted);
     };
   }, [socket, isConnected, dispatch]);
 

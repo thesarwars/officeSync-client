@@ -20,7 +20,8 @@ export function useChat(chatId: string | null, currentUserId: string) {
         isFetchingMessages,
         isLoading,
         hasMore,
-        loadMore
+        loadMore,
+        removeMessage
     } = useChatMessages(chatId);
 
     // useChatSocket handles connection, listeners and typing
@@ -36,7 +37,8 @@ export function useChat(chatId: string | null, currentUserId: string) {
         chatId,
         currentUserId,
         allMessagesRef,
-        setRealtimeMessages
+        setRealtimeMessages,
+        removeMessage
     });
 
     const {
@@ -45,7 +47,8 @@ export function useChat(chatId: string | null, currentUserId: string) {
     } = useChatOptimistic({
         chatId,
         allMessagesRef,
-        setRealtimeMessages
+        setRealtimeMessages,
+        removeMessage
     });
 
     /**
@@ -207,5 +210,6 @@ export function useChat(chatId: string | null, currentUserId: string) {
         startTyping,
         stopTyping,
         markAsRead,
+        removeMessage
     };
 }

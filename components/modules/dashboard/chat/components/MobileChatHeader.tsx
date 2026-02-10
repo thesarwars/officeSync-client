@@ -15,6 +15,25 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({
 }) => {
     const { isUserOnline } = usePresenceContext();
     const isOnline = isUserOnline(participant?.id);
+    const formatTime = (dateStr: string) => {
+        const date = new Date(dateStr);
+        const now = new Date();
+        const diff = now.getTime() - date.getTime();
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+        if (days === 0) {
+            return new Intl.DateTimeFormat("en-US", {
+                hour: "numeric",
+                minute: "2-digit",
+            }).format(date);
+        } else if (days === 1) {
+            return "Yesterday";
+        } else if (days < 7) {
+            return new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
+        } else {
+            return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
+        }
+    };
 
     return (
         <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white shadow-sm z-10">
@@ -42,7 +61,7 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({
                             </span>
                         </div>
                     )}
-                    {isOnline && (
+                    {isOnline && !participant?.leftAt && (
                         <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full shadow-sm" />
                     )}
                 </div>
@@ -50,10 +69,17 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({
                     <h2 className="font-bold text-base text-gray-900 truncate tracking-tight">
                         {participant?.displayName}
                     </h2>
-                    <p className="text-[10px] sm:text-xs font-medium text-gray-500 flex items-center gap-1">
-                        <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-green-500" : "bg-gray-300"}`}></span>
-                        {isOnline ? "Active now" : "Offline"}
-                    </p>
+                    {participant?.leftAt ? (
+                        <p className="text-[10px] sm:text-xs font-medium text-red-500 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                            Left {formatTime(participant.leftAt)}
+                        </p>
+                    ) : (
+                        <p className="text-[10px] sm:text-xs font-medium text-gray-500 flex items-center gap-1">
+                            <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-green-500" : "bg-gray-300"}`}></span>
+                            {isOnline ? "Active now" : "Offline"}
+                        </p>
+                    )}
                 </div>
             </div>
         </div>

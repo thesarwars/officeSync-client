@@ -18,10 +18,13 @@ import { removeUser } from "@/lib/slice/userSlice";
 import { RootState } from "@/lib/store";
 import { clearSession } from "@/helpers/sessionHelper";
 import { useGetUnreadCountQuery } from "@/lib/api/notificationApi";
+import { useGetTotalUnreadCountQuery } from "@/lib/api/chatApi";
 
 const BottomNavigation = () => {
     const { data: unreadCountData } = useGetUnreadCountQuery();
+    const { data: chatUnreadData } = useGetTotalUnreadCountQuery();
     const unreadCount = unreadCountData?.count || 0;
+    const chatUnreadCount = chatUnreadData?.totalUnreadCount || 0;
     const [isProfileDropupOpen, setIsProfileDropupOpen] = useState(false);
     const dropupRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
@@ -120,7 +123,14 @@ const BottomNavigation = () => {
                     {/* Chat - Navigate to chat page */}
                     <Link href="/chats">
                         <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
-                            <ChatSVGComponent color={pathname?.startsWith('/chat') ? '#2563eb' : '#6b7280'} />
+                            <div className="relative">
+                                <ChatSVGComponent color={pathname?.startsWith('/chat') ? '#2563eb' : '#6b7280'} />
+                                {chatUnreadCount > 0 && (
+                                    <div className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-red-500 rounded-full flex items-center justify-center text-[8px] text-white font-bold border border-white">
+                                        {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+                                    </div>
+                                )}
+                            </div>
                             <span className={`text-[10px] mt-0.5 ${pathname?.startsWith('/chat') ? 'text-blue-600 font-medium' : 'text-gray-600'}`}>Chat</span>
                         </div>
                     </Link>

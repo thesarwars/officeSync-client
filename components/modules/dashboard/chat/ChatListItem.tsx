@@ -104,6 +104,11 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
 
     const lastMessageBody = chat?.lastMessage?.body || "No messages yet";
     
+    const otherParticipant = chat?.type === "direct" 
+        ? chat?.participants?.find(p => p.id !== currentUser?.id)
+        : null;
+    const hasLeft = !!otherParticipant?.leftAt;
+
     // Safety check: Only show as unread if the last message donor is NOT the current user
     const isUnread = chat?.unreadCount > 0 && chat?.lastMessage?.senderId !== currentUser?.id;
 
@@ -135,9 +140,17 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
             
             <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-0.5">
-                    <h4 className={`text-sm text-gray-900 truncate tracking-tight ${isUnread ? "font-bold" : "font-semibold"}`}>
-                        {chat?.displayName}
-                    </h4>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <h4 className={`text-sm text-gray-900 truncate tracking-tight ${isUnread ? "font-bold" : "font-semibold"}`}>
+                            {chat?.displayName}
+                        </h4>
+                        {hasLeft && (
+                            <span className="shrink-0 flex items-center gap-1 bg-red-50 text-red-600 text-[10px] px-1.5 py-0.5 rounded font-medium border border-red-100 shadow-sm">
+                                <span className="w-1 h-1 bg-red-400 rounded-full" />
+                                Left {otherParticipant?.leftAt ? formatTime(otherParticipant.leftAt) : ""}
+                            </span>
+                        )}
+                    </div>
                     <span className={`text-[10px] sm:text-xs shrink-0 ml-2 ${isUnread ? "text-blue-600 font-bold" : "text-gray-500 font-medium"}`}>
                         {formatTime(chat?.updatedAt)}
                     </span>

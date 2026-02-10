@@ -11,6 +11,7 @@ export interface ChatParticipant {
   isAdmin: boolean;
   lastReadAt?: string | null;
   joinedAt: string;
+  leftAt?: string | null;
 }
 
 // Last message summary
@@ -60,4 +61,5 @@ export interface Member {
     name: string;
     avatar?: string | null;
     isActive: boolean;
+    leftAt?: string | null;
 }

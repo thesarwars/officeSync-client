@@ -9,12 +9,14 @@ interface UseChatOptimisticProps {
     chatId: string | null;
     allMessagesRef: React.MutableRefObject<MessageResponse[]>;
     setRealtimeMessages: React.Dispatch<React.SetStateAction<MessageResponse[]>>;
+    removeMessage: (messageId: string) => void;
 }
 
 export function useChatOptimistic({
     chatId,
     allMessagesRef,
-    setRealtimeMessages
+    setRealtimeMessages,
+    removeMessage
 }: UseChatOptimisticProps) {
     // Optimistic edit message
     const editMessage = useCallback(async (
@@ -90,6 +92,7 @@ export function useChatOptimistic({
         }
 
         // Optimistically remove the message
+        removeMessage(messageId);
         setRealtimeMessages(prev => prev?.filter(m => m?.id !== messageId));
 
         try {
@@ -110,7 +113,7 @@ export function useChatOptimistic({
                 description: 'Please try again.',
             });
         }
-    }, [chatId, allMessagesRef, setRealtimeMessages]);
+    }, [chatId, allMessagesRef, setRealtimeMessages, removeMessage]);
 
     return {
         editMessage,

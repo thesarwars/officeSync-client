@@ -7,7 +7,7 @@ import { RootState } from "@/lib/store";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
 import { ChatDropdown } from "../chat/ChatDropdown";
 import { IconButton } from "./IconButton";
-import { useGetChatsQuery } from "@/lib/api/chatApi";
+import { useGetChatsQuery, useGetTotalUnreadCountQuery } from "@/lib/api/chatApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import useDebounce from "@/hooks/useDebounce";
 
@@ -69,12 +69,16 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
         setIsChatDropdownOpen(false);
     };
 
+    const { data: unreadCountData } = useGetTotalUnreadCountQuery();
+    const totalUnreadCount = unreadCountData?.totalUnreadCount || 0;
+
     return (
         <div className="hidden lg:block relative" ref={chatDropdownRef}>
             <IconButton
                 IconComponent={ChatSVGComponent}
                 onClick={() => setIsChatDropdownOpen(!isChatDropdownOpen)}
                 isActive={isChatDropdownOpen}
+                badgeCount={totalUnreadCount}
             />
             {isChatDropdownOpen && (
                 <ChatDropdown

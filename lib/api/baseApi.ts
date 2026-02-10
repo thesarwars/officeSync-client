@@ -8,11 +8,14 @@ export const baseApi = createApi({
     baseUrl: `${process.env.NEXT_PUBLIC_BASE_API}`,
   }),
 
-  // refetchOnFocus: true,      // Do refetch when window is focused
-  // refetchOnReconnect: true,  // Do refetch when network is reconnected
+ 
  
   endpoints: () => ({}),
-  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Project", "Task", "Calendar", "Reminder", "Notification", "Chat", "ChatList", "ChatMessages"],
+  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Project", "Task", "Calendar", "Reminder", "Notification",    "Chat",
+    "ChatList",
+    "ChatMessages",
+    "UnreadCount",
+  ],
 
 
 

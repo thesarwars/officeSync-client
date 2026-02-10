@@ -14,6 +14,7 @@ interface UseChatSocketProps {
     currentUserId: string;
     allMessagesRef: React.MutableRefObject<MessageResponse[]>;
     setRealtimeMessages: React.Dispatch<React.SetStateAction<MessageResponse[]>>;
+    removeMessage: (messageId: string) => void;
 }
 
 export function useChatSocket({
@@ -22,7 +23,8 @@ export function useChatSocket({
     chatId,
     currentUserId,
     allMessagesRef,
-    setRealtimeMessages
+    setRealtimeMessages,
+    removeMessage
 }: UseChatSocketProps) {
     const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
     const [isSubscribed, setIsSubscribed] = useState(false);
@@ -89,6 +91,9 @@ export function useChatSocket({
                     }
                     return [...prev, message];
                 });
+
+                // Invalidate chat metadata (e.g., to clear "Left" status)
+                dispatch(chatApi.util.invalidateTags([{ type: 'Chat', id: chatId }]));
             }
         };
 
@@ -127,10 +132,20 @@ export function useChatSocket({
             });
         };
 
-        const handleMessageDeleted = (data: { messageId: string; chatId: string }) => {
-            console.log('handleMessageDeleted', data);
-            if (data?.chatId === chatId) {
+        const handleMessageDeleted = (data: { messageId: string; chatId?: string }) => {
+            // console.log('handleMessageDeleted', data);
+            // Relaxed check: if chatId matches OR if chatId is missing from payload
+            // (since we only listen to current chatId room anyway)
+            if (data?.messageId && (!data?.chatId || data?.chatId === chatId)) {
+                removeMessage(data.messageId);
+                // Also update realtime state for good measure
                 setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data?.messageId));
+                
+                // Invalidate both message and chat metadata (to update last message in list)
+                dispatch(chatApi.util.invalidateTags([
+                    { type: 'ChatMessages', id: chatId! },
+                    { type: 'Chat', id: chatId! }
+                ]));
             }
         };
     
@@ -206,7 +221,7 @@ export function useChatSocket({
             socket.emit('chat:unsubscribe', { chatId });
             setIsSubscribed(false);
         };
-    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, setRealtimeMessages, allMessagesRef, dispatch]);
+    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, setRealtimeMessages, allMessagesRef, dispatch, removeMessage]);
 
     const startTyping = useCallback(() => {
         if (!socket || !isConnected || !chatId) return;

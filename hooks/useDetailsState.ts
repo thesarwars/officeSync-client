@@ -28,6 +28,9 @@ export function useDetailsState<T extends Record<string, any>>({
   const { data: taskStatuses } = useGetTaskStatusesQuery({}, { skip: entityType !== "task" });
   const { data: teamsData } = useGetTeamsQuery({});
   const { data: membersData } = useGetMembersQuery({});
+   const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
+
+    const statusesData = entityType === "project" ? projectStatuses : taskStatuses;
   
   // Projects pagination and search state
   const [projectSearch, setProjectSearch] = useState("");
@@ -43,46 +46,53 @@ export function useDetailsState<T extends Record<string, any>>({
   const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
   const [hasMoreProjects, setHasMoreProjects] = useState(true);
 
+  // --- Previous State Trackers (for render-phase sync & loop prevention) ---
+  const [prevProjectsResponse, setPrevProjectsResponse] = useState<any>(null);
+  const [prevProjectPage, setPrevProjectPage] = useState(1);
+  const [prevServerIds, setPrevServerIds] = useState<string | null>(null);
+  const [lastSentIds, setLastSentIds] = useState<string | null>(null);
 
-    const entityRef = useRef(entity);
-
-       // --- Assignee Sync ---
+  // --- Assignee Sync Control ---
   const [localAssignees, setLocalAssignees] = useState<string[]>([]);
-  const debouncedAssignees = useDebounce(localAssignees, 1000);
   const lastSyncedIdsRef = useRef<string | null>(null); 
-  const skipNextDebounce = useRef<boolean>(false);
-  const isHydrated = useRef<boolean>(false);
+  const lastSentIdsRef = useRef<string | null>(null);
 
+  // --- In-Flight State Tracking ---
+  const [pendingFields, setPendingFields] = useState<Set<string>>(new Set());
 
-  // FIX: Avoid cascading renders by using queueMicrotask for state updates in useEffect
-  useEffect(() => {
-    queueMicrotask(() => {
-      setProjectPage(1);
-      setAccumulatedProjects([]);
-      setHasMoreProjects(true);
-    });
-  }, [debouncedProjectSearch]);
+  // --- Render-Phase Synchronization ---
+  // We synchronize state during render to avoid useEffect-induced cascading renders.
+  // React will automatically restart the render with the updated state before paint.
 
-  useEffect(() => {
+  if (projectsResponse !== prevProjectsResponse || projectPage !== prevProjectPage) {
+    setPrevProjectsResponse(projectsResponse);
+    setPrevProjectPage(projectPage);
+
     if (projectsResponse) {
       const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : 
                        (Array.isArray(projectsResponse) ? projectsResponse : []);
       
-      queueMicrotask(() => {
-        setHasMoreProjects(newItems.length >= 20);
-        setAccumulatedProjects(prev => {
-          if (projectPage === 1) return newItems;
-          const existingIds = new Set(prev.map(p => p.id));
-          const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
-          return [...prev, ...filteredNew];
-        });
+      setHasMoreProjects(newItems.length >= 20);
+      setAccumulatedProjects(prev => {
+        if (projectPage === 1) return newItems;
+        const existingIds = new Set(prev.map(p => p.id));
+        const filteredNew = newItems.filter((p: any) => !existingIds.has(p.id));
+        return [...prev, ...filteredNew];
       });
     }
-  }, [projectsResponse, projectPage]);
+  }
 
-  const handleProjectSearch = (query: string) => {
-    setProjectSearch(query);
-  };
+  const handleProjectSearch = useCallback((query: string) => {
+    setProjectSearch((prevQuery) => {
+      // Only reset accumulated projects if the query is actually changing
+      // Don't clear when going from empty to empty (dropdown close/reopen)
+      if (prevQuery !== query) {
+        setProjectPage(1);
+        setAccumulatedProjects([]);
+      }
+      return query;
+    });
+  }, []);
 
   const handleLoadMoreProjects = useCallback(() => {
     if (hasMoreProjects && !isProjectsFetching) {
@@ -90,17 +100,14 @@ export function useDetailsState<T extends Record<string, any>>({
     }
   }, [hasMoreProjects, isProjectsFetching]);
 
-  const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
-  const statusesData = entityType === "project" ? projectStatuses : taskStatuses;
+ 
+ 
 
   const {
     displayData: rawDisplayData,
     updateOptimistic,
     clearOptimistic,
   } = useOptimisticHandover<T>(entity);
-
-
-  useEffect(() => { entityRef.current = entity; }, [entity]);
 
   // Enriched Display Data
   const displayData = useMemo(() => {
@@ -138,8 +145,10 @@ export function useDetailsState<T extends Record<string, any>>({
 
   // --- API Update Handler ---
   const handleFieldUpdate = useCallback(async (field: string, value: any) => {
-    const currentEntity = entityRef.current;
-    if (!currentEntity?.id) return;
+    if (!entity?.id) return;
+
+    // Mark field as pending
+    setPendingFields(prev => new Set(prev).add(field));
 
     let apiField = field;
     let apiValue = value;
@@ -150,15 +159,15 @@ export function useDetailsState<T extends Record<string, any>>({
       const statusObj = statusesData?.data?.find((s: any) => String(s.id) === String(value));
       if (statusObj) updateOptimistic({ status: statusObj } as any);
     } else if (field === "project") {
-      apiField = "projectId"; // FIXED: Corrected mapping for project
+      apiField = "projectId";
       const projectObj = accumulatedProjects.find((p: any) => String(p.id) === String(value));
       if (projectObj) updateOptimistic({ project: projectObj } as any);
     } else if (field === "team") {
-      apiField = "teamId"; // FIXED: Corrected mapping for team
+      apiField = "teamId";
       const teamObj = teamsData?.data?.find((t: any) => String(t.id) === String(value));
       if (teamObj) updateOptimistic({ team: teamObj } as any);
     } else if (field === "labels" || field === "label") {
-      apiField = "labelIds"; // FIXED: Corrected mapping for labels
+      apiField = "labelIds";
       const ids = Array.isArray(value) ? value.map(id => String(id)) : [String(value)];
       apiValue = ids;
       const selectedLabels = labelsData?.data?.filter((l: any) => ids.includes(String(l.id)));
@@ -171,16 +180,32 @@ export function useDetailsState<T extends Record<string, any>>({
       apiValue = value === "" ? null : Number(value);
       updateOptimistic({ budget: apiValue } as any);
     } else if (field === "assignees") {
+      // Sanitize IDs: remove undefined/null/empty strings
+      const sanitizedIds = Array.isArray(value) 
+        ? value.filter(id => id && typeof id === 'string' && id.trim() !== '')
+        : [];
+      
+      apiValue = sanitizedIds;
+      
+      // Update localAssignees immediately for instant UI feedback
+      setLocalAssignees(sanitizedIds);
+      
       const selectedMembers = membersData?.data?.filter((m: any) => 
-        value.some((id: any) => String(id) === String(m.id))
+        sanitizedIds.some((id: any) => String(id) === String(m.id))
       );
       updateOptimistic({ assignees: selectedMembers } as any);
+      
+      // Update our guards to prevent loopback
+      const idStr = [...sanitizedIds].sort().join(",");
+      setLastSentIds(idStr);
+      lastSyncedIdsRef.current = idStr;
+      lastSentIdsRef.current = idStr;
     } else {
       updateOptimistic({ [field]: value } as any);
     }
 
     try {
-      const res = await updateMutation({ id: currentEntity.id, data: { [apiField]: apiValue } }).unwrap();
+      const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
       if (!res.success) {
         toast.error(res.message || "Update failed");
         clearOptimistic();
@@ -190,39 +215,36 @@ export function useDetailsState<T extends Record<string, any>>({
     } catch (error: any) {
       toast.error(error?.data?.message || "Error updating field");
       clearOptimistic();
+    } finally {
+      // Clear pending state
+      setPendingFields(prev => {
+        const next = new Set(prev);
+        next.delete(field);
+        return next;
+      });
     }
-    // Removed entityType from dependency to satisfy linter
-  }, [statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
+  }, [entity, statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
 
 
 
-  useEffect(() => {
-    if (entity) {
-      const serverAssignees = entity.assignees || [];
-      const currentServerIds = serverAssignees.map((a: any) => String(a.id)).sort().join(",");
-      if (currentServerIds !== lastSyncedIdsRef.current) {
-        lastSyncedIdsRef.current = currentServerIds;
-        skipNextDebounce.current = true;
-        queueMicrotask(() => {
-          setLocalAssignees(serverAssignees.map((a: any) => String(a.id)));
-          isHydrated.current = true;
-        });
-      }
-    }
-  }, [entity]);
+  // --- Assignee Synchronization ---
 
-  useEffect(() => {
-    if (!isHydrated.current || !entity?.id) return;
-    if (skipNextDebounce.current) {
-      skipNextDebounce.current = false;
-      return;
+  // 1. Sync Server -> Local (Adjusting state during render)
+  // IMPORTANT: Skip sync if assignees update is in-flight to preserve optimistic update
+  if (entity && !pendingFields.has('assignees')) {
+    const currentServerIds = (entity.assignees || []).map((a: any) => String(a.id)).sort().join(",");
+    
+    // Update local state whenever server state changes
+    // prevServerIds prevents redundant updates on same data
+    if (currentServerIds !== prevServerIds) {
+      setPrevServerIds(currentServerIds);
+      setLocalAssignees((entity.assignees || []).map((a: any) => String(a.id)));
     }
-    const localIdStr = [...debouncedAssignees].sort().join(",");
-    if (localIdStr !== lastSyncedIdsRef.current) {
-      lastSyncedIdsRef.current = localIdStr;
-      handleFieldUpdate("assignees", debouncedAssignees);
-    }
-  }, [debouncedAssignees, handleFieldUpdate, entity?.id]);
+  }
+
+  // Sync Refs for stable closures in handleFieldUpdate
+  useEffect(() => { lastSyncedIdsRef.current = prevServerIds; }, [prevServerIds]);
+  useEffect(() => { lastSentIdsRef.current = lastSentIds; }, [lastSentIds]);
 
   // const metadata = useMemo(() => ({
   //   statuses: statusesData?.data,
@@ -246,7 +268,7 @@ const projectMetadata = useMemo(() => ({
   handleSearch: handleProjectSearch,
   handleLoadMore: handleLoadMoreProjects,
   searchQuery: projectSearch
-}), [accumulatedProjects, hasMoreProjects, isProjectsFetching, handleLoadMoreProjects, projectSearch]);
+}), [accumulatedProjects, hasMoreProjects, isProjectsFetching, handleProjectSearch, handleLoadMoreProjects, projectSearch]);
 
 const metadata = useMemo(() => ({
   statuses: statusesData?.data,
@@ -261,6 +283,7 @@ const metadata = useMemo(() => ({
     handleFieldUpdate,
     localAssignees,
     setLocalAssignees,
-    metadata
-  }), [displayData, handleFieldUpdate, localAssignees, metadata]);
+    metadata,
+    pendingFields
+  }), [displayData, handleFieldUpdate, localAssignees, metadata, pendingFields]);
 }

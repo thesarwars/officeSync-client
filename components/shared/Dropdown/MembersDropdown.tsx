@@ -21,6 +21,7 @@ interface MembersDropdownProps {
     selectedMembers: string[]; // Array of member IDs
     onSelectMembers: (memberIds: string[]) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
+    isPending?: boolean; // Loading state during API call
 }
 
 // Generate initials from display name
@@ -45,6 +46,7 @@ const MembersDropdown: React.FC<MembersDropdownProps> = ({
     selectedMembers,
     onSelectMembers,
     buttonRef,
+    isPending = false,
 }) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -224,7 +226,10 @@ const MembersDropdown: React.FC<MembersDropdownProps> = ({
                                 key={member.id}
                                 type="button"
                                 onClick={() => handleToggleMember(member.id)}
-                                className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-gray-50 transition-colors"
+                                disabled={isPending}
+                                className={`w-full px-4 py-2.5 flex items-center justify-between transition-colors ${
+                                    isPending ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'
+                                }`}
                             >
                                 <div className="flex items-center gap-3">
                                     {member?.avatarUrl ? (

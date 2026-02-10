@@ -57,7 +57,7 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
     displayData: displayProject,
     handleFieldUpdate,
     localAssignees,
-    setLocalAssignees
+    pendingFields
   } = useDetailsState<Project>({
     entity: project,
     updateMutation: updateProject,
@@ -205,8 +205,9 @@ const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ proje
             isOpen={isMembersDropdownOpen}
             onClose={() => setIsMembersDropdownOpen(false)}
             selectedMembers={localAssignees}
-            onSelectMembers={(memberIds) => setLocalAssignees(memberIds)}
+            onSelectMembers={(memberIds) => handleFieldUpdate("assignees", memberIds)}
             buttonRef={membersButtonRef}
+            isPending={pendingFields.has('assignees')}
           />
         </DetailRow>
 

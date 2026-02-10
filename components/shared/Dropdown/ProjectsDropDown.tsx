@@ -226,7 +226,7 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
                 ref={scrollContainerRef}
                 className="py-2 overflow-y-auto flex-1 h-full scrollbar-thin"
             >
-                {isFetching && accumulatedProjects.length === 0 ? (
+                {((isFetching || searchQuery) && accumulatedProjects.length === 0) ? (
                     <div className="flex items-center justify-center p-8">
                         <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
                     </div>

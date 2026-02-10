@@ -13,8 +13,10 @@ export async function proxy(request: NextRequest) {
     if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {
       return NextResponse.next();
     }
-    // Redirect everything else to login
-    return NextResponse.redirect(new URL("/login", request.url));
+    // Redirect everything else to login with the intended destination
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirectTo", pathname);
+    return NextResponse.redirect(loginUrl);
     // return NextResponse.next(); // Allow proceeding to see the error page/logs
   }
 

@@ -59,10 +59,10 @@ export const chatApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat"],
     }),
 
-    deleteChat: builder.mutation({
+    leaveChat: builder.mutation({
       query: (id: string) => ({
-        url: `/chats/${id}`,
-        method: "DELETE",
+        url: `/chats/${id}/leave`,
+        method: "POST",
       }),
       invalidatesTags: (_result, _error, id) => [{ type: "Chat", id }, "Chat"],
     }),
@@ -137,7 +137,7 @@ export const {
   useCreateDirectChatMutation,
   useGetChatByIdQuery,
   useUpdateChatMutation,
-  useDeleteChatMutation,
+  useLeaveChatMutation,
   useGetChatMessagesQuery,
   useAddParticipantsMutation,
   useRemoveParticipantMutation,

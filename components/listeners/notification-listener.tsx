@@ -5,9 +5,10 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
-import { Notification } from '@/types/socket-types';
+import type { Notification } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
 import { chatApi } from '@/lib/api/chatApi';
+import { NotificationPermissionModal } from '../modules/dashboard/notifications/NotificationPermissionModal';
 
 export function NotificationListener() {
   const { socket, isConnected } = useSocketContext();
@@ -24,6 +25,30 @@ export function NotificationListener() {
       
       // Play sound
       playNotificationSound();
+
+      // Native Browser Notification Logic
+      if (
+        typeof window !== 'undefined' && 
+        'Notification' in window && 
+        Notification.permission === 'granted' && 
+        document.visibilityState !== 'visible'
+      ) {
+        const message = notification.payload?.message || notification.payload?.preview || 'New update in OfficeSync';
+        const title = notification.payload?.chatName || 'OfficeSync';
+        
+        const nativeNotification = new window.Notification(title, {
+          body: message,
+          icon: '/assets/dashboard-svg/sm-brand-logo.svg',
+          badge: '/assets/dashboard-svg/sm-brand-logo.svg',
+          tag: notification.id?.toString() || 'officesync-notification',
+          requireInteraction: false,
+        });
+
+        nativeNotification.onclick = function() {
+          window.focus();
+          nativeNotification.close();
+        };
+      }
 
       // Show toast notification
       // We skip reminders and emails because they are handled by their own listeners
@@ -114,5 +139,5 @@ export function NotificationListener() {
     };
   }, [socket, isConnected, dispatch]);
 
-  return null; // This is a listener component, no UI
+  return <NotificationPermissionModal />;
 }

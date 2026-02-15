@@ -77,7 +77,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
         if (shouldMarkAsRead && latestMsgId) {
             lastReadMessageIdRef.current = latestMsgId;
-            console.log(`[ChatWindow] Marking as read: chatId=${chatId}, msgId=${latestMsgId}`);
+            // console.log(`[ChatWindow] Marking as read: chatId=${chatId}, msgId=${latestMsgId}`);
             markAsRead(latestMsgId);
             
             // Still call API to ensure backend persistence

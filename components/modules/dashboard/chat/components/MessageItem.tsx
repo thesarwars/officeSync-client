@@ -2,6 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { BsReplyFill, BsCheckAll } from "react-icons/bs";
+import { MdOutlineCheck } from "react-icons/md";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { FiEdit, FiFile } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
@@ -210,9 +211,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
                                 <span className="text-[10px] text-gray-400">
                                     {new Date(message?.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
-                                <BsCheckAll 
-                                    className={`w-4 h-4 ${message.readByInfo?.isReadByAll ? "text-blue-500" : "text-gray-400"}`} 
-                                />
+                                {message.readByInfo?.isReadByAll ? (
+                                    <BsCheckAll className="w-4 h-4 text-blue-500" />
+                                ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
+                                    <BsCheckAll className="w-4 h-4 text-gray-400" />
+                                ) : (
+                                    <MdOutlineCheck className="w-4 h-4 text-gray-400" />
+                                )}
                             </div>
                         )}
                     </div>

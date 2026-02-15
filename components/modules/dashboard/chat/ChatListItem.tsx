@@ -31,7 +31,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
     const { isUserOnline } = usePresence();
 
    
-    const isOnline = chat?.type === "direct" && chat?.participants?.some(p => isUserOnline(p.id));
+    const isOnline = chat?.type === "direct" && chat?.participants?.some(p => p.id !== currentUser?.id && isUserOnline(p.id));
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

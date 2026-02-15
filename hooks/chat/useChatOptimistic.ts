@@ -29,6 +29,7 @@ export function useChatOptimistic({
         const originalMessage = allMessagesRef.current.find(m => m?.id === messageId);
         if (!originalMessage) {
             console.warn('[useChatOptimistic] editMessage: message not found:', messageId);
+            toast.error('Message not found', { description: 'Please try again.' });
             return;
         }
 
@@ -88,6 +89,7 @@ export function useChatOptimistic({
         const originalMessage = allMessagesRef.current.find(m => m?.id === messageId);
         if (!originalMessage) {
             console.warn('[useChatOptimistic] deleteMessage: message not found:', messageId);
+            toast.error('Message not found', { description: 'Please try again.' });
             return;
         }
 

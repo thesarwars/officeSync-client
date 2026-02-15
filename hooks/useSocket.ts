@@ -76,6 +76,8 @@ export function useSocket() {
       socketInstance.off('connect_error');
       socketInstance.off('connection:acknowledged');
       disconnectSocket();
+      setSocket(null);
+      setIsConnected(false);
     }
   };
   }, []);

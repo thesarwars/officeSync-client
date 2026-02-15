@@ -39,6 +39,14 @@ export function useChatSocket({
         [socket, isConnected, chatId]
     );
 
+    const markAsDelivered = useCallback(
+        (messageId: string) => {
+            if (!socket || !isConnected || !chatId || !messageId) return;
+            socket.emit('chat:delivered', { chatId, messageId });
+        },
+        [socket, isConnected, chatId]
+    );
+
     const handleTyping = useCallback((data: { chatId: string; userId: string; displayName: string; isTyping: boolean }) => {
         if (data?.chatId === chatId && data?.userId !== currentUserId) {
             setTypingUsers((prev) => {
@@ -72,12 +80,11 @@ export function useChatSocket({
     useEffect(() => {
         if (!socket || !isConnected || !chatId) return;
 
-        console.log('[useChatSocket] Registering listeners for:', chatId);
-
         const handleNewMessage = (message: MessageResponse) => {
             // console.log('[useChatSocket] Received chat:message:new:', message);
             if (message?.chatId === chatId) {
                 if (message?.senderId !== currentUserId) {
+                    markAsDelivered(message.id);
                     markAsRead(message.id);
                 }
 
@@ -98,7 +105,6 @@ export function useChatSocket({
         };
 
         const handleMessageUpdated = (updatedMessage: MessageResponse) => {
-            console.log('[useChatSocket] Received chat:message:updated:', updatedMessage);
             if (updatedMessage?.chatId === chatId) {
                 // Update local state
                 setRealtimeMessages((prev) => {
@@ -117,7 +123,11 @@ export function useChatSocket({
         const handleDelivered = (data: { messageId: string; userId: string; deliveredAt: string }) => {
             setRealtimeMessages((prev) => {
                 const existing = prev.find(m => m?.id === data?.messageId) || allMessagesRef.current.find(m => m?.id === data?.messageId);
-                if (!existing) return prev;
+                
+                if (!existing) {
+                    console.warn('[useChatSocket] handleDelivered: Message not found in local state:', data.messageId);
+                    return prev;
+                }
 
                 const alreadyDelivered = existing?.deliveredTo?.includes(data?.userId);
                 const updated = {
@@ -193,7 +203,7 @@ export function useChatSocket({
         socket.on('chat:message:updated', handleMessageUpdated);
         socket.on('chat:message:deleted', handleMessageDeleted);
         socket.on('chat:typing', handleTyping);
-        socket.on('chat:delivered', handleDelivered);
+        socket.on('chat:delivery-receipt', handleDelivered);
         socket.on('chat:read-receipt', handleReadReceipt);
 
         // Subscription logic
@@ -214,14 +224,18 @@ export function useChatSocket({
             socket.off('chat:message:updated', handleMessageUpdated);
             socket.off('chat:message:deleted', handleMessageDeleted);
             socket.off('chat:typing', handleTyping);
-            socket.off('chat:delivered', handleDelivered);
             socket.off('chat:read-receipt', handleReadReceipt);
+            socket.off('chat:delivery-receipt', handleDelivered);
 
             socket.emit('chat:window:close', { chatId });
             socket.emit('chat:unsubscribe', { chatId });
             setIsSubscribed(false);
+
+            // Clear all typing timers on unmount/cleanup
+            Object.values(remoteTypingTimersRef.current).forEach(clearTimeout);
+            remoteTypingTimersRef.current = {};
         };
-    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, setRealtimeMessages, allMessagesRef, dispatch, removeMessage]);
+    }, [socket, isConnected, chatId, currentUserId, handleTyping, markAsRead, markAsDelivered, setRealtimeMessages, allMessagesRef, dispatch, removeMessage]);
 
     const startTyping = useCallback(() => {
         if (!socket || !isConnected || !chatId) return;
@@ -246,6 +260,7 @@ export function useChatSocket({
         isSubscribed,
         startTyping,
         stopTyping,
-        markAsRead
+        markAsRead,
+        markAsDelivered
     };
 }

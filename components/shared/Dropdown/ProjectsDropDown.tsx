@@ -55,6 +55,7 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
     const {
         items: accumulatedProjects,
@@ -72,23 +73,18 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
         isLoading: isFetching,
     });
 
-    // State adjustment during render to handle opening/closing transitions safely
-    // const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-    // if (isOpen !== prevIsOpen) {
-    //     setPrevIsOpen(isOpen);
-    //     if (!isOpen) {
-    //         setDropdownPosition(null);
-    //         handleSearch(""); // Reset search on close
-    //     }
-    // }
-
-     useEffect(() => {
+    // Sync local state during render (avoids cascading render lint warning)
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
         if (!isOpen) {
-            
-            queueMicrotask(() => {
-                setDropdownPosition(null);
-                handleSearch(""); 
-            });
+            setDropdownPosition(null);
+        }
+    }
+
+    // Handle cross-component side effects in useEffect
+    useEffect(() => {
+        if (!isOpen) {
+            handleSearch("");
         }
     }, [isOpen, handleSearch]);
 
@@ -176,13 +172,10 @@ const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
     //     handleSearch("");
     // }, [selectedProject, onSelectProject, onClose, handleSearch]);
 
-      const handleSelect = useCallback((projectId: string) => {
+    const handleSelect = useCallback((projectId: string) => {
         onSelectProject(selectedProject === projectId ? null : projectId);
         onClose();
-      
-        queueMicrotask(() => {
-            handleSearch("");
-        });
+        handleSearch("");
     }, [selectedProject, onSelectProject, onClose, handleSearch]);
 
     const dropdownStyle: React.CSSProperties = useMemo(() => {

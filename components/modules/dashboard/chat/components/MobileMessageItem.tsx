@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { BsReplyFill, BsCheckAll } from "react-icons/bs";
+import { MdOutlineCheck } from "react-icons/md";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
@@ -127,9 +128,13 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                     {formatTime(messageDate)}
                                 </span>
                                 {isCurrentUser && (
-                                    <BsCheckAll 
-                                        className={`w-3 h-3 sm:w-4 sm:h-4 ${message?.readByInfo?.isReadByAll ? "text-blue-300" : "text-white"}`} 
-                                    />
+                                    message.readByInfo?.isReadByAll ? (
+                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-blue-300" />
+                                    ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
+                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
+                                    ) : (
+                                        <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
+                                    )
                                 )}
                             </div>
                         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { 
     useGetNotificationsQuery, 
     useMarkAllAsReadMutation,
@@ -17,6 +17,8 @@ const NotificationPageComponent = () => {
     const [activeTab, setActiveTab] = useState<NotificationFilter>("all");
     const [page, setPage] = useState(1);
     const [allNotifications, setAllNotifications] = useState<INotification[]>([]);
+    const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
+    const [lastAllData, setLastAllData] = useState<unknown>(null);
     const limit = 10;
 
     // Queries
@@ -31,34 +33,30 @@ const NotificationPageComponent = () => {
 
     const [markAllAsRead, { isLoading: isMarkingAll }] = useMarkAllAsReadMutation();
 
-    // Reset for "All" tab pagination
-    useEffect(() => {
+    // Sync state during render (replaces useEffect that caused cascading renders/latency)
+    if (activeTab !== prevActiveTab) {
+        setPrevActiveTab(activeTab);
         if (activeTab === "all") {
-            requestAnimationFrame(() => {
-                setAllNotifications([]);
-                setPage(1);
-            });
+            setAllNotifications([]);
+            setPage(1);
         }
-    }, [activeTab]);
+    }
 
-    // Handle "All" tab data accumulation
-    useEffect(() => {
-        if (activeTab === "all" && allData?.items) {
-            requestAnimationFrame(() => {
-                if (page === 1) {
-                    setAllNotifications(allData.items);
-                } else {
-                    setAllNotifications(prev => {
-                        // Filter out items that are already in the list to avoid duplicate keys
-                        const newItems = allData.items.filter(
-                            item => !prev.some(existing => existing.id === item.id)
-                        );
-                        return [...prev, ...newItems];
-                    });
-                }
+    // Handle "All" tab data accumulation during render
+    if (activeTab === "all" && allData && allData !== lastAllData) {
+        setLastAllData(allData);
+        const newItems = allData.items || [];
+        
+        if (page === 1) {
+            setAllNotifications(newItems);
+        } else {
+            setAllNotifications(prev => {
+                const existingIds = new Set(prev.map(item => item.id));
+                const filteredNew = newItems.filter(item => !existingIds.has(item.id));
+                return [...prev, ...filteredNew];
             });
         }
-    }, [allData, page, activeTab]);
+    }
 
     // Determine current state based on tab
     const displayData = activeTab === "all" ? allNotifications : (activeTab === "new" ? newData : unreadData) || [];

@@ -30,7 +30,8 @@ export function useChat(chatId: string | null, currentUserId: string) {
         isSubscribed,
         startTyping,
         stopTyping,
-        markAsRead
+        markAsRead,
+        markAsDelivered
     } = useChatSocket({
         socket,
         isConnected,
@@ -210,6 +211,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         startTyping,
         stopTyping,
         markAsRead,
+        markAsDelivered,
         removeMessage
     };
 }

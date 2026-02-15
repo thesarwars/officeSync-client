@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect } from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
@@ -33,7 +33,7 @@ const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
     maxHeight: "280px",
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (editor && content && editor.isEmpty) {
       editor.commands.setContent(content);
     }

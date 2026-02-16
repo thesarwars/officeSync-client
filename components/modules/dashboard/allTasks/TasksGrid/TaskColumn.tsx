@@ -6,8 +6,8 @@ import { TaskStatus } from "@/types/tasks/Tasks";
 import CreateTaskModal from "../../../../shared/TaskModal/CreateTaskWithAllFieldsModal";
 import CreateTaskDrawer from "../../../../shared/TaskModal/CreateTaskDrawerWithAllFields";
 import TaskCard from "./TaskCard";
-import { useTaskStatusData } from "../useTaskStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 
 interface TaskColumnProps {
   status: TaskStatus;

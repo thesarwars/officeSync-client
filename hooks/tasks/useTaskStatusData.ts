@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetMyTasksQuery } from "@/lib/api/myApi";
-import { useTaskData } from "./TaskDataContext";
+import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+
 
 interface UseTaskStatusDataProps {
   statusId?: string;
@@ -83,29 +84,19 @@ export const useTaskStatusData = ({
   // Sync with context
   useEffect(() => {
     if (data) {
-      const pagination = data?.pagination || data?.meta || {};
       const newItems = Array.isArray(data) ? data : (data?.data || []);
       
-      const totalItems = pagination?.totalItems || pagination?.total || pagination?.count || 0;
-      const itemsPerPage = pagination?.limit || pagination?.itemsPerPage || limit;
-      const apiTotalPages = pagination?.totalPages || pagination?.pages || 0;
-      const calculatedTotalPages = apiTotalPages || (totalItems > 0 ? Math.ceil(totalItems / itemsPerPage) : 0);
-      const currentPage = pagination.currentPage || pagination.page || page;
-
-      let hasMoreVal = false;
-      if (calculatedTotalPages > 0) {
-        hasMoreVal = currentPage < calculatedTotalPages;
-      } else {
-        hasMoreVal = newItems.length >= limit;
-      }
+      // Since the API doesn't provide metadata (pagination, totalItems, etc.), 
+      // we infer hasMore based on whether we received a full page of items.
+      const hasMoreVal = newItems?.length >= limit;
 
       setTasks(
         contextKey,
         newItems,
         {
           hasMore: hasMoreVal,
-          totalItems,
-          page: currentPage,
+          totalItems: 0,
+          page: page,
         },
         page > 1 // append if page > 1, REPLACE if page === 1
       );

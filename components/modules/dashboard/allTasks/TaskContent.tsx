@@ -82,6 +82,7 @@ const TaskContentInternal = ({
   const { 
     data: ganttApiData, 
     isLoading: ganttLoading, 
+    isFetching: ganttFetching,
     error: ganttError 
   } = useGetTaskGanttChartDataQuery(
     selectedTaskId as string, // Task identifier is used for API
@@ -107,6 +108,8 @@ const TaskContentInternal = ({
     return deleteLabelEvent({ ...params });
   }, [selectedTaskId, deleteLabelEvent]);
 
+  const isOurData = ganttApiData?.tasks?.[0]?.taskId === selectedTaskId;
+
   const ganttData = useMemo(() => {
     if (!selectedTaskId || !ganttApiData || !allTasks) return null;
     
@@ -121,10 +124,10 @@ const TaskContentInternal = ({
         endDate: task?.endDate,
         status: task?.status
       },
-      tasks: ganttApiData?.tasks || [],
-      labels: ganttApiData?.labels || []
+      tasks: isOurData ? (ganttApiData?.tasks || []) : [],
+      labels: isOurData ? (ganttApiData?.labels || []) : []
     };
-  }, [selectedTaskId, ganttApiData, allTasks]);
+  }, [selectedTaskId, ganttApiData, allTasks, isOurData]);
 
   if (statusesLoading) {
     return <LoadingSpinner className="h-[400px]" />;
@@ -223,13 +226,13 @@ const TaskContentInternal = ({
 
                   <div className="flex-1 h-full overflow-hidden">
                     <GanttView
-                      projectData={ganttData}
+                      ganttData={ganttData}
                       scrollToToday={ganttScrollToToday}
                       viewMode={ganttViewMode}
                       onUpdateTaskDuration={handleUpdateTaskDuration}
                       onUpdateLabelEvent={handleUpdateLabelEvent}
                       onDeleteLabelEvent={handleDeleteLabelEvent}
-                      isLoading={ganttLoading}
+                      isLoading={ganttLoading || (ganttFetching && !isOurData)}
                       error={ganttError}
                     />
                   </div>

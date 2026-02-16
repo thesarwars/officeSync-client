@@ -15,12 +15,19 @@ interface ProjectDataContextType {
   removeProject: (projectId: string, statusId: string) => void;
   addProject: (project: Project) => void;
   moveProject: (projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => void;
+  refreshSignal: number;
+  triggerRefresh: () => void;
 }
 
 const ProjectDataContext = createContext<ProjectDataContextType | undefined>(undefined);
 
 export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projectsByStatus, setProjectsByStatus] = useState<Record<string, StatusProjects>>({});
+  const [refreshSignal, setRefreshSignal] = useState(0);
+
+  const triggerRefresh = useCallback(() => {
+    setRefreshSignal(prev => prev + 1);
+  }, []);
 
   const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
     setProjectsByStatus((prev) => {
@@ -43,19 +50,28 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const addProject = useCallback((project: Project) => {
     setProjectsByStatus((prev) => {
+      const newMap = { ...prev };
       const statusId = project.status?.id || "unassigned";
-      const current = prev[statusId] || { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
       
-      if (current.data.some(p => p.id === project.id)) return prev;
+      // Iterate through all keys in the context (all-all, all-my, status-all etc)
+      // and update any that should contain this project
+      Object.keys(newMap).forEach(key => {
+        const isAllProjects = key.includes("all-");
+        const isMatchStatus = key.startsWith(`${statusId}-`);
+        
+        if (isAllProjects || isMatchStatus) {
+            const current = newMap[key];
+            if (current.data.some(p => p.id === project.id)) return;
 
-      return {
-        ...prev,
-        [statusId]: {
-          ...current,
-          data: [project, ...current.data],
-          totalItems: current.totalItems + 1
+            newMap[key] = {
+                ...current,
+                data: [project, ...current.data],
+                totalItems: current.totalItems + 1
+            };
         }
-      };
+      });
+
+      return newMap;
     });
   }, []);
 
@@ -108,7 +124,15 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   return (
-    <ProjectDataContext.Provider value={{ projectsByStatus, setProjects, addProject, removeProject, moveProject }}>
+    <ProjectDataContext.Provider value={{ 
+      projectsByStatus, 
+      setProjects, 
+      addProject, 
+      removeProject, 
+      moveProject,
+      refreshSignal,
+      triggerRefresh
+    }}>
       {children}
     </ProjectDataContext.Provider>
   );
@@ -124,6 +148,8 @@ export const useProjectData = () => {
       removeProject: () => {},
       addProject: () => {},
       moveProject: () => {},
+      refreshSignal: 0,
+      triggerRefresh: () => {},
     };
   }
   return context;

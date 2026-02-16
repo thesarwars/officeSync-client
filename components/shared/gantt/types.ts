@@ -35,7 +35,7 @@ export interface GanttLabel {
   events: GanttLabelEvent[];
 }
 
-export interface GanttProjectData {
+export interface GanttData {
   project: {
     id: string;
     name: string;
@@ -50,7 +50,7 @@ export interface GanttProjectData {
 }
 
 export interface GanttViewProps {
-  projectData: GanttProjectData | null;
+  ganttData: GanttData | null;
   viewMode?: "daily" | "monthly";
   scrollToToday?: boolean;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;

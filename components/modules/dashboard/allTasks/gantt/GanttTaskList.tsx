@@ -8,8 +8,8 @@ import { BsCopy } from "react-icons/bs";
 // import RemainderSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Remainder";
 
 import { TaskStatus } from "@/types/tasks/Tasks";
-import { useTaskStatusData } from "../useTaskStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 
 
 interface GanttTaskListProps {

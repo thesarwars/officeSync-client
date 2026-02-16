@@ -4,8 +4,8 @@ import { FaCaretDown } from "react-icons/fa6";
 import { AiFillCaretRight } from "react-icons/ai";
 import TaskRow from "./TaskRow";
 import { TaskStatus } from "@/types/tasks/Tasks";
-import { useTaskStatusData } from "../../allTasks/useTaskStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 
 interface TaskStatusGroupProps {
     status: TaskStatus;

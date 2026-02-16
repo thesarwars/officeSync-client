@@ -2,7 +2,7 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetMyProjectsQuery } from "@/lib/api/myApi";
-import { useProjectData } from "./ProjectDataContext";
+import { useProjectData } from "../../components/modules/dashboard/allProjects/ProjectDataContext";
 
 interface UseProjectStatusDataProps {
   statusId?: string;
@@ -23,9 +23,10 @@ export const useProjectStatusData = ({
   priority,
   isMyView = false,
 }: UseProjectStatusDataProps) => {
-  const { projectsByStatus, setProjects } = useProjectData();
+  const { projectsByStatus, setProjects, refreshSignal } = useProjectData();
   const [page, setPage] = useState(1);
   const [prevFilters, setPrevFilters] = useState<Record<string, any>>({});
+  const [lastRefreshSignal, setLastRefreshSignal] = useState(refreshSignal);
 
   // Normalize statusId for context key vs API parameter
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}`;
@@ -37,9 +38,11 @@ export const useProjectStatusData = ({
     prevFilters.limit !== limit ||
     prevFilters.sortBy !== sortBy ||
     prevFilters.sortOrder !== sortOrder ||
-    prevFilters.priority !== priority
+    prevFilters.priority !== priority ||
+    lastRefreshSignal !== refreshSignal
   ) {
     setPrevFilters({ apiStatusId, limit, sortBy, sortOrder, priority });
+    setLastRefreshSignal(refreshSignal);
     setPage(1);
   }
 
@@ -77,30 +80,19 @@ export const useProjectStatusData = ({
   // Sync with context
   useEffect(() => {
     if (data) {
-      const newItems = Array.isArray(data) ? data : (data.data || []);
-      const pagination = data.pagination || data.meta || {};
+      const newItems = Array.isArray(data) ? data : (data?.data || []);
       
-      const totalItems = pagination.totalItems || pagination.total || pagination.count || 0;
-      const itemsPerPage = pagination.limit || pagination.itemsPerPage || limit;
-      const apiTotalPages = pagination.totalPages || pagination.pages || 0;
-      
-      const calculatedTotalPages = apiTotalPages || (totalItems > 0 ? Math.ceil(totalItems / itemsPerPage) : 0);
-      const currentPage = pagination.currentPage || pagination.page || page;
-
-      let hasMoreVal = false;
-      if (calculatedTotalPages > 0) {
-        hasMoreVal = currentPage < calculatedTotalPages;
-      } else {
-        hasMoreVal = newItems.length >= limit;
-      }
+      // Since the API doesn't provide metadata (pagination, totalItems, etc.), 
+      // we infer hasMore based on whether we received a full page of items.
+      const hasMoreVal = newItems?.length >= limit;
 
       setProjects(
         contextKey,
         newItems,
         {
           hasMore: hasMoreVal,
-          totalItems,
-          page: currentPage
+          totalItems: 0, 
+          page: page
         },
         page > 1 // append if page > 1
       );

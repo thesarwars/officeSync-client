@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { TimelineRange, TimelineMonth, GanttProjectData } from "../types";
+import { TimelineRange, TimelineMonth, GanttData } from "../types";
 
 export const COLUMN_WIDTH = 44;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -18,14 +18,14 @@ export const normalizeDate = (date: string | Date | null | undefined): Date | nu
     d = new Date(date);
   }
   
-  // গার্বেজ স্ট্রিং এর জন্য NaN চেক
+  
   if (isNaN(d.getTime())) return null;
   
   d.setHours(0, 0, 0, 0);
   return d;
 };
 
-export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode: "daily" | "monthly") => {
+export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" | "monthly") => {
   const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => {
     const now = new Date();
     return {
@@ -38,7 +38,7 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 
-    if (!projectData) {
+    if (!ganttData) {
       setTimelineRange({
         start: new Date(now.getFullYear(), now.getMonth(), 1),
         end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
@@ -53,15 +53,15 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
       if (normalized) validTimestamps.push(normalized.getTime());
     };
 
-    if (projectData.project.startDate) addIfValid(projectData.project.startDate);
-    if (projectData.project.endDate) addIfValid(projectData.project.endDate);
+    if (ganttData.project.startDate) addIfValid(ganttData.project.startDate);
+    if (ganttData.project.endDate) addIfValid(ganttData.project.endDate);
 
-    projectData.tasks.forEach((t) => {
+    ganttData.tasks.forEach((t) => {
       addIfValid(t.startTime);
       addIfValid(t.endTime);
     });
 
-    projectData.labels.forEach((l) => {
+    ganttData.labels.forEach((l) => {
       l.events.forEach((e) => {
         addIfValid(e.activeFrom);
         addIfValid(e.activeTo);
@@ -106,7 +106,7 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
       const end = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
       setTimelineRange({ start, end });
     }
-  }, [projectData, viewMode]);
+  }, [ganttData, viewMode]);
 
   const timelineDates = useMemo(() => {
     const dates = [];
@@ -207,7 +207,7 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
 
 
 // import { useState, useMemo, useCallback, useEffect } from "react";
-// import { TimelineRange, TimelineMonth, GanttProjectData } from "../types";
+// import { TimelineRange, TimelineMonth, GanttData } from "../types";
 
 // export const COLUMN_WIDTH = 44;
 
@@ -241,7 +241,7 @@ export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode:
 //   return d;
 // };
 
-// export const useGanttTimeline = (projectData: GanttProjectData | null, viewMode: "daily" | "monthly") => {
+// export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" | "monthly") => {
 //   const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => {
 //     const now = normalizeDate(new Date());
 //     return {

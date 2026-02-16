@@ -4,7 +4,7 @@ import React from "react";
 import { FaCaretDown } from "react-icons/fa6";
 import ProjectRow from "./ProjectRow";
 import { ProjectStatus as StatusData } from "@/types/projects/Projects";
-import { useProjectStatusData } from "../../allProjects/useProjectStatusData";
+import { useProjectStatusData } from "../../../../../hooks/projects/useProjectStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface ProjectGroupProps {

@@ -17,7 +17,7 @@ import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Off
 
 import { Project } from "@/types/projects/Projects";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { useProjectStatusData } from "../useProjectStatusData";
+import { useProjectStatusData } from "../../../../../hooks/projects/useProjectStatusData";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },

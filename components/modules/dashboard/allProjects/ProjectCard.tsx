@@ -13,6 +13,7 @@ import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRis
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import { AiOutlineDash } from "react-icons/ai";
+import { useProjectData } from "./ProjectDataContext";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -29,9 +30,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   project,
   isDragging = false,
 }) => {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+  const { movingProjectIds } = useProjectData();
+  const isMoving = movingProjectIds.has(project.id);
+
+  const { attributes, listeners, setNodeRef, transform, isDragging: isDraggingSource } = useDraggable({
     id: project.id,
     data: { project },
+    disabled: isMoving, // Disable dragging while moving
   });
 
   const tasksCount = project.taskCount || 0;
@@ -44,7 +49,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     return option ? option.component : null;
   }, [latestUpdate]);
 
-  const style = transform
+  // When using DragOverlay, we don't want the source item to follow the mouse.
+  // The DragOverlay component handles the movement of the active item.
+  // If we are currently dragging this card (isDraggingSource), we make it invisible.
+  const style = transform && isDragging
     ? {
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
       }
@@ -66,11 +74,15 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      {...listeners}
-      {...attributes}
-      className={`w-full border border-gray-200 p-3 rounded-lg bg-white cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow ${
-        isDragging ? "opacity-50" : ""
-      }`}
+      {...(isMoving ? {} : listeners)}
+      {...(isMoving ? {} : attributes)}
+      className={`w-full border border-gray-200 p-3 rounded-lg bg-white transition-all duration-200 ${
+        isDraggingSource ? "opacity-40 border-dashed border-blue-400" : ""
+      } ${
+        isMoving 
+          ? "opacity-60 cursor-not-allowed animate-pulse shadow-inner border-blue-300 ring-1 ring-blue-100" 
+          : "cursor-grab active:cursor-grabbing hover:shadow-md"
+      } ${isDragging ? "opacity-100 shadow-xl ring-2 ring-blue-500 z-50 scale-[1.02]" : ""}`}
     >
       <div className="space-y-4">
         {/* First Row: Project Info and Tasks */}

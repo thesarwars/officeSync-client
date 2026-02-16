@@ -2,7 +2,7 @@
 import React, { useCallback } from "react";
 import Image from "next/image";
 import moment from "moment";
-import { AiOutlineFile, AiOutlineDownload, AiOutlineEdit, AiOutlineDelete, AiOutlineCheck, AiOutlineClose, AiOutlineEye } from "react-icons/ai";
+import { AiOutlineFile, AiOutlineDownload, AiOutlineDelete, AiOutlineCheck, AiOutlineClose, AiOutlineEye } from "react-icons/ai";
 import { FaFilePdf, FaFileWord, FaFileExcel, FaFileArchive, FaFileVideo, FaFileAudio } from "react-icons/fa";
 import { Loader2 } from "lucide-react";
 import { FileItem } from "@/types/FileUpload/FileUploadType";
@@ -177,7 +177,7 @@ const FileCard: React.FC<FileCardProps> = ({
           </button>
           {canManage && (
             <>
-              <button
+             {/* <button
                 onClick={() => {
                   setEditingId(file?.id);
                   setNewName(file?.name);
@@ -186,7 +186,7 @@ const FileCard: React.FC<FileCardProps> = ({
                 title="Rename"
               >
                 <AiOutlineEdit className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
+              </button> */}
               <button
                 onClick={() => onDelete(file)}
                 className="p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"

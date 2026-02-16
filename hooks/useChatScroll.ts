@@ -108,6 +108,25 @@ export function useChatScroll({
         }
     }, [messages, chatId, scrollToBottom, chatContainerRef, messagesEndRef]);
 
+    // Use ResizeObserver to handle content height changes (like images loading)
+    useEffect(() => {
+        const container = chatContainerRef.current;
+        if (!container) return;
+
+        const resizeObserver = new ResizeObserver(() => {
+            const isNearBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+            
+            // If we were at the bottom before Resize, stay at the bottom
+            if (isNearBottom && container.scrollHeight > lastScrollHeightRef.current) {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'instant' });
+            }
+            lastScrollHeightRef.current = container.scrollHeight;
+        });
+
+        resizeObserver.observe(container);
+        return () => resizeObserver.disconnect();
+    }, [chatContainerRef, messagesEndRef]);
+
     return {
         showNewMessageIndicator,
         scrollToBottom,

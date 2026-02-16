@@ -9,6 +9,7 @@ import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWork";
 // import { BsInfoSquare } from "react-icons/bs";
 import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
+import { useTaskData } from "../TaskDataContext";
 import { AiOutlineDash } from "react-icons/ai";
 
 interface TaskCardProps {
@@ -22,11 +23,15 @@ const TaskCard: React.FC<TaskCardProps> = ({
   status,
   isDragging = false,
 }) => {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+  const { movingTaskIds } = useTaskData();
+  const isMoving = movingTaskIds.has(task.id);
+
+  const { attributes, listeners, setNodeRef, transform, isDragging: isDraggingSource } = useDraggable({
     id: task.id,
+    disabled: isMoving,
   });
 
-  const style = transform
+  const style = transform && isDragging
     ? {
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
       }
@@ -54,11 +59,15 @@ const TaskCard: React.FC<TaskCardProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      {...listeners}
-      {...attributes}
-      className={`w-full border border-gray-200 p-3 rounded-lg bg-white cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow ${
-        isDragging ? "opacity-50" : ""
-      }`}
+      {...(isMoving ? {} : listeners)}
+      {...(isMoving ? {} : attributes)}
+      className={`w-full border border-gray-200 p-3 rounded-lg bg-white transition-all duration-200 ${
+        isDraggingSource ? "opacity-40 border-dashed border-blue-400" : ""
+      } ${
+        isMoving 
+          ? "opacity-60 cursor-not-allowed animate-pulse shadow-inner border-blue-300 ring-1 ring-blue-100" 
+          : "cursor-grab active:cursor-grabbing hover:shadow-md"
+      } ${isDragging ? "opacity-100 shadow-xl ring-2 ring-blue-500 z-50 scale-[1.02]" : ""}`}
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">

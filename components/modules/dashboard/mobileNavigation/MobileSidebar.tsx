@@ -88,7 +88,7 @@ const MobileSidebar = ({
             >
                 {/* Header */}
                 <div className="h-16 px-4 flex items-center justify-between border-b border-gray-100">
-                    <Image src={logo} alt="OfficeSync" width={120} height={40} priority />
+                    <Image src={logo} alt="OfficeSync" width={120} height={40} />
                     <button
                         onClick={onClose}
                         className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"

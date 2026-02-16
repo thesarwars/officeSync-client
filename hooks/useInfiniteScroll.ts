@@ -20,8 +20,9 @@ export function useInfiniteScroll({
   threshold = 0.1,
   rootMargin = "0px",
 }: UseInfiniteScrollOptions): UseInfiniteScrollReturn {
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const observer = useRef<IntersectionObserver | null>(null);
+   const [isLoadingMore, setIsLoadingMore] = useState(false);
+   const [prevIsLoading, setPrevIsLoading] = useState(isLoading);
+   const observer = useRef<IntersectionObserver | null>(null);
   
   // Use a ref for values that need to be accessed in the observer callback
   // without re-creating the observer itself unnecessarily.
@@ -75,14 +76,13 @@ export function useInfiniteScroll({
     };
   }, []);
 
-  // Reset isLoadingMore when fetching completes
-  useEffect(() => {
+  // Sync state during render (replaces useEffect that caused flickering/cascading renders)
+  if (isLoading !== prevIsLoading) {
+    setPrevIsLoading(isLoading);
     if (!isLoading && isLoadingMore) {
-      requestAnimationFrame(() => {
-        setIsLoadingMore(false);
-      });
+      setIsLoadingMore(false);
     }
-  }, [isLoading, isLoadingMore]);
+  }
 
   return {
     observerRef,

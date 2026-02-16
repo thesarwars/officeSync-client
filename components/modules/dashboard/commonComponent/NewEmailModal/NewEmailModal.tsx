@@ -46,6 +46,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   
   const [resetKey, setResetKey] = useState(0);
   const [hasSetSignature, setHasSetSignature] = useState(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   
   // Projects pagination and search state
   const [projectSearch, setProjectSearch] = useState("");
@@ -282,21 +283,24 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
     }
   };
 
-  // Set default signature when modal opens
-  React.useEffect(() => {
-    if (isOpen && signature && !hasSetSignature) {
-      const signatureHtml = `<p><br></p><p><br></p>${signature}`;
-      setFormData((prev) => ({ ...prev, body: signatureHtml }));
-      setHasSetSignature(true);
-    }
-  }, [isOpen, signature, hasSetSignature]);
 
-  // Reset signature toggle when modal closes
-  React.useEffect(() => {
+
+  // Sync state during render (replaces useEffect that caused cascading renders)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) {
       setHasSetSignature(false);
     }
-  }, [isOpen]);
+  }
+
+  // Set default signature during render if it's available and hasn't been set yet
+  if (isOpen && signature && !hasSetSignature) {
+    setHasSetSignature(true);
+    setFormData((prev) => ({ 
+      ...prev, 
+      body: `<p><br></p><p><br></p>${signature}` 
+    }));
+  }
 
   if (!isOpen) return null;
 

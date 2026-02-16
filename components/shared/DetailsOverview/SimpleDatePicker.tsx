@@ -25,9 +25,6 @@ const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
   const handleButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsOpen(true);
-    setTimeout(() => {
-      dateInputRef.current?.showPicker?.();
-    }, 0);
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,8 +44,11 @@ const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
   };
 
   useEffect(() => {
-    const handleClickOutside = () => setIsOpen(false);
     if (isOpen) {
+      // Trigger native browser picker reactive to state change
+      dateInputRef.current?.showPicker?.();
+
+      const handleClickOutside = () => setIsOpen(false);
       document.addEventListener("click", handleClickOutside);
       return () => document.removeEventListener("click", handleClickOutside);
     }

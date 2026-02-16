@@ -46,7 +46,7 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
   isLoading,
 }) => {
   const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const { moveProject } = useProjectData();
+  const { moveProject, setMovingState } = useProjectData();
   const [updateProject] = useUpdateProjectMutation();
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -72,7 +72,9 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
       const fromStatusColor = activeProject.status?.color || "";
       const toStatusId = newStatus.id;
 
+      // Optimistic Update
       moveProject(projectId, fromStatusId, toStatusId, newStatus.name, newStatus.color);
+      setMovingState(projectId, true);
 
       try {
         const result = await updateProject({
@@ -83,6 +85,7 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
         const responseStatusId = result?.data?.statusId || result?.data?.status?.id || result?.statusId;
         
         if (responseStatusId && responseStatusId !== toStatusId) {
+          // Response doesn't match, rollback
           moveProject(projectId, toStatusId, fromStatusId, fromStatusName, fromStatusColor);
           toast.warning("Failed to update project status: Status mismatch");
         } else {
@@ -91,12 +94,15 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
       } catch (err) {
         console.error("Failed to update project status:", err);
         toast.error("Failed to update project status");
+        // Rollback on error
         moveProject(projectId, toStatusId, fromStatusId, fromStatusName, fromStatusColor);
+      } finally {
+        setMovingState(projectId, false);
       }
     }
 
     setActiveProject(null);
-  }, [statuses, activeProject, updateProject, moveProject]);
+  }, [statuses, activeProject, updateProject, moveProject, setMovingState]);
 
   return (
     <DndContext

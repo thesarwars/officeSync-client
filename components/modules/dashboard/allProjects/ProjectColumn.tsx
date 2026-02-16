@@ -6,7 +6,7 @@ import ProjectCard from "./ProjectCard";
 import CreateProjectDrawer from "./CreateProjectDrawer";
 import { ProjectStatus as Status } from "@/types/projects/Projects";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { useProjectStatusData } from "./useProjectStatusData";
+import { useProjectStatusData } from "../../../../hooks/projects/useProjectStatusData";
 
 interface ProjectColumnProps {
   status: Status;

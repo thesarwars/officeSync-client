@@ -87,7 +87,7 @@ const GanttTabContent = ({
 
           <div className="flex-1 h-full overflow-hidden">
             <GanttView
-              projectData={expandedProjectDetails}
+              ganttData={expandedProjectDetails}
               scrollToToday={ganttScrollToToday}
               viewMode={ganttViewMode}
               onUpdateTaskDuration={onUpdateTaskDuration}

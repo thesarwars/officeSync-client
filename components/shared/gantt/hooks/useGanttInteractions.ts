@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { DraggingTask, GanttProjectData, TimelineRange } from "../types";
+import { DraggingTask, GanttData, TimelineRange } from "../types";
 import { COLUMN_WIDTH, normalizeDate } from "./useGanttTimeline";
 
 interface OptimisticUpdate {
@@ -17,7 +17,7 @@ const formatToApiDate = (date: Date, isEnd = false) => {
 };
 
 export const useGanttInteractions = (
-  projectData: GanttProjectData | null,
+  ganttData: GanttData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => Promise<any>,
   updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => Promise<any>,
   expandTimelineIfNeeded: (date: Date) => void,
@@ -27,9 +27,10 @@ export const useGanttInteractions = (
   const [draggingTask, setDraggingTask] = useState<DraggingTask | null>(null);
   const [daysOffset, setDaysOffset] = useState(0);
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
+  const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   
   // Refs for tracking data across renders and in event listeners
-  const lastSeenData = useRef<GanttProjectData | null>(null);
+  const lastSeenData = useRef<GanttData | null>(null);
   const lastTimelineStartRef = useRef<Date>(timelineRange.start);
   const currentTimelineStartRef = useRef<Date>(timelineRange.start);
   const isMounted = useRef(true);
@@ -41,11 +42,11 @@ export const useGanttInteractions = (
   // Animation Frame Refs for proper cancellation
   const autoScrollRafRef = useRef<number | null>(null);
   const interactionRafRef = useRef<number | null>(null);
-  const projectDataRef = useRef(projectData);
+  const ganttDataRef = useRef(ganttData);
 
   useEffect(() => {
-    projectDataRef.current = projectData;
-  }, [projectData]);
+    ganttDataRef.current = ganttData;
+  }, [ganttData]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -192,9 +193,9 @@ export const useGanttInteractions = (
 
   
 
- useEffect(() => {
-    if (!projectData || optimisticUpdates.size === 0) {
-      lastSeenData.current = projectData;
+  useEffect(() => {
+    if (!ganttData || optimisticUpdates.size === 0) {
+      lastSeenData.current = ganttData;
       return;
     }
 
@@ -203,12 +204,12 @@ export const useGanttInteractions = (
       let changed = false;
 
       // Create O(1) lookup maps for tasks
-      const taskMap = new Map(projectData.tasks.map(t => [t.taskId, t]));
+      const taskMap = new Map(ganttData.tasks.map(t => [t.taskId, t]));
       const lastTaskMap = new Map(lastSeenData.current?.tasks.map(t => [t.taskId, t]) || []);
       
       // Create O(1) lookup maps for label events
       const labelEventMap = new Map(
-        projectData.labels.flatMap(l => 
+        ganttData.labels.flatMap(l => 
           l.events.map(e => [`${l.labelId}___${e.eventId}`, { label: l, event: e }])
         )
       );
@@ -272,8 +273,8 @@ export const useGanttInteractions = (
       return changed ? newMap : prev;
     });
 
-    lastSeenData.current = projectData;
-  }, [projectData, optimisticUpdates, isMatch]);
+    lastSeenData.current = ganttData;
+  }, [ganttData, optimisticUpdates, isMatch]);
 
   // const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
   //   e.stopPropagation();
@@ -309,11 +310,11 @@ export const useGanttInteractions = (
 const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
   e.stopPropagation();
   
-  if (draggingTaskRef.current) return;
+  if (draggingTaskRef.current || processingIds.has(taskId)) return;
 
   const task = isLabel 
-    ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
-    : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
+    ? ganttDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
+    : ganttDataRef.current?.tasks.find((t) => t.taskId === taskId);
 
   if (!task || !scrollContainerRef.current) return;
 
@@ -353,7 +354,7 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
 
   (draggingTaskRef.current as any).currentClientX = e.clientX;
   startAutoScrollLoop();
-}, [scrollContainerRef, startAutoScrollLoop]);
+}, [scrollContainerRef, startAutoScrollLoop, processingIds]);
   const handleMouseUp = useCallback(async () => {
     const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;
@@ -404,11 +405,12 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
     previousScrollWidth.current = 0;
     initialTimelineStartRef.current = null;
 
-    if (offset !== 0 && projectDataRef.current) {
+    if (offset !== 0 && ganttDataRef.current) {
+        setProcessingIds(prev => new Set(prev).add(currentDraggingTask.taskId));
       try {
         if (!currentDraggingTask.isLabel) {
           const res = await updateTaskDuration({
-            id: projectDataRef.current?.project?.id,
+            id: ganttDataRef.current?.project?.id,
             taskId: currentDraggingTask.taskId,
             data: {
               startTime: formatToApiDate(newStart),
@@ -425,7 +427,7 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
           const [labelId, eventId] = currentDraggingTask.taskId.split("___");
           
           const res = await updateLabelEvent({
-            id: projectDataRef.current?.project?.id,
+            id: ganttDataRef.current?.project?.id,
             labelId,
             eventId,
             data: {
@@ -449,6 +451,12 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
           return newMap;
         });
         toast.error(error?.message || `Failed to update ${currentDraggingTask.isLabel ? "label event" : "task"}`);
+      } finally {
+          setProcessingIds(prev => {
+              const newSet = new Set(prev);
+              newSet.delete(currentDraggingTask.taskId);
+              return newSet;
+          });
       }
     }
   }, [updateTaskDuration, updateLabelEvent]);
@@ -473,5 +481,6 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
     daysOffset,
     handleMouseDown,
     optimisticUpdates,
+    processingIds,
   };
 };

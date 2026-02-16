@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react';
 import { Socket } from 'socket.io-client';
-import { getAccessTokenFromCookies, getNewAccessToken } from '@/services/authServices';
+import {  getNewAccessToken } from '@/services/authServices';
 import { disconnectSocket, getSocket } from '@/lib/socket';
+import Cookies from 'js-cookie';
 
 /**
  * Hook to manage automatic token refresh for WebSocket connection
@@ -15,7 +16,8 @@ export function useTokenManagement(socket: Socket | null) {
     const checkTokenExpiration = async () => {
       try {
         // Get current token
-        const token = await getAccessTokenFromCookies();
+        // const token = await getAccessTokenFromCookies();
+        const token = Cookies.get('accessToken');
         if (!token) return;
 
         // Decode JWT to get expiration (simple base64 decode)

@@ -29,15 +29,16 @@ export const useTaskStatusData = ({
   search,
   isMyView = false,
 }: UseTaskStatusDataProps) => {
-  const { tasksByStatus, setTasks, syncGlobalTasks } = useTaskData();
+  const { tasksByStatus, setTasks, syncGlobalTasks, refreshSignal } = useTaskData();
   const [page, setPage] = useState(1);
   const [prevFilters, setPrevFilters] = useState<Record<string, any>>({});
+  const [lastRefreshSignal, setLastRefreshSignal] = useState(refreshSignal);
 
   // Normalize statusId for context key vs API parameter
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${projectId ? `-${projectId}` : ""}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
-  // Reset when filters change
+  // Reset when filters change (render phase)
   if (
     prevFilters.apiStatusId !== apiStatusId ||
     prevFilters.projectId !== projectId ||
@@ -45,9 +46,11 @@ export const useTaskStatusData = ({
     prevFilters.sortBy !== sortBy ||
     prevFilters.sortOrder !== sortOrder ||
     prevFilters.priority !== priority ||
-    prevFilters.search !== search
+    prevFilters.search !== search ||
+    lastRefreshSignal !== refreshSignal
   ) {
     setPrevFilters({ apiStatusId, projectId, limit, sortBy, sortOrder, priority, search });
+    setLastRefreshSignal(refreshSignal);
     setPage(1);
   }
 

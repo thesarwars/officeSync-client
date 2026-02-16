@@ -17,6 +17,8 @@ interface ProjectDataContextType {
   moveProject: (projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => void;
   refreshSignal: number;
   triggerRefresh: () => void;
+  movingProjectIds: Set<string>;
+  setMovingState: (projectId: string, isMoving: boolean) => void;
 }
 
 const ProjectDataContext = createContext<ProjectDataContextType | undefined>(undefined);
@@ -24,9 +26,22 @@ const ProjectDataContext = createContext<ProjectDataContextType | undefined>(und
 export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projectsByStatus, setProjectsByStatus] = useState<Record<string, StatusProjects>>({});
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [movingProjectIds, setMovingProjectIds] = useState<Set<string>>(new Set());
 
   const triggerRefresh = useCallback(() => {
     setRefreshSignal(prev => prev + 1);
+  }, []);
+
+  const setMovingState = useCallback((projectId: string, isMoving: boolean) => {
+    setMovingProjectIds((prev) => {
+      const newSet = new Set(prev);
+      if (isMoving) {
+        newSet.add(projectId);
+      } else {
+        newSet.delete(projectId);
+      }
+      return newSet;
+    });
   }, []);
 
   const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
@@ -92,34 +107,66 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const moveProject = useCallback((projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => {
     setProjectsByStatus((prev) => {
-      const source = prev[fromStatusId];
-      const project = source?.data.find((p) => p.id === projectId);
-      
-      if (!project) return prev;
+      const newMap = { ...prev };
+      let projectToMove: Project | undefined;
+
+      // First, find the project in ANY bucket
+      for (const key in newMap) {
+        const found = newMap[key].data.find(p => p.id === projectId);
+        if (found) {
+          projectToMove = found;
+          break;
+        }
+      }
+
+      if (!projectToMove) return prev;
 
       const updatedProject = {
-        ...project,
-        status: { ...project.status!, id: toStatusId, name: toStatusName, color: toStatusColor }
+        ...projectToMove,
+        status: { ...projectToMove.status!, id: toStatusId, name: toStatusName, color: toStatusColor }
       };
 
-      const targetCount = prev[toStatusId] || { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
-      
-      const newSourceData = source.data.filter((p) => p.id !== projectId);
-      const newTargetData = [updatedProject, ...targetCount.data.filter(p => p.id !== projectId)];
+      // Now update all buckets
+      Object.keys(newMap).forEach(key => {
+        const currentBucket = newMap[key];
+        const isAllProjects = key.includes("all-");
+        const isSourceStatus = key.startsWith(`${fromStatusId}-`);
+        const isTargetStatus = key.startsWith(`${toStatusId}-`);
 
-      return {
-        ...prev,
-        [fromStatusId]: { 
-          ...source, 
-          data: newSourceData,
-          totalItems: Math.max(0, source.totalItems - 1)
-        },
-        [toStatusId]: { 
-          ...targetCount, 
-          data: newTargetData,
-          totalItems: targetCount.totalItems + 1
-        },
-      };
+        if (isAllProjects) {
+          // In "All Projects" bucket, just update the project instance
+          newMap[key] = {
+            ...currentBucket,
+            data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p)
+          };
+        } else if (isSourceStatus) {
+          // In source status bucket, remove the project
+          if (currentBucket.data.some(p => p.id === projectId)) {
+            newMap[key] = {
+              ...currentBucket,
+              data: currentBucket.data.filter(p => p.id !== projectId),
+              totalItems: Math.max(0, currentBucket.totalItems - 1)
+            };
+          }
+        } else if (isTargetStatus) {
+          // In target status bucket, add the project
+          if (!currentBucket.data.some(p => p.id === projectId)) {
+             newMap[key] = {
+              ...currentBucket,
+              data: [updatedProject, ...currentBucket.data],
+              totalItems: currentBucket.totalItems + 1
+            };
+          } else {
+             // Already there, just update
+             newMap[key] = {
+              ...currentBucket,
+              data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p)
+            };
+          }
+        }
+      });
+
+      return newMap;
     });
   }, []);
 
@@ -131,7 +178,9 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       removeProject, 
       moveProject,
       refreshSignal,
-      triggerRefresh
+      triggerRefresh,
+      movingProjectIds,
+      setMovingState
     }}>
       {children}
     </ProjectDataContext.Provider>
@@ -143,13 +192,15 @@ export const useProjectData = () => {
   if (!context) {
     // Return dummy values to prevent app crash if used outside provider
     return {
-      projectsByStatus: {},
+      projectsByStatus: {} as Record<string, StatusProjects>,
       setProjects: () => {},
       removeProject: () => {},
       addProject: () => {},
       moveProject: () => {},
       refreshSignal: 0,
       triggerRefresh: () => {},
+      movingProjectIds: new Set<string>(),
+      setMovingState: () => {},
     };
   }
   return context;

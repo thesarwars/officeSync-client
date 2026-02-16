@@ -32,7 +32,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
   sortOrder, 
   priorityFilter 
 }) => {
-  const { tasksByStatus, moveTask } = useTaskData();
+  const { tasksByStatus, moveTask, setMovingState } = useTaskData();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [updateTask] = useUpdateTaskMutation();
 
@@ -69,10 +69,11 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
       sortOrder, 
       priority: priorityFilter 
     });
+    setMovingState(taskId, true);
 
     try {
-      const updatedTask = await updateTask({ id: taskId, data: { statusId: newStatusId } }).unwrap();
-      const responseStatusId = updatedTask?.data?.status?.id;
+      const result = await updateTask({ id: taskId, data: { statusId: newStatusId } }).unwrap();
+      const responseStatusId = result?.data?.status?.id || result?.statusId;
       
       if (responseStatusId && responseStatusId !== newStatusId) {
         // Rollback context
@@ -98,6 +99,8 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
           priority: priorityFilter 
         });
       }
+    } finally {
+      setMovingState(taskId, false);
     }
 
     setActiveTask(null);

@@ -13,6 +13,14 @@ const AllProjectsPage = () => {
     "daily"
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Inside AllProjectsPage
+// const pageRenderCount = useRef(0);
+
+// useEffect(() => {
+//   pageRenderCount.current++;
+//   console.log(`📄 PAGE Rendered: ${pageRenderCount.current} times`);
+// });
+
 
   // Filter and Sort State
   const [statusFilter, setStatusFilter] = useState("All");

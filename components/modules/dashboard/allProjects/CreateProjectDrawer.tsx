@@ -14,6 +14,7 @@ import RichTextEditorModal from "@/components/shared/DetailsOverview/RichTextEdi
 import { useProjectFormOptions } from "../../../../hooks/projects/useProjectFormOptions";
 import CreateProjectForm from "./components/CreateProjectForm";
 import { useProjectData } from "./ProjectDataContext";
+import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 
 interface CreateProjectDrawerProps {
   isOpen: boolean;
@@ -107,11 +108,12 @@ const CreateProjectDrawer = ({
         budget: data.budget ? Number(data.budget) : null,
         description: data.description || null,
         labelIds: data.labelIds || [],
-        startDate: data.startDate || null,
-        endDate: data.endDate || null,
+        startDate: formatToISOWithCurrentTime(data.startDate) || null,
+        endDate: formatToISOWithCurrentTime(data.endDate) || null,
         conversationId: conversationId || null,
         subjectSnapshot: subjectSnapshot || null,
       };
+      // console.log("payload", payload);
 
       const result = await createProject(payload).unwrap();
       

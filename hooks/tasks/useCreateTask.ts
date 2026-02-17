@@ -12,6 +12,7 @@ import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataCon
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { toast } from "sonner";
+import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 import { TaskFormData } from "@/types/tasks/Tasks";
 
 interface TaskStatus { id: string; name: string; color: string; }
@@ -204,8 +205,8 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
                 teamId: data.team || null,
                 assignees: Array.isArray(data.assignees) ? data.assignees : (data.assignees ? [data.assignees] : []),
                 projectId: data.project || null,
-                startDate: data.startDate || null,
-                endDate: data.endDate || null,
+                startDate: formatToISOWithCurrentTime(data.startDate) || null,
+                endDate: formatToISOWithCurrentTime(data.endDate) || null,
                 priority: data.priority || null,
                 labelIds: data.labelIds || [],
                 budget: data.budget ? Number(data.budget) : undefined,

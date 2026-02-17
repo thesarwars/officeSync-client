@@ -104,7 +104,7 @@ export const useTaskStatusData = ({
         page > 1 // append if page > 1, REPLACE if page === 1
       );
 
-      if (contextKey === "all" && newItems.length > 0) {
+      if (contextKey === "all" && newItems?.length > 0) {
         syncGlobalTasks(newItems);
       }
     }

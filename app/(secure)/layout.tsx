@@ -29,6 +29,16 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+
+// Inside DashboardLayout
+// const layoutRenderCount = useRef(0);
+
+// useEffect(() => {
+//   layoutRenderCount.current++;
+//   console.log(`🏠 LAYOUT Rendered: ${layoutRenderCount.current} times`);
+// }); // No dependency array means it runs on EVERY render
+
+  
   const pathname = usePathname();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
@@ -46,6 +56,8 @@ export default function DashboardLayout({
 
 
   // console.log("projectsData", projectsData);
+
+  
 
   return (
     <SocketProvider>

@@ -17,6 +17,7 @@ import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown"
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 import { FaCaretRight } from "react-icons/fa";
 
 interface CreateNewTaskModalProps {
@@ -81,7 +82,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
         }
     });
 
-    const { addTask } = useTaskData();
+    const { addTask,triggerRefresh } = useTaskData();
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
 
     const editor = useTipTapEditor({
@@ -105,23 +106,26 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     const onSubmit = useCallback(async (data: TaskFormData) => {
         try {
             const formData = {
-                name: data.taskName,
-                statusId: taskStatus || undefined,
-                assignees: assignees.length > 0 ? assignees : undefined,
-                labelIds: labelIds.length > 0 ? labelIds : undefined,
-                startDate: startDate || undefined,
-                endDate: endDate || undefined,
+                name: data.taskName || null,
+                statusId: taskStatus || null,
+                assignees: assignees.length > 0 ? assignees : null,
+                labelIds: labelIds.length > 0 ? labelIds : null,
+                startDate: formatToISOWithCurrentTime(startDate) || null,
+                endDate: formatToISOWithCurrentTime(endDate) || null,
                 description: editor?.getHTML() || null,
-                projectId: projectId || undefined,
+                projectId: projectId || null,
                 messageId,
                 subjectSnapshot,
             };
+            // console.log("formData", formData);
 
             const result = await createTask(formData).unwrap();
+            const newTask = result?.data || result;
             
             // Immediately add to local context for instant UI update
-            if (result && (result?.data || result)) {
-              addTask(result?.data || result);
+            if (newTask) {
+                addTask(newTask);
+                triggerRefresh();
             }
 
             toast.success("Task created successfully!");
@@ -131,7 +135,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask]);
+    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask, triggerRefresh]);
 
     // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({}, { skip: !isOpen });
@@ -256,7 +260,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
                                         <span className="text-sm text-gray-700">
                                             {selectedMembersData?.length === 1
                                                 ? (selectedMembersData[0] as { displayName: string }).displayName
-                                                : `${selectedMembersData.length} members`}
+                                                : `${selectedMembersData?.length} members`}
                                         </span>
                                     </>
                                 ) : (

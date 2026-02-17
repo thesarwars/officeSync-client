@@ -25,6 +25,7 @@ import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settin
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { createPortal } from "react-dom";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
+import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 
 const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
   onSubmit,
@@ -107,8 +108,8 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
       assignees: data?.assignees || [],
       priority: data?.priority || null,
       labelIds: data?.labelIds || [],
-      startDate: data.startDate || null,
-      endDate: data.endDate || null,
+      startDate: formatToISOWithCurrentTime(data.startDate) || null,
+      endDate: formatToISOWithCurrentTime(data.endDate) || null,
     };
     await onSubmit(mappedData);
   }, [onSubmit]);
@@ -213,7 +214,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                     ):(
                         <div className="w-6 h-6 bg-gray-200 rounded" />
                     )}
-            <span>{task.team?.name}</span>
+            <span>{task?.team?.name}</span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
@@ -222,7 +223,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                     ):(
                         <div className="w-6 h-6 bg-gray-200 rounded" />
                     )}
-            <span>{task.project?.name}</span>
+            <span>{task?.project?.name}</span>
           </div>
         </div>
 
@@ -278,21 +279,21 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               onClick={handleToggleAssignee}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-              {selectedMembers.length > 0 ? (
+              {selectedMembers?.length > 0 ? (
                 <div className="flex items-center -space-x-2">
-                  {selectedMembers.map((member: any, idx: number) => (
-                    <div key={member.id} className="relative" style={{ zIndex: selectedMembers.length - idx }}>
-                      {member.avatarUrl ? (
+                  {selectedMembers?.map((member: any, idx: number) => (
+                    <div key={member?.id} className="relative" style={{ zIndex: selectedMembers?.length - idx }}>
+                      {member?.avatarUrl ? (
                         <Image
-                          src={member.avatarUrl}
-                          alt={member.displayName}
+                          src={member?.avatarUrl}
+                          alt={member?.displayName}
                           width={24}
                           height={24}
                           className="rounded-full border-2 border-white"
                         />
                       ) : (
                         <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white text-[10px] border-2 border-white">
-                          {member.displayName.slice(0, 1)}
+                          {member?.displayName?.slice(0, 1)}
                         </div>
                       )}
                     </div>
@@ -316,15 +317,15 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
               onClick={handleToggleLabel}
               className="p-1.5 hover:bg-gray-200 bg-gray-50 rounded-lg shrink-0 flex items-center gap-1.5 min-h-[32px]"
             >
-                {selectedLabelData.length > 0 ? (
+                {selectedLabelData?.length > 0 ? (
                   <div className="flex items-center -space-x-1">
-                    {selectedLabelData.map((label: any, idx: number) => {
-                      const Icon = label.icon ? getLibraryIcon(label.icon) : null;
+                    {selectedLabelData?.map((label: any, idx: number) => {
+                      const Icon = label?.icon ? getLibraryIcon(label?.icon) : null;
                       return (
                         <div 
                           key={idx}
                           className="w-6 h-6 rounded flex items-center justify-center bg-white border border-gray-100 shadow-sm"
-                          style={{ zIndex: selectedLabelData.length - idx }}
+                          style={{ zIndex: selectedLabelData?.length - idx }}
                           title={label.name}
                         >
                           {Icon ? (
@@ -333,7 +334,7 @@ const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
                               style: { color: label.color }
                             })
                           ) : (
-                            <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: label.color }} />
+                            <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: label?.color }} />
                           )}
                         </div>
                       );

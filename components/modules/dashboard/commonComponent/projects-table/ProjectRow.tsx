@@ -50,7 +50,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
 
     const { isMember } = useRole();
 
-    const ProjectIcon = useGetLibraryIcon(project.icon);
+    const ProjectIcon = useGetLibraryIcon(project?.icon);
     const TeamIcon = useGetTeamIcon(project.team?.icon);
 
     const isHex = project.status.color.startsWith("#");
@@ -58,13 +58,13 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     const handleDeleteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         closeDropdown();
-        onDeleteProject(project.id, project.name);
+        onDeleteProject(project?.id, project?.name);
     };
 
     return (
         <div key={project.id}>
             <div
-                onClick={(e) => onProjectClick(project.id, e)}
+                onClick={(e) => onProjectClick(project?.id, e)}
                 className={`grid ${hideActions ? "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr]" : "grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px]"} gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer ${
                     index % 2 === 1 ? "bg-black/5" : ""
                 }`}

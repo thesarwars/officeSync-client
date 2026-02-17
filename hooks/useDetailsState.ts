@@ -9,6 +9,7 @@ import { useGetTaskStatusesQuery, useGetTaskLabelsQuery, useGetProjectStatusesQu
 import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 
 interface UseDetailsStateOptions<T> {
   entity: T | undefined;
@@ -200,11 +201,16 @@ export function useDetailsState<T extends Record<string, any>>({
       setLastSentIds(idStr);
       lastSyncedIdsRef.current = idStr;
       lastSentIdsRef.current = idStr;
+    } else if (field === "startDate" || field === "endDate") {
+      apiValue = formatToISOWithCurrentTime(value);
+      updateOptimistic({ [field]: apiValue } as any);
     } else {
       updateOptimistic({ [field]: value } as any);
     }
 
     try {
+      // console.log("apiField", apiField);
+      // console.log("apiValue", apiValue);
       const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
       if (!res.success) {
         toast.error(res.message || "Update failed");

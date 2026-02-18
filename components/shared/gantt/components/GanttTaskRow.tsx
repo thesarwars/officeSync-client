@@ -1,13 +1,13 @@
-import React, { useMemo } from "react";
-import { GanttTask } from "../types";
+import React, { useMemo, useEffect, useRef } from "react";
+import { GanttTask, GanttInteractionUpdate } from "../types";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { Loader2 } from "lucide-react";
+import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
 
 interface GanttTaskRowProps {
   task: GanttTask;
   isDragging: boolean;
   isUpdating?: boolean;
-  daysOffset: number;
   draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
@@ -19,60 +19,92 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   task,
   isDragging,
   isUpdating,
-  daysOffset,
-  draggingType,
   getPosition,
   handleMouseDown,
   onDoubleClick,
   optimisticUpdate,
 }) => {
-
+  const barRef = useRef<HTMLDivElement>(null);
+  const rafIdRef = useRef<number | null>(null);
 
   // Use normalized dates to prevent timezone rollovers
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(task.startTime);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(task.endTime);
   
-  const currentStart = new Date(baseStart || new Date());
-  const currentEnd = new Date(baseEnd || new Date());
+  const currentStart = useMemo(() => new Date(baseStart || new Date()), [baseStart]);
+  const currentEnd = useMemo(() => new Date(baseEnd || new Date()), [baseEnd]);
 
-  if (isDragging) {
-    if (draggingType === "move") {
-      currentStart.setDate(currentStart.getDate() + daysOffset);
-      currentEnd.setDate(currentEnd.getDate() + daysOffset);
-    } else if (draggingType === "resize-start") {
-      currentStart.setDate(currentStart.getDate() + daysOffset);
-      if (currentStart >= currentEnd) currentStart.setDate(currentEnd.getDate() - 1);
-    } else if (draggingType === "resize-end") {
-      currentEnd.setDate(currentEnd.getDate() + daysOffset);
-      if (currentEnd <= currentStart) currentEnd.setDate(currentStart.getDate() + 1);
-    }
-  }
-
-  const left = getPosition(currentStart);
-  // Width calculation: (Days between end and start) + 1 column to make it inclusive
+  const initialLeft = getPosition(currentStart);
   const daysDiff = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
-  const width = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
+  const initialWidth = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
+
+  useEffect(() => {
+    const onUpdate = (e: Event) => {
+      const { detail } = e as CustomEvent<GanttInteractionUpdate>;
+      if (detail.activeId !== task.taskId || detail.isLabel) return;
+      if (!barRef.current) return;
+
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+
+      rafIdRef.current = requestAnimationFrame(() => {
+        const offset = detail.offset;
+        const type = detail.type;
+        
+        const newStart = new Date(currentStart);
+        const newEnd = new Date(currentEnd);
+
+        if (type === "move") {
+          newStart.setDate(newStart.getDate() + offset);
+          newEnd.setDate(newEnd.getDate() + offset);
+        } else if (type === "resize-start") {
+          newStart.setDate(newStart.getDate() + offset);
+          if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
+        } else if (type === "resize-end") {
+          newEnd.setDate(newEnd.getDate() + offset);
+          if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
+        }
+
+        const newLeft = getPosition(newStart);
+        const newDaysDiff = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newWidth = (Math.round(newDaysDiff) + 1) * COLUMN_WIDTH;
+
+        if (barRef.current) {
+          barRef.current.style.left = `${newLeft}px`;
+          barRef.current.style.width = `${newWidth}px`;
+        }
+        rafIdRef.current = null;
+      });
+    };
+
+    window.addEventListener(GANTT_INTERACTION_EVENT, onUpdate);
+    return () => {
+      window.removeEventListener(GANTT_INTERACTION_EVENT, onUpdate);
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+    };
+  }, [task.taskId, currentStart, currentEnd, getPosition]);
 
   // Memoize style object to prevent unnecessary re-renders of children
   const containerStyle = useMemo(() => ({ 
-    left: `${left}px`,
-    width: `${width}px`,
+    left: `${initialLeft}px`,
+    width: `${initialWidth}px`,
     backgroundColor: isUpdating ? `${task?.color}15` : `${task?.color}10`,
     borderColor: isUpdating ? `${task?.color}40` : `${task?.color}30`,
-    zIndex: isDragging ? 50 : 10,
+    zIndex: isDragging ? 9999 : 10,
+    willChange: isDragging ? "left, width" : "auto",
     ...(isUpdating ? { 
         pointerEvents: 'none' as const,
         cursor: 'wait' as const,
         backdropFilter: 'blur(1px)',
     } : {})
-  }), [left, width, task.color, isDragging, isUpdating]);
+  }), [initialLeft, initialWidth, task.color, isDragging, isUpdating]);
 
   const dotStyle = useMemo(() => ({ backgroundColor: task.color }), [task.color]);
 
   return (
     <div className="h-[44px] relative flex items-center">
       <div 
-        className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-40" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
+        ref={barRef}
+        className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-70 scale-[1.02] shadow-lg" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
         style={containerStyle}
         onMouseDown={(e) => !isUpdating && handleMouseDown(e, task?.taskId, "move")}
         onDoubleClick={() => !isUpdating && onDoubleClick?.(task)}
@@ -120,12 +152,8 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
 };
 
 export default React.memo(GanttTaskRow, (prev, next) => {
-  // Only re-render if:
-  // 1. Any prop other than daysOffset changes
-  // 2. It is currently being dragged OR its dragging status changed
   if (prev.isDragging !== next.isDragging) return false;
   if (prev.isUpdating !== next.isUpdating) return false;
-  if (next.isDragging) return prev.daysOffset === next.daysOffset;
   
   return (
     prev.task === next.task &&

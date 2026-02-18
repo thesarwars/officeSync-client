@@ -63,7 +63,8 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
 
       
       if (!res || res.success === false) {
-        throw new Error(res?.message || "Failed to setup tenant.");
+        toast.error(res?.message || "Failed to setup tenant.");
+        return;
       }
  
       toast.success("Organization details saved successfully!");

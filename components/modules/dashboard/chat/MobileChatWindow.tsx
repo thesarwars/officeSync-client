@@ -150,7 +150,12 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                                 Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'uploaded', fileId } : f) : prev
                         });
                     } else {
-                        throw new Error("No file ID returned");
+                        // Handle missing fileId gracefully
+                        hasFailures = true;
+                        updateMessageMetadata(clientId, {
+                            uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
+                                Array.isArray(prev) ? prev?.map((f) => f?.id === tempId ? { ...f, status: 'failed' } : f) : prev
+                        });
                     }
                 } catch (error) {
                     console.error("Failed to upload file:", error);

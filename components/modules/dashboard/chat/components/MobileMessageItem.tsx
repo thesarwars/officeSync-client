@@ -9,6 +9,7 @@ import { MessageResponse } from "@/types/chatType/messageType";
 import Image from "next/image";
 import FilePreviewModal from "./FilePreviewModal";
 import AttachmentRenderer from "@/components/shared/AttachmentRenderer";
+import { linkifyText } from "@/lib/utils/linkifyUtils";
 
 interface MobileMessageItemProps {
     message: MessageResponse;
@@ -91,7 +92,7 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                             <p className="font-bold text-[10px] uppercase opacity-70">
                                 {message?.replyTo?.senderId === message?.senderId ? "Themselves" : message?.replyTo?.sender?.displayName}
                             </p>
-                            <p className="truncate italic">&quot;{message?.replyTo?.body}&quot;</p>
+                            <p className="truncate italic">&quot;{linkifyText(message?.replyTo?.body, isCurrentUser)}&quot;</p>
                         </div>
                     )}
 
@@ -115,7 +116,7 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                 </div>
                             )}
 
-                            <p className="wrap-break-word font-medium leading-relaxed text-xs sm:text-sm">{message?.body}</p>
+                            <p className="wrap-break-word font-medium leading-relaxed text-xs sm:text-sm">{linkifyText(message?.body, isCurrentUser)}</p>
                             
                             {message?.isEdited && (
                                 <span className={`text-[8px] sm:text-[9px] mt-1 block opacity-60 text-right ${isCurrentUser ? "text-blue-100" : "text-gray-400"}`}>
@@ -128,9 +129,9 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                     {formatTime(messageDate)}
                                 </span>
                                 {isCurrentUser && (
-                                    message.readByInfo?.isReadByAll ? (
+                                    message?.readByInfo?.isReadByAll ? (
                                         <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-blue-300" />
-                                    ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
+                                    ) : message?.deliveredTo && message?.deliveredTo.length > 0 ? (
                                         <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
                                     ) : (
                                         <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />

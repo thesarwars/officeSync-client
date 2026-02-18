@@ -328,12 +328,11 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
-
         {/* Form Section */}
         <div className="py-6 space-y-4">
           {/* Select Fields Row */}
-          <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-            <div className="flex flex-col lg:flex-row gap-4 w-full lg:w-auto">
+          <div className="flex flex-col lg:flex-row items-stretch gap-4">
+            <div className="flex-1 min-w-0">
               <SelectDropdown
                 type="project"
                 value={formData.project}
@@ -350,6 +349,8 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
                   setTaskSearch("");
                 }}
               />
+            </div>
+            <div className="flex-1 min-w-0">
               <SelectDropdown
                 type="task"
                 value={formData.task}
@@ -365,7 +366,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
                 }
               />
             </div>
-            <div className="w-full sm:w-auto">
+            <div className="flex-1 min-w-0">
               <SelectDropdown
                 type="reminder"
                 value={formData.reminder}

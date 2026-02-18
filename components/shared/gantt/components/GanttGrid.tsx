@@ -6,18 +6,32 @@ interface GanttGridProps {
 }
 
 const GanttGrid: React.FC<GanttGridProps> = ({ timelineDates }) => {
+  const width = timelineDates.length * COLUMN_WIDTH;
+  
   return (
     <div 
-      className="absolute inset-0 flex pointer-events-none"
-      style={{ width: `${timelineDates.length * COLUMN_WIDTH}px` }}
-    >
-      {timelineDates.map((date, i) => (
-        <div 
-          key={i} 
-          className={`w-[44px] h-full border-r border-gray-50/50 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/20"}`} 
-        />
-      ))}
-    </div>
+      className="absolute inset-0 pointer-events-none"
+      style={{ 
+        width: `${width}px`,
+        backgroundImage: `
+          repeating-linear-gradient(
+            to right,
+            transparent,
+            transparent ${COLUMN_WIDTH - 1}px,
+            rgba(229, 231, 235, 0.3) ${COLUMN_WIDTH - 1}px,
+            rgba(229, 231, 235, 0.3) ${COLUMN_WIDTH}px
+          ),
+          repeating-linear-gradient(
+            to right,
+            #ffffff 0px,
+            #ffffff ${COLUMN_WIDTH}px,
+            #f9fafb 44px,
+            #f9fafb ${COLUMN_WIDTH * 2}px
+          )
+        `,
+        backgroundSize: `${COLUMN_WIDTH}px 100%, ${COLUMN_WIDTH * 2}px 100%`
+      }}
+    />
   );
 };
 

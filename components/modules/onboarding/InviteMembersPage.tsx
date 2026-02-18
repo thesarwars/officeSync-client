@@ -87,7 +87,8 @@ const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
       }
 
       if (!response || response.success === false) {
-        throw new Error(response?.message || "Failed to invite members.");
+        toast.error(response?.message || "Failed to invite members.");
+        return;
       }
       
       // console.log("Invite response:", response);

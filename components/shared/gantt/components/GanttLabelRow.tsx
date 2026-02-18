@@ -1,17 +1,17 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect, useRef } from "react";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
-import { DraggingTask, GanttLabel, GanttLabelEvent } from "../types";
+import { DraggingTask, GanttLabel, GanttLabelEvent, GanttInteractionUpdate } from "../types";
 import { Loader2 } from "lucide-react";
+import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
 
 interface GanttLabelRowProps {
   label: GanttLabel;
   event: GanttLabelEvent;
   draggingTask: DraggingTask | null;
   isUpdating?: boolean;
-  daysOffset: number;
   getPosition: (date: string | Date) => number;
-  handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel: boolean) => void;
+  handleMouseDown: (e: React.MouseEvent, taskId: string, type: "resize-start" | "resize-end" | "move", isLabel: boolean) => void;
   onDetailOpen?: (label: GanttLabel, event: GanttLabelEvent) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
@@ -21,54 +21,87 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   event,
   draggingTask,
   isUpdating,
-  daysOffset,
   getPosition,
   handleMouseDown,
   onDetailOpen,
   optimisticUpdate,
 }) => {
   const taskId = `${label.labelId}___${event.eventId}`;
+  const barRef = useRef<HTMLDivElement>(null);
+  const rafIdRef = useRef<number | null>(null);
+
   const isDragging = draggingTask?.taskId === taskId && !!draggingTask?.isLabel;
-  const draggingType = isDragging ? draggingTask?.type : null;
   
   // Use normalized dates to prevent timezone rollovers
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(event.activeFrom);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(event.activeTo);
   
-  const currentStart = new Date(baseStart || new Date());
-  const currentEnd = new Date(baseEnd || new Date());
+  const currentStart = useMemo(() => new Date(baseStart || new Date()), [baseStart]);
+  const currentEnd = useMemo(() => new Date(baseEnd || new Date()), [baseEnd]);
 
-  if (isDragging) {
-    if (draggingType === "move") {
-      currentStart.setDate(currentStart.getDate() + daysOffset);
-      currentEnd.setDate(currentEnd.getDate() + daysOffset);
-    } else if (draggingType === "resize-start") {
-      currentStart.setDate(currentStart.getDate() + daysOffset);
-      if (currentStart >= currentEnd) currentStart.setDate(currentEnd.getDate() - 1);
-    } else if (draggingType === "resize-end") {
-      currentEnd.setDate(currentEnd.getDate() + daysOffset);
-      if (currentEnd <= currentStart) currentEnd.setDate(currentStart.getDate() + 1);
-    }
-  }
-
-  const left = getPosition(currentStart);
-  // Width calculation: (Days between end and start) + 1 column to make it inclusive
+  const initialLeft = getPosition(currentStart);
   const daysDiff = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
-  const width = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
+  const initialWidth = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
+
+  useEffect(() => {
+    const onUpdate = (e: Event) => {
+      const { detail } = e as CustomEvent<GanttInteractionUpdate>;
+      if (detail.activeId !== taskId || !detail.isLabel) return;
+      if (!barRef.current) return;
+
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+
+      rafIdRef.current = requestAnimationFrame(() => {
+        const offset = detail.offset;
+        const type = detail.type;
+        
+        const newStart = new Date(currentStart);
+        const newEnd = new Date(currentEnd);
+
+        if (type === "move") {
+          newStart.setDate(newStart.getDate() + offset);
+          newEnd.setDate(newEnd.getDate() + offset);
+        } else if (type === "resize-start") {
+          newStart.setDate(newStart.getDate() + offset);
+          if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
+        } else if (type === "resize-end") {
+          newEnd.setDate(newEnd.getDate() + offset);
+          if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
+        }
+
+        const newLeft = getPosition(newStart);
+        const newDaysDiff = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newWidth = (Math.round(newDaysDiff) + 1) * COLUMN_WIDTH;
+
+        if (barRef.current) {
+          barRef.current.style.left = `${newLeft}px`;
+          barRef.current.style.width = `${newWidth}px`;
+        }
+        rafIdRef.current = null;
+      });
+    };
+
+    window.addEventListener(GANTT_INTERACTION_EVENT, onUpdate);
+    return () => {
+      window.removeEventListener(GANTT_INTERACTION_EVENT, onUpdate);
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+    };
+  }, [taskId, currentStart, currentEnd, getPosition]);
 
   // Memoize style object to prevent unnecessary re-renders of children
   const containerStyle = useMemo(() => ({ 
-    left: `${left}px`,
-    width: `${width}px`,
+    left: `${initialLeft}px`,
+    width: `${initialWidth}px`,
     backgroundColor: isUpdating ? `${label.color}15` : `${label.color}10`,
     borderColor: isUpdating ? `${label.color}40` : `${label.color}30`,
-    zIndex: isDragging ? 50 : 10,
+    zIndex: isDragging ? 9999 : 10,
+    willChange: isDragging ? "left, width" : "auto",
     ...(isUpdating ? { 
         pointerEvents: 'none' as const,
         cursor: 'wait' as const,
         backdropFilter: 'blur(1px)',
     } : {})
-  }), [left, width, label.color, isDragging, isUpdating]);
+  }), [initialLeft, initialWidth, label.color, isDragging, isUpdating]);
 
   const innerCircleStyle = useMemo(() => ({ backgroundColor: label.color }), [label.color]);
 
@@ -80,7 +113,8 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   return (
     <div className="h-[44px] relative flex items-center">
       <div 
-        className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-40" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
+        ref={barRef}
+        className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-70 scale-[1.02] shadow-lg" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
         style={containerStyle}
         onMouseDown={(e) => !isUpdating && handleMouseDown(e, taskId, "move", true)}
         onDoubleClick={(e) => {
@@ -142,16 +176,12 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
 };
 
 export default React.memo(GanttLabelRow, (prev, next) => {
-  // Only re-render if:
-  // 1. Any prop other than daysOffset changes
-  // 2. It is currently being dragged OR its dragging status changed
   const taskId = `${next.label.labelId}___${next.event.eventId}`;
   const nextIsDragging = next.draggingTask?.taskId === taskId && !!next.draggingTask?.isLabel;
   const prevIsDragging = prev.draggingTask?.taskId === taskId && !!prev.draggingTask?.isLabel;
 
   if (prevIsDragging !== nextIsDragging) return false;
   if (prev.isUpdating !== next.isUpdating) return false;
-  if (nextIsDragging) return prev.daysOffset === next.daysOffset;
   
   return (
     prev.label === next.label &&

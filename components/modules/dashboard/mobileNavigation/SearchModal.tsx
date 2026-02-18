@@ -54,13 +54,13 @@ const SearchModal = ({ isOpen, onClose }: SearchModalProps) => {
         <>
             {/* Light Glassmorphic Backdrop */}
             <div 
-                className="fixed inset-0 bg-slate-900/10 backdrop-blur-[2px] z-20 lg:hidden animate-fadeIn"
+                className="fixed inset-0 bg-slate-900/10 backdrop-blur-[2px] z-50 lg:hidden animate-fadeIn"
                 onClick={onClose}
             />
             
             <div
                 ref={modalRef}
-                className="fixed top-0 left-0 right-0 h-screen bg-white/40 backdrop-blur-2xl z-30 lg:hidden animate-slideDown overflow-hidden flex flex-col"
+                className="fixed top-0 left-0 right-0 h-screen bg-white/40 backdrop-blur-2xl z-60 lg:hidden animate-slideDown overflow-hidden flex flex-col"
             >
                 {/* Search Header Container */}
                 <div className="p-4 pt-16 flex flex-col gap-4">

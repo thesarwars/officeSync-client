@@ -80,7 +80,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
             hours = Number(militaryMatch[1]);
             minutes = Number(militaryMatch[2]);
         } else {
-            throw new Error("Invalid time format. Please use HH:MM AM/PM or HH:MM");
+            return null;
         }
 
         const date = new Date(dateStr);
@@ -91,6 +91,10 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
     const onSubmit = async (data: ReminderFormData) => {
         try {
             const triggerAt = combineDateTimeToISO(data.date, data.time);
+            if (!triggerAt) {
+                toast.error("Invalid time format. Please use HH:MM AM/PM or HH:MM");
+                return;
+            }
             // console.log(triggerAt);
             await createReminder({
                 title: data.title || "",

@@ -16,16 +16,18 @@ const formatToApiDate = (date: Date, isEnd = false) => {
   return `${y}-${m}-${d}T${isEnd ? "23:59:59.000Z" : "00:00:00.000Z"}`;
 };
 
+export const GANTT_INTERACTION_EVENT = "gantt-interaction-update";
+
 export const useGanttInteractions = (
   ganttData: GanttData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => Promise<any>,
   updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => Promise<any>,
   expandTimelineIfNeeded: (date: Date) => void,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>,
-  timelineRange: TimelineRange
+  timelineRange: TimelineRange,
+  taskMap: Map<string, any>
 ) => {
   const [draggingTask, setDraggingTask] = useState<DraggingTask | null>(null);
-  const [daysOffset, setDaysOffset] = useState(0);
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, OptimisticUpdate>>(new Map());
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   
@@ -102,7 +104,16 @@ export const useGanttInteractions = (
       
       interactionRafRef.current = requestAnimationFrame(() => {
         if (!isMounted.current) return;
-        setDaysOffset(offset);
+        
+        // Dispatch Native Event instead of setting React state
+        window.dispatchEvent(new CustomEvent(GANTT_INTERACTION_EVENT, {
+          detail: {
+            activeId: draggingTask.taskId,
+            offset: offset,
+            type: draggingTask.type,
+            isLabel: draggingTask.isLabel
+          }
+        }));
         
         const newStart = new Date(draggingTask.initialStartTime);
         const newEnd = new Date(draggingTask.initialEndTime);
@@ -276,51 +287,19 @@ export const useGanttInteractions = (
     lastSeenData.current = ganttData;
   }, [ganttData, optimisticUpdates, isMatch]);
 
-  // const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
-  //   e.stopPropagation();
-    
-  //   if (draggingTaskRef.current) return;
-
-  //   const task = isLabel 
-  //     ? projectDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
-  //     : projectDataRef.current?.tasks.find((t) => t.taskId === taskId);
-
-  //   if (!task || !scrollContainerRef.current) return;
-
-  //   const initialDraggingState: DraggingTask = {
-  //     taskId,
-  //     isLabel,
-  //     initialStartTime: normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime),
-  //     initialEndTime: normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime),
-  //     type,
-  //     startX: e.clientX,
-  //     initialScrollLeft: scrollContainerRef.current.scrollLeft,
-  //   };
-
-  //   initialTimelineStartRef.current = new Date(currentTimelineStartRef.current);
-  //   draggingTaskRef.current = initialDraggingState;
-  //   daysOffsetRef.current = 0;
-    
-  //   setDraggingTask(initialDraggingState);
-  //   setDaysOffset(0);
-
-  //   (draggingTaskRef.current as any).currentClientX = e.clientX;
-  //   startAutoScrollLoop();
-  // }, [scrollContainerRef, startAutoScrollLoop]);
+ 
 const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
   e.stopPropagation();
   
   if (draggingTaskRef.current || processingIds.has(taskId)) return;
 
-  const task = isLabel 
-    ? ganttDataRef.current?.labels.flatMap((l) => l.events.map((ev) => ({ ...ev, labelId: l.labelId, color: l.color, isLabel: true }))).find((ev) => `${ev.labelId}___${ev.eventId}` === taskId)
-    : ganttDataRef.current?.tasks.find((t) => t.taskId === taskId);
+  const task = taskMap.get(taskId);
 
   if (!task || !scrollContainerRef.current) return;
 
 
-  const start = normalizeDate(isLabel ? (task as any).activeFrom : (task as any).startTime);
-  const end = normalizeDate(isLabel ? (task as any).activeTo : (task as any).endTime);
+  const start = normalizeDate(isLabel ? (task as any).event.activeFrom : (task as any).startTime);
+  const end = normalizeDate(isLabel ? (task as any).event.activeTo : (task as any).endTime);
 
   
     if (!start || !end) {
@@ -350,11 +329,10 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
   daysOffsetRef.current = 0;
   
   setDraggingTask(initialDraggingState);
-  setDaysOffset(0);
 
   (draggingTaskRef.current as any).currentClientX = e.clientX;
   startAutoScrollLoop();
-}, [scrollContainerRef, startAutoScrollLoop, processingIds]);
+}, [scrollContainerRef, startAutoScrollLoop, processingIds, taskMap]);
   const handleMouseUp = useCallback(async () => {
     const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;
@@ -401,7 +379,6 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
     draggingTaskRef.current = null;
     daysOffsetRef.current = 0;
     setDraggingTask(null);
-    setDaysOffset(0);
     previousScrollWidth.current = 0;
     initialTimelineStartRef.current = null;
 
@@ -419,7 +396,14 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
           });
 
           if ((res as any)?.error) {
-            throw new Error((res as any).error?.data?.message || "Failed to update task");
+            const errorMsg = (res as any).error?.data?.message || "Failed to update task";
+            setOptimisticUpdates(prev => {
+              const newMap = new Map(prev);
+              newMap.delete(currentDraggingTask.taskId);
+              return newMap;
+            });
+            toast.error(errorMsg);
+            return;
           }
           if (!isMounted.current) return;
           toast.success("Task updated");
@@ -437,7 +421,14 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
           });
 
           if ((res as any)?.error) {
-            throw new Error((res as any).error?.data?.message || "Failed to update label event");
+            const errorMsg = (res as any).error?.data?.message || "Failed to update label event";
+            setOptimisticUpdates(prev => {
+              const newMap = new Map(prev);
+              newMap.delete(currentDraggingTask.taskId);
+              return newMap;
+            });
+            toast.error(errorMsg);
+            return;
           }
           if (!isMounted.current) return;
           toast.success("Label event updated");
@@ -478,7 +469,6 @@ const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: 
 
   return {
     draggingTask,
-    daysOffset,
     handleMouseDown,
     optimisticUpdates,
     processingIds,

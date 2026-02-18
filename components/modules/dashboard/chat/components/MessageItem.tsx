@@ -10,6 +10,7 @@ import { MessageResponse } from "@/types/chatType/messageType";
 import { Member } from "@/types/chatType/chatType";
 import FilePreviewModal from "./FilePreviewModal";
 import AttachmentRenderer from "@/components/shared/AttachmentRenderer";
+import { linkifyText } from "@/lib/utils/linkifyUtils";
 
 interface MessageItemProps {
     message: MessageResponse;
@@ -81,12 +82,23 @@ const MessageItem: React.FC<MessageItemProps> = ({
                         )
                     )}
                     <div className={`flex flex-col max-w-[85%] sm:max-w-[70%] ${isCurrentUser ? "items-end" : "items-start"}`}>
+                        {/* Reply Preview */}
+                        {message?.replyTo && (
+                            <div className={`mb-[-8px] px-3 py-2 pb-4 rounded-t-xl text-xs max-w-full truncate ${
+                                isCurrentUser ? "bg-blue-700/50 text-blue-50 ml-auto" : "bg-gray-100 text-gray-500"
+                            } opacity-80 scale-[0.98] origin-bottom`}>
+                                <p className="font-bold text-[10px] uppercase opacity-70">
+                                    {message?.replyTo?.senderId === message?.senderId ? "Themselves" : message?.replyTo?.sender?.displayName}
+                                </p>
+                                <p className="truncate italic">&quot;{linkifyText(message?.replyTo?.body, isCurrentUser)}&quot;</p>
+                            </div>
+                        )}
                         <div className={`flex items-center gap-2 ${isCurrentUser ? "flex-row-reverse" : "flex-row"}`}>
                             <div
-                                className={`px-3 sm:px-4 py-2 rounded-2xl ${isCurrentUser
-                                    ? "bg-[#dbeafe] text-gray-900 border border-blue-100"
-                                    : "bg-[#f3f4f6] text-gray-900 border border-gray-100"
-                                    } ${isEditing ? "ring-2 ring-blue-400" : ""}`}
+                                className={`px-3 sm:px-4 py-2.5 rounded-2xl shadow-sm relative group ${isCurrentUser
+                                    ? "bg-blue-600 text-white rounded-br-none"
+                                    : "bg-white text-gray-900 border border-gray-100 rounded-bl-none"
+                                    } ${isEditing ? "ring-2 ring-blue-400 ring-offset-2" : ""} transition-all duration-200`}
                             >
                                 {/* Attachments */}
                                 {((message?.attachments && message?.attachments?.length > 0) || message?.metadata?.uploadingFiles) && (
@@ -131,10 +143,30 @@ const MessageItem: React.FC<MessageItemProps> = ({
                                         ))}
                                     </div>
                                 )}
-                                <p className="text-sm break-words whitespace-pre-wrap">
-                                    {message?.body}
-                                    {message?.isEdited && <span className="text-[10px] text-gray-400 ml-1">(edited)</span>}
+                                <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
+                                    {linkifyText(message?.body, isCurrentUser)}
                                 </p>
+                                
+                                {message?.isEdited && (
+                                    <span className={`text-[9px] mt-1 block opacity-60 text-right ${isCurrentUser ? "text-blue-100" : "text-gray-400"}`}>
+                                        (edited)
+                                    </span>
+                                )}
+
+                                <div className={`flex items-center gap-1 mt-1 ${isCurrentUser ? "justify-end opacity-70" : "justify-start opacity-50"}`}>
+                                    <span className="text-[9px]">
+                                        {new Date(message?.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </span>
+                                    {isCurrentUser && (
+                                        message.readByInfo?.isReadByAll ? (
+                                            <BsCheckAll className="w-3.5 h-3.5 text-blue-300" />
+                                        ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
+                                            <BsCheckAll className="w-3.5 h-3.5 text-white/70" />
+                                        ) : (
+                                            <MdOutlineCheck className="w-3.5 h-3.5 text-white/70" />
+                                        )
+                                    )}
+                                </div>
                             </div>
 
                             <div className={`flex items-center gap-1 ${isCurrentUser ? "flex-row-reverse" : "flex-row"} transition-all duration-200 ${showDropdownId === message?.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
@@ -206,20 +238,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
                             </div>
                         </div>
                     
-                        {isCurrentUser && (
-                            <div className="flex items-center gap-1 mt-0.5">
-                                <span className="text-[10px] text-gray-400">
-                                    {new Date(message?.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </span>
-                                {message.readByInfo?.isReadByAll ? (
-                                    <BsCheckAll className="w-4 h-4 text-blue-500" />
-                                ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
-                                    <BsCheckAll className="w-4 h-4 text-gray-400" />
-                                ) : (
-                                    <MdOutlineCheck className="w-4 h-4 text-gray-400" />
-                                )}
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>

@@ -14,6 +14,8 @@ import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTr
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
 import { AiOutlineDash } from "react-icons/ai";
 import { useProjectData } from "./ProjectDataContext";
+import { Eye } from "lucide-react";
+import Link from "next/link";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -99,9 +101,19 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
               {project?.name}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <TasksSVGComponent />
-            <span className="text-sm text-gray-600">{tasksCount}</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <TasksSVGComponent />
+              <span className="text-sm text-gray-600">{tasksCount}</span>
+            </div>
+            <Link 
+              href={`/project/${project.id}`}
+              className="p-1 hover:bg-blue-50 rounded-md transition-colors text-gray-400 hover:text-blue-600"
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()} // Prevent drag when clicking link
+            >
+              <Eye size={16} />
+            </Link>
           </div>
         </div>
 

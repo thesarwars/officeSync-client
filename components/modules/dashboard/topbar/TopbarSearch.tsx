@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import useDebounce from "@/hooks/useDebounce";
 import GlobalSearchResult from "../GlobalSearchResult";
 
@@ -34,7 +34,7 @@ export const TopbarSearch = () => {
         <input
           type="text"
           placeholder="Search projects, tasks..."
-          className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+          className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent pr-2"
           value={searchQuery}
           onChange={(e) => {
             setSearchQuery(e.target.value);
@@ -42,6 +42,18 @@ export const TopbarSearch = () => {
           }}
           onFocus={() => setShowSearchResults(true)}
         />
+        {searchQuery && (
+          <button
+            onClick={() => {
+              setSearchQuery("");
+              setShowSearchResults(false);
+            }}
+            className="p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
+            aria-label="Clear search"
+          >
+            <X size={16} />
+          </button>
+        )}
       </div>
 
       {showSearchResults && debouncedSearch && (

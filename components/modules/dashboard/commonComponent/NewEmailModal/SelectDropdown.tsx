@@ -121,7 +121,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
       <button
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`md:w-[275px] w-full h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white transition-colors ${
+        className={`w-full h-[52px] p-3.5 rounded-lg border border-gray-200 flex items-center justify-between bg-white transition-colors ${
           disabled ? "cursor-not-allowed opacity-70" : "hover:bg-gray-50"
         }`}
       >
@@ -135,7 +135,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute top-full mt-1 w-[275px] shadow-lg p-3.5 rounded-lg border border-gray-200 bg-white z-50">
+        <div className="absolute top-full mt-1 w-full min-w-[200px] shadow-lg p-3.5 rounded-lg border border-gray-200 bg-white z-50">
           {type !== "reminder" && (
             <>
               {/* <div className="flex items-center gap-2 pb-3 border-b border-gray-100 mb-3 cursor-pointer hover:text-blue-600 text-gray-700">

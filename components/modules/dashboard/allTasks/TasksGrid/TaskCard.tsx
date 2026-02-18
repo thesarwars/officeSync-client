@@ -11,6 +11,8 @@ import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWo
 import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
 import { useTaskData } from "../TaskDataContext";
 import { AiOutlineDash } from "react-icons/ai";
+import { Eye } from "lucide-react";
+import Link from "next/link";
 
 interface TaskCardProps {
   task: Task;
@@ -28,6 +30,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
 
   const { attributes, listeners, setNodeRef, transform, isDragging: isDraggingSource } = useDraggable({
     id: task.id,
+    data: { task },
     disabled: isMoving,
   });
 
@@ -83,11 +86,21 @@ const TaskCard: React.FC<TaskCardProps> = ({
             </div>
             <p className="text-sm text-gray-950 font-medium line-clamp-1">{task?.name}</p>
           </div>
-          <div className="flex items-center gap-1">
-            <TasksSVGComponent />
-            <span className="text-sm text-gray-600 font-medium">
-              {task?.subTaskCount || 0}
-            </span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <TasksSVGComponent />
+              <span className="text-sm text-gray-600 font-medium">
+                {task?.subTaskCount || 0}
+              </span>
+            </div>
+            <Link 
+              href={`/task/${task.id}`}
+              className="p-1 hover:bg-blue-50 rounded-md transition-colors text-gray-400 hover:text-blue-600"
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()} // Prevent drag when clicking link
+            >
+              <Eye size={16} />
+            </Link>
           </div>
         </div>
 

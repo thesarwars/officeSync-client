@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -14,7 +14,6 @@ import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import { toast } from "sonner";
 import { useTaskData } from "../TaskDataContext";
-import { useMemo } from "react";
 
 interface TaskBoardProps {
   statuses: TaskStatus[];
@@ -32,21 +31,15 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
   sortOrder, 
   priorityFilter 
 }) => {
-  const { tasksByStatus, moveTask, setMovingState } = useTaskData();
+  const { moveTask, setMovingState } = useTaskData();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [updateTask] = useUpdateTaskMutation();
 
-  const allTasks = useMemo(() => {
-    return Object.values(tasksByStatus).flatMap(s => s.data);
-  }, [tasksByStatus]);
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveTask((event.active.data.current as { task: Task })?.task || null);
+  }, []);
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const { active } = event;
-    const task = allTasks.find((p) => p.id === active.id);
-    setActiveTask(task || null);
-  };
-
-  const handleDragEnd = async (event: DragEndEvent) => {
+  const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
 
     if (!over) {
@@ -55,56 +48,55 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
     }
 
     const taskId = active.id as string;
-    const newStatusId = over.id as string;
-    const oldStatusId = activeTask?.status?.id;
+    const overId = over.id as string;
 
-    if (newStatusId === oldStatusId) {
-      setActiveTask(null);
-      return;
-    }
+    const newStatus = statuses?.find(s => s.id === overId || s.name === overId);
+    
+    if (newStatus && activeTask && activeTask.status?.id !== newStatus.id) {
+      const fromStatusId = activeTask.status?.id || "";
+      const fromStatusName = activeTask.status?.name || "";
+      const fromStatusColor = activeTask.status?.color || "";
+      const toStatusId = newStatus.id;
 
-    // Context-based Optimistic Update
-    moveTask(taskId, oldStatusId!, newStatusId, { 
-      sortBy, 
-      sortOrder, 
-      priority: priorityFilter 
-    });
-    setMovingState(taskId, true);
+      // Optimistic Update
+      moveTask(taskId, fromStatusId, toStatusId, newStatus.name, newStatus.color, { 
+        sortBy, 
+        sortOrder, 
+        priority: priorityFilter 
+      });
+      setMovingState(taskId, true);
 
-    try {
-      const result = await updateTask({ id: taskId, data: { statusId: newStatusId } }).unwrap();
-      const responseStatusId = result?.data?.status?.id || result?.statusId;
-      
-      if (responseStatusId && responseStatusId !== newStatusId) {
-        // Rollback context
-        if (oldStatusId) {
-          moveTask(taskId, newStatusId, oldStatusId, { 
+      try {
+        const result = await updateTask({ id: taskId, data: { statusId: toStatusId } }).unwrap();
+        const responseStatusId = result?.data?.statusId || result?.data?.status?.id || result?.statusId;
+        
+        if (responseStatusId && responseStatusId !== toStatusId) {
+          // Rollback context
+          moveTask(taskId, toStatusId, fromStatusId, fromStatusName, fromStatusColor, { 
             sortBy, 
             sortOrder, 
             priority: priorityFilter 
           });
+          toast.warning("Failed to update task status: Status mismatch");
+        } else {
+          toast.success("Task status updated");
         }
-        toast.warning("Failed to update task status: Status mismatch");
-      } else {
-        toast.success("Task status updated");
-      }
-    } catch (err) {
-      console.error("Failed to update task status:", err);
-      toast.error("Failed to update task status");
-      // Rollback context
-      if (oldStatusId) {
-        moveTask(taskId, newStatusId, oldStatusId, { 
+      } catch (err) {
+        console.error("Failed to update task status:", err);
+        toast.error("Failed to update task status");
+        // Rollback context
+        moveTask(taskId, toStatusId, fromStatusId, fromStatusName, fromStatusColor, { 
           sortBy, 
           sortOrder, 
           priority: priorityFilter 
         });
+      } finally {
+        setMovingState(taskId, false);
       }
-    } finally {
-      setMovingState(taskId, false);
     }
 
     setActiveTask(null);
-  };
+  }, [statuses, activeTask, updateTask, moveTask, setMovingState, sortBy, sortOrder, priorityFilter]);
 
   const getBorderColor = (color: string) => {
     return { borderTopColor: color };

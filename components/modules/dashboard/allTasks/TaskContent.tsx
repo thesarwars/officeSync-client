@@ -103,9 +103,12 @@ const TaskContentInternal = ({
     return updateLabelEvent({ ...params, id: selectedTaskId });
   }, [selectedTaskId, updateLabelEvent]);
 
-  const handleDeleteLabelEvent = useCallback((params: any) => {
-    if (!selectedTaskId) return Promise.reject("No task selected");
-    return deleteLabelEvent({ ...params });
+  const handleDeleteLabelEvent = useCallback(async (params: any) => {
+    if (!selectedTaskId) {
+      console.warn("No task selected for label event deletion");
+      return; // Silently return instead of throwing to prevent UI breaks
+    }
+    await deleteLabelEvent({ ...params }).unwrap();
   }, [selectedTaskId, deleteLabelEvent]);
 
   const isOurData = ganttApiData?.tasks?.[0]?.taskId === selectedTaskId;

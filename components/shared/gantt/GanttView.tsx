@@ -1,22 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
-import { GanttLabel, GanttLabelEvent } from "./types";
-import { getLibraryIcon } from "../Icons/libraryIcons";
-import { IoClose, IoTrashOutline, IoCalendarOutline } from "react-icons/io5";
+import { IoClose } from "react-icons/io5";
 import GanttHeader from "./components/GanttHeader";
-import GanttGrid from "./components/GanttGrid";
-import GanttTaskRow from "./components/GanttTaskRow";
-import GanttLabelRow from "./components/GanttLabelRow";
+import GanttChartBody from "./components/GanttChartBody";
+import GanttModals, { GanttModalsRef } from "./components/GanttModals";
 
 const formatFullDate = (date: string | Date | null | undefined) => {
   if (!date) return "Invalid Date";
   let d: Date;
   if (typeof date === 'string') {
-    // If it's a date-only string (no 'T'), force it to local midnight
     if (!date.includes('T')) {
       d = new Date(date + 'T00:00:00');
     } else {
@@ -26,8 +22,13 @@ const formatFullDate = (date: string | Date | null | undefined) => {
     d = new Date(date);
   }
   if (isNaN(d.getTime())) return "Invalid Date";
-  return d.toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' });
+  return d.toLocaleString(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 };
+
+const ROW_HEIGHT = 44;
+const OVERSCAN_ROWS = 20; // Increased from 5 to 20 for larger re-render-free buffer
+const ROW_THRESHOLD = 440; // Only re-render every 10 rows (44 * 10)
+const COL_THRESHOLD = 440; // Only re-render every 10 columns (44 * 10)
 
 const GanttView: React.FC<GanttViewProps> = ({
   ganttData,
@@ -40,19 +41,26 @@ const GanttView: React.FC<GanttViewProps> = ({
   isLoading,
   error,
 }) => {
+  // const renderCountRef = useRef(0);
 
-// const parentRenderCount = useRef(0);
-//   parentRenderCount.current++;
-//   console.log(`%c >>> GanttView (Parent) Render Count: ${parentRenderCount.current}`, "color: blue; font-size: 14px;");
+  // Debug: Track render count using useEffect (proper React pattern)
+  // useEffect(() => {
+  //   renderCountRef.current++;
+  //   console.log(`%c >>> GanttView (Parent) Render Count: ${renderCountRef.current}`, "color: blue; font-size: 14px;");
+  // });
 
-  const [selectedEventForDetail, setSelectedEventForDetail] = React.useState<{ label: GanttLabel; event: GanttLabelEvent } | null>(null);
-  const [selectedTaskForDetail, setSelectedTaskForDetail] = React.useState<any | null>(null);
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  
+  const [scrollTop, setScrollTop] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(800);
+  
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
+  const modalsRef = useRef<GanttModalsRef>(null);
   const scrollRafRef = useRef<number | null>(null);
+  const lastScrollToToday = useRef(false);
   
-  // Use external scroll ref if provided, otherwise use internal ref
   const activeScrollRef = externalScrollRef || scrollContainerRef;
 
   const {
@@ -63,9 +71,35 @@ const GanttView: React.FC<GanttViewProps> = ({
     expandTimelineIfNeeded,
   } = useGanttTimeline(ganttData, viewMode);
 
+  // Step 6: Data Normalization (O(1) lookups and pre-flattening)
+  const { flattenedRows, taskMap } = useMemo(() => {
+    if (!ganttData) return { flattenedRows: [] as any[], taskMap: new Map<string, any>() };
+    
+    const map = new Map<string, any>();
+    const projectRow = { type: 'project' as const, data: ganttData.project };
+    
+    const taskRows = (ganttData.tasks || []).map(t => {
+      map.set(t.taskId, t);
+      return { type: 'task' as const, data: t };
+    });
+    
+    const labelRows = (ganttData.labels || []).flatMap(label => 
+      (label.events || []).map(event => {
+        const uniqueId = `${label.labelId}___${event.eventId}`;
+        const eventItem = { label, event };
+        map.set(uniqueId, eventItem);
+        return { type: 'labelEvent' as const, data: eventItem };
+      })
+    );
+    
+    return {
+      flattenedRows: [projectRow, ...taskRows, ...labelRows],
+      taskMap: map
+    };
+  }, [ganttData]);
+
   const {
     draggingTask,
-    daysOffset,
     handleMouseDown,
     optimisticUpdates,
     processingIds,
@@ -75,70 +109,133 @@ const GanttView: React.FC<GanttViewProps> = ({
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
     activeScrollRef,
-    { start: timelineRange.start, end: timelineRange.end }
+    { start: timelineRange.start, end: timelineRange.end },
+    taskMap // Pass the O(1) lookup map
   );
 
   useEffect(() => {
     const container = activeScrollRef.current;
     if (!container) return;
 
+    let scrollUpdateTimeout: NodeJS.Timeout | null = null;
+    
+    // Use refs for "Last State Passed to Parent" to avoid re-renders just for tracking
+    const lastReportedTop = { current: 0 };
+    const lastReportedLeft = { current: 0 };
+
     const handleScroll = () => {
-      const scrollLeft = container.scrollLeft;
+      const currentScrollLeft = container.scrollLeft;
+      const currentScrollTop = container.scrollTop;
       
+      // 1. SILENT SYNC: Header scrolling is handled directly on DOM for 120fps smoothness
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
       }
       
       scrollRafRef.current = requestAnimationFrame(() => {
         if (headerScrollRef.current) {
-          headerScrollRef.current.scrollLeft = scrollLeft;
+          headerScrollRef.current.scrollLeft = currentScrollLeft;
         }
         scrollRafRef.current = null;
       });
+
+      // 2. THRESHOLDED VIRTUALIZATION: Only trigger React render if we crossed a row/column
+      const topDiff = Math.abs(currentScrollTop - lastReportedTop.current);
+      const leftDiff = Math.abs(currentScrollLeft - lastReportedLeft.current);
+
+      if (topDiff >= ROW_THRESHOLD || leftDiff >= COL_THRESHOLD) {
+        lastReportedTop.current = currentScrollTop;
+        lastReportedLeft.current = currentScrollLeft;
+        
+        // Use functional updates to ensure we're using latest state without adding to deps
+        setScrollTop(currentScrollTop);
+        setScrollLeft(currentScrollLeft);
+        
+        if (scrollUpdateTimeout) {
+          clearTimeout(scrollUpdateTimeout);
+          scrollUpdateTimeout = null;
+        }
+      } else {
+        // 3. FINAL SYNC: Ensure we catch the "stop" position after scrolling ends
+        if (scrollUpdateTimeout) {
+          clearTimeout(scrollUpdateTimeout);
+        }
+        
+        scrollUpdateTimeout = setTimeout(() => {
+          if (container.scrollTop !== lastReportedTop.current || container.scrollLeft !== lastReportedLeft.current) {
+            lastReportedTop.current = container.scrollTop;
+            lastReportedLeft.current = container.scrollLeft;
+            setScrollTop(container.scrollTop);
+            setScrollLeft(container.scrollLeft);
+          }
+          scrollUpdateTimeout = null;
+        }, 150); // Debounce final sync
+      }
     };
 
-    container.addEventListener("scroll", handleScroll);
+    const handleResize = () => {
+      setViewportWidth(container.clientWidth);
+      setViewportHeight(container.clientHeight);
+    };
+
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize);
+    
+    // Initial size
+    setViewportWidth(container.clientWidth);
+    setViewportHeight(container.clientHeight);
+
     return () => {
       container.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
+      }
+      if (scrollUpdateTimeout) {
+        clearTimeout(scrollUpdateTimeout);
       }
     };
   }, [activeScrollRef]);
 
-  const lastScrollToToday = useRef(false);
-
   useEffect(() => {
-    // Only scroll if scrollToToday transitioned from false to true OR if it's true on record change
     if (scrollToToday && !lastScrollToToday.current && activeScrollRef.current) {
-        const today = new Date();
-        const left = getPosition(today) - 400;
-        activeScrollRef.current.scrollLeft = Math.max(0, left);
+      const todayPos = getPosition(new Date());
+      activeScrollRef.current.scrollLeft = todayPos - 100;
     }
     lastScrollToToday.current = scrollToToday;
   }, [scrollToToday, getPosition, activeScrollRef]);
 
+  const visibleRange = useMemo(() => {
+    const startRow = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN_ROWS);
+    const endRow = Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN_ROWS;
+    return { start: startRow, end: endRow };
+  }, [scrollTop, viewportHeight]);
 
   const projectBarStyle = useMemo(() => {
-    if (!ganttData) return {};
-    const start = ganttData.project.startDate || new Date();
-    const end = ganttData.project.endDate || new Date();
-    const color = ganttData.project.status?.color || '#3B82F6';
+    const projectColor = ganttData?.project?.status?.color || ganttData?.project?.color || '#3b82f6';
     return {
-      left: `${getPosition(start)}px`,
-      width: `${Math.max(100, (getPosition(end) - getPosition(start)) + 44)}px`,
-      backgroundColor: `${color}15`,
-      borderColor: color,
-      zIndex: 5,
+      left: `${getPosition(ganttData?.project?.startTime || ganttData?.project?.startDate || new Date())}px`,
+      width: `${(Math.abs(new Date(ganttData?.project?.endTime || ganttData?.project?.endDate || new Date()).getTime() - new Date(ganttData?.project?.startTime || ganttData?.project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24) + 1) * 44}px`,
+      backgroundColor: `${projectColor}10`,
+      borderColor: `${projectColor}30`
     };
   }, [ganttData, getPosition]);
 
-  const projectTitleStyle = useMemo(() => {
-    if (!ganttData) return {};
-    return { color: ganttData.project.status?.color || '#3B82F6' };
-  }, [ganttData]);
+  const projectTitleStyle = useMemo(() => ({ 
+    color: ganttData?.project?.status?.color || ganttData?.project?.color || '#3b82f6'
+  }), [ganttData?.project?.status?.color, ganttData?.project?.color]);
 
-
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 bg-red-50 rounded-xl border border-red-100 p-8 text-center">
+        <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
+          <IoClose className="w-6 h-6 text-red-600" />
+        </div>
+        <h3 className="text-lg font-bold text-red-900 mb-2">Failed to load Gantt chart</h3>
+        <p className="text-red-600 max-w-md">{String(error)}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">
@@ -146,91 +243,40 @@ const GanttView: React.FC<GanttViewProps> = ({
         timelineDates={timelineDates}
         timelineMonths={timelineMonths}
         headerScrollRef={headerScrollRef}
+        scrollLeft={scrollLeft}
+        viewportWidth={viewportWidth}
       />
 
       <div 
         ref={activeScrollRef}
         className="flex-1 relative overflow-auto scrollbar-thin"
       >
-        {/* Loading Overlay */}
         {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[1px] z-50 transition-all pointer-events-none">
-            <div className="flex flex-col items-center gap-3 bg-white/80 p-4 rounded-xl shadow-lg border border-gray-100">
-              <div className="w-8 h-8 border-[3px] border-blue-500 border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm text-gray-600 font-semibold">Updating Gantt data...</span>
-            </div>
-          </div>
-        )}
-
-        {/* Error State */}
-        {!!error && !ganttData && (
-          <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none z-40">
-            <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg border border-red-100 shadow-sm text-sm pointer-events-auto">
-              Error loading Gantt data. Please try again.
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-50 flex items-center justify-center transition-all duration-300">
+            <div className="flex flex-col items-center gap-3 bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
+              <div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" />
+              <span className="text-sm font-bold text-gray-600 animate-pulse">Loading Timeline...</span>
             </div>
           </div>
         )}
 
         {ganttData ? (
-            <div className="relative pt-0 pb-20" style={{ width: `${timelineDates?.length * 44}px` }}>
-                <GanttGrid timelineDates={timelineDates} />
-                {/* Project Row */}
-                <div className="h-[44px] relative flex items-center">
-                    <div 
-                        className="absolute h-[36px] rounded-lg border flex items-center px-4 shadow-sm transition-all"
-                        style={projectBarStyle}
-                    >
-                        <span className="text-sm font-semibold truncate" style={projectTitleStyle}>
-                            {ganttData?.project?.name}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Task Rows */}
-                {ganttData?.tasks?.length > 0 ? (
-                  ganttData?.tasks?.map((task: any) => (
-                      <GanttTaskRow 
-                          key={task?.taskId}
-                          task={task}
-                          isDragging={draggingTask?.taskId === task?.taskId && !draggingTask?.isLabel}
-                          isUpdating={processingIds.has(task?.taskId)}
-                          daysOffset={draggingTask?.taskId === task?.taskId ? daysOffset : 0}
-                          draggingType={draggingTask?.taskId === task?.taskId ? draggingTask?.type : null}
-                          getPosition={getPosition}
-                          handleMouseDown={handleMouseDown}
-                          onDoubleClick={(t) => setSelectedTaskForDetail(t)}
-                          optimisticUpdate={optimisticUpdates.get(task?.taskId)}
-                      />
-                  ))
-                ) : ganttData?.labels?.length === 0 ? (
-                  <div className="h-40 flex items-center justify-center sticky left-0 right-0 w-full pointer-events-none">
-                    <div className="bg-white/80 backdrop-blur-sm px-6 py-3 rounded-xl border border-gray-100 shadow-sm">
-                      <span className="text-gray-500 text-sm font-medium italic">No tasks or label events available</span>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Label Event Rows */}
-                {ganttData?.labels?.flatMap((label: any) => 
-                    label?.events?.map((event: any) => {
-                        const uniqueId = `${label?.labelId}___${event?.eventId}`;
-                        return (
-                            <GanttLabelRow 
-                                key={uniqueId}
-                                label={label}
-                                event={event}
-                                draggingTask={draggingTask}
-                                isUpdating={processingIds.has(uniqueId)}
-                                daysOffset={draggingTask?.taskId === uniqueId ? daysOffset : 0}
-                                getPosition={getPosition}
-                                handleMouseDown={handleMouseDown}
-                                onDetailOpen={(l, e) => setSelectedEventForDetail({ label: l, event: e })}
-                                optimisticUpdate={optimisticUpdates.get(uniqueId)}
-                            />
-                        );
-                    })
-                )}
-            </div>
+          <GanttChartBody 
+            flattenedRows={flattenedRows}
+            timelineDates={timelineDates}
+            getPosition={getPosition}
+            handleMouseDown={handleMouseDown as any}
+            draggingTask={draggingTask}
+            processingIds={processingIds}
+            optimisticUpdates={optimisticUpdates}
+            setSelectedTaskForDetail={(task) => modalsRef.current?.openTaskDetail(task)}
+            setSelectedEventForDetail={(detail) => modalsRef.current?.openEventDetail(detail.label, detail.event)}
+            projectBarStyle={projectBarStyle}
+            projectTitleStyle={projectTitleStyle}
+            rowHeight={ROW_HEIGHT}
+            visibleRange={visibleRange}
+            minHeight={viewportHeight}
+          />
         ) : (
             <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
                 <span className="text-gray-400 text-sm bg-white/80 px-4 py-2 rounded-full shadow-sm">
@@ -240,180 +286,12 @@ const GanttView: React.FC<GanttViewProps> = ({
         )}
       </div>
  
-      {/* Label Event Detail Modal */}
-      {selectedEventForDetail && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
-          <div 
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
-              <h3 className="text-lg font-bold text-gray-900">Event Details</h3>
-              <button 
-                onClick={() => setSelectedEventForDetail(null)}
-                className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
-              >
-                <IoClose className="w-5 h-5" />
-              </button>
-            </div>
- 
-            {/* Content */}
-            <div className="p-6 space-y-5">
-              <div className="flex items-center gap-4">
-                <div 
-                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
-                  style={{ backgroundColor: selectedEventForDetail?.label?.color }}
-                >
-                  {(() => {
-                    const Icon = selectedEventForDetail?.label?.icon ? getLibraryIcon(selectedEventForDetail?.label?.icon) : null;
-                    return Icon ? React.createElement(Icon, { className: "w-7 h-7", color: "white" }) : <div className="w-3 h-3 rounded-full bg-white" />;
-                  })()}
-                </div>
-                <div>
-                  <p className="text-sm text-gray-400 font-medium">Label</p>
-                  <p className="text-lg font-bold text-gray-900 leading-tight">
-                    {selectedEventForDetail?.label?.name}
-                  </p>
-                </div>
-              </div>
- 
-              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <IoCalendarOutline className="w-5 h-5 text-blue-500" />
-                  <div>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active From</p>
-                    <p className="text-sm font-semibold text-gray-700">
-                   {formatFullDate(selectedEventForDetail?.event?.activeFrom)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <IoCalendarOutline className="w-5 h-5 text-orange-500" />
-                  <div>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Active To</p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {formatFullDate(selectedEventForDetail?.event?.activeTo)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
- 
-            {/* Footer */}
-            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex gap-3">
-              <button
-                disabled={isDeleting}
-                onClick={() => setSelectedEventForDetail(null)}
-                className="flex-1 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all shadow-sm disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={isDeleting}
-                onClick={async () => {
-                  if (!ganttData) return;
-                  setIsDeleting(true);
-                  try {
-                    await onDeleteLabelEvent?.({
-                      id: ganttData?.project?.id,
-                      labelId: selectedEventForDetail?.label?.labelId,
-                      eventId: selectedEventForDetail?.event?.eventId
-                    });
-                    setSelectedEventForDetail(null);
-                  } finally {
-                    setIsDeleting(false);
-                  }
-                }}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-md shadow-red-200 disabled:opacity-70"
-              >
-                {isDeleting ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <IoTrashOutline className="w-4 h-4" />
-                    <span>Delete</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Task Detail Modal (Read-Only) */}
-      {selectedTaskForDetail && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
-          <div 
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
-              <h3 className="text-lg font-bold text-gray-900">Task Details</h3>
-              <button 
-                onClick={() => setSelectedTaskForDetail(null)}
-                className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
-              >
-                <IoClose className="w-5 h-5" />
-              </button>
-            </div>
- 
-            {/* Content */}
-            <div className="p-6 space-y-5">
-              <div className="flex items-center gap-4">
-                <div 
-                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
-                  style={{ backgroundColor: selectedTaskForDetail?.color }}
-                >
-                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-400 font-medium">Task</p>
-                  <p className="text-lg font-bold text-gray-900 leading-tight">
-                    {selectedTaskForDetail?.name}
-                  </p>
-                </div>
-              </div>
- 
-              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <IoCalendarOutline className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Start Date</p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {formatFullDate(selectedTaskForDetail?.startTime)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
-                    <IoCalendarOutline className="w-4 h-4 text-orange-600" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">End Date</p>
-                    <p className="text-sm font-semibold text-gray-700">
-                      {formatFullDate(selectedTaskForDetail?.endTime)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
- 
-            {/* Footer */}
-            <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex">
-              <button
-                onClick={() => setSelectedTaskForDetail(null)}
-                className="w-full px-4 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all shadow-sm"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <GanttModals 
+        ref={modalsRef}
+        ganttData={ganttData || undefined}
+        onDeleteLabelEvent={onDeleteLabelEvent}
+        formatFullDate={formatFullDate}
+      />
     </div>
   );
 };

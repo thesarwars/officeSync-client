@@ -13,6 +13,13 @@ export interface DraggingTask {
   initialScrollLeft: number;
 }
 
+export interface GanttInteractionUpdate {
+  activeId: string;
+  offset: number;
+  type: "move" | "resize-start" | "resize-end";
+  isLabel?: boolean;
+}
+
 export interface GanttTask {
   taskId: string;
   name: string;
@@ -41,6 +48,9 @@ export interface GanttData {
     name: string;
     startDate?: string;
     endDate?: string;
+    startTime?: string | Date;
+    endTime?: string | Date;
+    color?: string;
     status?: {
       color: string;
     };
@@ -56,7 +66,7 @@ export interface GanttViewProps {
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
   onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
   onUpdateLabelEvent?: (params: { id: string; labelId: string; eventId: string; data: { activeFrom: string; activeTo: string } }) => Promise<unknown>;
-  onDeleteLabelEvent?: (params: { id: string; labelId: string; eventId: string }) => Promise<unknown>;
+  onDeleteLabelEvent?: (params: { id: string; labelId: string; eventId: string }) => Promise<void>;
   isLoading?: boolean;
   error?: unknown;
 }

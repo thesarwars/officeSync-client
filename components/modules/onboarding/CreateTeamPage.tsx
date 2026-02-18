@@ -75,7 +75,8 @@ const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
 
         
       if (!res || res.success === false) {
-        throw new Error(res?.message || "Failed to create team.");
+        toast.error(res?.message || "Failed to create team.");
+        return;
       }
       toast.success("Team created successfully!");
       router.push("/onboarding/invite");

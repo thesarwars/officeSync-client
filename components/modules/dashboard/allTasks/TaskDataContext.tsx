@@ -14,7 +14,7 @@ interface TaskDataContextType {
   tasksByStatus: Record<string, StatusTasks>;
   setTasks: (statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
   syncGlobalTasks: (tasks: Task[]) => void;
-  moveTask: (taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => void;
+  moveTask: (taskId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => void;
   removeTask: (taskId: string, statusId: string) => void;
   addTask: (task: Task) => void;
   movingTaskIds: Set<string>;
@@ -115,7 +115,7 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
-  const moveTask = useCallback((taskId: string, fromStatusId: string, toStatusId: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => {
+  const moveTask = useCallback((taskId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => {
     setTasksByStatus((prev) => {
       const newMap = { ...prev };
       let taskToMove: Task | undefined;
@@ -133,12 +133,12 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       const updatedTask = {
         ...taskToMove,
-        status: { ...taskToMove.status!, id: toStatusId }
+        status: { ...taskToMove.status!, id: toStatusId, name: toStatusName, color: toStatusColor }
       };
 
       Object.keys(newMap).forEach(key => {
         const currentBucket = newMap[key];
-        const isAllTasks = key.includes("all-");
+        const isAllTasks = key.startsWith("all-");
         const isSourceStatus = key.startsWith(`${fromStatusId}-`);
         const isTargetStatus = key.startsWith(`${toStatusId}-`);
 

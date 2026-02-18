@@ -129,7 +129,7 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // Now update all buckets
       Object.keys(newMap).forEach(key => {
         const currentBucket = newMap[key];
-        const isAllProjects = key.includes("all-");
+        const isAllProjects = key.startsWith("all-");
         const isSourceStatus = key.startsWith(`${fromStatusId}-`);
         const isTargetStatus = key.startsWith(`${toStatusId}-`);
 

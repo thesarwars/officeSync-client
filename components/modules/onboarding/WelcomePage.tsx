@@ -76,14 +76,12 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
         return;
       }
 
-      if (res?.data?.success) {
+      if (res?.data?.success || res?.success) {
         dispatch(removeTeamId());
-          
-      if (!res || res.success === false) {
-        throw new Error(res?.message || "Failed to start trial.");
-      }
         toast.success("Welcome aboard! Trial started.");
         router.push("/"); // Redirect to dashboard or home
+      } else {
+        toast.error(res?.message || "Failed to start trial.");
       }
     } catch (error: any) {
       console.error("Start trial error:", error);

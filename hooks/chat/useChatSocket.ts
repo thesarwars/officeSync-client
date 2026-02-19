@@ -12,7 +12,7 @@ interface UseChatSocketProps {
     isConnected: boolean;
     chatId: string | null;
     currentUserId: string;
-    allMessagesRef: React.MutableRefObject<MessageResponse[]>;
+    allMessagesRef: React.RefObject<MessageResponse[]>;
     setRealtimeMessages: React.Dispatch<React.SetStateAction<MessageResponse[]>>;
     removeMessage: (messageId: string) => void;
 }

@@ -110,7 +110,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
             )}
 
             {/* File Previews */}
-            {selectedFiles.length > 0 && (
+            {selectedFiles?.length > 0 && (
                 <div className="mb-3">
                     <FilePreview files={selectedFiles} onRemove={removeFile} />
                 </div>
@@ -174,9 +174,9 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
 
                 <button
                     onClick={handleSend}
-                    disabled={(!messageText.trim() && selectedFiles.length === 0) || isSending}
+                    disabled={(!messageText.trim() && selectedFiles?.length === 0) || isSending}
                     className={`p-3 rounded-full transition-all shadow-lg active:scale-90 flex items-center justify-center min-w-[48px] min-h-[48px] ${
-                        (!messageText.trim() && selectedFiles.length === 0) || isSending
+                        (!messageText.trim() && selectedFiles?.length === 0) || isSending
                             ? "bg-gray-200 text-gray-400 shadow-none"
                             : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-blue-200"
                     }`}

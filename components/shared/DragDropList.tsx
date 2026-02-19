@@ -59,22 +59,22 @@ function DragDropList<T extends DragDropItem>({
       order: index + 1,
     }));
 
-    console.log(
-      "Before reorder:",
-      items.map((item) => ({
-        id: item.id,
-        name: item.name || item.id,
-        order: item.order,
-      }))
-    );
-    console.log(
-      "After reorder:",
-      reorderedItems.map((item) => ({
-        id: item.id,
-        name: item.name || item.id,
-        order: item.order,
-      }))
-    );
+    // console.log(
+    //   "Before reorder:",
+    //   items.map((item) => ({
+    //     id: item.id,
+    //     name: item.name || item.id,
+    //     order: item.order,
+    //   }))
+    // );
+    // console.log(
+    //   "After reorder:",
+    //   reorderedItems.map((item) => ({
+    //     id: item.id,
+    //     name: item.name || item.id,
+    //     order: item.order,
+    //   }))
+    // );
 
     onReorder(reorderedItems);
     setDraggedItem(null);
@@ -83,9 +83,9 @@ function DragDropList<T extends DragDropItem>({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      {items.map((item, index) => (
+      {items?.map((item, index) => (
         <div
-          key={item.id}
+          key={item?.id}
           draggable
           onDragStart={(e) => handleDragStart(e, item)}
           onDragOver={(e) => handleDragOver(e, index)}

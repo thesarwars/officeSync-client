@@ -25,8 +25,8 @@ const NoNewTasksCard = memo<NoNewTasksCardProps>(({
   isLoading 
 }) => {
   // Use status.name !== "Done" to identify active tasks
-  const activeTasks = tasks.filter((task) => task.status?.name !== "Done");
-  const hasActiveTasks = activeTasks.length > 0;
+  const activeTasks = tasks?.filter((task) => task?.status?.name !== "Done");
+  const hasActiveTasks = activeTasks?.length > 0;
 
   if (isLoading) {
     return (
@@ -59,13 +59,13 @@ const NoNewTasksCard = memo<NoNewTasksCardProps>(({
         <h3 className={`font-semibold text-base mb-0.5 ${
           hasActiveTasks ? "text-blue-900" : "text-green-900"
         }`}>
-          {hasActiveTasks ? `${activeTasks.length} Active Tasks` : "No new tasks"}
+          {hasActiveTasks ? `${activeTasks?.length} Active Tasks` : "No new tasks"}
         </h3>
         <p className={`text-sm truncate ${
           hasActiveTasks ? "text-blue-600/80" : "text-green-600/80"
         }`}>
           {hasActiveTasks 
-            ? activeTasks.slice(0, 3).map(t => t.name).join(", ") + (activeTasks.length > 3 ? "..." : "")
+            ? activeTasks?.slice(0, 3).map(t => t.name).join(", ") + (activeTasks?.length > 3 ? "..." : "")
             : "All tasks are done - You've earned a break!"}
         </p>
       </div>

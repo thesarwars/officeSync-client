@@ -112,9 +112,9 @@ export const MobileChatList: React.FC = () => {
         if (!scrollRef.current || isFetchingChats || isFetchingMembers) return;
         const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
         if (scrollTop + clientHeight >= scrollHeight - 150) {
-            if (activeTab === "chats" && chatsData?.total > allChats.length) {
+            if (activeTab === "chats" && chatsData?.total > allChats?.length) {
                 setChatPage(prev => prev + 1);
-            } else if (activeTab === "members" && (membersData?.total || membersData?.length) > allMembers.length) {
+            } else if (activeTab === "members" && (membersData?.total || membersData?.length) > allMembers?.length) {
                 setMemberPage(prev => prev + 1);
             }
         }
@@ -131,8 +131,8 @@ export const MobileChatList: React.FC = () => {
 
     // Loading state: showing full page spinner if we have NO data AND are fetching (initially or after reset)
     const isInitialLoading = activeTab === "chats" 
-        ? ((isLoadingChats || (isFetchingChats && !processedChatsData)) && allChats.length === 0) || (searchQuery === "" && debouncedSearch !== "")
-        : ((isLoadingMembers || (isFetchingMembers && !processedMembersData)) && allMembers.length === 0) || (searchQuery === "" && debouncedSearch !== "");
+        ? ((isLoadingChats || (isFetchingChats && !processedChatsData)) && allChats?.length === 0) || (searchQuery === "" && debouncedSearch !== "")
+        : ((isLoadingMembers || (isFetchingMembers && !processedMembersData)) && allMembers?.length === 0) || (searchQuery === "" && debouncedSearch !== "");
     
     // We are searching if the current input is not empty
     const isSearching = debouncedSearch !== "" || searchQuery !== "";

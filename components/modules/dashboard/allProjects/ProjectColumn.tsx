@@ -137,7 +137,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
 
       {/* Projects */}
       <div className="flex-1 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-gray-200">
-        {isLoading && projects.length === 0 ? (
+        {isLoading && projects?.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-40">
             <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
             <span className="mt-2 text-sm text-gray-500">Loading projects...</span>
@@ -149,7 +149,7 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
             ))}
             
             {/* Infinite scroll sentinel */}
-            {hasMore && observerRef && <div key={projects.length} ref={observerRef} className="h-1" />}
+            {hasMore && observerRef && <div key={projects?.length} ref={observerRef} className="h-1" />}
             
             {/* Loading indicator for infinite scroll */}
             {isFetchingNextPage && (

@@ -131,7 +131,7 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                 {isCurrentUser && (
                                     message?.readByInfo?.isReadByAll ? (
                                         <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-blue-300" />
-                                    ) : message?.deliveredTo && message?.deliveredTo.length > 0 ? (
+                                    ) : message?.deliveredTo && message?.deliveredTo?.length > 0 ? (
                                         <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
                                     ) : (
                                         <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />

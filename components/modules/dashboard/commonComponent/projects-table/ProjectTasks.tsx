@@ -53,17 +53,9 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
     if (tasksResponse && tasksResponse !== lastResponse) {
         setLastResponse(tasksResponse);
         const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
-        const pagination = tasksResponse.pagination || tasksResponse.meta || {};
         
-        // Determine total pages robustly
-        const totalItems = pagination.totalItems || pagination.total || pagination.count || 0;
-        const itemsPerPage = pagination.limit || pagination.itemsPerPage || limit;
-        const apiTotalPages = pagination.totalPages || pagination.pages || 0;
-        
-        const calculatedTotalPages = apiTotalPages || (totalItems > 0 ? Math.ceil(totalItems / itemsPerPage) : 1);
-        const currentPage = pagination.currentPage || pagination.page || page;
-
-        setHasMore(currentPage < calculatedTotalPages);
+        // Simple pagination: if we got exactly 'limit' items, there might be more
+        setHasMore(newItems.length === limit);
         
         if (page === 1) {
             setAccumulatedTasks(newItems);
@@ -129,7 +121,7 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                 >
                     <div className="flex items-center gap-2 pl-12">
                         <div
-                            className={`w-2 h-2 rounded-full ${!task?.status?.color?.startsWith("#") ? task?.status?.color : ""}`}
+                            className={`w-2 h-2 rounded-full ${!task?.status?.color?.startsWith("#") ? (task?.status?.color || "") : ""}`}
                             style={task?.status?.color?.startsWith("#") ? { backgroundColor: task?.status?.color } : {}}
                         />
                         <span className="text-sm text-gray-700 truncate">{task?.name}</span>

@@ -34,17 +34,17 @@ const ProjectRow = ({
   isExpanded: boolean;
   toggleProject: (id: string) => void;
 }) => {
-  const ProjectIcon = useGetLibraryIcon(project.icon);
-  const latestUpdate = project.latestUpdate;
+  const ProjectIcon = useGetLibraryIcon(project?.icon);
+  const latestUpdate = project?.latestUpdate;
   
   const StatusIcon = React.useMemo(() => {
     if (!latestUpdate) return null;
-    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
+    const option = iconOptions?.find(opt => opt?.value === latestUpdate?.updateType?.icon);
     return option ? option.component : null;
   }, [latestUpdate]);
 
   const truncateText = (text: string, maxLength: number = 18) => {
-    return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
+    return text?.length > maxLength ? text?.slice(0, maxLength) + "..." : text;
   };
 
   return (
@@ -248,8 +248,8 @@ const GanttProjectsTaskList = ({
         )}
 
         {projects?.map((project) => {
-          const isExpanded = expandedProjects.includes(project.id);
-          const hasGanttData = project.id === gData?.projectId;
+          const isExpanded = expandedProjects.includes(project?.id);
+          const hasGanttData = project?.id === gData?.projectId;
 
           return (
             <div key={project.id}>

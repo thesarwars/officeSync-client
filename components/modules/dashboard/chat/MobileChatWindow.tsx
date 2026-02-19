@@ -76,7 +76,7 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
 
         if (shouldMarkAsRead && lastMessageId) {
             lastReadMessageIdRef.current = lastMessageId;
-            console.log(`[MobileChatWindow] Emitting chat:read for messageId: ${lastMessageId}`);
+            // console.log(`[MobileChatWindow] Emitting chat:read for messageId: ${lastMessageId}`);
             markAsRead(lastMessageId);
             
             // Still call API to ensure backend persistence

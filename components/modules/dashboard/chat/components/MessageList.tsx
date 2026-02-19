@@ -112,7 +112,7 @@ const MessageList: React.FC<MessageListProps> = ({
             )}
 
 
-            {messages.length === 0 ? (
+            {messages?.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                     <h3 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">
                         Say hello to {member?.name?.split(' ')[0]}!
@@ -122,7 +122,7 @@ const MessageList: React.FC<MessageListProps> = ({
                     </p>
                 </div>
             ) : (
-                messages.map((message, index) => {
+                messages?.map((message, index) => {
                     const isCurrentUser = message?.senderId === currentUserId;
                     const showTimestamp =
                         index === 0 ||

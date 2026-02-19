@@ -18,7 +18,7 @@ export function ReminderListener() {
     if (!socket || !isConnected) return;
 
     socket.on('reminder:triggered', (reminder: ReminderEvent) => {
-      console.log('Reminder triggered:', reminder);
+      // console.log('Reminder triggered:', reminder);
 
       const isEmailFollowup = reminder?.type === 'email_followup';
       const title = reminder?.title || (isEmailFollowup ? 'Email Followup' : 'Reminder');

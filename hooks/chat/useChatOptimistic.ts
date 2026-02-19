@@ -7,7 +7,7 @@ import { MessageResponse } from '@/types/chatType/messageType';
 
 interface UseChatOptimisticProps {
     chatId: string | null;
-    allMessagesRef: React.MutableRefObject<MessageResponse[]>;
+    allMessagesRef: React.RefObject<MessageResponse[]>;
     setRealtimeMessages: React.Dispatch<React.SetStateAction<MessageResponse[]>>;
     removeMessage: (messageId: string) => void;
 }

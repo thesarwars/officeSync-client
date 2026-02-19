@@ -152,7 +152,7 @@ const CalendarComponent = () => {
                 }`}
               >
                 <v.icon size={14} className="sm:w-4 sm:h-4" />
-                <span>{v.label}</span>
+                <span>{v?.label}</span>
               </button>
             ))}
           </div>

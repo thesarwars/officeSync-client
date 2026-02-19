@@ -61,8 +61,8 @@ const AuthenticatedFile: React.FC<AuthenticatedFileProps> = ({
         >
             <div className="flex items-center gap-2 overflow-hidden">
                 <FiFile size={16} className="shrink-0 text-gray-500" />
-                <span className="truncate" title={fileData.originalName}>
-                    {fileData.originalName}
+                <span className="truncate" title={fileData?.originalName}>
+                    {fileData?.originalName}
                 </span>
             </div>
             {showDownloadIcon && (

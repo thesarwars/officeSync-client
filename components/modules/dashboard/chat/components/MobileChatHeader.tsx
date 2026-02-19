@@ -72,7 +72,7 @@ const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({
                     {participant?.leftAt ? (
                         <p className="text-[10px] sm:text-xs font-medium text-red-500 flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                            Left {formatTime(participant.leftAt)}
+                            Left {formatTime(participant?.leftAt)}
                         </p>
                     ) : (
                         <p className="text-[10px] sm:text-xs font-medium text-gray-500 flex items-center gap-1">

@@ -45,8 +45,9 @@ export function useSocket() {
           setIsConnected(false);
         });
 
-        socketInstance.on('connection:acknowledged', (data: { userId: string; tenantId: string; timestamp: string }) => {
-          console.log('Connection acknowledged:', data);
+        socketInstance.on('connection:acknowledged', () => {
+          //data: { userId: string; tenantId: string; timestamp: string }
+          // console.log('Connection acknowledged:', data);
           // data contains: { userId, tenantId, timestamp }
         });
 

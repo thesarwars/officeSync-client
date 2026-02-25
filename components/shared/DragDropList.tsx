@@ -14,6 +14,7 @@ interface DragDropListProps<T extends DragDropItem> {
   renderItem: (item: T, index: number) => React.ReactNode;
   className?: string;
   itemClassName?: string;
+  disabled?: boolean;
 }
 
 function DragDropList<T extends DragDropItem>({
@@ -22,6 +23,7 @@ function DragDropList<T extends DragDropItem>({
   renderItem,
   className = "",
   itemClassName = "",
+  disabled = false,
 }: DragDropListProps<T>) {
   const [draggedItem, setDraggedItem] = useState<T | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -86,17 +88,21 @@ function DragDropList<T extends DragDropItem>({
       {items?.map((item, index) => (
         <div
           key={item?.id}
-          draggable
-          onDragStart={(e) => handleDragStart(e, item)}
-          onDragOver={(e) => handleDragOver(e, index)}
+          draggable={!disabled}
+          onDragStart={(e) => !disabled && handleDragStart(e, item)}
+          onDragOver={(e) => !disabled && handleDragOver(e, index)}
           onDragEnd={handleDragEnd}
-          onDrop={(e) => handleDrop(e, index)}
+          onDrop={(e) => !disabled && handleDrop(e, index)}
           className={`flex items-center gap-3 ${itemClassName} ${
             draggedItem?.id === item.id ? "opacity-50" : ""
-          } ${dragOverIndex === index ? "border-blue-400" : ""}`}
+          } ${dragOverIndex === index ? "border-blue-400" : ""} ${
+            disabled ? "cursor-not-allowed opacity-50" : ""
+          }`}
         >
           <RxDragHandleDots2
-            className="text-gray-400 cursor-grab active:cursor-grabbing"
+            className={`text-gray-400 ${
+              disabled ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing"
+            }`}
             size={20}
           />
           {renderItem(item, index)}

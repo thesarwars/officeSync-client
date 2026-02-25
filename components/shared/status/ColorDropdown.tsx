@@ -2,7 +2,7 @@ import React from "react";
 
 const colorOptions = [
   { value: "#10B981", label: "Green" },
-  { value: "#F59E0B", label: "Yellow" },
+  { value: "#FBBF24", label: "Yellow" },
   { value: "#8B5CF6", label: "Purple" },
   { value: "#EF4444", label: "Red" },
   { value: "#06B6D4", label: "Cyan" },

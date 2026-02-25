@@ -22,8 +22,8 @@ interface ApiMember {
   createdAt: string;
   avatarUrl: string | null;
   team?: {
-    id: string;
-    name: string;
+    teamId: string;
+    teamName: string;
   };
 }
 
@@ -70,8 +70,8 @@ const MemberComponent = () => {
       lastSeen: "", // Handled real-time in MembersList
       status: "Active",
       avatarUrl: m?.avatarUrl,
-      teamId: m?.team?.id,
-      teamName: m?.team?.name,
+      teamId: m?.team?.teamId,
+      teamName: m?.team?.teamName,
     }));
 
     const invitedMembers: Invite[] = (invitesData?.data || []).map((i: ApiInvite) => ({

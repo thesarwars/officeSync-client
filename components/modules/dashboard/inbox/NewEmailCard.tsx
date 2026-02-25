@@ -4,8 +4,9 @@ import React from "react";
 import { IoArrowBack } from "react-icons/io5";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
-import { fileToBase64 } from "@/lib/utils/fileUtils";
+// import { fileToBase64 } from "@/lib/utils/fileUtils";
 import { toast } from "sonner";
 import { useAppSelector } from "@/lib/hook";
 
@@ -16,7 +17,8 @@ interface NewEmailCardProps {
 
 const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
   const { user } = useAppSelector((state) => state.user);
-  const [sendEmail, { isLoading }] = useSendEmailMutation();
+  const [sendEmail, { isLoading: isSendingEmail }] = useSendEmailMutation();
+  const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
   const { data: profileSettings } = useGetProfileSettingsQuery({});
   const signature = profileSettings?.data?.signature;
@@ -34,9 +36,18 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
     attachments: any[]
   ) => {
     try {
-      const base64Attachments = await Promise.all(
-        attachments.map((att) => fileToBase64(att.file))
-      );
+      let attachmentIds: string[] = [];
+
+      if (attachments.length > 0) {
+        toast.info(`Uploading ${attachments.length} attachment(s)...`);
+        const uploadPromises = attachments.map(async (att) => {
+          const fileFormData = new FormData();
+          fileFormData.append("file", att.file);
+          const response = await uploadFile(fileFormData).unwrap();
+          return response?.data?.id || response?.id;
+        });
+        attachmentIds = await Promise.all(uploadPromises);
+      }
 
   // console.log("data", emailData)
 
@@ -56,7 +67,7 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
         bccRecipients: emailData.bcc.map(email => ({ email })),
         subject: emailData.subject || "(No Subject)",
         body: content,
-        attachments: base64Attachments,
+        attachmentIds: attachmentIds,
         followUpReminder,
       }).unwrap();
 
@@ -91,7 +102,7 @@ const NewEmailCard = ({ onClose, fromEmail }: NewEmailCardProps) => {
           onSend={handleSend}
           editorType="new"
           from={fromEmail || user?.email || "user@example.com"}
-          isSending={isLoading}
+          isSending={isSendingEmail || isUploading}
           className="pt-3.5"
           initialContent={signatureHtml}
         />

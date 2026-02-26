@@ -1,12 +1,11 @@
-"use client";
-
 import React, { useMemo } from "react";
-import { Search, CircleX } from "lucide-react";
+import { Search, CircleX, Loader2 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 import { ChatListItem } from "./ChatListItem";
 import { MemberListItem } from "./MemberListItem";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 
 interface ChatDropdownProps {
@@ -20,6 +19,9 @@ interface ChatDropdownProps {
     onSearchChange: (query: string) => void;
     isLoadingChats?: boolean;
     isLoadingMembers?: boolean;
+    hasMoreChats?: boolean;
+    isLoadingMoreChats?: boolean;
+    onLoadMoreChats?: () => void;
 }
 
 export const ChatDropdown: React.FC<ChatDropdownProps> = ({
@@ -33,10 +35,17 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     onSearchChange,
     isLoadingChats = false,
     isLoadingMembers = false,
+    hasMoreChats = false,
+    isLoadingMoreChats = false,
+    onLoadMoreChats,
 }) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
 
-
+    const { observerRef } = useInfiniteScroll({
+        onLoadMore: onLoadMoreChats || (() => {}),
+        hasMore: hasMoreChats,
+        isLoading: isLoadingChats || isLoadingMoreChats,
+    });
 
     const filteredUsers = useMemo(() => {
         const baseUsers = users?.filter(u => String(u?.id) !== String(currentUser?.id));
@@ -108,7 +117,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto min-h-[200px] flex flex-col relative">
+            <div className="flex-1 overflow-y-auto min-h-[200px] flex flex-col relative whitespace-nowrap">
                 {activeTab === "chats" ? (
                     isLoadingChats ? (
                         <div className="p-4 space-y-4 animate-pulse">
@@ -123,13 +132,28 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
                             ))}
                         </div>
                     ) : chats?.length > 0 ? (
-                        chats?.map((chat) => (
-                            <ChatListItem
-                                key={chat?.id}
-                                chat={chat}
-                                onClick={() => onChatSelect(chat?.id)}
-                            />
-                        ))
+                        <>
+                            {chats?.map((chat) => (
+                                <ChatListItem
+                                    key={chat?.id}
+                                    chat={chat}
+                                    onClick={() => onChatSelect(chat?.id)}
+                                />
+                            ))}
+                            
+                            {/* Pagination Sentinel */}
+                            {hasMoreChats ? (
+                                <div ref={observerRef} className="py-4 flex justify-center border-t border-gray-50 bg-gray-50/20">
+                                    <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                                </div>
+                            ) : chats?.length > 0 && !isLoadingChats && (
+                                <div className="py-6 px-4 text-center border-t border-gray-50 bg-gray-50/10">
+                                    <p className="text-gray-400 text-[11px] font-medium italic">
+                                        There is no more chats
+                                    </p>
+                                </div>
+                            )}
+                        </>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                             <p className="text-gray-500 text-sm mb-2">No conversations yet</p>

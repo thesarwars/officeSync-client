@@ -19,6 +19,7 @@ interface NotificationListProps {
     isError?: boolean;
     hasMore?: boolean;
     hideFooter?: boolean;
+    onUpdateNotification?: (notification: INotification) => void;
 }
 
 const NotificationList: React.FC<NotificationListProps> = ({
@@ -27,6 +28,7 @@ const NotificationList: React.FC<NotificationListProps> = ({
     isError,
     hasMore,
     hideFooter = false,
+    onUpdateNotification,
 }) => {
     const [markAsRead] = useMarkNotificationAsReadMutation();
     const [readingIds, setReadingIds] = React.useState<Set<string | number>>(new Set());
@@ -34,12 +36,21 @@ const NotificationList: React.FC<NotificationListProps> = ({
     const isMobile = useIsMobile();
     const { openChat } = useChatManagerContext();
 
-    const handleMarkAsRead = async (id: string | number, isRead: boolean) => {
+    const handleMarkAsRead = async (notification: INotification, isRead: boolean) => {
+        const { id } = notification;
         if (isRead || readingIds.has(id)) return;
 
         setReadingIds(prev => new Set(prev).add(id));
         try {
             await markAsRead(id).unwrap();
+            
+            // Immediate update for the UI
+            if (onUpdateNotification) {
+                onUpdateNotification({
+                    ...notification,
+                    readAt: new Date().toISOString()
+                });
+            }
         } catch {
             toast.error("Failed to mark notification as read");
         } finally {
@@ -54,7 +65,7 @@ const NotificationList: React.FC<NotificationListProps> = ({
     const handleNotificationClick = async (notification: INotification) => {
         // Mark as read if unread
         if (!notification?.readAt) {
-            handleMarkAsRead(notification?.id, false);
+            handleMarkAsRead(notification, false);
         }
 
         // Navigate based on payload
@@ -134,7 +145,7 @@ const NotificationList: React.FC<NotificationListProps> = ({
                         <CircularCheckbox 
                             checked={!!notification?.readAt}
                             isLoading={readingIds.has(notification?.id)}
-                            onChange={() => handleMarkAsRead(notification?.id, !!notification?.readAt)}
+                            onChange={() => handleMarkAsRead(notification, !!notification?.readAt)}
                         />
                     </div>
 

@@ -11,13 +11,12 @@ import { useGetChatsQuery, useGetTotalUnreadCountQuery } from "@/lib/api/chatApi
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import useDebounce from "@/hooks/useDebounce";
 
-import { ChatParticipant } from "@/types/chatType/chatType";
+import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 
 interface ChatActionProps {
     onOpenChat: (chatId: string, participant?: ChatParticipant) => void;
 }
 
-const EMPTY_QUERY = {};
 
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
@@ -27,22 +26,44 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const debouncedSearch = useDebounce(searchQuery, 500);
     const chatDropdownRef = useRef<HTMLDivElement>(null);
 
+    // Pagination states
+    const [chatPage, setChatPage] = useState(1);
+    const [allChats, setAllChats] = useState<Chat[]>([]);
+    const [prevSearch, setPrevSearch] = useState(debouncedSearch);
+    const [processedChatsData, setProcessedChatsData] = useState<any>(null);
+
     const { 
         data: chatsData,
         isFetching: isFetchingChats 
     } = useGetChatsQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY,
-        { skip: activeTab !== "chats" }
+        { page: chatPage, limit: 20, search: debouncedSearch },
+        { skip: activeTab !== "chats" || !isChatDropdownOpen }
     );
     const { 
         data: membersData,
         isFetching: isFetchingMembers 
     } = useGetMembersQuery(
-        debouncedSearch ? { search: debouncedSearch } : EMPTY_QUERY,
-        { skip: activeTab !== "members" }
+        { page: 1, limit: 20, search: debouncedSearch },
+        { skip: activeTab !== "members" || !isChatDropdownOpen }
     );
 
-    const chats = chatsData?.chats || [];
+    // Reset and accumulation logic
+    if (debouncedSearch !== prevSearch) {
+        setPrevSearch(debouncedSearch);
+        setChatPage(1);
+        setProcessedChatsData(null);
+    }
+
+    if (chatsData?.chats && chatsData !== processedChatsData) {
+        setProcessedChatsData(chatsData);
+        setAllChats((prev) => {
+            const base = chatPage === 1 ? [] : prev;
+            const existingIds = new Set(base.map(c => c.id));
+            const uniqueNew = chatsData?.chats?.filter((nc: Chat) => !existingIds.has(nc.id));
+            return [...base, ...uniqueNew];
+        });
+    }
+
     const members = membersData?.data || [];
 
     useEffect(() => {
@@ -58,7 +79,7 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     }, []);
 
     const handleChatSelect = (chatId: string) => {
-        const chat = chats.find((c: any) => c.id === chatId);
+        const chat = allChats.find((c: any) => c.id === chatId);
         const participant = chat?.participants.find((p: any) => p.id !== currentUser?.id);
         onOpenChat(chatId, participant);
         setIsChatDropdownOpen(false);
@@ -72,6 +93,8 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const { data: unreadCountData } = useGetTotalUnreadCountQuery();
     const totalUnreadCount = unreadCountData?.totalUnreadCount || 0;
 
+    const hasMoreChats = chatsData?.total > allChats?.length;
+
     return (
         <div className="hidden lg:block relative" ref={chatDropdownRef}>
             <IconButton
@@ -82,7 +105,7 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
             />
             {isChatDropdownOpen && (
                 <ChatDropdown
-                    chats={chats}
+                    chats={allChats}
                     users={members}
                     activeTab={activeTab}
                     setActiveTab={setActiveTab}
@@ -90,8 +113,11 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
                     onMemberSelect={handleMemberSelect}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
-                    isLoadingChats={isFetchingChats}
+                    isLoadingChats={isFetchingChats && chatPage === 1}
                     isLoadingMembers={isFetchingMembers}
+                    hasMoreChats={hasMoreChats}
+                    isLoadingMoreChats={isFetchingChats && chatPage > 1}
+                    onLoadMoreChats={() => setChatPage(prev => prev + 1)}
                 />
             )}
         </div>

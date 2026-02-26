@@ -43,14 +43,16 @@ const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({
 
   if (isImage) {
     return (
-      <div className={`rounded-lg overflow-hidden border border-black/5 bg-black/5 cursor-pointer ${className}`}>
+      <div 
+        className={`rounded-lg overflow-hidden border border-black/5 bg-black/5 cursor-pointer transition-all hover:ring-2 hover:ring-blue-500/20 ${className}`}
+        onClick={onPreview}
+      >
         <div className="relative w-full h-[110px] sm:h-[120px]">
           <AuthenticatedImage 
             id={fileId}
             alt={fileName}
             fill={true}
             className="object-cover"
-            onClick={onPreview}
           />
         </div>
         <AuthenticatedFile 
@@ -64,24 +66,29 @@ const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({
 
   if (isMedia) {
     return (
-      <div className={`rounded-lg overflow-hidden ${className}`}>
+      <div className={`rounded-lg overflow-hidden border border-black/5 ${className}`}>
         <AuthenticatedMedia id={fileId} />
-        <AuthenticatedFile 
-          id={fileId} 
-          showDownloadIcon={true}
-          className="border-none bg-white p-2 border-t border-black/5"
-        />
+        <div onClick={onPreview} className="cursor-pointer">
+          <AuthenticatedFile 
+            id={fileId} 
+            showDownloadIcon={true}
+            className="border-none bg-white p-2 border-t border-black/5"
+          />
+        </div>
       </div>
     );
   }
 
   // Default: just show file info with download
   return (
-    <div className={`rounded-lg overflow-hidden border border-black/5 bg-gray-50 ${className}`}>
+    <div 
+      className={`rounded-lg overflow-hidden border border-black/5 bg-gray-50 cursor-pointer transition-all hover:ring-2 hover:ring-blue-500/20 ${className}`}
+      onClick={onPreview}
+    >
       <AuthenticatedFile 
         id={fileId} 
         showDownloadIcon={true}
-        className="border-none bg-white p-3"
+        className="border-none bg-white p-3 pointer-events-none"
       />
     </div>
   );

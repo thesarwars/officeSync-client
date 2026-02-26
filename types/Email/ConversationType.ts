@@ -7,6 +7,14 @@ export interface EmailFlag {
   flagStatus: string;
 }
 
+export interface EmailAttachment {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  isInline: boolean;
+}
+
 export interface ConversationMessage {
   id: string;
   conversationId: string;
@@ -27,7 +35,7 @@ export interface ConversationMessage {
   isRead: boolean;
   isDraft: boolean;
   hasAttachments: boolean;
-  attachments: unknown[];
+  attachments: EmailAttachment[];
   importance: "low" | "normal" | "high";
   receivedDateTime: string;
   sentDateTime: string;

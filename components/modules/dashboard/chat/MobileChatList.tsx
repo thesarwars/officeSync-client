@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState,  useRef, useCallback } from "react";
+import React, { useState,  useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Loader2, CircleX } from "lucide-react";
 import { ChatListItem } from "./ChatListItem";
@@ -9,6 +9,7 @@ import { MemberListItem } from "./MemberListItem";
 import { useGetChatsQuery } from "@/lib/api/chatApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import useDebounce from "@/hooks/useDebounce";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
@@ -108,19 +109,13 @@ export const MobileChatList: React.FC = () => {
     //         }
     //     }
     // }, [activeTab, isFetchingChats, isFetchingMembers, chatsData, membersData, allChats.length, allMembers.length]);
-   const handleScroll = useCallback(() => {
-        if (!scrollRef.current || isFetchingChats || isFetchingMembers) return;
-        const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-        if (scrollTop + clientHeight >= scrollHeight - 150) {
-            if (activeTab === "chats" && chatsData?.total > allChats?.length) {
-                setChatPage(prev => prev + 1);
-            } else if (activeTab === "members" && (membersData?.total || membersData?.length) > allMembers?.length) {
-                setMemberPage(prev => prev + 1);
-            }
-        }
-    }, [activeTab, isFetchingChats, isFetchingMembers, chatsData, membersData, allChats.length, allMembers.length]);
+    const hasMoreChats = chatsData?.total > allChats?.length;
 
-    // const isInitialLoading = activeTab === "chats" ? (isLoadingChats && chatPage === 1) : (isLoadingMembers && memberPage === 1);
+    const { observerRef } = useInfiniteScroll({
+        onLoadMore: () => setChatPage(prev => prev + 1),
+        hasMore: hasMoreChats,
+        isLoading: isFetchingChats,
+    });
 
     const handleChatSelect = (chatId: string) => {
         router.push(`/chat/${chatId}`);
@@ -203,10 +198,8 @@ export const MobileChatList: React.FC = () => {
                 </div>
             </div>
 
-            {/* Scrollable Content */}
             <div 
                 ref={scrollRef}
-                onScroll={handleScroll}
                 className="flex-1 overflow-y-auto bg-white custom-scrollbar"
             >
                 {isInitialLoading ? (
@@ -224,9 +217,17 @@ export const MobileChatList: React.FC = () => {
                                     onClick={() => handleChatSelect(chat?.id)}
                                 />
                             ))}
-                            {isFetchingChats && chatPage > 1 && (
-                                <div className="py-4 flex justify-center">
-                                    <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                            
+                            {/* Pagination Status for Chats */}
+                            {hasMoreChats ? (
+                                <div ref={observerRef} className="py-6 flex justify-center">
+                                    <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+                                </div>
+                            ) : allChats?.length > 0 && (
+                                <div className="py-8 px-4 text-center">
+                                    <p className="text-gray-400 text-xs font-medium bg-gray-50/50 py-2 rounded-lg border border-dashed border-gray-100 italic">
+                                        There is no more chats
+                                    </p>
                                 </div>
                             )}
                         </div>

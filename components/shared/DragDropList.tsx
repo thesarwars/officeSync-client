@@ -94,7 +94,7 @@ function DragDropList<T extends DragDropItem>({
           onDragEnd={handleDragEnd}
           onDrop={(e) => !disabled && handleDrop(e, index)}
           className={`flex items-center gap-3 ${itemClassName} ${
-            draggedItem?.id === item.id ? "opacity-50" : ""
+            draggedItem?.id === item?.id ? "opacity-50" : ""
           } ${dragOverIndex === index ? "border-blue-400" : ""} ${
             disabled ? "cursor-not-allowed opacity-50" : ""
           }`}

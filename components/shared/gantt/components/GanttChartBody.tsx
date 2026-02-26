@@ -67,7 +67,7 @@ const GanttChartBody: React.FC<GanttChartBodyProps> = ({
                 style={projectBarStyle}
               >
                 <span className="text-sm font-semibold truncate" style={projectTitleStyle}>
-                  {project.name}
+                  {project?.name}
                 </span>
               </div>
             </div>
@@ -78,14 +78,14 @@ const GanttChartBody: React.FC<GanttChartBodyProps> = ({
           const task = row.data as GanttTask;
           return (
             <GanttTaskRow 
-              key={task.taskId}
+              key={task?.taskId}
               task={task}
-              isDragging={draggingTask?.taskId === task.taskId && !draggingTask?.isLabel}
-              isUpdating={processingIds.has(task.taskId)}
+              isDragging={draggingTask?.taskId === task?.taskId && !draggingTask?.isLabel}
+              isUpdating={processingIds.has(task?.taskId)}
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
               onDoubleClick={(t) => setSelectedTaskForDetail(t)}
-              optimisticUpdate={optimisticUpdates.get(task.taskId)}
+              optimisticUpdate={optimisticUpdates.get(task?.taskId)}
             />
           );
         }

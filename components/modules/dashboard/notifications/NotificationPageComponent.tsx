@@ -39,6 +39,7 @@ const NotificationPageComponent = () => {
         if (activeTab === "all") {
             setAllNotifications([]);
             setPage(1);
+            setLastAllData(null);
         }
     }
 
@@ -51,18 +52,22 @@ const NotificationPageComponent = () => {
             setAllNotifications(newItems);
         } else {
             setAllNotifications(prev => {
-                const existingIds = new Set(prev.map(item => item.id));
-                const filteredNew = newItems.filter(item => !existingIds.has(item.id));
-                return [...prev, ...filteredNew];
+                const itemMap = new Map(prev.map(item => [item.id, item]));
+                newItems.forEach(item => {
+                    itemMap.set(item.id, item); // This will update if exists, appending if not
+                });
+                return Array.from(itemMap.values()).sort((a, b) => 
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
             });
         }
     }
 
     // Determine current state based on tab
     const displayData = activeTab === "all" ? allNotifications : (activeTab === "new" ? newData : unreadData) || [];
-    const isLoading = activeTab === "all" ? (allLoading && page === 1) : (activeTab === "new" ? newLoading : unreadLoading);
+    const isLoading = activeTab === "all" ? ((allLoading || allFetching) && page === 1) : (activeTab === "new" ? newLoading : unreadLoading);
     const isError = activeTab === "all" ? allError : (activeTab === "new" ? newError : unreadError);
-    const hasMore = activeTab === "all" && allData?.meta ? allData.meta.page < allData.meta.totalPages : false;
+    const hasMore = (activeTab === "all" && allData?.meta && allNotifications.length > 0) ? allData.meta.page < allData.meta.totalPages : false;
 
     const { observerRef } = useInfiniteScroll({
         onLoadMore: () => {
@@ -74,9 +79,18 @@ const NotificationPageComponent = () => {
         isLoading: allFetching,
     });
 
+    const handleUpdateNotification = (updatedNotification: INotification) => {
+        setAllNotifications(prev => 
+            prev.map(item => item.id === updatedNotification.id ? updatedNotification : item)
+        );
+    };
+
     const handleMarkAllAsRead = async () => {
         try {
             await markAllAsRead().unwrap();
+            setPage(1);
+            setAllNotifications([]);
+            setLastAllData(null); // Clear last data to prevent stale accumulation
             toast.success("All notifications marked as read");
         } catch {
             toast.error("Failed to mark all as read");
@@ -100,7 +114,7 @@ const NotificationPageComponent = () => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                     )}
-                    <span className="hidden sm:inline">{isMarkingAll ? 'Marking...' : 'Mark all as read'}</span>
+                    <span >{isMarkingAll ? 'Marking...' : 'Mark all as read'}</span>
                 </button>
             </div>
 
@@ -113,6 +127,7 @@ const NotificationPageComponent = () => {
                     isError={isError}
                     hasMore={hasMore}
                     hideFooter={activeTab !== "all"}
+                    onUpdateNotification={handleUpdateNotification}
                 />
                 
                 {activeTab === "all" && <div ref={observerRef} className="h-4 w-full" />}

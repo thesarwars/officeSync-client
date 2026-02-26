@@ -108,7 +108,7 @@ const AllEmailsComponent: React.FC<AllEmailsComponentProps> = ({
   }
 
   // Empty state
-  if (!emails || emails.length === 0) {
+  if (!emails || emails?.length === 0) {
     return (
       <EmptyStateComponent
         title={`No ${entityType === "project" ? "emails" : "messages"} linked`}

@@ -147,7 +147,7 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
                         {hasLeft && (
                             <span className="shrink-0 flex items-center gap-1 bg-red-50 text-red-600 text-[10px] px-1.5 py-0.5 rounded font-medium border border-red-100 shadow-sm">
                                 <span className="w-1 h-1 bg-red-400 rounded-full" />
-                                Left {otherParticipant?.leftAt ? formatTime(otherParticipant.leftAt) : ""}
+                                Left {otherParticipant?.leftAt ? formatTime(otherParticipant?.leftAt) : ""}
                             </span>
                         )}
                     </div>

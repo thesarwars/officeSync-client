@@ -22,7 +22,7 @@ import {
 import { ToolbarButton } from "./ToolbarButton";
 import { ToolbarDivider } from "./ToolbarDivider";
 import { ColorPicker } from "./ColorPicker";
-// import FileUpload from "../FileAttachment/FileUpload";
+import FileUpload from "../FileAttachment/FileUpload";
 
 interface EditorToolbarProps {
   editor: Editor;
@@ -31,6 +31,7 @@ interface EditorToolbarProps {
 
 export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   editor,
+  onFileSelect,
 }) => {
   const [, forceUpdate] = useState({});
 
@@ -205,7 +206,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ColorPicker onColorSelect={setColor} />
 
-        {/* {onFileSelect && <FileUpload onFileSelect={onFileSelect} />} */}
+        {onFileSelect && <FileUpload onFileSelect={onFileSelect} />}
 
         <ToolbarDivider />
 

@@ -160,7 +160,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
                                     {isCurrentUser && (
                                         message.readByInfo?.isReadByAll ? (
                                             <BsCheckAll className="w-3.5 h-3.5 text-blue-300" />
-                                        ) : message.deliveredTo && message.deliveredTo.length > 0 ? (
+                                        ) : message?.deliveredTo && message.deliveredTo?.length > 0 ? (
                                             <BsCheckAll className="w-3.5 h-3.5 text-white/70" />
                                         ) : (
                                             <MdOutlineCheck className="w-3.5 h-3.5 text-white/70" />

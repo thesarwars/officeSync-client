@@ -20,6 +20,11 @@ import { toast } from "sonner";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import EmailDetailsHeader from "./EmailDetailsHeader";
 import SafeHtml from "@/components/shared/SafeHtml";
+import AttachmentRenderer from "@/components/shared/AttachmentRenderer";
+import FilePreviewModal from "@/components/shared/FilePreviewModal";
+import { useLazyDownloadFileQuery } from "@/lib/api/fileApi";
+import { FileItem } from "@/types/FileUpload/FileUploadType";
+import { EmailAttachment } from "@/types/Email/ConversationType";
 
 interface EmailDetailsComponentProps {
   conversationId: string;
@@ -42,6 +47,10 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
   // Fetch conversation data from API
   const { data, isLoading, error } = useGetEmailConversationQuery(conversationId);
   const [cancelReminder, { isLoading: isCanceling }] = useCancelReminderMutation();
+  const [triggerDownload] = useLazyDownloadFileQuery();
+
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
 
   // console.log("Conversation data:", data);
 
@@ -109,6 +118,35 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
     } catch (error: unknown) {
       const err = error as { data?: { message?: string } };
       toast.error(err?.data?.message || "Failed to cancel reminder");
+    }
+  };
+
+  const handlePreview = (attachment: EmailAttachment) => {
+    setSelectedFile({
+      id: attachment.id,
+      name: attachment.name,
+      type: attachment.contentType,
+      size: attachment.size,
+      url: "", // Not needed for preview since hook uses ID
+      createdAt: new Date().toISOString(),
+    });
+    setIsPreviewOpen(true);
+  };
+
+  const handleDownload = async (file: FileItem | EmailAttachment) => {
+    try {
+      const result = await triggerDownload(file.id).unwrap();
+      const url = window.URL.createObjectURL(result as Blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", file.name);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Download error:", error);
+      toast.error("Failed to download file");
     }
   };
 
@@ -318,6 +356,26 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                           className="text-sm sm:text-base text-gray-800 email-content"
                         />
 
+                        {/* Attachments Section */}
+                        {message?.hasAttachments && message?.attachments && message?.attachments.length > 0 && (
+                          <div className="mt-4 pt-4 border-t border-gray-100">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Attachments ({message?.attachments.length})
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                              {message?.attachments?.map((attachment) => (
+                                <AttachmentRenderer
+                                  key={attachment?.id}
+                                  fileId={attachment?.id}
+                                  onPreview={() => handlePreview(attachment)}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {/* Quoted content toggle */}
                         {emailContent?.quotedContent && (
                           <div className="mt-3">
@@ -364,6 +422,14 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
         messageId={selectedMessage?.id}
         subjectSnapshot={selectedMessage?.subject}
         projectId={projectId}
+      />
+
+      {/* File Preview Modal */}
+      <FilePreviewModal
+        isOpen={isPreviewOpen}
+        file={selectedFile}
+        onClose={() => setIsPreviewOpen(false)}
+        onDownload={handleDownload}
       />
     </div>
   );

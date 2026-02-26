@@ -156,7 +156,7 @@ const AuthCallbackPage = () => {
       dispatch(clearAuthAction());
       
       // Check if there's a redirectTo or nextPageUrl in the auth response data
-      const redirectTo = data?.data?.nextPageUrl || data?.data?.redirectTo;
+      const redirectTo = data?.data?.nextPageUrl;
       
       if (redirectTo && typeof redirectTo === 'string') {
         try {

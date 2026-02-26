@@ -170,11 +170,28 @@ const settingsApi = baseApi.injectEndpoints({
       providesTags: ["Settings"],
     }),
 
-    updateProjectStatusesOrder: builder.mutation({
+    createProjectStatus: builder.mutation({
       query: (data) => ({
         url: "/settings/projects/statuses",
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    updateProjectStatuses: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/settings/projects/statuses/${id}`,
         method: "PATCH",
         data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    deleteProjectStatus: builder.mutation({
+      query: (id) => ({
+        url: `/settings/projects/statuses/${id}`,
+        method: "DELETE",
       }),
       invalidatesTags: ["Settings"],
     }),
@@ -188,11 +205,28 @@ const settingsApi = baseApi.injectEndpoints({
       providesTags: ["Settings"],
     }),
 
-    updateTaskStatusesOrder: builder.mutation({
+    createTaskStatus: builder.mutation({
       query: (data) => ({
         url: "/settings/tasks/statuses",
+        method: "POST",
+        data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    updateTaskStatuses: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/settings/tasks/statuses/${id}`,
         method: "PATCH",
         data,
+      }),
+      invalidatesTags: ["Settings"],
+    }),
+
+    deleteTaskStatus: builder.mutation({
+      query: (id) => ({
+        url: `/settings/tasks/statuses/${id}`,
+        method: "DELETE",
       }),
       invalidatesTags: ["Settings"],
     }),
@@ -219,7 +253,11 @@ export const {
   useUpdateProjectLabelMutation,
   useDeleteProjectLabelMutation,
   useGetProjectStatusesQuery,
-  useUpdateProjectStatusesOrderMutation,
+  useCreateProjectStatusMutation,
+  useUpdateProjectStatusesMutation,
+  useDeleteProjectStatusMutation,
   useGetTaskStatusesQuery,
-  useUpdateTaskStatusesOrderMutation,
+  useCreateTaskStatusMutation,
+  useUpdateTaskStatusesMutation,
+  useDeleteTaskStatusMutation,
 } = settingsApi;

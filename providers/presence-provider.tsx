@@ -35,7 +35,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
 
     // Listen for user coming online
     socket.on('presence:online', (data: PresenceData) => {
-      console.log('[Presence] User online:', data.userId);
+      // console.log('[Presence] User online:', data.userId);
       setOnlineUsers((prev) => {
         const updated = new Map(prev);
         updated.set(data.userId, data);
@@ -45,7 +45,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
 
     // Listen for user going offline
     socket.on('presence:offline', (data: PresenceData) => {
-      console.log('[Presence] User offline:', data.userId);
+      // console.log('[Presence] User offline:', data.userId);
       setOnlineUsers((prev) => {
         const updated = new Map(prev);
         updated.set(data.userId, { ...data, status: 'offline' });

@@ -34,7 +34,7 @@ export const IconButton = ({
       w-12 h-12 flex items-center justify-center rounded-full cursor-pointer
       transition-colors relative
       ${isProfile
-          ? "bg-gray-50 border-2 border-white"
+          ? `bg-gray-50 border-2 ${isActive ? "border-blue-600" : "border-white"}`
           : isActive
             ? "bg-blue-600 hover:bg-blue-700"
             : "bg-white border border-gray-200 hover:bg-gray-50"
@@ -52,7 +52,7 @@ export const IconButton = ({
         />
       ) : IconComponent ? (
         <IconComponent
-          color={isActive ? "#ffffff" : "#6b7280"}
+          color={isProfile && isActive ? "#2563eb" : isActive ? "#ffffff" : "#6b7280"}
           size={isProfile ? 24 : 20}
           width={isProfile ? 24 : 20}
           height={isProfile ? 24 : 20}

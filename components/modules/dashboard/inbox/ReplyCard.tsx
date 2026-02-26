@@ -3,8 +3,9 @@
 import React from "react";
 import ReuseableTextEditorForEmail from "./ReuseableTextEditorforEmail/ReuseableTextEditorForEmail";
 import { useReplyToEmailMutation } from "@/lib/api/emailApi";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
-import { fileToBase64 } from "@/lib/utils/fileUtils";
+// import { fileToBase64 } from "@/lib/utils/fileUtils";
 import { toast } from "sonner";
 
 interface ReplyCardProps {
@@ -28,7 +29,8 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
   onDiscard,
   onSuccess,
 }) => {
-  const [replyToEmail, { isLoading }] = useReplyToEmailMutation();
+  const [replyToEmail, { isLoading: isSendingReply }] = useReplyToEmailMutation();
+  const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
   const { data: profileSettings } = useGetProfileSettingsQuery({});
   const signature = profileSettings?.data?.signature;
@@ -46,9 +48,18 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
     attachments: any[]
   ) => {
     try {
-      const base64Attachments = await Promise.all(
-        attachments.map((att) => fileToBase64(att.file))
-      );
+      let attachmentIds: string[] = [];
+
+      if (attachments.length > 0) {
+        toast.info(`Uploading ${attachments.length} attachment(s)...`);
+        const uploadPromises = attachments.map(async (att) => {
+          const fileFormData = new FormData();
+          fileFormData.append("file", att.file);
+          const response = await uploadFile(fileFormData).unwrap();
+          return response?.data?.id || response?.id;
+        });
+        attachmentIds = await Promise.all(uploadPromises);
+      }
 
       // Format followUpReminder
       let followUpReminder = undefined;
@@ -68,7 +79,7 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
           toRecipients: emailData.to.map(email => ({ email })),
           ccRecipients: emailData.cc.map(email => ({ email })),
           bccRecipients: emailData.bcc.map(email => ({ email })),
-          attachments: base64Attachments,
+          attachmentIds: attachmentIds,
           followUpReminder,
         },
       }).unwrap();
@@ -90,7 +101,7 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
         from={fromEmail || "user@example.com"}
         to={toEmail}
         editorType="reply"
-        isSending={isLoading}
+        isSending={isSendingReply || isUploading}
         initialCc={ccEmail}
         initialContent={signatureHtml}
       />

@@ -41,7 +41,7 @@ const ProjectContentInternal = ({
   onMonthlyClick,
 }: ProjectContentProps) => {
   const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
-  const expandedProjectId = expandedProjects.length > 0 ? expandedProjects[0] : null;
+  const expandedProjectId = expandedProjects?.length > 0 ? expandedProjects[0] : null;
 
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
 
@@ -50,7 +50,7 @@ const ProjectContentInternal = ({
   // Filter statuses based on selected filter
   const filteredStatuses = useMemo(() => {
     if (statusFilter === "All" || activeView === "gantt") return statuses;
-    return statuses.filter(s => s.name === statusFilter);
+    return statuses?.filter(s => s?.name === statusFilter);
   }, [statuses, statusFilter, activeView]);
 
   // Map UI sort options to API parameters

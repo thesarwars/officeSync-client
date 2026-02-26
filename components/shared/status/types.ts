@@ -10,4 +10,5 @@ export interface IconOption {
   value: string;
   component: React.ComponentType;
   label: string;
+  color?: string;
 }

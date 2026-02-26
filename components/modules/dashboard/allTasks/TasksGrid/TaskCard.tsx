@@ -52,7 +52,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
 
   // Derive latest label from activeLabels
   const latestLabel = useMemo(() => {
-    if (!task?.activeLabels || task.activeLabels.length === 0) return null;
+    if (!task?.activeLabels || task?.activeLabels.length === 0) return null;
     return [...task.activeLabels].sort(
       (a, b) => new Date(b.activeFrom).getTime() - new Date(a.activeFrom).getTime()
     )[0];
@@ -94,7 +94,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
               </span>
             </div>
             <Link 
-              href={`/task/${task.id}`}
+              href={`/task/${task?.id}`}
               className="p-1 hover:bg-blue-50 rounded-md transition-colors text-gray-400 hover:text-blue-600"
               onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()} // Prevent drag when clicking link

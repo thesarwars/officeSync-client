@@ -124,7 +124,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
               className="text-base sm:text-lg md:text-[20px] font-semibold text-gray-950 cursor-pointer hover:text-gray-700 transition-colors"
               onClick={handleNameEditStart}
             >
-              {task.name}
+              {task?.name}
             </p>
           )}
 
@@ -132,7 +132,7 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap mt-1">
               <span>Created from</span>
               <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5"></span>
-              <span className="text-gray-500 font-medium">{task.parentTaskIdentifier}</span>
+              <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
             </p>
           ) : (
             <p className="text-gray-500 text-xs sm:text-sm mt-1">Parent Task</p>
@@ -162,19 +162,19 @@ const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
             onClick={handleSummaryEditStart}
             className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
           >
-            {!isHtmlEmpty(task.shortSummary || "") ? (
-              <SafeHtml html={task.shortSummary || ""} />
+            {!isHtmlEmpty(task?.shortSummary || "") ? (
+              <SafeHtml html={task?.shortSummary || ""} />
             ) : (
               <span className="text-gray-500">Add a short Summary</span>
             )}
           </div>
         )}
 
-        {attachedFiles.length > 0 && (
+        {attachedFiles?.length > 0 && (
           <div className="space-y-1">
-            {attachedFiles.map((file, index) => (
+            {attachedFiles?.map((file, index) => (
               <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
-                <span>{file.name}</span>
+                <span>{file?.name}</span>
                 <button
                   onClick={() => removeFile(index)}
                   className="text-red-500 hover:text-red-700"

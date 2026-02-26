@@ -9,10 +9,12 @@ import { LuSearch, LuPlus, LuTrash2, LuPencil } from "react-icons/lu";
 import { ImSpinner2 } from "react-icons/im";
 import { toast } from "sonner";
 import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import LibraryIconModal from "@/components/shared/Icons/LibraryIconModal";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import OfficeWorkSVGComponent from "@/public/assets/iconLibrary/OfficeWork";
+import useDebounce from "@/hooks/useDebounce";
 
 interface Label {
   id: string;
@@ -51,6 +53,7 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
   useDeleteLabelMutation,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [labelName, setLabelName] = useState("");
@@ -60,6 +63,8 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
   const [showColorDropdown, setShowColorDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [labelToDelete, setLabelToDelete] = useState<string | null>(null);
   const itemsPerPage = 10;
   
   const menuRef = useRef<HTMLDivElement>(null);
@@ -68,7 +73,7 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
   const { data: labelsData, isLoading, isError } = useGetLabelsQuery();
   const [createLabel, { isLoading: isCreating }] = useCreateLabelMutation();
   const [updateLabel, { isLoading: isUpdating }] = useUpdateLabelMutation();
-  const [deleteLabel] = useDeleteLabelMutation();
+  const [deleteLabel, { isLoading: isDeleting }] = useDeleteLabelMutation();
 
   const labels: Label[] = labelsData?.data || [];
 
@@ -129,17 +134,30 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
     }
   };
 
-  const handleDeleteLabel = async (id: string) => {
-    if (confirm("Are you sure you want to delete this label?")) {
+  const handleDeleteLabel = (id: string) => {
+    setLabelToDelete(id);
+    setShowDeleteModal(true);
+    setActiveMenuId(null);
+  };
+
+  const confirmDelete = async () => {
+    if (labelToDelete) {
       try {
-        await deleteLabel(id).unwrap();
+        await deleteLabel(labelToDelete).unwrap();
         toast.success("Label deleted successfully");
       } catch (error: any) {
-        console.log(error);
+        console.error(error);
         toast.error("Failed to delete label");
+      } finally {
+        setShowDeleteModal(false);
+        setLabelToDelete(null);
       }
     }
-    setActiveMenuId(null);
+  };
+
+  const cancelDelete = () => {
+    setShowDeleteModal(false);
+    setLabelToDelete(null);
   };
 
   const resetForm = () => {
@@ -153,7 +171,7 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
   };
 
   const searchedLabels = labels.filter((label) =>
-    label.name.toLowerCase().includes(searchQuery.toLowerCase())
+    label.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
   );
 
   const totalPages = Math.ceil(searchedLabels.length / itemsPerPage);
@@ -190,7 +208,7 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
             />
             <input
               type="text"
-              placeholder="Filter by Name"
+              placeholder="Search by Name"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-full pl-10 pr-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200"
@@ -417,6 +435,13 @@ const ReusableLabelComponent: React.FC<ReusableLabelComponentProps> = ({
           setShowIconModal(false);
         }}
         selectedIcon={selectedIcon}
+      />
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        onConfirm={confirmDelete}
+        onClose={cancelDelete}
+        message="Are you sure? Do you want to delete this label?"
+        isLoading={isDeleting}
       />
     </>
   );

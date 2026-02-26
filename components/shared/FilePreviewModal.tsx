@@ -64,11 +64,11 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       <div className="relative w-full max-w-5xl h-[80vh] bg-white rounded-2xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-white z-10">
           <div className="flex flex-col min-w-0">
-            <h2 className="text-lg font-semibold text-gray-900 truncate" title={file.name}>
-              {file.name}
+            <h2 className="text-lg font-semibold text-gray-900 truncate" title={file?.name}>
+              {file?.name}
             </h2>
             <span className="text-xs text-gray-500 uppercase font-medium">
-              {file.type.split("/")[1] || "file"}
+              {file?.type.split("/")[1] || "file"}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -105,7 +105,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
                 <div className="relative w-full h-full flex items-center justify-center">
                   <Image 
                     src={objectUrl} 
-                    alt={file.name} 
+                    alt={file?.name} 
                     fill
                     className="object-contain rounded-lg shadow-sm bg-white" 
                     unoptimized
@@ -116,7 +116,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
                 <iframe 
                   src={objectUrl} 
                   className="w-full h-full rounded-lg border border-gray-200 bg-white"
-                  title={file.name}
+                  title={file?.name}
                 />
               )}
               {!isImage && !isPdf && (

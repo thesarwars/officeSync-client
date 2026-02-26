@@ -103,7 +103,7 @@ const AssignedComponent = () => {
                                 sortBy={apiSort.sortBy}
                                 sortOrder={apiSort.sortOrder}
                                 priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
-                                isLoading={isFetchingStatuses && filteredStatuses.length === 0}
+                                isLoading={isFetchingStatuses && filteredStatuses?.length === 0}
                             />
                         </div>
                     </div>

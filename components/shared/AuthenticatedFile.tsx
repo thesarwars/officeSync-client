@@ -57,12 +57,12 @@ const AuthenticatedFile: React.FC<AuthenticatedFileProps> = ({
     return (
         <div 
             onClick={handleDownload}
-            className={`flex items-center justify-between gap-2 p-2 hover:bg-black/5 transition-colors text-xs cursor-pointer rounded border border-black/5 ${className}`}
+            className={`flex items-center justify-between gap-2 p-2 text-xs cursor-pointer rounded border border-black/5 text-gray-900 ${className}`}
         >
             <div className="flex items-center gap-2 overflow-hidden">
                 <FiFile size={16} className="shrink-0 text-gray-500" />
-                <span className="truncate" title={fileData.originalName}>
-                    {fileData.originalName}
+                <span className="truncate" title={fileData?.originalName}>
+                    {fileData?.originalName}
                 </span>
             </div>
             {showDownloadIcon && (

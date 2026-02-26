@@ -64,7 +64,7 @@ const MembersSelector: React.FC<MembersSelectorProps> = ({
         <div className="absolute top-full left-0 w-48 mt-1 bg-[#f6f6f6] border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
           {availableMembers?.map((member) => (
             <div
-              key={member.id}
+              key={member?.id}
               onClick={() => toggleMember(member)}
               className="flex items-center gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer"
             >

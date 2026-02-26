@@ -20,8 +20,8 @@ export const ChatManager: React.FC = () => {
         <>
             {/* Active Chat Windows */}
             {chatWindows
-                .filter((w) => !w.isMinimized)
-                .map((chatWindow, index) => (
+                ?.filter((w) => !w?.isMinimized)
+                ?.map((chatWindow, index) => (
                     <ActiveChatWindow
                         key={chatWindow?.memberId}
                         chatId={chatWindow?.memberId}
@@ -35,8 +35,8 @@ export const ChatManager: React.FC = () => {
 
             {/* Minimized Chats */}
             {chatWindows
-                .filter((w) => w.isMinimized)
-                .map((chatWindow, index) => (
+                ?.filter((w) => w.isMinimized)
+                ?.map((chatWindow, index) => (
                     <MinimizedChatWindow
                         key={chatWindow?.memberId}
                         chatId={chatWindow?.memberId}

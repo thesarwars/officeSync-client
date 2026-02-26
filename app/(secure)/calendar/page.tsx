@@ -1,6 +1,4 @@
-"use client";
 
-import React from "react";
 import CalendarComponent from "@/components/modules/calendar/CalendarComponent";
 
 const CalendarPage = () => {

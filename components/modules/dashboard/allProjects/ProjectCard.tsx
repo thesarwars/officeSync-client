@@ -41,13 +41,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     disabled: isMoving, // Disable dragging while moving
   });
 
-  const tasksCount = project.taskCount || 0;
+  const tasksCount = project?.taskCount || 0;
   
-  const latestUpdate = project.latestUpdate;
+  const latestUpdate = project?.latestUpdate;
   
   const StatusIcon = React.useMemo(() => {
     if (!latestUpdate) return null;
-    const option = iconOptions.find(opt => opt.value === latestUpdate.updateType.icon);
+    const option = iconOptions?.find(opt => opt?.value === latestUpdate?.updateType?.icon);
     return option ? option.component : null;
   }, [latestUpdate]);
 
@@ -68,8 +68,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     });
   };
 
-  const ProjectIcon = useGetLibraryIcon(project.icon);
-  const firstLabel = project.activeLabels?.[0];
+  const ProjectIcon = useGetLibraryIcon(project?.icon);
+  const firstLabel = project?.activeLabels?.[0];
   const LabelIcon = useGetLibraryIcon(firstLabel?.icon);
 
   return (
@@ -107,7 +107,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
               <span className="text-sm text-gray-600">{tasksCount}</span>
             </div>
             <Link 
-              href={`/project/${project.id}`}
+              href={`/project/${project?.id}`}
               className="p-1 hover:bg-blue-50 rounded-md transition-colors text-gray-400 hover:text-blue-600"
               onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()} // Prevent drag when clicking link

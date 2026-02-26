@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+
 import ReusableLabelComponent from "@/components/shared/Labels/ReusableLabelComponent";
 import {
   useGetProjectLabelsQuery,

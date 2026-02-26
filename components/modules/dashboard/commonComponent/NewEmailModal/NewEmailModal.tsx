@@ -9,6 +9,7 @@ import EmailBodyEditor from "./EmailBodyEditor";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
+import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
 import { toast } from "sonner";
 import useDebounce from "@/hooks/useDebounce";
@@ -68,6 +69,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   const [lastTasksResponse, setLastTasksResponse] = useState<any>(null);
 
   const [sendEmail, { isLoading: isSending }] = useSendEmailMutation();
+  const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 
   // Fetch Profile Settings for signature
   const { data: profileSettings } = useGetProfileSettingsQuery({}, { skip: !isOpen });
@@ -236,6 +238,20 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
     }
 
     try {
+      let attachmentIds: string[] = [];
+      
+      if (formData.attachments.length > 0) {
+        toast.info(`Uploading ${formData.attachments.length} attachment(s)...`);
+        const uploadPromises = formData.attachments.map(async (file) => {
+          const fileFormData = new FormData();
+          fileFormData.append("file", file);
+          const response = await uploadFile(fileFormData).unwrap();
+          return response?.data?.id || response?.id;
+        });
+        
+        attachmentIds = await Promise.all(uploadPromises);
+      }
+
       const payload: Record<string, any> = {
         toRecipients: formData?.to?.map((email) => ({ email })),
         ccRecipients: formData?.cc?.map((email) => ({ email })),
@@ -243,6 +259,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
         subject: formData?.subject,
         body: formData?.body,
         bodyType: "HTML",
+        attachmentIds: attachmentIds,
         // importance: "normal",
         ...(entityType !== "task" && { projectId: formData?.project || undefined }),
         taskId: formData?.task || undefined,
@@ -257,7 +274,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
       }
       // console.log("payload", payload);
 
-    await sendEmail(payload).unwrap();
+      await sendEmail(payload).unwrap();
   //  console.log("res", res);
       toast.success("Email sent successfully");
       
@@ -403,7 +420,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
               setFormData((prev) => ({ ...prev, attachments }))
             }
             onSend={handleSubmit}
-            isLoading={isSending}
+            isLoading={isSending || isUploading}
           />
         </div>
       </div>

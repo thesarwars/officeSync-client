@@ -23,6 +23,7 @@ interface StatusItemProps {
   onToggleDropdown: () => void;
   type?: "color" | "icon";
   iconOptions?: IconOption[];
+  isLoading?: boolean;
 }
 
 const StatusItem: React.FC<StatusItemProps> = ({
@@ -42,6 +43,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
   onToggleDropdown,
   type = "color",
   iconOptions = [],
+  isLoading = false,
 }) => {
   const renderStatusIndicator = () => {
     if (type === "icon" && status.icon) {
@@ -58,7 +60,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
     const isHexColor = status.color?.startsWith("#");
     return (
       <div
-        className={`w-6 h-6 rounded-full ${!isHexColor ? (status?.color || "bg-gray-300") : ""}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (status?.color || "#D1D5DB") : ""}`}
         style={isHexColor ? { backgroundColor: status.color } : {}}
       ></div>
     );
@@ -83,16 +85,16 @@ const StatusItem: React.FC<StatusItemProps> = ({
     return (
       <button
         onClick={onToggleDropdown}
-        className={`w-6 h-6 rounded-full ${!isHexColor ? (editingColor || "bg-gray-300") : ""}`}
+        className={`w-6 h-6 rounded-full ${!isHexColor ? (editingColor || "#D1D5DB") : ""}`}
         style={isHexColor ? { backgroundColor: editingColor } : {}}
       ></button>
     );
   };
 
   return (
-    <>
+    <div className="flex items-center gap-3 w-full">
       {isEditing ? (
-        <div className="relative flex items-center">
+        <div className="relative flex items-center shrink-0">
           {renderEditingIndicator()}
           {type === "color" ? (
             <ColorDropdown
@@ -110,7 +112,9 @@ const StatusItem: React.FC<StatusItemProps> = ({
           )}
         </div>
       ) : (
-        renderStatusIndicator()
+        <div className="shrink-0">
+          {renderStatusIndicator()}
+        </div>
       )}
 
       {isEditing ? (
@@ -134,17 +138,25 @@ const StatusItem: React.FC<StatusItemProps> = ({
           <>
             <button
               onClick={onSaveEdit}
-              className="text-green-600 hover:text-green-700"
+              disabled={isLoading || !editingName.trim()}
+              className="text-green-600 hover:text-green-700 disabled:text-gray-400"
             >
-              <FaCheck size={16} />
+              {isLoading ? (
+                <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <FaCheck size={16} />
+              )}
             </button>
             <button
               onClick={onCancelEdit}
-              className="text-red-500 hover:text-red-700"
+              disabled={isLoading}
+              className="text-red-500 hover:text-red-700 disabled:text-gray-300"
             >
               <FaXmark size={16} />
             </button>
           </>
+        ) : isLoading ? (
+          <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0" />
         ) : (
           <>
             <button
@@ -162,7 +174,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
           </>
         )}
       </div>
-    </>
+    </div>
   );
 };
 

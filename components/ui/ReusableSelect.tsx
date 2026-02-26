@@ -11,6 +11,8 @@ import {
   FieldErrorsImpl,
   Merge,
 } from "react-hook-form";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import useDebounce from "@/hooks/useDebounce";
 
 interface SelectOption {
   value: string | number;
@@ -42,7 +44,7 @@ interface ReusableSelectProps {
   isLoadingMore?: boolean;
 }
 
-import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+
 
 const ReusableSelect: React.FC<ReusableSelectProps> = ({
   label,
@@ -65,6 +67,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const selectRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,11 +96,19 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
     }
   }, [isOpen, enableSearch]);
 
-  const isImageIcon = (icon: any): icon is StaticImageData => {
-    return icon && typeof icon === "object" && "src" in icon;
+  // Handle external search query debounced
+  useEffect(() => {
+    if (enableSearch && onSearchChange) {
+      onSearchChange(debouncedSearchQuery);
+    }
+  }, [debouncedSearchQuery, enableSearch, onSearchChange]);
+
+  const isImageIcon = (icon: any): icon is StaticImageData | string => {
+    return (icon && typeof icon === "object" && "src" in icon) || typeof icon === "string";
   };
 
   const hexToRgba = (hex: string, opacity: number = 0.1) => {
+    if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return `rgba(0, 0, 0, ${opacity})`;
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
@@ -105,19 +116,16 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
   };
 
   // Filter options based on search query - only if external search is not provided
-  const filteredOptions = (enableSearch && searchQuery && !onSearchChange)
+  const filteredOptions = (enableSearch && debouncedSearchQuery && !onSearchChange)
     ? options.filter((option) =>
-      option?.label?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (option?.name && option?.name?.toLowerCase().includes(searchQuery.toLowerCase()))
+      option?.label?.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+      (option?.name && option?.name?.toLowerCase().includes(debouncedSearchQuery.toLowerCase()))
     )
     : options;
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
     setSearchQuery(query);
-    if (onSearchChange) {
-      onSearchChange(query);
-    }
   };
 
   return (
@@ -221,12 +229,12 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                       height={14}
                                       className="rounded"
                                     />
-                                  ) : (
+                                  ) : (typeof opt.icon === 'function' || typeof opt.icon === 'object') ? (
                                     React.createElement(opt.icon, {
                                       className: "w-3.5 h-3.5",
                                       style: { color: opt.color || "inherit" }
                                     })
-                                  )
+                                  ) : null
                                 ) : (
                                   <div 
                                     className="w-2.5 h-2.5 rounded-sm" 
@@ -256,11 +264,11 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                         height={24}
                                         className="rounded-full border-2 border-white"
                                       />
-                                    ) : (
+                                    ) : (typeof opt?.avatar === 'function' || typeof opt?.avatar === 'object') ? (
                                       <div className="w-6 h-6 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center overflow-hidden">
                                         {React.createElement(opt?.avatar, { className: "w-full h-full" })}
                                       </div>
-                                    )
+                                    ) : null
                                   ) : (
                                     <div className="w-6 h-6 rounded-full border-2 border-white bg-gray-200 flex items-center justify-center">
                                       {/* Fallback avatar */}
@@ -311,18 +319,26 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                       )}
 
                       {/* Show avatar for selected option */}
-                      {showAvatars && selectedOption?.avatar && (
-                        isImageIcon(selectedOption?.avatar) ? (
-                          <Image
-                            src={selectedOption?.avatar}
-                            alt={selectedOption?.label || selectedOption?.name || ""}
-                            width={20}
-                            height={20}
-                            className="rounded-full"
-                          />
+                      {showAvatars && selectedOption && (
+                        selectedOption?.avatar ? (
+                          isImageIcon(selectedOption?.avatar) ? (
+                            <Image
+                              src={selectedOption?.avatar}
+                              alt={selectedOption?.label || selectedOption?.name || ""}
+                              width={20}
+                              height={20}
+                              className="rounded-full"
+                            />
+                          ) : (typeof selectedOption.avatar === 'function' || typeof selectedOption.avatar === 'object') ? (
+                            <div className="w-5 h-5 flex items-center justify-center">
+                              {React.createElement(selectedOption.avatar, { className: "w-full h-full" })}
+                            </div>
+                          ) : null
                         ) : (
-                          <div className="w-5 h-5 flex items-center justify-center">
-                            {React.createElement(selectedOption.avatar, { className: "w-full h-full" })}
+                          <div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center shrink-0">
+                            <span className="text-[10px] text-gray-500 uppercase font-medium">
+                              {(selectedOption?.label || selectedOption?.name || placeholder)[0]}
+                            </span>
                           </div>
                         )
                       )}
@@ -336,7 +352,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                             height={20}
                             className="rounded"
                           />
-                        ) : (
+                        ) : (typeof selectedOption?.icon === 'function' || typeof selectedOption?.icon === 'object') ? (
                           <div 
                             className="w-6 h-6 rounded flex items-center justify-center"
                             style={selectedOption?.color ? { backgroundColor: hexToRgba(selectedOption?.color, 0.1) } : {}}
@@ -346,7 +362,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                 style: { color: selectedOption?.color || "inherit" } 
                             })}
                           </div>
-                        )
+                        ) : null
                       )}
                       {/* Show color dot for selected option (only if no icon or if specifically requested) */}
                       {selectedOption?.color && !selectedOption?.icon && (
@@ -402,18 +418,26 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                             >
                               <div className="flex items-center gap-3">
                                 {/* Show avatar */}
-                                {showAvatars && option?.avatar && (
-                                  isImageIcon(option?.avatar) ? (
-                                    <Image
-                                      src={option?.avatar}
-                                      alt={option?.label || option?.name || ""}
-                                      width={20}
-                                      height={20}
-                                      className="rounded-full"
-                                    />
+                                {showAvatars && (
+                                  option?.avatar ? (
+                                    isImageIcon(option?.avatar) ? (
+                                      <Image
+                                        src={option?.avatar}
+                                        alt={option?.label || option?.name || ""}
+                                        width={20}
+                                        height={20}
+                                        className="rounded-full"
+                                      />
+                                    ) : (typeof option.avatar === 'function' || typeof option.avatar === 'object') ? (
+                                      <div className="w-5 h-5 flex items-center justify-center">
+                                        {React.createElement(option.avatar, { className: "w-full h-full" })}
+                                      </div>
+                                    ) : null
                                   ) : (
-                                    <div className="w-5 h-5 flex items-center justify-center">
-                                      {React.createElement(option.avatar, { className: "w-full h-full" })}
+                                    <div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center shrink-0">
+                                      <span className="text-[10px] text-gray-500 uppercase font-medium">
+                                        {(option?.label || option?.name || "U")[0]}
+                                      </span>
                                     </div>
                                   )
                                 )}
@@ -427,7 +451,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                       height={20}
                                       className="rounded"
                                     />
-                                  ) : (
+                                  ) : (typeof option?.icon === 'function' || typeof option?.icon === 'object') ? (
                                     <div
                                       className="w-6 h-6 rounded flex items-center justify-center"
                                       style={option?.color ? { backgroundColor: hexToRgba(option?.color, 0.1) } : {}}
@@ -437,7 +461,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
                                         style: { color: option?.color || "inherit" }
                                       })}
                                     </div>
-                                  )
+                                  ) : null
                                 )}
                                 {/* Show color dot (only if no icon) */}
                                 {option?.color && !option?.icon && (

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Editor, EditorContent } from "@tiptap/react";
+import { Editor, EditorContent, useEditorState } from "@tiptap/react";
 import ArrowSVGComponent from "@/public/assets/settings/ArrowDown";
 import BoldSVGComponent from "@/public/assets/settings/profilesvg/Bold";
 import ItalicSVGComponent from "@/public/assets/settings/profilesvg/Italic";
@@ -37,6 +37,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
   const [isBlockTypeOpen, setIsBlockTypeOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -56,6 +57,20 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
     };
   }, [isBlockTypeOpen]);
 
+  // useEditorState is the correct Tiptap v3 API for reactive toolbar state.
+  // The selector runs on every transaction/selection change and triggers re-renders.
+  const editorState = useEditorState({
+    editor: editor as Editor,
+    selector: (ctx) => ({
+      isBold: ctx.editor?.isActive("bold") ?? false,
+      isItalic: ctx.editor?.isActive("italic") ?? false,
+      isUnderline: ctx.editor?.isActive("underline") ?? false,
+      isBulletList: ctx.editor?.isActive("bulletList") ?? false,
+      isOrderedList: ctx.editor?.isActive("orderedList") ?? false,
+      isTaskList: ctx.editor?.isActive("taskList") ?? false,
+    }),
+  });
+
   return (
     <div className="flex flex-col gap-2">
       <label className="text-base text-gray-950 h-6">Email Signature</label>
@@ -66,7 +81,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Bold */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleBold().run()}
-              isActive={editor?.isActive("bold")}
+              isActive={editorState?.isBold}
             >
               <BoldSVGComponent className="w-5 h-5" />
             </ToolbarButton>
@@ -74,7 +89,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Italic */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleItalic().run()}
-              isActive={editor?.isActive("italic")}
+              isActive={editorState?.isItalic}
             >
               <ItalicSVGComponent className="w-5 h-5" />
             </ToolbarButton>
@@ -82,7 +97,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Underline */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleUnderline().run()}
-              isActive={editor?.isActive("underline")}
+              isActive={editorState?.isUnderline}
             >
               <UnderlineSVGComponent className="w-5 h-5" />
             </ToolbarButton>
@@ -90,7 +105,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Bullet List */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              isActive={editor?.isActive("bulletList")}
+              isActive={editorState?.isBulletList}
             >
               <BulletListSVGComponent className="w-5 h-5" />
             </ToolbarButton>
@@ -98,7 +113,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Ordered List */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              isActive={editor?.isActive("orderedList")}
+              isActive={editorState?.isOrderedList}
             >
               <NumberingListSVGComponent className="w-5 h-5" />
             </ToolbarButton>
@@ -106,7 +121,7 @@ export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
             {/* Task List */}
             <ToolbarButton
               onClick={() => editor?.chain().focus().toggleTaskList().run()}
-              isActive={editor?.isActive("taskList")}
+              isActive={editorState?.isTaskList}
             >
               <CheckListSVGComponent className="w-5 h-5" />
             </ToolbarButton>

@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import ReuseableLinkModal from "../../../../shared/ReuseableLinkModal";
-import { Editor } from "@tiptap/react";
+import { Editor, useEditorState } from "@tiptap/react";
 import {
   VscBold,
   VscItalic,
@@ -33,21 +33,34 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   editor,
   onFileSelect,
 }) => {
-  const [, forceUpdate] = useState({});
-
-  useEffect(() => {
-    const handleUpdate = () => forceUpdate({});
-    editor.on("transaction", handleUpdate);
-    return () => {
-      editor.off("transaction", handleUpdate);
-    };
-  }, [editor]);
-
-  
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
 
+  // useEditorState is the correct Tiptap v3 API for reactive toolbar state.
+  // It subscribes to exactly the values we need and triggers proper re-renders.
+  const editorState = useEditorState({
+    editor,
+    selector: (ctx) => ({
+      isBold: ctx.editor.isActive("bold"),
+      isItalic: ctx.editor.isActive("italic"),
+      isUnderline: ctx.editor.isActive("underline"),
+      isLink: ctx.editor.isActive("link"),
+      isH1: ctx.editor.isActive("heading", { level: 1 }),
+      isH2: ctx.editor.isActive("heading", { level: 2 }),
+      isH3: ctx.editor.isActive("heading", { level: 3 }),
+      isBulletList: ctx.editor.isActive("bulletList"),
+      isOrderedList: ctx.editor.isActive("orderedList"),
+      isTaskList: ctx.editor.isActive("taskList"),
+      isAlignLeft: ctx.editor.isActive({ textAlign: "left" }),
+      isAlignCenter: ctx.editor.isActive({ textAlign: "center" }),
+      isAlignRight: ctx.editor.isActive({ textAlign: "right" }),
+      isAlignJustify: ctx.editor.isActive({ textAlign: "justify" }),
+      canUndo: ctx.editor.can().undo(),
+      canRedo: ctx.editor.can().redo(),
+    }),
+  });
+
   const handleLinkClick = () => {
-    if (editor.isActive("link")) {
+    if (editorState?.isLink) {
       editor.chain().focus().unsetLink().run();
     } else {
       setIsLinkModalOpen(true);
@@ -58,7 +71,12 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     if (url) {
       const trimmedUrl = url.trim();
       if (trimmedUrl) {
-         editor.chain().focus().extendMarkRange("link").setLink({ href: trimmedUrl }).run();
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange("link")
+          .setLink({ href: trimmedUrl })
+          .run();
       }
     }
     setIsLinkModalOpen(false);
@@ -82,7 +100,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Text Formatting */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
-          isActive={editor.isActive("bold")}
+          isActive={editorState?.isBold}
           title="Bold (Ctrl+B)"
         >
           <VscBold className="w-4 h-4" />
@@ -90,7 +108,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          isActive={editor.isActive("italic")}
+          isActive={editorState?.isItalic}
           title="Italic (Ctrl+I)"
         >
           <VscItalic className="w-4 h-4" />
@@ -98,18 +116,16 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
-          isActive={editor.isActive("underline")}
+          isActive={editorState?.isUnderline}
           title="Underline (Ctrl+U)"
         >
           <MdFormatUnderlined className="w-4 h-4" />
         </ToolbarButton>
 
-        {/* <ToolbarDivider /> */}
-
         {/* Headings */}
         <ToolbarButton
           onClick={() => setHeading(1)}
-          isActive={editor.isActive("heading", { level: 1 })}
+          isActive={editorState?.isH1}
           title="Heading 1"
         >
           <MdTitle className="w-4 h-4" />
@@ -117,7 +133,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => setHeading(2)}
-          isActive={editor.isActive("heading", { level: 2 })}
+          isActive={editorState?.isH2}
           title="Heading 2"
         >
           <span className="text-xs font-bold leading-none">H2</span>
@@ -125,7 +141,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => setHeading(3)}
-          isActive={editor.isActive("heading", { level: 3 })}
+          isActive={editorState?.isH3}
           title="Heading 3"
         >
           <span className="text-xs font-bold leading-none">H3</span>
@@ -136,7 +152,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Lists */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          isActive={editor.isActive("bulletList")}
+          isActive={editorState?.isBulletList}
           title="Bullet List"
         >
           <VscListUnordered className="w-4 h-4" />
@@ -144,7 +160,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          isActive={editor.isActive("orderedList")}
+          isActive={editorState?.isOrderedList}
           title="Numbered List"
         >
           <VscListOrdered className="w-4 h-4" />
@@ -152,7 +168,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleTaskList().run()}
-          isActive={editor.isActive("taskList")}
+          isActive={editorState?.isTaskList}
           title="Task List"
         >
           <VscChecklist className="w-4 h-4" />
@@ -163,7 +179,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Alignment */}
         <ToolbarButton
           onClick={() => setTextAlign("left")}
-          isActive={editor.isActive({ textAlign: "left" })}
+          isActive={editorState?.isAlignLeft}
           title="Align Left"
         >
           <MdFormatAlignLeft className="w-4 h-4" />
@@ -171,7 +187,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => setTextAlign("center")}
-          isActive={editor.isActive({ textAlign: "center" })}
+          isActive={editorState?.isAlignCenter}
           title="Align Center"
         >
           <MdFormatAlignCenter className="w-4 h-4" />
@@ -179,7 +195,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => setTextAlign("right")}
-          isActive={editor.isActive({ textAlign: "right" })}
+          isActive={editorState?.isAlignRight}
           title="Align Right"
         >
           <MdFormatAlignRight className="w-4 h-4" />
@@ -187,7 +203,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => setTextAlign("justify")}
-          isActive={editor.isActive({ textAlign: "justify" })}
+          isActive={editorState?.isAlignJustify}
           title="Align Justify"
         >
           <MdFormatAlignJustify className="w-4 h-4" />
@@ -198,8 +214,8 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Link & Color */}
         <ToolbarButton
           onClick={handleLinkClick}
-          isActive={editor.isActive("link")}
-          title={editor.isActive("link") ? "Remove Link" : "Add Link"}
+          isActive={editorState?.isLink}
+          title={editorState?.isLink ? "Remove Link" : "Add Link"}
         >
           <VscLink className="w-4 h-4" />
         </ToolbarButton>
@@ -213,7 +229,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
         {/* Undo/Redo */}
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
-          disabled={!editor.can().undo()}
+          disabled={!editorState?.canUndo}
           title="Undo (Ctrl+Z)"
         >
           <VscArrowLeft className="w-4 h-4" />
@@ -221,7 +237,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
         <ToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
-          disabled={!editor.can().redo()}
+          disabled={!editorState?.canRedo}
           title="Redo (Ctrl+Shift+Z)"
         >
           <VscArrowRight className="w-4 h-4" />
@@ -229,9 +245,9 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
       </div>
 
       {isLinkModalOpen && (
-        <ReuseableLinkModal 
-          isOpen={isLinkModalOpen} 
-          onClose={() => setIsLinkModalOpen(false)} 
+        <ReuseableLinkModal
+          isOpen={isLinkModalOpen}
+          onClose={() => setIsLinkModalOpen(false)}
           onSave={handleSaveLink}
         />
       )}

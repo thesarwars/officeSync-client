@@ -78,7 +78,7 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
 
                 {/* Reminder List */}
                 <div className="max-h-[400px] overflow-y-auto flex flex-col min-h-[100px]">
-                    {isFetching && reminders.length === 0 ? (
+                    {isFetching ? (
                         <div className="p-4 space-y-4 animate-pulse">
                             {[1, 2, 3, 4].map((i) => (
                                 <div key={i} className="flex items-center gap-3">

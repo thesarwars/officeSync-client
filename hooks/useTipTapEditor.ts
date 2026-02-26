@@ -1,11 +1,9 @@
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-// import Underline from "@tiptap/extension-underline";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
-// import Link from "@tiptap/extension-link";
-import { Placeholder } from "@tiptap/extensions"
+import { Placeholder } from "@tiptap/extensions";
 
 interface UseTipTapEditorProps {
   initialContent?: string;
@@ -32,31 +30,18 @@ export const useTipTapEditor = ({
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
-      // .configure({
-      //   bulletList: {
-      //     HTMLAttributes: {
-      //       class: "list-disc ml-6 my-2",
-      //     },
-      //   },
-      //   orderedList: {
-      //     HTMLAttributes: {
-      //       class: "list-decimal ml-6 my-2",
-      //     },
-      //   },
-      //   heading: {
-      //     levels: [1, 2, 3],
-      //     HTMLAttributes: {
-      //       class: "font-bold mb-2",
-      //     },
-      //   },
-      //   paragraph: {
-      //     HTMLAttributes: {
-      //       class: "mb-2",
-      //     },
-      //   },
-      // }),
-      // Underline,
+      // StarterKit v3 already includes: Bold, Italic, Underline, Link, Heading, BulletList, OrderedList, etc.
+      // We configure Underline and Link through StarterKit to avoid duplicate extension warnings.
+      StarterKit.configure({
+        // Link is included in StarterKit v3 - configure it here
+        link: {
+          openOnClick: false,
+          autolink: true,
+          HTMLAttributes: {
+            class: "text-blue-600 underline hover:text-blue-800 cursor-pointer",
+          },
+        },
+      }),
       Color,
       TextStyle,
       TextAlign.configure({
@@ -74,12 +59,6 @@ export const useTipTapEditor = ({
           class: "flex items-start gap-2 mb-1",
         },
       }),
-      // Link.configure({
-      //   openOnClick: false,
-      //   HTMLAttributes: {
-      //     class: "text-blue-600 underline hover:text-blue-800",
-      //   },
-      // }),
       Placeholder.configure({
         placeholder: placeholder,
         emptyEditorClass: "is-editor-empty",

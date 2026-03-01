@@ -40,14 +40,14 @@ interface DropdownPosition {
     transform: string;
 }
 
-const AssigneeDropdown: React.FC<AssigneeDropdownProps> = ({
+const AssigneeDropdown = ({
     isOpen,
     onClose,
     selectedAssignees,
     onSelectAssignees,
     buttonRef,
     isPending = false,
-}) => {
+}: AssigneeDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -222,8 +222,8 @@ const AssigneeDropdown: React.FC<AssigneeDropdownProps> = ({
                     <div className="px-4 py-3 text-xs text-red-500 text-center">
                         Failed to load members
                     </div>
-                ) : filteredMembers.length > 0 ? (
-                    filteredMembers.map((member: Member) => {
+                ) : filteredMembers?.length > 0 ? (
+                    filteredMembers?.map((member: Member) => {
                         const isSelected = selectedSet.has(member.id);
                         
                         return (

@@ -13,14 +13,14 @@ interface DeleteConfirmationModalProps {
   isLoading?: boolean;
 }
 
-const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
+const DeleteConfirmationModal = ({
   isOpen,
   onClose,
   onConfirm,
   title = "Delete Confirmation",
   message = "Are you sure you want to delete this item? This action cannot be undone.",
   isLoading = false,
-}) => {
+}: DeleteConfirmationModalProps) => {
   if (!isOpen || typeof document === "undefined") return null;
 
   return createPortal(

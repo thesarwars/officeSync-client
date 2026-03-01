@@ -20,7 +20,7 @@ interface TasksTableProps {
     isLoading?: boolean;
 }
 
-const TasksTable: React.FC<TasksTableProps> = ({ 
+const TasksTable = ({ 
     statuses, 
     projectId, 
     sortBy, 
@@ -29,7 +29,7 @@ const TasksTable: React.FC<TasksTableProps> = ({
     hideActions,
     isMyView,
     isLoading
-}) => {
+}: TasksTableProps) => {
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
         statuses?.reduce((acc, status) => {

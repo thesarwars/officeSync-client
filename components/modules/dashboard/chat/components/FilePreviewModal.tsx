@@ -9,7 +9,7 @@ interface FilePreviewModalProps {
     onClose: () => void;
 }
 
-const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ fileId, onClose }) => {
+const FilePreviewModal = ({ fileId, onClose }: FilePreviewModalProps) => {
     const { data: fileData, isLoading: isLoadingMeta } = useGetFileDataByIdQuery(fileId);
     const { data: blobData, isLoading: isLoadingBlob, isError } = useViewFileQuery(fileId);
 

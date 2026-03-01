@@ -16,7 +16,7 @@ interface MobileMessageListProps {
     editingMessage: MessageResponse | null;
     onReply: (message: MessageResponse) => void;
     onEdit: (message: MessageResponse) => void;
-    onUnsend: (message: MessageResponse) => void;
+    onUnsend: (messageId: string) => void;
     showOptionsId: string | null;
     setShowOptionsId: (id: string | null) => void;
     dropdownCoords: { top: number, left: number } | null;
@@ -27,9 +27,11 @@ interface MobileMessageListProps {
     loadMore: () => void;
     isLoadingMore: boolean;
     chatId: string;
+    onRetryUpload?: (clientId: string) => void;
+    onRemoveLocalMessage?: (clientId: string) => void;
 }
 
-const MobileMessageList: React.FC<MobileMessageListProps> = ({
+const MobileMessageList = ({
     messages,
     participant,
     editingMessage,
@@ -46,7 +48,9 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
     loadMore,
     isLoadingMore,
     chatId,
-}) => {
+    onRetryUpload,
+    onRemoveLocalMessage,
+}: MobileMessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const currentUser = useSelector((state: RootState) => state.user.user);
@@ -138,6 +142,8 @@ const MobileMessageList: React.FC<MobileMessageListProps> = ({
                         setDropdownCoords={setDropdownCoords}
                         optionsToggleRef={optionsToggleRef}
                         optionsRef={optionsRef}
+                        onRetryUpload={onRetryUpload}
+                        onRemoveLocalMessage={onRemoveLocalMessage}
                     />
                 );
             })}

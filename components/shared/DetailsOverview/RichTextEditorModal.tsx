@@ -18,14 +18,14 @@ interface RichTextEditorModalProps {
     placeholder?: string;
 }
 
-const RichTextEditorModal: React.FC<RichTextEditorModalProps> = ({
+const RichTextEditorModal = ({
     isOpen,
     onClose,
     onSave,
     initialContent,
     title = "Edit Content",
     placeholder = "Add content here...",
-}) => {
+}: RichTextEditorModalProps) => {
     const [content, setContent] = useState(initialContent);
     const [isSaving, setIsSaving] = useState(false);
 

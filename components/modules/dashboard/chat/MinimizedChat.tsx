@@ -9,11 +9,11 @@ interface MinimizedChatProps {
     position: number;
 }
 
-export const MinimizedChat: React.FC<MinimizedChatProps> = ({
+export const MinimizedChat = ({
     member,
     onClick,
     position,
-}) => {
+}: MinimizedChatProps) => {
     const rightPosition = 20 + position * 60;
 
     return (

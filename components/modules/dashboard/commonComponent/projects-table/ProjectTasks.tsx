@@ -16,14 +16,14 @@ interface ProjectTasksProps {
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
 }
 
-const ProjectTasks: React.FC<ProjectTasksProps> = ({
+const ProjectTasks = ({
     projectId,
     projectName,
     projectIcon,
     isExpanded,
     onToggleTasks,
     onCreateTask,
-}) => {
+}: ProjectTasksProps) => {
     const limit = 12;
     const [page, setPage] = useState(1);
     const [accumulatedTasks, setAccumulatedTasks] = useState<any[]>([]);
@@ -114,7 +114,7 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
                 </div>
             </button>
 
-            {accumulatedTasks.map((task: Record<string, any>) => (
+            {accumulatedTasks?.map((task: Record<string, any>) => (
                 <div
                     key={task?.id}
                     className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-2.5 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center"
@@ -163,21 +163,21 @@ const ProjectTasks: React.FC<ProjectTasksProps> = ({
             )}
 
             {/* End of List Message */}
-            {!hasMore && accumulatedTasks.length > 0 && (
+            {!hasMore && accumulatedTasks?.length > 0 && (
                 <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic bg-white/50 border-t border-gray-100">
                     No more tasks
                 </div>
             )}
             
             {/* Initial Loading Indicator */}
-            {(isLoading || (isFetching && page === 1)) && accumulatedTasks.length === 0 && (
+            {(isLoading || (isFetching && page === 1)) && accumulatedTasks?.length === 0 && (
                 <div className="flex items-center justify-center py-8 bg-white/50">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                     <span className="ml-2 text-sm text-gray-500">Loading initial tasks...</span>
                 </div>
             )}
 
-            {!isLoading && !isFetching && accumulatedTasks.length === 0 && (
+            {!isLoading && !isFetching && accumulatedTasks?.length === 0 && (
                 <div className="flex items-center justify-center py-8 text-gray-500 text-sm bg-white/50 italic">
                     No tasks found for this project
                 </div>

@@ -29,16 +29,16 @@ interface ProjectsTableProps {
     isMyView?: boolean;
 }
 
-const ProjectsTable: React.FC<ProjectsTableProps> = ({ 
+const ProjectsTable = ({ 
     statuses, 
     sortBy, 
-    sortOrder, 
+    sortOrder,
     priorityFilter, 
     hideActions, 
     hideTasks,
     isLoading,
     isMyView
-}) => {
+}: ProjectsTableProps) => {
     const router = useRouter();
     const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
     const [expandedProjects, setExpandedProjects] = useState<string[]>([]);

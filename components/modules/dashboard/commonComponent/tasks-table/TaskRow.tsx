@@ -21,14 +21,14 @@ interface TaskRowProps {
     hideActions?: boolean;
 }
 
-const TaskRow: React.FC<TaskRowProps> = ({
+const TaskRow = ({
     task,
     color,
     formatDate,
     getStatusDotColor,
     onDelete,
     hideActions,
-}) => {
+}: TaskRowProps) => {
     const {
         isDropdownOpen,
         dropdownPosition,

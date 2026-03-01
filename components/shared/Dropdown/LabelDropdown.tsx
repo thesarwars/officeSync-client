@@ -37,14 +37,14 @@ interface DropdownPosition {
     transform: string;
 }
 
-const LabelDropdown: React.FC<LabelDropdownProps> = ({
+const LabelDropdown = ({
     isOpen,
     onClose,
     selectedLabels = [],
     onSelectLabels,
     buttonRef,
     isPending = false,
-}) => {
+}: LabelDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 

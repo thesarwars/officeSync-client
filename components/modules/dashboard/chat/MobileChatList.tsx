@@ -14,7 +14,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 
-export const MobileChatList: React.FC = () => {
+export const MobileChatList = () => {
     const router = useRouter();
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [activeTab, setActiveTab] = useState<"chats" | "members">("chats");

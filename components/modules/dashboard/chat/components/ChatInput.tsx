@@ -19,7 +19,7 @@ interface ChatInputProps {
     isSending?: boolean;
 }
 
-const ChatInput: React.FC<ChatInputProps> = ({
+const ChatInput = ({
     onSend,
     replyingTo,
     cancelReply,
@@ -29,7 +29,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     onTyping,
     onStopTyping,
     isSending,
-}) => {
+}: ChatInputProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
   

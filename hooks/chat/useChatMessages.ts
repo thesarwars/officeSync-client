@@ -70,7 +70,11 @@ export function useChatMessages(chatId: string | null) {
                 
                 newMessages.forEach(m => {
                     const existing = map.get(m?.id);
-                    if (!existing || JSON.stringify(existing) !== JSON.stringify(m)) {
+                    // if (!existing || JSON.stringify(existing) !== JSON.stringify(m)) {
+                    //     map.set(m?.id, m);
+                    //     hasChanges = true;
+                    // }
+                    if (!existing || existing.updatedAt !== m.updatedAt) {
                         map.set(m?.id, m);
                         hasChanges = true;
                     }
@@ -104,10 +108,15 @@ export function useChatMessages(chatId: string | null) {
             const existing = (m?.id && idMap.get(m?.id)) || (m?.clientId && clientIdMap.get(m?.clientId));
             
             // Merge: preserve fields from existing, but overwrite with new data
-            const merged = existing ? { ...existing, ...m } : m;
+            // const merged = existing ? { ...existing, ...m } : m;
             
-            if (merged?.id) idMap.set(merged?.id, merged);
-            if (merged.clientId) clientIdMap.set(merged.clientId, merged);
+            // if (merged?.id) idMap.set(merged?.id, merged);
+            // if (merged.clientId) clientIdMap.set(merged.clientId, merged);
+            if (!existing || existing.updatedAt !== m.updatedAt) {
+                const merged = existing ? { ...existing, ...m } : m;
+                if (merged?.id) idMap.set(merged?.id, merged);
+                if (merged.clientId) clientIdMap.set(merged.clientId, merged);
+            }
         };
 
         // Process historical first, then realtime to allow overwriting/merging
@@ -121,7 +130,7 @@ export function useChatMessages(chatId: string | null) {
         ]);
 
         return Array.from(uniqueMessages)
-            .filter(m => !deletedIds.has(m?.id))
+            .filter(m => !deletedIds.has(m?.id) && (!m?.clientId || !deletedIds.has(m.clientId)))
             .sort((a, b) => {
                 const aTime = new Date(a?.createdAt).getTime();
                 const bTime = new Date(b?.createdAt).getTime();

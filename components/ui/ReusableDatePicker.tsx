@@ -18,7 +18,7 @@ interface ReusableDatePickerProps {
   rules?: any;
 }
 
-const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
+const ReusableDatePicker = ({
   label,
   control,
   name,
@@ -27,7 +27,7 @@ const ReusableDatePicker: React.FC<ReusableDatePickerProps> = ({
   className = "",
   isUpward = false,
   rules,
-}) => {
+}: ReusableDatePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const formatDate = (dateString: string): string => {

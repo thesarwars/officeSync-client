@@ -4,7 +4,7 @@ interface TypingIndicatorProps {
   typingUsers: { userId: string; displayName: string }[];
 }
 
-const TypingIndicator: React.FC<TypingIndicatorProps> = ({ typingUsers }) => {
+const TypingIndicator = ({ typingUsers }: TypingIndicatorProps) => {
   if (!typingUsers || typingUsers?.length === 0) return null;
 //  console.log("typingUsers",typingUsers)
   return (

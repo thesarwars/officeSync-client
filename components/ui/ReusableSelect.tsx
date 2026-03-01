@@ -46,7 +46,7 @@ interface ReusableSelectProps {
 
 
 
-const ReusableSelect: React.FC<ReusableSelectProps> = ({
+const ReusableSelect = ({
   label,
   options = [],
   control,
@@ -64,7 +64,7 @@ const ReusableSelect: React.FC<ReusableSelectProps> = ({
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
-}) => {
+}: ReusableSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);

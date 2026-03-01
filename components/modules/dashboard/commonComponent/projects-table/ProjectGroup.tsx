@@ -25,7 +25,7 @@ interface ProjectGroupProps {
     isMyView?: boolean;
 }
 
-const ProjectGroup: React.FC<ProjectGroupProps> = ({
+const ProjectGroup = ({
     status,
     sortBy,
     sortOrder,
@@ -41,7 +41,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
     hideActions,
     hideTasks,
     isMyView,
-}) => {
+}: ProjectGroupProps) => {
     const isHex = status?.color?.startsWith("#");
     const isExpanded = expandedGroups.includes(status?.name);
     
@@ -108,7 +108,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
             {/* Project Rows */}
             {isExpanded && (
                 <>
-                    {projects.map((project, index) => (
+                    {projects?.map((project, index) => (
                         <ProjectRow
                             key={project?.id}
                             project={project as any}

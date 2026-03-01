@@ -229,7 +229,7 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
               </div>
             </div>
 
-            {/* Apply/Reset footer could go here if needed, but current pattern is instant selection */}
+       
           </div>,
           document.body
         )}

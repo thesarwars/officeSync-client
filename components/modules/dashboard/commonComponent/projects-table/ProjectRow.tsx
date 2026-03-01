@@ -27,7 +27,7 @@ interface ProjectRowProps {
     hideTasks?: boolean;
 }
 
-const ProjectRow: React.FC<ProjectRowProps> = ({
+const ProjectRow = ({
     project,
     index,
     onProjectClick,
@@ -38,7 +38,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({
     onDeleteProject,
     hideActions,
     hideTasks,
-}) => {
+}: ProjectRowProps) => {
     const {
         isDropdownOpen,
         dropdownPosition,

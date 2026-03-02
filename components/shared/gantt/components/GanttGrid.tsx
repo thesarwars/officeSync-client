@@ -5,7 +5,7 @@ interface GanttGridProps {
   timelineDates: Date[];
 }
 
-const GanttGrid: React.FC<GanttGridProps> = ({ timelineDates }) => {
+const GanttGrid = ({ timelineDates }: GanttGridProps) => {
   const width = timelineDates.length * COLUMN_WIDTH;
   
   return (

@@ -12,7 +12,7 @@ import ProjectCard from "./ProjectCard";
 import { useUpdateProjectMutation } from "@/lib/api/projectsApi";
 import { toast } from "sonner";
 import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
-import { useProjectData } from "./ProjectDataContext";
+import { useProjectActions } from "./ProjectDataContext";
 
 interface ProjectBoardProps {
   projects?: Project[]; // Kept for compatibility, though not used in this view
@@ -47,7 +47,7 @@ const ProjectBoard = memo(({
 }: ProjectBoardProps) => {
   //console.log("🎨 [Render] ProjectBoard");
   const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const { moveProject, setMovingState } = useProjectData();
+  const { moveProject, setMovingState } = useProjectActions();
   const [updateProject] = useUpdateProjectMutation();
 
   const handleDragStart = useCallback((event: DragStartEvent) => {

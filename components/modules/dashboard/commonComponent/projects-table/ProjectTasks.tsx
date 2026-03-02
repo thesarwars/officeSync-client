@@ -25,6 +25,7 @@ const ProjectTasks = memo(({
     onToggleTasks,
     onCreateTask,
 }: ProjectTasksProps) => {
+    console.log("🎨 [Render] ProjectTasks");
     const router = useRouter();
     const limit = 12;
     const [page, setPage] = useState(1);

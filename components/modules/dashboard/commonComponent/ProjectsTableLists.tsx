@@ -39,6 +39,7 @@ const ProjectsTable = ({
     isLoading,
     isMyView
 }: ProjectsTableProps) => {
+    console.log("🎨 [Render] ProjectsTable");
     const router = useRouter();
     const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
     const [expandedProjects, setExpandedProjects] = useState<string[]>([]);

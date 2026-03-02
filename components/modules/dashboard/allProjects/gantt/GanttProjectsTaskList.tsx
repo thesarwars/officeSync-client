@@ -34,6 +34,7 @@ const ProjectRow = ({
   isExpanded: boolean;
   toggleProject: (id: string) => void;
 }) => {
+  console.log("GanttProjectRow",  ProjectRow);
   const ProjectIcon = useGetLibraryIcon(project?.icon);
   const latestUpdate = project?.latestUpdate;
   
@@ -123,6 +124,7 @@ const ProjectRow = ({
 };
 
 const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
+  console.log("TaskRow", TaskRow);
   return (
     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100">
       <div 
@@ -171,6 +173,7 @@ const GanttProjectsTaskList = ({
   sortOrder?: string;
   prioritySort?: string;
 }) => {
+  console.log("GanttProjectsTaskList", GanttProjectsTaskList);
   const gData = ganttData as any;
   const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
   

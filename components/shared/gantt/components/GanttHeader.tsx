@@ -10,13 +10,14 @@ interface GanttHeaderProps {
   viewportWidth: number;
 }
 
-const GanttHeader: React.FC<GanttHeaderProps> = ({
+const GanttHeader = ({
   timelineDates,
   timelineMonths,
   headerScrollRef,
   scrollLeft,
   viewportWidth,
-}) => {
+}: GanttHeaderProps) => {
+  console.log("GanttHeader", GanttHeader);
   const visibleRangeStart = Math.max(0, Math.floor(scrollLeft / COLUMN_WIDTH) - 2);
   const visibleRangeEnd = Math.ceil((scrollLeft + viewportWidth) / COLUMN_WIDTH) + 2;
 

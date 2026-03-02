@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 import { Project } from "@/types/projects/Projects";
 
 interface StatusProjects {
@@ -9,20 +9,35 @@ interface StatusProjects {
   lastPage: number;
 }
 
-interface ProjectDataContextType {
-  projectsByStatus: Record<string, StatusProjects>;
+// ─── Context type definitions ────────────────────────────────────────────────
+
+/** Stable mutation callbacks — these never change reference. */
+interface ProjectActionsContextType {
   setProjects: (statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
   removeProject: (projectId: string, statusId: string) => void;
   addProject: (project: Project) => void;
   moveProject: (projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => void;
-  refreshSignal: number;
   triggerRefresh: () => void;
-  movingProjectIds: Set<string>;
   setMovingState: (projectId: string, isMoving: boolean) => void;
 }
 
-const ProjectDataContext = createContext<ProjectDataContextType | undefined>(undefined);
+/** Mutable project data — changes when API data arrives or filters reset. */
+interface ProjectDataContextType {
+  projectsByStatus: Record<string, StatusProjects>;
+  refreshSignal: number;
+}
 
+/** Drag/moving state — only changes during drag-and-drop. */
+interface ProjectMovingContextType {
+  movingProjectIds: Set<string>;
+}
+
+// ─── Three focused contexts ──────────────────────────────────────────────────
+const ProjectActionsContext = createContext<ProjectActionsContextType | undefined>(undefined);
+const ProjectDataContext = createContext<ProjectDataContextType | undefined>(undefined);
+const ProjectMovingContext = createContext<ProjectMovingContextType | undefined>(undefined);
+
+// ─── Provider ────────────────────────────────────────────────────────────────
 export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projectsByStatus, setProjectsByStatus] = useState<Record<string, StatusProjects>>({});
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -47,10 +62,10 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
     setProjectsByStatus((prev) => {
       const current = prev[statusId] || { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
-      const newData = isAppend 
+      const newData = isAppend
         ? [...current.data, ...projects.filter(p => !current.data.some(cp => cp.id === p.id))]
         : projects;
-      
+
       return {
         ...prev,
         [statusId]: {
@@ -67,22 +82,22 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setProjectsByStatus((prev) => {
       const newMap = { ...prev };
       const statusId = project.status?.id || "unassigned";
-      
+
       // Iterate through all keys in the context (all-all, all-my, status-all etc)
       // and update any that should contain this project
       Object.keys(newMap).forEach(key => {
         const isAllProjects = key.includes("all-");
         const isMatchStatus = key.startsWith(`${statusId}-`);
-        
-        if (isAllProjects || isMatchStatus) {
-            const current = newMap[key];
-            if (current.data.some(p => p.id === project.id)) return;
 
-            newMap[key] = {
-                ...current,
-                data: [project, ...current.data],
-                totalItems: current.totalItems + 1
-            };
+        if (isAllProjects || isMatchStatus) {
+          const current = newMap[key];
+          if (current.data.some(p => p.id === project.id)) return;
+
+          newMap[key] = {
+            ...current,
+            data: [project, ...current.data],
+            totalItems: current.totalItems + 1
+          };
         }
       });
 
@@ -96,8 +111,8 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       if (!current) return prev;
       return {
         ...prev,
-        [statusId]: { 
-          ...current, 
+        [statusId]: {
+          ...current,
           data: current.data.filter((p) => p.id !== projectId),
           totalItems: Math.max(0, current.totalItems - 1)
         },
@@ -151,14 +166,14 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         } else if (isTargetStatus) {
           // In target status bucket, add the project
           if (!currentBucket.data.some(p => p.id === projectId)) {
-             newMap[key] = {
+            newMap[key] = {
               ...currentBucket,
               data: [updatedProject, ...currentBucket.data],
               totalItems: currentBucket.totalItems + 1
             };
           } else {
-             // Already there, just update
-             newMap[key] = {
+            // Already there, just update
+            newMap[key] = {
               ...currentBucket,
               data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p)
             };
@@ -170,38 +185,95 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, []);
 
+  // ── Memoize each context value independently ─────────────────────────────
+  // Actions never change (all callbacks have stable refs from useCallback)
+  const actionsValue = useMemo<ProjectActionsContextType>(() => ({
+    setProjects,
+    removeProject,
+    addProject,
+    moveProject,
+    triggerRefresh,
+    setMovingState,
+  }), [setProjects, removeProject, addProject, moveProject, triggerRefresh, setMovingState]);
+
+  // Data only changes when project lists or refresh signal change
+  const dataValue = useMemo<ProjectDataContextType>(() => ({
+    projectsByStatus,
+    refreshSignal,
+  }), [projectsByStatus, refreshSignal]);
+
+  // Moving state only changes on drag start/end
+  const movingValue = useMemo<ProjectMovingContextType>(() => ({
+    movingProjectIds,
+  }), [movingProjectIds]);
+
   return (
-    <ProjectDataContext.Provider value={{ 
-      projectsByStatus, 
-      setProjects, 
-      addProject, 
-      removeProject, 
-      moveProject,
-      refreshSignal,
-      triggerRefresh,
-      movingProjectIds,
-      setMovingState
-    }}>
-      {children}
-    </ProjectDataContext.Provider>
+    <ProjectActionsContext.Provider value={actionsValue}>
+      <ProjectDataContext.Provider value={dataValue}>
+        <ProjectMovingContext.Provider value={movingValue}>
+          {children}
+        </ProjectMovingContext.Provider>
+      </ProjectDataContext.Provider>
+    </ProjectActionsContext.Provider>
   );
 };
 
-export const useProjectData = () => {
-  const context = useContext(ProjectDataContext);
+// ─── Granular hooks ───────────────────────────────────────────────────────────
+
+/**
+ * Returns stable mutation callbacks.
+ * Consumers of this hook will NEVER re-render due to project data changes.
+ * Use in: ProjectBoard, CreateProjectDrawer, any mutation-only component.
+ */
+export const useProjectActions = () => {
+  const context = useContext(ProjectActionsContext);
   if (!context) {
-    // Return dummy values to prevent app crash if used outside provider
     return {
-      projectsByStatus: {} as Record<string, StatusProjects>,
       setProjects: () => {},
       removeProject: () => {},
       addProject: () => {},
       moveProject: () => {},
-      refreshSignal: 0,
       triggerRefresh: () => {},
-      movingProjectIds: new Set<string>(),
       setMovingState: () => {},
-    };
+    } as ProjectActionsContextType;
   }
   return context;
+};
+
+/**
+ * Returns projectsByStatus and refreshSignal.
+ * Re-renders only when project data changes.
+ * Use in: useProjectStatusData.
+ */
+export const useProjectDataStore = () => {
+  const context = useContext(ProjectDataContext);
+  if (!context) {
+    return { projectsByStatus: {} as Record<string, StatusProjects>, refreshSignal: 0 };
+  }
+  return context;
+};
+
+/**
+ * Returns movingProjectIds (the Set of project IDs currently being dragged).
+ * Re-renders only during drag-and-drop, NOT when project lists change.
+ * Use in: ProjectCard only.
+ */
+export const useProjectMovingState = () => {
+  const context = useContext(ProjectMovingContext);
+  if (!context) return { movingProjectIds: new Set<string>() };
+  return context;
+};
+
+
+export const useProjectData = () => {
+  const { projectsByStatus, refreshSignal } = useProjectDataStore();
+  const actions = useProjectActions();
+  const { movingProjectIds } = useProjectMovingState();
+
+  return {
+    projectsByStatus,
+    refreshSignal,
+    movingProjectIds,
+    ...actions,
+  };
 };

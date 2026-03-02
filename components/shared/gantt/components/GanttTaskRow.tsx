@@ -15,7 +15,7 @@ interface GanttTaskRowProps {
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
-const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
+const GanttTaskRow = ({
   task,
   isDragging,
   isUpdating,
@@ -23,7 +23,8 @@ const GanttTaskRow: React.FC<GanttTaskRowProps> = ({
   handleMouseDown,
   onDoubleClick,
   optimisticUpdate,
-}) => {
+}: GanttTaskRowProps) => {
+  console.log("GanttTaskRow", GanttTaskRow);
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
 

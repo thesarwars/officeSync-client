@@ -16,7 +16,7 @@ interface GanttLabelRowProps {
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
-const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
+const GanttLabelRow = ({
   label,
   event,
   draggingTask,
@@ -25,7 +25,8 @@ const GanttLabelRow: React.FC<GanttLabelRowProps> = ({
   handleMouseDown,
   onDetailOpen,
   optimisticUpdate,
-}) => {
+}: GanttLabelRowProps) => {
+  console.log("GanttLabelRow", GanttLabelRow);
   const taskId = `${label.labelId}___${event.eventId}`;
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);

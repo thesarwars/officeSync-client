@@ -26,6 +26,7 @@ const GanttTabContent = ({
   onUpdateLabelEvent,
   onDeleteLabelEvent
 }: any) => {
+  console.log("GanttTabContent", GanttTabContent);
   const expandedProjectDetails = useMemo(() => {
     if (!expandedProjectId || !ganttApiData?.project) return null;
     

@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useMemo, useState, useCallback, useEffect } from "react";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetMyProjectsQuery } from "@/lib/api/myApi";
-import { useProjectData } from "../../components/modules/dashboard/allProjects/ProjectDataContext";
+import { useProjectDataStore, useProjectActions } from "../../components/modules/dashboard/allProjects/ProjectDataContext";
 
 interface UseProjectStatusDataProps {
   statusId?: string;
@@ -23,28 +22,26 @@ export const useProjectStatusData = ({
   priority,
   isMyView = false,
 }: UseProjectStatusDataProps) => {
-  const { projectsByStatus, setProjects, refreshSignal } = useProjectData();
-  const [page, setPage] = useState(1);
-  const [prevFilters, setPrevFilters] = useState<Record<string, any>>({});
-  const [lastRefreshSignal, setLastRefreshSignal] = useState(refreshSignal);
+  // Granular hooks: reads from data context, writes via stable action callbacks
+  const { projectsByStatus, refreshSignal } = useProjectDataStore();
+  const { setProjects } = useProjectActions();
 
   // Normalize statusId for context key vs API parameter
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
-  // Reset when filters change (render phase)
-  if (
-    prevFilters.apiStatusId !== apiStatusId ||
-    prevFilters.limit !== limit ||
-    prevFilters.sortBy !== sortBy ||
-    prevFilters.sortOrder !== sortOrder ||
-    prevFilters.priority !== priority ||
-    lastRefreshSignal !== refreshSignal
-  ) {
-    setPrevFilters({ apiStatusId, limit, sortBy, sortOrder, priority });
-    setLastRefreshSignal(refreshSignal);
-    setPage(1);
+
+  const filterKey = `${apiStatusId ?? ""}-${limit}-${sortBy ?? ""}-${sortOrder ?? ""}-${priority ?? ""}-${refreshSignal}`;
+
+
+  const [pagination, setPagination] = useState({ filterKey, page: 1 });
+
+  if (pagination.filterKey !== filterKey) {
+    // Filters changed — reset to page 1 atomically in a single state update
+    setPagination({ filterKey, page: 1 });
   }
+
+  const page = pagination.page;
 
   // Fetch based on view mode
   const allProjectsQuery = useGetAllProjectsQuery(
@@ -77,13 +74,12 @@ export const useProjectStatusData = ({
 
   const { data, isFetching, isLoading, error } = isMyView ? myProjectsQuery : allProjectsQuery;
 
-  // Sync with context
+  // Sync API response into the shared data context
   useEffect(() => {
     if (data) {
       const newItems = Array.isArray(data) ? data : (data?.data || []);
-      
-      // Since the API doesn't provide metadata (pagination, totalItems, etc.), 
-      // we infer hasMore based on whether we received a full page of items.
+
+      // Infer hasMore from whether a full page was returned (API omits pagination metadata)
       const hasMoreVal = newItems?.length >= limit;
 
       setProjects(
@@ -91,20 +87,19 @@ export const useProjectStatusData = ({
         newItems,
         {
           hasMore: hasMoreVal,
-          totalItems: 0, 
-          page: page
+          totalItems: 0,
+          page,
         },
-        page > 1 // append if page > 1
+        page > 1 // append mode for subsequent pages
       );
     }
   }, [data, contextKey, setProjects, page, limit]);
 
   const fetchNextPage = useCallback(() => {
     if (!isFetching && !isLoading) {
-      // Check if we already have more data in context for THIS status
       const current = projectsByStatus[contextKey];
       if (current?.hasMore) {
-        setPage(prev => prev + 1);
+        setPagination(prev => ({ ...prev, page: prev.page + 1 }));
       }
     }
   }, [isFetching, isLoading, projectsByStatus, contextKey]);
@@ -129,6 +124,6 @@ export const useProjectStatusData = ({
     error,
     totalItems,
     fetchNextPage,
-    isFetchingNextPage: isFetching && page > 1
+    isFetchingNextPage: isFetching && page > 1,
   };
 };

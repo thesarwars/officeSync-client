@@ -40,6 +40,7 @@
     "lucide-react": "^0.552.0",
     "moment": "^2.30.1",
     "next": "16.0.10",
+    "officesync": "link:",
     "quill": "2.0.3",
     "react": "19.2.0",
     "react-big-calendar": "^1.19.4",

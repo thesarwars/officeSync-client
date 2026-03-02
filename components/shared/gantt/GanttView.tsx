@@ -41,6 +41,7 @@ const GanttView: React.FC<GanttViewProps> = ({
   isLoading,
   error,
 }) => {
+  console.log("GanttView", GanttView);
   // const renderCountRef = useRef(0);
 
   // Debug: Track render count using useEffect (proper React pattern)

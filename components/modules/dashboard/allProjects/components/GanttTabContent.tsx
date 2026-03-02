@@ -3,12 +3,34 @@
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttProjectsTaskList from "../gantt/GanttProjectsTaskList";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
-const GanttTabContent = ({
+interface GanttTabContentProps {
+  statusFilter: string;
+  statuses: any[];
+  onToggleProject: (projectId: string) => void;
+  expandedProjects: Set<string>;
+  expandedProjectId: string | null;
+  ganttData: any;
+  ganttApiData: any;
+  ganttLoading: boolean;
+  ganttFetching: boolean;
+  ganttError: any;
+  apiSort: { sortBy?: string; sortOrder?: string };
+  sortBy: string;
+  isGanttSidebarOpen: boolean;
+  setIsGanttSidebarOpen: (open: boolean) => void;
+  ganttScrollToToday: boolean;
+  ganttViewMode: "daily" | "monthly";
+  onUpdateTaskDuration: (params: any) => Promise<any>;
+  onUpdateLabelEvent: (params: any) => Promise<any>;
+  onDeleteLabelEvent: (params: any) => Promise<any>;
+}
+
+const GanttTabContent = memo(({
   statusFilter,
   statuses,
-  onExpandChange,
+  onToggleProject,
   expandedProjects,
   expandedProjectId,
   ganttData,
@@ -25,8 +47,8 @@ const GanttTabContent = ({
   onUpdateTaskDuration,
   onUpdateLabelEvent,
   onDeleteLabelEvent
-}: any) => {
-  console.log("GanttTabContent", GanttTabContent);
+}: GanttTabContentProps) => {
+  //console.log("🎨 [Render] GanttTabContent");
   const expandedProjectDetails = useMemo(() => {
     if (!expandedProjectId || !ganttApiData?.project) return null;
     
@@ -68,7 +90,7 @@ const GanttTabContent = ({
               <GanttProjectsTaskList
                 statusFilter={statusFilter}
                 statuses={statuses}
-                onExpandChange={onExpandChange}
+                onToggleProject={onToggleProject}
                 expandedProjects={expandedProjects}
                 ganttData={ganttData}
                 isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
@@ -102,6 +124,8 @@ const GanttTabContent = ({
       </div>
     </div>
   );
-};
+});
+
+GanttTabContent.displayName = "GanttTabContent";
 
 export default GanttTabContent;

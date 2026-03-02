@@ -1,14 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetMyTasksQuery } from "@/lib/api/myApi";
-import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
-
+import { useTaskSlice, useTaskActions, useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { Task } from "@/types/tasks/Tasks";
 
 interface UseTaskStatusDataProps {
   statusId?: string;
   projectId?: string;
-  page?: number;
   limit?: number;
   skip?: boolean;
   sortBy?: string;
@@ -29,31 +27,33 @@ export const useTaskStatusData = ({
   search,
   isMyView = false,
 }: UseTaskStatusDataProps) => {
-  const { tasksByStatus, setTasks, syncGlobalTasks, refreshSignal } = useTaskData();
-  const [page, setPage] = useState(1);
-  const [prevFilters, setPrevFilters] = useState<Record<string, any>>({});
-  const [lastRefreshSignal, setLastRefreshSignal] = useState(refreshSignal);
+  const { setTasks } = useTaskActions();
 
-  // Normalize statusId for context key vs API parameter
+  // ── Per-column selector: only THIS column re-renders on its data change ───
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${projectId ? `-${projectId}` : ""}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
-  // Reset when filters change (render phase)
-  if (
-    prevFilters.apiStatusId !== apiStatusId ||
-    prevFilters.projectId !== projectId ||
-    prevFilters.limit !== limit ||
-    prevFilters.sortBy !== sortBy ||
-    prevFilters.sortOrder !== sortOrder ||
-    prevFilters.priority !== priority ||
-    prevFilters.search !== search ||
-    lastRefreshSignal !== refreshSignal
-  ) {
-    setPrevFilters({ apiStatusId, projectId, limit, sortBy, sortOrder, priority, search });
-    setLastRefreshSignal(refreshSignal);
-    setPage(1);
+  // Subscribe to the external store ONLY for this column's slice.
+  // useTaskSlice uses useSyncExternalStore with reference equality —
+  // other columns updating will NOT cause this hook to re-render.
+  const slice = useTaskSlice(contextKey);
+
+  // Subscribe to refresh signal for filter invalidation
+  const refreshSignal = useRefreshSignalExternal();
+
+  // Encode filters + refreshSignal for atomic page reset
+  const filterKey = `${apiStatusId ?? ""}-${projectId ?? ""}-${limit}-${sortBy ?? ""}-${sortOrder ?? ""}-${priority ?? ""}-${search ?? ""}-${refreshSignal}`;
+
+  const [pagination, setPagination] = useState({ filterKey, page: 1 });
+
+  // Render-phase atomic reset when filters change
+  if (pagination.filterKey !== filterKey) {
+    setPagination({ filterKey, page: 1 });
   }
 
+  const page = pagination.page;
+
+  // ── RTK Query ─────────────────────────────────────────────────────────────
   const allTasksQuery = useGetAllTasksQuery(
     {
       statusId: apiStatusId,
@@ -84,58 +84,35 @@ export const useTaskStatusData = ({
 
   const { data, isFetching, isLoading, error } = isMyView ? myTasksQuery : allTasksQuery;
 
-  // Sync with context
+  // ── Sync API response into the external store ─────────────────────────────
+  const lastSyncedData = useRef<unknown>(null);
+
   useEffect(() => {
-    if (data) {
-      const newItems = Array.isArray(data) ? data : (data?.data || []);
-      
-      // Since the API doesn't provide metadata (pagination, totalItems, etc.), 
-      // we infer hasMore based on whether we received a full page of items.
-      const hasMoreVal = newItems?.length >= limit;
+    if (!data || data === lastSyncedData.current) return;
+    lastSyncedData.current = data;
 
-      setTasks(
-        contextKey,
-        newItems,
-        {
-          hasMore: hasMoreVal,
-          totalItems: 0,
-          page: page,
-        },
-        page > 1 // append if page > 1, REPLACE if page === 1
-      );
+    const newItems: Task[] = Array.isArray(data) ? data : (data?.data || []);
+    const hasMoreVal = newItems?.length >= limit;
+    const isAppend = page > 1;
 
-      if (contextKey === "all" && newItems?.length > 0) {
-        syncGlobalTasks(newItems);
-      }
-    }
-  }, [data, contextKey, setTasks, syncGlobalTasks, page, limit]);
+    setTasks(contextKey, newItems, { hasMore: hasMoreVal, totalItems: 0, page }, isAppend);
+  }, [data, contextKey, setTasks, page, limit]);
 
-  const tasks = useMemo(() => {
-    return tasksByStatus[contextKey]?.data || [];
-  }, [tasksByStatus, contextKey]);
-
-  const totalItems = useMemo(() => {
-    return tasksByStatus[contextKey]?.totalItems || 0;
-  }, [tasksByStatus, contextKey]);
-
-  const hasMore = useMemo(() => {
-    return tasksByStatus[contextKey]?.hasMore ?? true;
-  }, [tasksByStatus, contextKey]);
-
+  // ── Fetch next page ───────────────────────────────────────────────────────
   const fetchNextPage = useCallback(() => {
-    if (!isFetching && !isLoading && hasMore) {
-      setPage(prev => prev + 1);
+    if (!isFetching && !isLoading && slice.hasMore) {
+      setPagination(prev => ({ ...prev, page: prev.page + 1 }));
     }
-  }, [isFetching, isLoading, hasMore]);
+  }, [isFetching, isLoading, slice.hasMore]);
 
   return {
-    tasks,
-    hasMore,
+    tasks: slice.data,
+    hasMore: slice.hasMore,
     isFetching,
     isLoading,
     error,
-    totalItems,
+    totalItems: slice.totalItems,
     fetchNextPage,
-    isFetchingNextPage: isFetching && page > 1
+    isFetchingNextPage: isFetching && page > 1,
   };
 };

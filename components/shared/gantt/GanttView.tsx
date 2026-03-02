@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useEffect, useRef, useMemo, useState } from "react";
-import { GanttViewProps } from "./types";
+import React, { useEffect, useRef, useMemo, useState, memo, useCallback } from "react";
+import { GanttViewProps, GanttTask, GanttLabel, GanttLabelEvent } from "./types";
 import { useGanttTimeline } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { IoClose } from "react-icons/io5";
@@ -30,7 +30,7 @@ const OVERSCAN_ROWS = 20; // Increased from 5 to 20 for larger re-render-free bu
 const ROW_THRESHOLD = 440; // Only re-render every 10 rows (44 * 10)
 const COL_THRESHOLD = 440; // Only re-render every 10 columns (44 * 10)
 
-const GanttView: React.FC<GanttViewProps> = ({
+const GanttView = memo(({
   ganttData,
   viewMode = "daily",
   scrollToToday = false,
@@ -40,16 +40,8 @@ const GanttView: React.FC<GanttViewProps> = ({
   onDeleteLabelEvent,
   isLoading,
   error,
-}) => {
-  console.log("GanttView", GanttView);
-  // const renderCountRef = useRef(0);
-
-  // Debug: Track render count using useEffect (proper React pattern)
-  // useEffect(() => {
-  //   renderCountRef.current++;
-  //   console.log(`%c >>> GanttView (Parent) Render Count: ${renderCountRef.current}`, "color: blue; font-size: 14px;");
-  // });
-
+}: GanttViewProps) => {
+  //console.log("🎨 [Render] GanttView");
   
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -226,6 +218,14 @@ const GanttView: React.FC<GanttViewProps> = ({
     color: ganttData?.project?.status?.color || ganttData?.project?.color || '#3b82f6'
   }), [ganttData?.project?.status?.color, ganttData?.project?.color]);
 
+  const handleSetSelectedTaskForDetail = useCallback((task: GanttTask) => {
+    modalsRef.current?.openTaskDetail(task);
+  }, []);
+
+  const handleSetSelectedEventForDetail = useCallback((detail: { label: GanttLabel; event: GanttLabelEvent }) => {
+    modalsRef.current?.openEventDetail(detail.label, detail.event);
+  }, []);
+
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-64 bg-red-50 rounded-xl border border-red-100 p-8 text-center">
@@ -270,8 +270,8 @@ const GanttView: React.FC<GanttViewProps> = ({
             draggingTask={draggingTask}
             processingIds={processingIds}
             optimisticUpdates={optimisticUpdates}
-            setSelectedTaskForDetail={(task) => modalsRef.current?.openTaskDetail(task)}
-            setSelectedEventForDetail={(detail) => modalsRef.current?.openEventDetail(detail.label, detail.event)}
+            setSelectedTaskForDetail={handleSetSelectedTaskForDetail}
+            setSelectedEventForDetail={handleSetSelectedEventForDetail}
             projectBarStyle={projectBarStyle}
             projectTitleStyle={projectTitleStyle}
             rowHeight={ROW_HEIGHT}
@@ -295,6 +295,8 @@ const GanttView: React.FC<GanttViewProps> = ({
       />
     </div>
   );
-};
+});
+
+GanttView.displayName = "GanttView";
 
 export default GanttView;

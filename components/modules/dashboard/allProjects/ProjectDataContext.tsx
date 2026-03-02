@@ -15,6 +15,7 @@ interface StatusProjects {
 interface ProjectActionsContextType {
   setProjects: (statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
   removeProject: (projectId: string, statusId: string) => void;
+  removeProjectFromAllStatuses: (projectId: string) => void;
   addProject: (project: Project) => void;
   moveProject: (projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => void;
   triggerRefresh: () => void;
@@ -120,6 +121,27 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, []);
 
+  // Removes a project from every status bucket — callers don't need to know
+  // which status the project belongs to, avoiding any data context subscription.
+  const removeProjectFromAllStatuses = useCallback((projectId: string) => {
+    setProjectsByStatus((prev) => {
+      const newMap = { ...prev };
+      let changed = false;
+      Object.keys(newMap).forEach((key) => {
+        const bucket = newMap[key];
+        if (bucket.data.some((p) => p.id === projectId)) {
+          newMap[key] = {
+            ...bucket,
+            data: bucket.data.filter((p) => p.id !== projectId),
+            totalItems: Math.max(0, bucket.totalItems - 1),
+          };
+          changed = true;
+        }
+      });
+      return changed ? newMap : prev;
+    });
+  }, []);
+
   const moveProject = useCallback((projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => {
     setProjectsByStatus((prev) => {
       const newMap = { ...prev };
@@ -190,11 +212,12 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const actionsValue = useMemo<ProjectActionsContextType>(() => ({
     setProjects,
     removeProject,
+    removeProjectFromAllStatuses,
     addProject,
     moveProject,
     triggerRefresh,
     setMovingState,
-  }), [setProjects, removeProject, addProject, moveProject, triggerRefresh, setMovingState]);
+  }), [setProjects, removeProject, removeProjectFromAllStatuses, addProject, moveProject, triggerRefresh, setMovingState]);
 
   // Data only changes when project lists or refresh signal change
   const dataValue = useMemo<ProjectDataContextType>(() => ({
@@ -231,6 +254,7 @@ export const useProjectActions = () => {
     return {
       setProjects: () => {},
       removeProject: () => {},
+      removeProjectFromAllStatuses: () => {},
       addProject: () => {},
       moveProject: () => {},
       triggerRefresh: () => {},

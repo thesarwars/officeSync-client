@@ -12,7 +12,6 @@ interface ProjectTasksProps {
     projectId: string;
     projectName: string;
     projectIcon: string | null;
-    isExpanded: boolean;
     onToggleTasks: (name: string, e: React.MouseEvent) => void;
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
 }
@@ -21,65 +20,62 @@ const ProjectTasks = memo(({
     projectId,
     projectName,
     projectIcon,
-    isExpanded,
     onToggleTasks,
     onCreateTask,
 }: ProjectTasksProps) => {
-    console.log("🎨 [Render] ProjectTasks");
+    // console.log("🎨 [Render] ProjectTasks");
     const router = useRouter();
     const limit = 12;
+
+    // Simple page state — projectId never changes during this component's lifetime
+    // since ProjectRow only mounts us when isExpanded=true (fresh mount each open).
     const [page, setPage] = useState(1);
-    const [accumulatedTasks, setAccumulatedTasks] = useState<any[]>([]);
-    const [hasMore, setHasMore] = useState(true);
-    const [lastResponse, setLastResponse] = useState<any>(null);
-    const [prevProjectId, setPrevProjectId] = useState(projectId);
 
-    // Reset when project changes (render phase)
-    if (prevProjectId !== projectId) {
-        setPrevProjectId(projectId);
-        setPage(1);
-        setAccumulatedTasks([]);
-        setHasMore(true);
-        setLastResponse(null);
-    }
 
-    const { 
-        data: tasksResponse, 
-        isFetching, 
-        isLoading, 
+    const [tasks, setTasks] = useState<{ items: any[]; hasMore: boolean }>({
+        items: [],
+        hasMore: true,
+    });
+   
+    const [lastResponse, setLastResponse] = useState<unknown>(null);
+
+    const {
+        data: tasksResponse,
+        isFetching,
+        isLoading,
     } = useGetAllTasksQuery(
         { projectId, limit, page },
-        { skip: !isExpanded }
+        {} // no skip — component only mounts when expanded
     );
 
-    // Accumulate Tasks during render
-    if (tasksResponse && tasksResponse !== lastResponse) {
+    // Adjust state during render when a new response arrives
+    if (tasksResponse !== undefined && tasksResponse !== lastResponse) {
         setLastResponse(tasksResponse);
-        const newItems = Array.isArray(tasksResponse) ? tasksResponse : (tasksResponse.data || []);
-        
-        // Simple pagination: if we got exactly 'limit' items, there might be more
-        setHasMore(newItems.length === limit);
-        
+        const newItems: any[] = Array.isArray(tasksResponse)
+            ? tasksResponse
+            : ((tasksResponse as any)?.data ?? []);
+        const nextHasMore = newItems.length === limit;
+
         if (page === 1) {
-            setAccumulatedTasks(newItems);
+            setTasks({ items: newItems, hasMore: nextHasMore });
         } else {
-            setAccumulatedTasks(prev => {
-                const existingIds = new Set(prev.map(t => t.id));
-                const filteredNew = newItems.filter((t: any) => !existingIds.has(t.id));
-                return [...prev, ...filteredNew];
-            });
+            // tasks.items is the committed previous value — safe to read during render
+            const existingIds = new Set(tasks.items.map((t: any) => t.id));
+            const filtered = newItems.filter((t: any) => !existingIds.has(t.id));
+            const nextItems = filtered.length > 0 ? [...tasks.items, ...filtered] : tasks.items;
+            setTasks({ items: nextItems, hasMore: nextHasMore });
         }
     }
 
     const handleLoadMore = useCallback(() => {
-        if (!isFetching && !isLoading && hasMore) {
-            setPage(prev => prev + 1);
+        if (!isFetching && !isLoading && tasks.hasMore) {
+            setPage((prev) => prev + 1);
         }
-    }, [isFetching, isLoading, hasMore]);
+    }, [isFetching, isLoading, tasks.hasMore]);
 
     const { observerRef } = useInfiniteScroll({
         onLoadMore: handleLoadMore,
-        hasMore,
+        hasMore: tasks.hasMore,
         isLoading: !!(isFetching || isLoading),
     });
 
@@ -90,7 +86,6 @@ const ProjectTasks = memo(({
         router.push(`/task/${taskId}`);
     }, [router]);
 
-    if (!isExpanded) return null;
 
     return (
         <div className="bg-gray-50/50">
@@ -102,13 +97,7 @@ const ProjectTasks = memo(({
                     <FaCaretDown className="w-3 h-3 text-gray-500" />
                     <span className="text-sm font-medium text-gray-950">All Tasks</span>
                 </div>
-                <div />
-                <div />
-                <div />
-                <div />
-                <div />
-                <div />
-                <div />
+                <div /><div /><div /><div /><div /><div /><div />
                 <div className="flex items-center justify-end">
                     <div
                         onClick={(e) => {
@@ -122,7 +111,7 @@ const ProjectTasks = memo(({
                 </div>
             </button>
 
-            {accumulatedTasks?.map((task: Record<string, any>) => (
+            {tasks.items?.map((task: Record<string, any>) => (
                 <div
                     key={task?.id}
                     onClick={(e) => handleTaskClick(task?.id, e)}
@@ -135,12 +124,7 @@ const ProjectTasks = memo(({
                         />
                         <span className="text-sm text-gray-700 truncate">{task?.name}</span>
                     </div>
-                    <div />
-                    <div />
-                    <div />
-                    <div />
-                    <div />
-                    <div />
+                    <div /><div /><div /><div /><div /><div />
                     <div />
                     <div className="flex items-center justify-end -space-x-2">
                         {task?.assignees && task?.assignees?.length > 0 ? (
@@ -179,34 +163,29 @@ const ProjectTasks = memo(({
             ))}
 
             {/* Infinite Scroll Sentinel */}
-            {hasMore && <div key={accumulatedTasks.length} ref={observerRef as any} className="h-1" />}
+            {tasks.hasMore && <div key={tasks.items.length} ref={observerRef as any} className="h-1" />}
 
-            {/* Loading Indicator */}
             {isFetchingNextPage && (
                 <div className="flex items-center justify-center py-4 bg-white/50">
                     <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                    <span className="ml-2 text-xs text-gray-500">
-                         Loading tasks...
-                    </span>
+                    <span className="ml-2 text-xs text-gray-500">Loading tasks...</span>
                 </div>
             )}
 
-            {/* End of List Message */}
-            {!hasMore && accumulatedTasks?.length > 0 && (
+            {!tasks.hasMore && tasks.items?.length > 0 && (
                 <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic bg-white/50 border-t border-gray-100">
                     No more tasks
                 </div>
             )}
-            
-            {/* Initial Loading Indicator */}
-            {(isLoading || (isFetching && page === 1)) && accumulatedTasks?.length === 0 && (
+
+            {(isLoading || (isFetching && page === 1)) && tasks.items?.length === 0 && (
                 <div className="flex items-center justify-center py-8 bg-white/50">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                     <span className="ml-2 text-sm text-gray-500">Loading initial tasks...</span>
                 </div>
             )}
 
-            {!isLoading && !isFetching && accumulatedTasks?.length === 0 && (
+            {!isLoading && !isFetching && tasks.items?.length === 0 && (
                 <div className="flex items-center justify-center py-8 text-gray-500 text-sm bg-white/50 italic">
                     No tasks found for this project
                 </div>

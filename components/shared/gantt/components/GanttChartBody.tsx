@@ -42,6 +42,7 @@ const GanttChartBody: React.FC<GanttChartBodyProps> = ({
   visibleRange,
   minHeight,
 }) => {
+  //console.log("🎨 [Render] GanttChartBody");
   const visibleRows = flattenedRows.slice(visibleRange.start, visibleRange.end);
   const paddingTop = visibleRange.start * rowHeight;
 

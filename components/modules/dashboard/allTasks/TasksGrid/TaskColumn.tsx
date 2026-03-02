@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import { TaskStatus } from "@/types/tasks/Tasks";
@@ -15,17 +15,18 @@ interface TaskColumnProps {
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
-  style?: React.CSSProperties;
+  borderColor?: string;
 }
 
-const TaskColumn: React.FC<TaskColumnProps> = ({
+const TaskColumn: React.FC<TaskColumnProps> = memo(({
   status,
   projectId,
   sortBy,
   sortOrder,
   priorityFilter,
-  style,
+  borderColor,
 }) => {
+  // console.log(`🎨 [Render] TaskColumn: ${status.name}`);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { 
     tasks: rawTasks, 
@@ -59,7 +60,7 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
     <div
       ref={setNodeRef}
       className="w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0 h-full flex flex-col"
-      style={style}
+      style={{ borderTopColor: borderColor }}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4 shrink-0">
@@ -155,6 +156,8 @@ const TaskColumn: React.FC<TaskColumnProps> = ({
       )}
     </div>
   );
-};
+});
+
+TaskColumn.displayName = "TaskColumn";
 
 export default TaskColumn;

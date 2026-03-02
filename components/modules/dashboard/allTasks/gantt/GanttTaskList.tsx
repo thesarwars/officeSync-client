@@ -30,6 +30,7 @@ const GanttTaskList = ({
   selectedTaskId,
   onTaskSelect,
 }: GanttTaskListProps) => {
+   //console.log("🎨 [Render] GanttTaskList")
   const { 
     tasks: rawTasks, 
     hasMore, 

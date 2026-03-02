@@ -17,7 +17,7 @@ const GanttHeader = ({
   scrollLeft,
   viewportWidth,
 }: GanttHeaderProps) => {
-  console.log("GanttHeader", GanttHeader);
+  //console.log("🎨 [Render] GanttHeader");
   const visibleRangeStart = Math.max(0, Math.floor(scrollLeft / COLUMN_WIDTH) - 2);
   const visibleRangeEnd = Math.ceil((scrollLeft + viewportWidth) / COLUMN_WIDTH) + 2;
 

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, memo, useCallback } from "react";
 import Image from "next/image";
 import { AiOutlineDash } from "react-icons/ai";
 import { FaCaretDown, FaCaretRight } from "react-icons/fa6";
@@ -25,16 +25,18 @@ const iconOptions = [
   { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
 ];
 
-const ProjectRow = ({
-  project,
-  isExpanded,
-  toggleProject,
-}: {
+interface ProjectRowProps {
   project: Project;
   isExpanded: boolean;
   toggleProject: (id: string) => void;
-}) => {
-  console.log("GanttProjectRow",  ProjectRow);
+}
+
+const ProjectRow = memo(({
+  project,
+  isExpanded,
+  toggleProject,
+}: ProjectRowProps) => {
+ //console.log("🎨 [Render] GanttProjectRow");
   const ProjectIcon = useGetLibraryIcon(project?.icon);
   const latestUpdate = project?.latestUpdate;
   
@@ -121,10 +123,12 @@ const ProjectRow = ({
       </div>
     </div>
   );
-};
+});
 
-const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
-  console.log("TaskRow", TaskRow);
+ProjectRow.displayName = "ProjectRow";
+
+const TaskRow = memo(({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
+//console.log("🎨 [Render] TaskRow");
   return (
     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100">
       <div 
@@ -148,12 +152,27 @@ const TaskRow = ({ task, onCopy }: { task: any; onCopy: (id: string) => void }) 
       </div>
     </div>
   );
-};
+});
 
-const GanttProjectsTaskList = ({
+TaskRow.displayName = "TaskRow";
+
+interface GanttProjectsTaskListProps {
+  statusFilter: string;
+  statuses: any[];
+  onToggleProject?: (projectId: string) => void;
+  expandedProjects?: Set<string>;
+  ganttData?: any;
+  isLoading?: boolean;
+  error?: any;
+  sortBy?: string;
+  sortOrder?: string;
+  prioritySort?: string;
+}
+
+const GanttProjectsTaskList = memo(({
   statusFilter,
   statuses,
-  onExpandChange,
+  onToggleProject,
   expandedProjects: controlledExpandedProjects,
   ganttData,
   isLoading: isGanttLoading,
@@ -161,21 +180,10 @@ const GanttProjectsTaskList = ({
   sortBy,
   sortOrder,
   prioritySort,
-}: {
-  statusFilter: string;
-  statuses: any[];
-  onExpandChange?: (expandedIds: string[]) => void;
-  expandedProjects?: string[];
-  ganttData?: any;
-  isLoading?: boolean;
-  error?: any;
-  sortBy?: string;
-  sortOrder?: string;
-  prioritySort?: string;
-}) => {
-  console.log("GanttProjectsTaskList", GanttProjectsTaskList);
+}: GanttProjectsTaskListProps) => {
+  //console.log("🎨 [Render] GanttProjectsTaskList");
   const gData = ganttData as any;
-  const [internalExpandedProjects, setInternalExpandedProjects] = useState<string[]>([]);
+  const [internalExpandedProjects, setInternalExpandedProjects] = useState<Set<string>>(new Set());
   
   // Infinite Scroll State
   const statusId = useMemo(() => statusFilter !== "All" ? statuses?.find(s => s.name === statusFilter)?.id : "all", [statusFilter, statuses]);
@@ -214,26 +222,31 @@ const GanttProjectsTaskList = ({
     isLoading: isFetching,
   });
 
-  const handleCopyTaskUrl = (taskId: string) => {
+  const handleCopyTaskUrl = useCallback((taskId: string) => {
     const url = `${window.location.origin}/task/${taskId}`;
     navigator.clipboard.writeText(url).then(() => {
       toast.success("Task URL copied to clipboard");
     });
-  };
+  }, []);
 
-  const expandedProjects = controlledExpandedProjects ?? internalExpandedProjects;
+  const expandedProjectsSet = controlledExpandedProjects ?? internalExpandedProjects;
 
-  const toggleProject = (projectId: string) => {
-    const newExpanded = expandedProjects.includes(projectId)
-      ? expandedProjects.filter((id) => id !== projectId)
-      : [projectId];
-
-    if (onExpandChange) {
-      onExpandChange(newExpanded);
+  const toggleProject = useCallback((projectId: string) => {
+    if (onToggleProject) {
+        onToggleProject(projectId);
     } else {
-      setInternalExpandedProjects(newExpanded);
+        setInternalExpandedProjects(prev => {
+            const next = new Set(prev);
+            if (next.has(projectId)) {
+                next.delete(projectId);
+            } else {
+                next.clear(); 
+                next.add(projectId);
+            }
+            return next;
+        });
     }
-  };
+  }, [onToggleProject]);
 
   return (
     <div className="w-full h-full border-r border-gray-200 flex flex-col bg-white overflow-hidden">
@@ -251,7 +264,7 @@ const GanttProjectsTaskList = ({
         )}
 
         {projects?.map((project) => {
-          const isExpanded = expandedProjects.includes(project?.id);
+          const isExpanded = expandedProjectsSet.has(project?.id);
           const hasGanttData = project?.id === gData?.projectId;
 
           return (
@@ -311,6 +324,8 @@ const GanttProjectsTaskList = ({
       </div>
     </div>
   );
-};
+});
+
+GanttProjectsTaskList.displayName = "GanttProjectsTaskList";
 
 export default GanttProjectsTaskList;

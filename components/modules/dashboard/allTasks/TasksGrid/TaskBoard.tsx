@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, memo } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -13,7 +13,7 @@ import TaskCard from "./TaskCard";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import { toast } from "sonner";
-import { useTaskData } from "../TaskDataContext";
+import { useTaskActions, useTaskMovingState } from "../TaskDataContext";
 
 interface TaskBoardProps {
   statuses: TaskStatus[];
@@ -24,14 +24,17 @@ interface TaskBoardProps {
 }
 
 
-const TaskBoard: React.FC<TaskBoardProps> = ({ 
+
+const TaskBoard = memo(({ 
   statuses, 
   projectId, 
   sortBy, 
   sortOrder, 
-  priorityFilter 
-}) => {
-  const { moveTask, setMovingState } = useTaskData();
+  priorityFilter,
+}: TaskBoardProps) => {
+  // console.log("🎨 [Render] TaskBoard");
+  const { moveTask } = useTaskActions();
+  const { setMovingState } = useTaskMovingState();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [updateTask] = useUpdateTaskMutation();
 
@@ -50,7 +53,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
     const taskId = active.id as string;
     const overId = over.id as string;
 
-    const newStatus = statuses?.find(s => s.id === overId || s.name === overId);
+    const newStatus = statuses?.find((s: TaskStatus) => s.id === overId || s.name === overId);
     
     if (newStatus && activeTask && activeTask.status?.id !== newStatus.id) {
       const fromStatusId = activeTask.status?.id || "";
@@ -98,10 +101,6 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
     setActiveTask(null);
   }, [statuses, activeTask, updateTask, moveTask, setMovingState, sortBy, sortOrder, priorityFilter]);
 
-  const getBorderColor = (color: string) => {
-    return { borderTopColor: color };
-  };
-
   return (
     <DndContext
       collisionDetection={closestCenter}
@@ -109,7 +108,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
       onDragEnd={handleDragEnd}
     >
       <div className="flex gap-4 overflow-x-auto h-full pb-4 ">
-        {statuses?.map((status) => (
+        {statuses?.map((status: TaskStatus) => (
           <TaskColumn
             key={status?.id}
             status={status}
@@ -117,7 +116,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
             sortBy={sortBy}
             sortOrder={sortOrder}
             priorityFilter={priorityFilter}
-            style={getBorderColor(status?.color)}
+            borderColor={status?.color}
           />
         ))}
       </div>
@@ -129,6 +128,8 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
       </DragOverlay>
     </DndContext>
   );
-};
+});
+
+TaskBoard.displayName = "TaskBoard";
 
 export default TaskBoard;

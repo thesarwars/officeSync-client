@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useMemo, useCallback } from "react";
-
+import { useState, useMemo, useCallback, memo } from "react";
 import ProjectListTable from "./ProjectListTable";
 import ProjectBoard from "./ProjectBoard";
 import { useGetProjectGanttChartDataQuery, useUpdateProjectTaskDurationMutation, useUpdateProjectLabelEventMutation, useDeleteProjectLabelEventMutation } from "@/lib/api/projectsApi";
@@ -40,8 +39,8 @@ const ProjectContentInternal = ({
   onTodayClick,
   onMonthlyClick,
 }: ProjectContentProps) => {
-  const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
-  const expandedProjectId = expandedProjects?.length > 0 ? expandedProjects[0] : null;
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  const expandedProjectId = expandedProjects.size > 0 ? Array.from(expandedProjects)[0] : null;
 
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
 
@@ -79,15 +78,24 @@ const ProjectContentInternal = ({
   const [updateTaskDuration] = useUpdateProjectTaskDurationMutation();
   const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
   const [deleteLabelEvent] = useDeleteProjectLabelEventMutation();
-
+ 
   const ganttData = useMemo(() => {
     if (!expandedProjectId) return undefined;
     const isOurData = ganttApiData?.project?.id === expandedProjectId;
     return { projectId: expandedProjectId, tasks: isOurData ? (ganttApiData?.tasks || []) : [] };
   }, [expandedProjectId, ganttApiData]);
 
-  const onExpandChange = useCallback((ids: string[]) => {
-    setExpandedProjects(ids);
+  const onToggleProject = useCallback((projectId: string) => {
+    setExpandedProjects(prev => {
+        const next = new Set(prev);
+        if (next.has(projectId)) {
+            next.delete(projectId);
+        } else {
+            next.clear(); // Gantt view: only one expanded project allowed
+            next.add(projectId);
+        }
+        return next;
+    });
   }, []);
 
   const handleUpdateTaskDuration = useCallback((params: any) => {
@@ -128,8 +136,8 @@ const ProjectContentInternal = ({
           <div className="flex-1 flex flex-col overflow-hidden min-h-0 pb-6 lg:pb-0">
               <div className="flex-1 bg-white rounded-lg overflow-auto">
                 <div className="min-w-[850px] py-4">
-                  <ProjectListTable 
-                    statuses={filteredStatuses as any} 
+                  <ProjectListTable
+                    statuses={filteredStatuses as any}
                     sortBy={apiSort.sortBy}
                     sortOrder={apiSort.sortOrder}
                     priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
@@ -143,8 +151,8 @@ const ProjectContentInternal = ({
         {activeView === "grid" && (
           <div className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 pb-6 lg:pb-0">
             <div className="flex-1 min-h-0 pb-4">
-              <ProjectBoard 
-                statuses={filteredStatuses} 
+              <ProjectBoard
+                statuses={filteredStatuses}
                 sortBy={apiSort.sortBy}
                 sortOrder={apiSort.sortOrder}
                 priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
@@ -158,7 +166,7 @@ const ProjectContentInternal = ({
           <GanttTabContent
             statusFilter={statusFilter}
             statuses={statuses}
-            onExpandChange={onExpandChange}
+            onToggleProject={onToggleProject}
             expandedProjects={expandedProjects}
             expandedProjectId={expandedProjectId}
             ganttData={ganttData}
@@ -183,8 +191,10 @@ const ProjectContentInternal = ({
 
 
 
-const ProjectContent = (props: ProjectContentProps) => {
-  return <ProjectContentInternal {...props} />;
-};
+const ProjectContent = memo((props: ProjectContentProps) => (
+  <ProjectContentInternal {...props} />
+));
+
+ProjectContent.displayName = "ProjectContent";
 
 export default ProjectContent;

@@ -10,13 +10,13 @@ interface EmptyStateComponentProps {
   className?: string;
 }
 
-const EmptyStateComponent: React.FC<EmptyStateComponentProps> = ({
+const EmptyStateComponent = ({
   title = "No data found",
   message = "There are no items to display at the moment.",
   icon,
   action,
   className = "h-96",
-}) => {
+}: EmptyStateComponentProps) => {
   return (
     <div className={`flex flex-col items-center justify-center gap-6 text-center p-8 ${className}`}>
       <div className="w-20 h-20 flex items-center justify-center rounded-full bg-gray-50 text-gray-400">

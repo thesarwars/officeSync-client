@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import parse from "html-react-parser";
 import DOMPurify from "dompurify";
 
@@ -8,7 +8,7 @@ interface SafeHtmlProps {
   className?: string;
 }
 
-const SafeHtml: React.FC<SafeHtmlProps> = ({ html, className }) => {
+const SafeHtml = ({ html, className }: SafeHtmlProps) => {
   const sanitizedHtml = useMemo(() => {
     if (typeof window === "undefined") return html;
     return DOMPurify.sanitize(html);

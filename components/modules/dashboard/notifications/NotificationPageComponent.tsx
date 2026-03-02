@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState, useCallback } from "react";
 import { 
     useGetNotificationsQuery, 
     useMarkAllAsReadMutation,
@@ -79,13 +79,13 @@ const NotificationPageComponent = () => {
         isLoading: allFetching,
     });
 
-    const handleUpdateNotification = (updatedNotification: INotification) => {
+    const handleUpdateNotification = useCallback((updatedNotification: INotification) => {
         setAllNotifications(prev => 
             prev.map(item => item.id === updatedNotification.id ? updatedNotification : item)
         );
-    };
+    }, []);
 
-    const handleMarkAllAsRead = async () => {
+    const handleMarkAllAsRead = useCallback(async () => {
         try {
             await markAllAsRead().unwrap();
             setPage(1);
@@ -95,7 +95,11 @@ const NotificationPageComponent = () => {
         } catch {
             toast.error("Failed to mark all as read");
         }
-    };
+    }, [markAllAsRead]);
+
+    const handleTabChange = useCallback((tab: string) => {
+        setActiveTab(tab as NotificationFilter);
+    }, []);
 
     return (
         <div className="flex flex-col px-4 pt-6 lg:pb-0 pb-10 md:px-6 lg:pt-0">
@@ -118,7 +122,7 @@ const NotificationPageComponent = () => {
                 </button>
             </div>
 
-            <NotificationToolbar activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab as NotificationFilter)} />
+            <NotificationToolbar activeTab={activeTab} onTabChange={handleTabChange} />
 
             <div className="bg-white rounded-lg overflow-hidden border border-gray-100 shadow-sm">
                 <NotificationList 

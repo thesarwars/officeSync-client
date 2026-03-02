@@ -12,13 +12,13 @@ interface NoteEditorProps {
   isLoading?: boolean;
 }
 
-const NoteEditor: React.FC<NoteEditorProps> = ({
+const NoteEditor = ({
   content,
   onContentChange,
   onSave,
   onCancel,
   isLoading = false,
-}) => {
+}: NoteEditorProps) => {
   const editor = useTipTapEditor({
     initialContent: content,
     onUpdate: onContentChange,

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FaCaretDown } from "react-icons/fa6";
@@ -27,7 +27,7 @@ interface ProjectRowProps {
     hideTasks?: boolean;
 }
 
-const ProjectRow = ({
+const ProjectRow = memo(({
     project,
     index,
     onProjectClick,
@@ -245,6 +245,8 @@ const ProjectRow = ({
             )}
         </div>
     );
-};
+});
+
+ProjectRow.displayName = "ProjectRow";
 
 export default ProjectRow;

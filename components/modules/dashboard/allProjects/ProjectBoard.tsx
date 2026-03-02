@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, memo } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -15,7 +15,7 @@ import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
 import { useProjectData } from "./ProjectDataContext";
 
 interface ProjectBoardProps {
-  projects?: Project[];
+  projects?: Project[]; // Kept for compatibility, though not used in this view
   statuses: Status[];
   sortBy?: string;
   sortOrder?: string;
@@ -38,13 +38,14 @@ const getBorderColor = (color: string) => {
   return colorMap[color] || "border-t-gray-500";
 };
 
-const ProjectBoardContent: React.FC<ProjectBoardProps> = ({ 
+const ProjectBoard = memo(({ 
   statuses,
   sortBy,
   sortOrder,
   priorityFilter,
   isLoading,
-}) => {
+}: ProjectBoardProps) => {
+  //console.log("🎨 [Render] ProjectBoard");
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const { moveProject, setMovingState } = useProjectData();
   const [updateProject] = useUpdateProjectMutation();
@@ -137,12 +138,8 @@ const ProjectBoardContent: React.FC<ProjectBoardProps> = ({
       </DragOverlay>
     </DndContext>
   );
-};
+});
 
-const ProjectBoard: React.FC<ProjectBoardProps> = (props) => {
-  return (
-      <ProjectBoardContent {...props} />
-  );
-};
+ProjectBoard.displayName = "ProjectBoard";
 
 export default ProjectBoard;

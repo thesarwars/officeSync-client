@@ -39,13 +39,13 @@ interface DropdownPosition {
     transform: string;
 }
 
-const LeadDropdown: React.FC<LeadDropdownProps> = ({
+const LeadDropdown = ({
     isOpen,
     onClose,
     selectedLead,
     onSelectLead,
     buttonRef,
-}) => {
+}: LeadDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState("");

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect, memo } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { TiArrowSortedDown } from "react-icons/ti";
@@ -38,7 +38,7 @@ interface MemberRowProps {
   isOnline: boolean;
 }
 
-const MemberRow: React.FC<MemberRowProps> = ({ 
+const MemberRow = memo(({ 
   member, 
   index, 
   onDelete, 
@@ -48,7 +48,7 @@ const MemberRow: React.FC<MemberRowProps> = ({
   isResending,
   isCanceling,
   isOnline
-}) => {
+}:MemberRowProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -207,9 +207,11 @@ const MemberRow: React.FC<MemberRowProps> = ({
       </div>
     </div>
   );
-};
+});
 
-const MembersList: React.FC<MembersListProps> = ({
+MemberRow.displayName = "MemberRow";
+
+const MembersList = memo(({
   isLoading,
   isError,
   groupedMembers,
@@ -217,7 +219,7 @@ const MembersList: React.FC<MembersListProps> = ({
   toggleGroup,
   searchQuery,
   onEdit,
-}) => {
+}:MembersListProps) => {
   const { isUserOnline } = usePresence();
   const [deleteModalId, setDeleteModalId] = React.useState<string | null>(null);
 
@@ -276,7 +278,7 @@ const MembersList: React.FC<MembersListProps> = ({
             <div className="text-sm font-medium text-gray-950">Email</div>
             <div className="text-sm font-medium text-gray-950">Role</div>
             <div className="text-sm font-medium text-gray-950">Joined</div>
-            <div className="text-sm font-medium text-gray-950">Last seen</div>
+            <div className="text-sm font-medium text-gray-950">Status</div>
             <div className="text-sm font-medium text-gray-950 text-right">Actions</div>
           </div>
 
@@ -337,6 +339,8 @@ const MembersList: React.FC<MembersListProps> = ({
       )}
     </div>
   );
-};
+});
+
+MembersList.displayName = "MembersList";
 
 export default MembersList;

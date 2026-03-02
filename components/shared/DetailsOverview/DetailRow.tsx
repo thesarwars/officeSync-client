@@ -7,12 +7,12 @@ interface DetailRowProps {
   labelClassName?: string;
 }
 
-const DetailRow: React.FC<DetailRowProps> = ({ 
+const DetailRow = ({ 
   label, 
   children, 
   className = "", 
   labelClassName = "" 
-}) => {
+}: DetailRowProps) => {
   return (
     <>
       <span className={`text-sm text-gray-600 ${labelClassName}`}>

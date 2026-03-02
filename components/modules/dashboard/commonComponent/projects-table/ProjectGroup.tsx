@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React from "react";
+import React, { memo } from "react";
 import { FaCaretDown } from "react-icons/fa6";
 import ProjectRow from "./ProjectRow";
 import { ProjectStatus as StatusData } from "@/types/projects/Projects";
@@ -25,7 +25,7 @@ interface ProjectGroupProps {
     isMyView?: boolean;
 }
 
-const ProjectGroup = ({
+const ProjectGroup = memo(({
     status,
     sortBy,
     sortOrder,
@@ -161,6 +161,8 @@ const ProjectGroup = ({
             )}
         </div>
     );
-};
+});
+
+ProjectGroup.displayName = "ProjectGroup";
 
 export default ProjectGroup;

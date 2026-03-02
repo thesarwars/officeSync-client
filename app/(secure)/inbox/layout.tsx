@@ -51,7 +51,8 @@ const InboxLayoutContent = ({ children }: { children: React.ReactNode }) => {
   const isConnected = statusData?.data?.connected;
 
   // Check if we're on a dynamic route
-  const isDetailRoute = useMemo(() => pathname !== "/inbox", [pathname]);
+  // const isDetailRoute = useMemo(() => pathname !== "/inbox", [pathname]);
+  const isDetailRoute = pathname !== "/inbox";
 
   if (isLoading) {
     return (

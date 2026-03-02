@@ -17,26 +17,7 @@ const ProjectActivityLogs = () => {
         limit: 20,
     });
 
-    // Reset and accumulation logic
-    // useEffect(() => {
-    //     queueMicrotask(() => {
-    //         setAccumulatedActivities([]);
-    //         setPage(1);
-    //     });
-    // }, [id]);
-
-    // useEffect(() => {
-    //     if (data?.data) {
-    //         queueMicrotask(() => {
-    //             setAccumulatedActivities((prev) => {
-    //                 if (page === 1) return data?.data;
-    //                 const existingIds = new Set(prev.map((a) => a.id));
-    //                 const newItems = data?.data?.filter((a: ActivityLog) => !existingIds.has(a.id));
-    //                 return [...prev, ...newItems];
-    //             });
-    //         });
-    //     }
-    // }, [data, page]);
+   
 
      if (data && data !== prevData) {
         setPrevData(data); 

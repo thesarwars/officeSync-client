@@ -18,12 +18,12 @@ interface ToolbarButtonProps {
   children: React.ReactNode;
 }
 
-const ToolbarButton: React.FC<ToolbarButtonProps> = ({
+const ToolbarButton = ({
   onClick,
   isActive = false,
   title,
   children,
-}) => (
+}: ToolbarButtonProps) => (
   <button
     type="button"
     onClick={onClick}
@@ -40,9 +40,9 @@ interface ReuseableTipTapEditorToolbarProps {
   editor: Editor;
 }
 
-const ReuseableTipTapEditorToolbar: React.FC<
-  ReuseableTipTapEditorToolbarProps
-> = ({ editor }) => {
+const ReuseableTipTapEditorToolbar = ({
+  editor
+}: ReuseableTipTapEditorToolbarProps) => {
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
 
   // useEditorState is the correct Tiptap v3 API to get reactive editor state.

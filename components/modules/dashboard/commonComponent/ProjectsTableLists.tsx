@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -50,41 +50,37 @@ const ProjectsTable = ({
     
     const [deleteProject, { isLoading: isDeleting }] = useDeleteProjectMutation();
 
-    const handleProjectClick = (projectId: string, event: React.MouseEvent) => {
+    const handleProjectClick = useCallback((projectId: string, event: React.MouseEvent) => {
         const target = event.target as HTMLElement;
         if (target.closest('.task-toggle') || target.closest('.actions-menu')) {
             return;
         }
         router.push(`/project/${projectId}`);
-    };
+    }, [router]);
 
-    const toggleGroup = (status: string) => {
-        if (expandedGroups.includes(status)) {
-            setExpandedGroups(expandedGroups.filter((s) => s !== status));
-        } else {
-            setExpandedGroups([...expandedGroups, status]);
-        }
-    };
+    const toggleGroup = useCallback((status: string) => {
+        setExpandedGroups((prev) => 
+            prev.includes(status) ? prev.filter((s) => s !== status) : [...prev, status]
+        );
+    }, []);
 
-    const toggleProjectTasks = (projectName: string, event: React.MouseEvent) => {
+    const toggleProjectTasks = useCallback((projectName: string, event: React.MouseEvent) => {
         event.stopPropagation();
-        if (expandedProjects.includes(projectName)) {
-            setExpandedProjects(expandedProjects.filter((p) => p !== projectName));
-        } else {
-            setExpandedProjects([...expandedProjects, projectName]);
-        }
-    };
+        setExpandedProjects((prev) => 
+            prev.includes(projectName) ? prev.filter((p) => p !== projectName) : [...prev, projectName]
+        );
+    }, []);
 
-    const handleCreateTask = (project: { id: string; name: string; icon: string | null }, event: React.MouseEvent) => {
+    const handleCreateTask = useCallback((project: { id: string; name: string; icon: string | null }, event: React.MouseEvent) => {
         event.stopPropagation();
         setSelectedProject(project);
         setIsTaskModalOpen(true);
-    };
+    }, []);
 
-    const handleDeleteProject = (id: string, name: string) => {
+    const handleDeleteProject = useCallback((id: string, name: string) => {
         setProjectToDelete({ id, name });
         setIsDeleteModalOpen(true);
-    };
+    }, []);
 
     const confirmDelete = async () => {
         if (!projectToDelete) return;
@@ -109,13 +105,13 @@ const ProjectsTable = ({
         }
     };
 
-    const formatDate = (dateString: string | undefined) => {
+    const formatDate = useCallback((dateString: string | undefined) => {
         if (!dateString) return "---";
         return new Date(dateString).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
         });
-    };
+    }, []);
 
     return (
         <div className="w-full overflow-x-auto">

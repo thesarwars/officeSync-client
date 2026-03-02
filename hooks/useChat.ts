@@ -93,7 +93,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         async (body: string, files: File[] = [], replyToMessageId?: string) => {
             if (!socket || !isConnected || !chatId) {
                 console.warn('[useChat] Send message failed: disconnected or no chatId');
-                toast.error('Cannot send message', { description: 'Not connected to chat' });
+                toast.error('Cannot send message', { description: 'Not connected to chat. please refresh the page' });
                 return null;
             }
 

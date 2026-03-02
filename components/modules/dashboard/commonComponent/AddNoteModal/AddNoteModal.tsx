@@ -17,7 +17,7 @@ interface AddNoteModalProps {
   isEditing?: boolean;
 }
 
-const AddNoteModal: React.FC<AddNoteModalProps> = ({
+const AddNoteModal = ({
   isOpen,
   onClose,
   noteType,
@@ -25,7 +25,7 @@ const AddNoteModal: React.FC<AddNoteModalProps> = ({
   noteId,
   initialContent = "",
   isEditing = false,
-}) => {
+}: AddNoteModalProps) => {
   const [noteContent, setNoteContent] = useState(initialContent);
 
 

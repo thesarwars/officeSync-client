@@ -11,7 +11,7 @@ interface AssigneesSectionProps {
   assignees: any[];
 }
 
-const AssigneesSection: React.FC<AssigneesSectionProps> = ({ assignees }) => {
+const AssigneesSection = ({ assignees }: AssigneesSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const assigneesCount = assignees?.length || 0;
 

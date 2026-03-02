@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, memo } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { LuPlus } from "react-icons/lu";
 import { FaCaretDown } from "react-icons/fa6";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
@@ -16,7 +17,7 @@ interface ProjectTasksProps {
     onCreateTask: (p: { id: string; name: string; icon: string | null }, e: React.MouseEvent) => void;
 }
 
-const ProjectTasks = ({
+const ProjectTasks = memo(({
     projectId,
     projectName,
     projectIcon,
@@ -24,6 +25,7 @@ const ProjectTasks = ({
     onToggleTasks,
     onCreateTask,
 }: ProjectTasksProps) => {
+    const router = useRouter();
     const limit = 12;
     const [page, setPage] = useState(1);
     const [accumulatedTasks, setAccumulatedTasks] = useState<any[]>([]);
@@ -82,6 +84,11 @@ const ProjectTasks = ({
 
     const isFetchingNextPage = isFetching && page > 1;
 
+    const handleTaskClick = useCallback((taskId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        router.push(`/task/${taskId}`);
+    }, [router]);
+
     if (!isExpanded) return null;
 
     return (
@@ -117,7 +124,8 @@ const ProjectTasks = ({
             {accumulatedTasks?.map((task: Record<string, any>) => (
                 <div
                     key={task?.id}
-                    className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-2.5 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center"
+                    onClick={(e) => handleTaskClick(task?.id, e)}
+                    className="grid grid-cols-[2.5fr_1.2fr_1fr_0.8fr_0.8fr_1fr_1fr_1fr_60px] gap-4 px-6 py-2.5 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center cursor-pointer"
                 >
                     <div className="flex items-center gap-2 pl-12">
                         <div
@@ -133,17 +141,37 @@ const ProjectTasks = ({
                     <div />
                     <div />
                     <div />
-                    <div className="flex items-center justify-end">
-                        {task?.assignedTo?.avatarUrl ? (
-                            <Image
-                                src={task?.assignedTo?.avatarUrl}
-                                alt="Assigned"
-                                width={20}
-                                height={20}
-                                className="w-5 h-5 rounded-full"
-                            />
+                    <div className="flex items-center justify-end -space-x-2">
+                        {task?.assignees && task?.assignees?.length > 0 ? (
+                            <>
+                                {task?.assignees?.slice(0, 3).map((assignee: any) => (
+                                    <div
+                                        key={assignee?.id}
+                                        className="w-5 h-5 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center"
+                                    >
+                                        {assignee?.avatarUrl ? (
+                                            <Image
+                                                src={assignee?.avatarUrl}
+                                                alt={assignee?.displayName || "Assignee"}
+                                                width={20}
+                                                height={20}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <UserIconSVGComponent className="w-3 h-3 text-gray-400" />
+                                        )}
+                                    </div>
+                                ))}
+                                {task?.assignees?.length > 3 && (
+                                    <div className="w-5 h-5 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[8px] font-medium text-gray-600">
+                                        +{task?.assignees?.length - 3}
+                                    </div>
+                                )}
+                            </>
                         ) : (
-                            <UserIconSVGComponent className="w-4 h-4 text-gray-400" />
+                            <div className="w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center">
+                                <UserIconSVGComponent className="w-3 h-3 text-gray-400" />
+                            </div>
                         )}
                     </div>
                 </div>
@@ -184,6 +212,8 @@ const ProjectTasks = ({
             )}
         </div>
     );
-};
+});
+
+ProjectTasks.displayName = "ProjectTasks";
 
 export default ProjectTasks;

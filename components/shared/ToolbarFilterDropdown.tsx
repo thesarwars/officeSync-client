@@ -24,7 +24,7 @@ interface DropdownPosition {
   shouldOpenAbove: boolean;
 }
 
-const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
+const ToolbarFilterDropdown = ({
   currentStatus,
   onStatusChange,
   currentPriority,
@@ -32,7 +32,7 @@ const ToolbarFilterDropdown: React.FC<ToolbarFilterDropdownProps> = ({
   statuses,
   label = "Filter",
   className = "",
-}) => {
+}: ToolbarFilterDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
   

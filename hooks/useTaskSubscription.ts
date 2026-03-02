@@ -21,7 +21,7 @@ export function useTaskSubscription(taskId: string | null) {
     // Listen for task updates
     socket.on('task:updated', (update: TaskUpdate) => {
       if (update.taskId === taskId) {
-        console.log('Task updated:', update);
+        // console.log('Task updated:', update);
         
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([
@@ -47,7 +47,7 @@ export function useTaskSubscription(taskId: string | null) {
     // Listen for task assignments
     socket.on('task:assigned', (update: TaskAssignment) => {
       if (update.taskId === taskId) {
-        console.log('Task assigned:', update);
+        // console.log('Task assigned:', update);
         
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([
@@ -59,7 +59,7 @@ export function useTaskSubscription(taskId: string | null) {
 
     socket.on('task:unassigned', (update: TaskAssignment) => {
       if (update.taskId === taskId) {
-        console.log('Task unassigned:', update);
+        //console.log('Task unassigned:', update);
         
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([

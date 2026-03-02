@@ -25,13 +25,13 @@ interface DropdownPosition {
     transform: string;
 }
 
-const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
+const TaskStatusDropdown = ({
     isOpen,
     onClose,
     selectedStatus,
     onSelectStatus,
     buttonRef,
-}) => {
+}: TaskStatusDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 

@@ -7,7 +7,7 @@ interface FilePreviewProps {
     onRemove: (index: number) => void;
 }
 
-const FilePreview: React.FC<FilePreviewProps> = ({ files, onRemove }) => {
+const FilePreview = ({ files, onRemove }: FilePreviewProps) => {
     if (files?.length === 0) return null;
 
     return (

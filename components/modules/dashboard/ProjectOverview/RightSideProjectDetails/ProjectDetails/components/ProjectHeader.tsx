@@ -14,12 +14,12 @@ interface ProjectHeaderProps {
   onUpdate: (field: string, value: string) => void | Promise<unknown>;
 }
 
-const ProjectHeader: React.FC<ProjectHeaderProps> = ({
+const ProjectHeader = ({
   name,
   shortSummary,
   icon,
   onUpdate,
-}) => {
+}: ProjectHeaderProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);

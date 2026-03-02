@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+
 import ReuseableTipTapEditor from "./ReuseableTipTapEditor";
 
 interface EmailBodyEditorProps {
@@ -10,13 +10,13 @@ interface EmailBodyEditorProps {
   isLoading?: boolean;
 }
 
-const EmailBodyEditor: React.FC<EmailBodyEditorProps> = ({
+const EmailBodyEditor = ({
   content,
   onContentChange,
   onAttachmentsChange,
   onSend,
   isLoading
-}) => {
+}: EmailBodyEditorProps) => {
   return (
     <ReuseableTipTapEditor
       content={content}

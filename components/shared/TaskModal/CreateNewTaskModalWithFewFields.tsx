@@ -49,7 +49,7 @@ const hexToRgba = (hex: string, opacity: number = 0.15) => {
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 };
 
-const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
+const CreateNewTaskModalWithFewFields = ({
     isOpen,
     onClose,
     projectId,
@@ -57,7 +57,7 @@ const CreateNewTaskModalWithFewFields: React.FC<CreateNewTaskModalProps> = ({
     projectIcon,
     messageId,
     subjectSnapshot,
-}) => {
+}: CreateNewTaskModalProps) => {
     const [taskStatus, setTaskStatus] = useState(""); // Stores status ID
     const [assignees, setAssignees] = useState<string[]>([]); // Array of member IDs
     const [labelIds, setLabelIds] = useState<string[]>([]);

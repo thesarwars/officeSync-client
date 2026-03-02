@@ -9,7 +9,7 @@ interface ChatHeaderProps {
     onMinimize: () => void;
     onClose: () => void;
 }
-const ChatHeader: React.FC<ChatHeaderProps> = ({ member, onMinimize, onClose }) => {
+const ChatHeader = ({ member, onMinimize, onClose }: ChatHeaderProps) => {
     const formatTime = (dateStr: string) => {
         const date = new Date(dateStr);
         const now = new Date();

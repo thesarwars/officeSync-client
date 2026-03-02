@@ -35,7 +35,7 @@ interface ProjectDetailsComponentProps {
   project?: Project;
 }
 
-const ProjectDetailsComponent: React.FC<ProjectDetailsComponentProps> = ({ project }) => {
+const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
   const [updateProject] = useUpdateProjectMutation();
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
 

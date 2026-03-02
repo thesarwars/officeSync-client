@@ -1,5 +1,5 @@
 "use client";
-import React, { useState,  useMemo } from "react";
+import React, { useState,  useMemo, useCallback } from "react";
 import { LuPlus } from "react-icons/lu";
 import { mkConfig, generateCsv, download } from "export-to-csv";
 
@@ -128,21 +128,26 @@ const MemberComponent = () => {
   }, [paginatedData]);
 
   // Handlers
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
     setCurrentPage(1); 
-  };
+  }, []);
 
-  const handleFilterChange = (status: FilterStatus) => {
+  const handleFilterChange = useCallback((status: FilterStatus) => {
     setFilterStatus(status);
     setCurrentPage(1);
-  };
+  }, []);
 
-  const toggleGroup = (status: string) => {
+  const toggleGroup = useCallback((status: string) => {
     setExpandedGroups((prev) =>
       prev.includes(status) ? prev.filter((s) => s !== status) : [...prev, status]
     );
-  };
+  }, []);
+
+  const handleEdit = useCallback((member: UnifiedMember) => {
+    setSelectedMember(member);
+    setIsModalOpen(true);
+  }, []);
 
   const handleExportCSV = () => {
     const csvConfig = mkConfig({
@@ -210,32 +215,49 @@ const MemberComponent = () => {
           expandedGroups={expandedGroups}
           toggleGroup={toggleGroup}
           searchQuery={searchQuery}
-          onEdit={(member) => {
-            setSelectedMember(member);
-            setIsModalOpen(true);
-          }}
+          onEdit={handleEdit}
         />
 
         {/* Pagination Controls */}
-        {!isLoading && !isError && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 py-4">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1 border rounded disabled:opacity-50 text-sm"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-gray-600">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1 border rounded disabled:opacity-50 text-sm"
-            >
-              Next
-            </button>
+        {!isLoading && !isError && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/50">
+            <div className="text-sm text-gray-500">
+              Showing <span className="font-medium text-gray-900">{filteredData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}</span> to <span className="font-medium text-gray-900">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> of <span className="font-medium text-gray-900">{filteredData.length}</span> members
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2"
+              >
+                Previous
+              </button>
+              
+              <div className="flex items-center gap-1 mx-2">
+                {[...Array(totalPages || 1)].map((_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 ${
+                      currentPage === i + 1
+                        ? "bg-blue-600 text-white shadow-md shadow-blue-200"
+                        : "text-gray-600 hover:bg-white hover:border-gray-300 border border-transparent"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages || totalPages === 0}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>

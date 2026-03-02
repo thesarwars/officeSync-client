@@ -18,7 +18,7 @@ interface MobileChatInputProps {
     isSending?: boolean;
 }
 
-const MobileChatInput: React.FC<MobileChatInputProps> = ({
+const MobileChatInput = ({
     onSend,
     replyingTo,
     cancelReply,
@@ -27,7 +27,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
     onTyping,
     onStopTyping,
     isSending,
-}) => {
+}: MobileChatInputProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id;
     const [messageText, setMessageText] = useState(editingMessage?.body || "");
@@ -182,7 +182,7 @@ const MobileChatInput: React.FC<MobileChatInputProps> = ({
                     }`}
                 >
                     {isSending ? (
-                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                         <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                     ) : (
                         <Send size={20} fill="currentColor" />
                     )}

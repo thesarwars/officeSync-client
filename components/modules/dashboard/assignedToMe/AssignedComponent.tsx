@@ -1,7 +1,7 @@
 
 "use client";
 import React, { useState, useMemo } from "react";
-import { LuPlus } from "react-icons/lu";
+// import { LuPlus } from "react-icons/lu";
 import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 import AssignedToolbar from "./AssignedToolbar";
@@ -57,8 +57,8 @@ const AssignedComponent = () => {
         return mapping[sortBy] || { sortBy: "createdAt", sortOrder: "desc" };
     }, [sortBy, activeView]);
 
-    const handleCreateProject = () => setIsDrawerOpen(true);
-    const handleCreateTask = () => setIsTaskModalOpen(true);
+    // const handleCreateProject = () => setIsDrawerOpen(true);
+    // const handleCreateTask = () => setIsTaskModalOpen(true);
     const handleCloseDrawer = () => setIsDrawerOpen(false);
     const handleCloseTaskModal = () => setIsTaskModalOpen(false);
 
@@ -68,7 +68,7 @@ const AssignedComponent = () => {
             {/* Header Section - Responsive */}
             <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-16 md:pt-0">
                 <h1 className="text-xl font-medium text-gray-950">Assigned to me</h1>
-                <div>
+                {/* <div>
                     <button
                         onClick={activeView === "projects" ? handleCreateProject : handleCreateTask}
                         className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
@@ -76,7 +76,7 @@ const AssignedComponent = () => {
                         <LuPlus className="w-5 h-5" />
                         <span className="hidden sm:inline">{activeView === "projects" ? "New Project" : "New Task"}</span>
                     </button>
-                </div>
+                </div> */}
             </div>
 
             <AssignedToolbar 

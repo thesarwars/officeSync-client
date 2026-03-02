@@ -2,7 +2,7 @@
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
 import ProjectContent from "@/components/modules/dashboard/allProjects/ProjectContent";
 import ProjectHeader from "@/components/modules/dashboard/allProjects/ProjectHeader";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 
 const AllProjectsPage = () => {
@@ -39,15 +39,15 @@ const AllProjectsPage = () => {
     };
   }, []);
   
-  const handleCreateProject = () => {
+  const handleCreateProject = useCallback(() => {
     setIsDrawerOpen(true);
-  };
+  }, []);
 
-  const handleCloseDrawer = () => {
+  const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
-  };
+  }, []);
 
-  const handleTodayClick = () => {
+  const handleTodayClick = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
@@ -59,12 +59,12 @@ const AllProjectsPage = () => {
       setGanttScrollToToday(false);
       timeoutRef.current = null; // clear the reference
     }, 100);
-  };
+  }, []);
 
-  const handleMonthlyClick = () => {
+  const handleMonthlyClick = useCallback(() => {
     // Toggle between daily and monthly view
     setGanttViewMode((prev) => (prev === "daily" ? "monthly" : "daily"));
-  };
+  }, []);
 
   return (
     <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">

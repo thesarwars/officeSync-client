@@ -23,7 +23,7 @@ interface TaskStatusGroupProps {
     isMyView?: boolean;
 }
 
-const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
+const TaskStatusGroup = ({
     status,
     projectId,
     sortBy,
@@ -37,7 +37,7 @@ const TaskStatusGroup: React.FC<TaskStatusGroupProps> = ({
     onDeleteTask,
     hideActions,
     isMyView,
-}) => {
+}: TaskStatusGroupProps) => {
     const { 
         tasks: rawTasks, 
         hasMore, 

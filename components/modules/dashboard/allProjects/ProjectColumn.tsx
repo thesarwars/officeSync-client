@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { FiPlus } from "react-icons/fi";
 import ProjectCard from "./ProjectCard";
@@ -51,13 +51,14 @@ const getColorClasses = (color: string) => {
   };
 };
 
-const ProjectColumn: React.FC<ProjectColumnProps> = ({
+const ProjectColumn = memo(({
   status,
   borderColor,
   sortBy,
   sortOrder,
   priorityFilter,
-}) => {
+}: ProjectColumnProps) => {
+  //console.log(`📂 [Render] ProjectColumn: ${status?.name}`);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { setNodeRef } = useDroppable({
     id: status.id,
@@ -186,6 +187,8 @@ const ProjectColumn: React.FC<ProjectColumnProps> = ({
       )}
     </div>
   );
-};
+});
+
+ProjectColumn.displayName = "ProjectColumn";
 
 export default ProjectColumn;

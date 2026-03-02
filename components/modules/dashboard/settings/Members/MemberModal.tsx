@@ -10,11 +10,11 @@ interface MemberModalProps {
   memberToEdit?: UnifiedMember | null;
 }
 
-const MemberModal: React.FC<MemberModalProps> = ({
+const MemberModal = ({
   isOpen,
   onClose,
   memberToEdit,
-}) => {
+}:MemberModalProps) => {
   const isUpdateMode = useMemo(() => !!memberToEdit && memberToEdit.status === "Active", [memberToEdit]);
   const [isAnimating, setIsAnimating] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -47,7 +47,7 @@ const MemberModal: React.FC<MemberModalProps> = ({
     timeoutRef.current = setTimeout(() => {
       onClose();
       timeoutRef.current = null;
-    }, 300);
+    }, 200);
   }, [onClose]);
 
 if (!isOpen && !isAnimating) return null;

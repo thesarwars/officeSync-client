@@ -11,7 +11,7 @@ import { priorityOptions } from "@/components/shared/Teams/constants";
 import { TaskFormFieldsProps } from "./ModalTaskFormFields";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
-const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
+const DrawerTaskFormFields = ({
     register,
     control,
     errors,
@@ -30,7 +30,7 @@ const DrawerTaskFormFields: React.FC<TaskFormFieldsProps> = ({
     handleOpenEditorModal,
     handleFileChange,
     handleRemoveFile,
-}) => {
+}: TaskFormFieldsProps) => {
     return (
         <div className="flex flex-col gap-2">
             {/* Task Name */}

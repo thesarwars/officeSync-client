@@ -19,7 +19,7 @@ interface ReplyCardProps {
   onSuccess?: () => void;
 }
 
-const ReplyCardComponent: React.FC<ReplyCardProps> = ({
+const ReplyCardComponent = ({
   messageId,
   subject,
   fromEmail,
@@ -28,7 +28,7 @@ const ReplyCardComponent: React.FC<ReplyCardProps> = ({
   replyAll = false,
   onDiscard,
   onSuccess,
-}) => {
+}: ReplyCardProps) => {
   const [replyToEmail, { isLoading: isSendingReply }] = useReplyToEmailMutation();
   const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
 

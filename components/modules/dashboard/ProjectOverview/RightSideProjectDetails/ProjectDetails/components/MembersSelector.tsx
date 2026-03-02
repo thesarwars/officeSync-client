@@ -15,11 +15,11 @@ interface MembersSelectorProps {
   onMembersChange: (members: Member[]) => void;
 }
 
-const MembersSelector: React.FC<MembersSelectorProps> = ({
+const MembersSelector = ({
   selectedMembers,
   availableMembers,
   onMembersChange,
-}) => {
+}: MembersSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

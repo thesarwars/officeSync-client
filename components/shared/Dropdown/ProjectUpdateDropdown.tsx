@@ -39,13 +39,13 @@ interface DropdownPosition {
     transform: string;
 }
 
-const ProjectUpdateDropdown: React.FC<ProjectUpdateDropdownProps> = ({
+const ProjectUpdateDropdown = ({
     isOpen,
     onClose,
     selectedUpdate,
     onSelectUpdate,
     buttonRef,
-}) => {
+}: ProjectUpdateDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 

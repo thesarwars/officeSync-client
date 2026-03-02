@@ -11,14 +11,14 @@ interface SimpleDatePickerProps {
   isLoading?: boolean;
 }
 
-const SimpleDatePicker: React.FC<SimpleDatePickerProps> = ({
+const SimpleDatePicker = ({
   value,
   onDateChange,
   placeholder,
   className = "",
   iconColor = "",
   isLoading = false,
-}) => {
+}: SimpleDatePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
 

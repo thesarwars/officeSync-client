@@ -93,7 +93,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         async (body: string, files: File[] = [], replyToMessageId?: string) => {
             if (!socket || !isConnected || !chatId) {
                 console.warn('[useChat] Send message failed: disconnected or no chatId');
-                toast.error('Cannot send message', { description: 'Not connected to chat' });
+                toast.error('Cannot send message', { description: 'Not connected to chat. please refresh the page' });
                 return null;
             }
 
@@ -167,7 +167,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         // Update local state to reflect final state
         setRealtimeMessages(prev => prev.map(m => 
             m?.clientId === clientId 
-                ? { ...m, attachments: attachmentIds, metadata: { ...m.metadata, isPending: false } } 
+                ? { ...m, attachments: attachmentIds, updatedAt: new Date().toISOString(), metadata: { ...m.metadata, isPending: false } } 
                 : m
         ));
     }, [emitSocketMessage, setRealtimeMessages, allMessagesRef]);
@@ -188,7 +188,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
                 }
             });
 
-            return { ...m, metadata: updatedMetadata };
+            return { ...m, metadata: updatedMetadata, updatedAt: new Date().toISOString() };
         }));
     }, [setRealtimeMessages]);
 
@@ -212,6 +212,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         stopTyping,
         markAsRead,
         markAsDelivered,
-        removeMessage
+        removeMessage,
+        allMessagesRef
     };
 }

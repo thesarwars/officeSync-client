@@ -10,11 +10,11 @@ interface AuthenticatedFileProps {
     showDownloadIcon?: boolean;
 }
 
-const AuthenticatedFile: React.FC<AuthenticatedFileProps> = ({ 
+const AuthenticatedFile = ({ 
     id, 
     className = "", 
     showDownloadIcon = true 
-}) => {
+}: AuthenticatedFileProps) => {
     const { data: fileData, isLoading, isError } = useGetFileDataByIdQuery(id);
     const [triggerView, { isFetching: isDownloading }] = useLazyViewFileQuery();
 

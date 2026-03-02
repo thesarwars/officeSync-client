@@ -41,7 +41,8 @@ export function useChatOptimistic({
             body: newBody, 
             attachments: attachments || originalMessage.attachments,
             isEdited: true, 
-            editedAt: new Date().toISOString() 
+            editedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString() 
         };
 
         setRealtimeMessages(prev => {

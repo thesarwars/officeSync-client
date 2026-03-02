@@ -1,3 +1,4 @@
+import React, { memo } from "react";
 import ActivityLogItem from "./ActivityLogItem";
 import { ActivityLog } from "../../../../../types/ActivityLogs";
 import { LoadingSpinner } from "../../../../ui/LoadingSpinner";
@@ -9,12 +10,12 @@ interface ActivityLogsComponentProps {
   hasMore: boolean;
 }
 
-const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
+const ActivityLogsComponent = memo(({
   activities,
   isLoadingMore,
   observerRef,
   hasMore,
-}) => {
+}: ActivityLogsComponentProps) => {
   return (
     <div className="px-4 pb-4 border-b border-gray-200">
       {/* <div className="flex justify-end mb-3">
@@ -44,7 +45,9 @@ const ActivityLogsComponent: React.FC<ActivityLogsComponentProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ActivityLogsComponent.displayName = "ActivityLogsComponent";
 
 export default ActivityLogsComponent;
 

@@ -1,14 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import Image from "next/image";
 import moment from "moment";
 import CircularCheckbox from "@/components/ui/CircularCheckbox";
 import { useMarkNotificationAsReadMutation } from "@/lib/api/notificationApi";
 import { toast } from "sonner";
 import { INotification } from "@/types/notificationTypes";
-
-
 import { useRouter } from "next/navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useChatManagerContext } from "@/components/modules/dashboard/chat/ChatManagerContext";
@@ -22,14 +20,14 @@ interface NotificationListProps {
     onUpdateNotification?: (notification: INotification) => void;
 }
 
-const NotificationList: React.FC<NotificationListProps> = ({
+const NotificationList = memo(({
     notifications,
     isLoading,
     isError,
     hasMore,
     hideFooter = false,
     onUpdateNotification,
-}) => {
+}: NotificationListProps) => {
     const [markAsRead] = useMarkNotificationAsReadMutation();
     const [readingIds, setReadingIds] = React.useState<Set<string | number>>(new Set());
     const router = useRouter();
@@ -197,6 +195,8 @@ const NotificationList: React.FC<NotificationListProps> = ({
             )}
         </div>
     );
-};
+});
+
+NotificationList.displayName = "NotificationList";
 
 export default NotificationList;

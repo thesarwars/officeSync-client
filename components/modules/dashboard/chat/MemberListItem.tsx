@@ -12,11 +12,11 @@ interface MemberListItemProps {
     onSuccess?: (chatId: string, participant?: ChatParticipant) => void;
 }
 
-export const MemberListItem: React.FC<MemberListItemProps> = ({
+export const MemberListItem = ({
     member,
     existingChatId,
     onSuccess,
-}) => {
+}: MemberListItemProps) => {
     const { isUserOnline } = usePresence();
     const [createDirectChat, { isLoading }] = useCreateDirectChatMutation();
     const router = useRouter();

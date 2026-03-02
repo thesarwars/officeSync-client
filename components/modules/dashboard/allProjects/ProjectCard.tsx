@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { memo, useCallback } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import Image from "next/image";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
@@ -28,10 +28,11 @@ interface ProjectCardProps {
   isDragging?: boolean;
 }
 
-const ProjectCard: React.FC<ProjectCardProps> = ({
+const ProjectCard = memo(({
   project,
   isDragging = false,
-}) => {
+}: ProjectCardProps) => {
+  // console.log(`📄 [Render] ProjectCard: ${project?.name}`);
   const { movingProjectIds } = useProjectData();
   const isMoving = movingProjectIds.has(project.id);
 
@@ -60,13 +61,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
       }
     : undefined;
 
-  const formatDate = (dateString: string | undefined | null) => {
+  const formatDate = useCallback((dateString: string | undefined | null) => {
     if (!dateString) return "---";
     return new Date(dateString).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
     });
-  };
+  }, []);
 
   const ProjectIcon = useGetLibraryIcon(project?.icon);
   const firstLabel = project?.activeLabels?.[0];
@@ -213,6 +214,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ProjectCard.displayName = "ProjectCard";
 
 export default ProjectCard;

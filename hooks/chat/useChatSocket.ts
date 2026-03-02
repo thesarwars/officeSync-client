@@ -132,7 +132,8 @@ export function useChatSocket({
                 const alreadyDelivered = existing?.deliveredTo?.includes(data?.userId);
                 const updated = {
                     ...existing,
-                    deliveredTo: alreadyDelivered ? existing?.deliveredTo : [...(existing?.deliveredTo || []), data?.userId]
+                    deliveredTo: alreadyDelivered ? existing?.deliveredTo : [...(existing?.deliveredTo || []), data?.userId],
+                    updatedAt: new Date().toISOString()
                 };
 
                 const isInRealtime = prev.some(m => m?.id === data?.messageId);
@@ -178,7 +179,8 @@ export function useChatSocket({
                                 ...m?.readByInfo,
                                 readByUsers: [...(m?.readByInfo?.readByUsers || []), { id: data?.userId, displayName: data?.displayName || 'Team Member' }],
                                 isReadByAll: data?.isReadByAll ?? true
-                            }
+                            },
+                            updatedAt: new Date().toISOString()
                         });
                         changed = true;
                     } else if (m?.id === data?.messageId && m?.readByInfo?.isReadByAll !== data?.isReadByAll) {
@@ -187,7 +189,8 @@ export function useChatSocket({
                             readByInfo: {
                                 ...m?.readByInfo,
                                 isReadByAll: data?.isReadByAll ?? m?.readByInfo?.isReadByAll
-                            }
+                            },
+                            updatedAt: new Date().toISOString()
                         });
                         changed = true;
                     }

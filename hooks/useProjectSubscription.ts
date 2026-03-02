@@ -22,7 +22,7 @@ export function useProjectSubscription(projectId: string | null) {
     // Listen for project updates
     socket.on('project:updated', (update: ProjectUpdate) => {
       if (update.projectId === projectId) {
-        console.log('Project updated:', update);
+        // console.log('Project updated:', update);
         setUpdates((prev) => [update, ...prev]);
         
         // Invalidate RTK Query cache
@@ -49,7 +49,7 @@ export function useProjectSubscription(projectId: string | null) {
     // Listen for member changes
     socket.on('project:member-added', (update: ProjectMemberChanged) => {
       if (update.projectId === projectId) {
-        console.log('Project member added:', update);
+        // console.log('Project member added:', update);
         
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([
@@ -61,7 +61,7 @@ export function useProjectSubscription(projectId: string | null) {
 
     socket.on('project:member-removed', (update: ProjectMemberChanged) => {
       if (update.projectId === projectId) {
-        console.log('Project member removed:', update);
+        // console.log('Project member removed:', update);
         
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([

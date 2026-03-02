@@ -32,14 +32,14 @@ interface CreateProjectFormProps {
   onOpenEditor: () => void;
 }
 
-const CreateProjectForm: React.FC<CreateProjectFormProps> = ({
+const CreateProjectForm = ({
   options,
   selectedIconName,
   projectSummary,
   onIconClick,
   onRemoveIcon,
   onOpenEditor,
-}) => {
+}: CreateProjectFormProps) => {
   const {
     register,
     control,

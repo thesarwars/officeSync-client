@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+
 import { IoClose } from "react-icons/io5";
 import RightSideProjectDetails from "./RightSideProjectDetails";
 import { Project } from "@/types/projects/Projects";
@@ -11,11 +11,11 @@ interface RightSideProjectDetailsSidebarProps {
     project: Project;
 }
 
-const RightSideProjectDetailsSidebar: React.FC<RightSideProjectDetailsSidebarProps> = ({
+const RightSideProjectDetailsSidebar = ({
     isOpen,
     onClose,
     project,
-}) => {
+}: RightSideProjectDetailsSidebarProps) => {
     return (
         <>
             {/* Backdrop Overlay */}

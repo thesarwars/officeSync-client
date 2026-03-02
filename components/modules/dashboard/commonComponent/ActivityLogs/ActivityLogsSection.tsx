@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, memo } from "react";
 import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
 import ActivityLogsComponent from "./ActivityLogsComponent";
 import { ActivityLog } from "../../../../../types/ActivityLogs";
@@ -14,14 +14,14 @@ interface ActivityLogsSectionProps {
   isLoadingMore: boolean;
 }
 
-const ActivityLogsSection: React.FC<ActivityLogsSectionProps> = ({
+const ActivityLogsSection = memo(({
   activities,
   isLoading,
   isError,
   hasNext,
   onLoadMore,
   isLoadingMore,
-}) => {
+}: ActivityLogsSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const { observerRef } = useInfiniteScroll({
@@ -72,7 +72,9 @@ const ActivityLogsSection: React.FC<ActivityLogsSectionProps> = ({
       )}
     </div>
   );
-};
+});
+
+ActivityLogsSection.displayName = "ActivityLogsSection";
 
 export default ActivityLogsSection;
 

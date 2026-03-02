@@ -12,7 +12,7 @@ import { ChatParticipant } from "@/types/chatType/chatType";
 
 import { useChatManagerContext } from "./ChatManagerContext";
 
-export const ChatManager: React.FC = () => {
+export const ChatManager = () => {
     const { chatWindows, minimizeChat, closeChat, restoreChat } = useChatManagerContext();
     const currentUser = useSelector((state: RootState) => state.user.user);
 

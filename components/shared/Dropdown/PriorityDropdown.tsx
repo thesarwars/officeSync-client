@@ -18,13 +18,13 @@ interface DropdownPosition {
     transform: string;
 }
 
-const PriorityDropdown: React.FC<PriorityDropdownProps> = ({
+const PriorityDropdown = ({
     isOpen,
     onClose,
     selectedPriority,
     onSelectPriority,
     buttonRef,
-}) => {
+}: PriorityDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 

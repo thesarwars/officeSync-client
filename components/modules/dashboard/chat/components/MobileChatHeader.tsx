@@ -9,10 +9,10 @@ interface MobileChatHeaderProps {
     onBack: () => void;
 }
 
-const MobileChatHeader: React.FC<MobileChatHeaderProps> = ({
+const MobileChatHeader = ({
     participant,
     onBack,
-}) => {
+}: MobileChatHeaderProps) => {
     const { isUserOnline } = usePresenceContext();
     const isOnline = isUserOnline(participant?.id);
     const formatTime = (dateStr: string) => {

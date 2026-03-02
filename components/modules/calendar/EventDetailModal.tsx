@@ -14,7 +14,7 @@ interface EventDetailModalProps {
   onClose: () => void;
 }
 
-const EventDetailModal: React.FC<EventDetailModalProps> = ({ event, isOpen, onClose }) => {
+const EventDetailModal = ({ event, isOpen, onClose }: EventDetailModalProps) => {
   const [respondToInvitation, { isLoading }] = useRespondToEventInvitationMutation();
 
   if (!isOpen || !event) return null;

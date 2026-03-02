@@ -12,12 +12,12 @@ interface LibraryIconModalProps {
 
 const ITEMS_PER_PAGE = 20;
 
-const LibraryIconModal: React.FC<LibraryIconModalProps> = ({
+const LibraryIconModal = ({
   isOpen,
   onClose,
   onSelect,
   selectedIcon,
-}) => {
+}: LibraryIconModalProps) => {
   const [currentPage, setCurrentPage] = useState(1);
 
   if (!isOpen) return null;

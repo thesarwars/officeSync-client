@@ -15,7 +15,7 @@ interface AuthenticatedImageProps {
   onClick?: () => void;
 }
 
-const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
+const AuthenticatedImage = ({
   id,
   alt,
   className,
@@ -23,7 +23,7 @@ const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   width,
   height,
   onClick,
-}) => {
+}: AuthenticatedImageProps) => {
   const { data: blobData, isLoading, isError } = useViewFileQuery(id);
 
   const [objectUrl, setObjectUrl] = React.useState<string | null>(null);

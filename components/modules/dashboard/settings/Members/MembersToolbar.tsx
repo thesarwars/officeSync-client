@@ -15,14 +15,14 @@ interface MembersToolbarProps {
   onInvite: () => void;
 }
 
-const MembersToolbar: React.FC<MembersToolbarProps> = ({
+const MembersToolbar = ({
   searchQuery,
   onSearchChange,
   filterStatus,
   onFilterChange,
   onExport,
   onInvite,
-}) => {
+}:MembersToolbarProps) => {
   const { isAdminOrOwner } = useRole();
 
   const handleStatusSelect = (status: FilterStatus) => {

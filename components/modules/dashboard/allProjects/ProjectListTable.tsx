@@ -1,6 +1,6 @@
 
 "use client";
-import React from "react";
+
 import ProjectsTable from "../commonComponent/ProjectsTableLists";
 import { ProjectStatus as StatusData } from "@/types/projects/Projects";
 
@@ -12,13 +12,13 @@ interface ProjectListTableProps {
   isLoading?: boolean;
 }
 
-const ProjectListTable: React.FC<ProjectListTableProps> = ({ 
+const ProjectListTable = ({ 
   statuses, 
   sortBy, 
   sortOrder,
   priorityFilter,
   isLoading,
-}) => {
+}: ProjectListTableProps) => {
   return (
     <ProjectsTable 
       statuses={statuses} 

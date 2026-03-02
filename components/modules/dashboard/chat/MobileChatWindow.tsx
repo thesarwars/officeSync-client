@@ -1,47 +1,36 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
-import { useGetChatByIdQuery, useEditMessageMutation, useDeleteMessageMutation, useMarkAllMessagesAsReadMutation } from "@/lib/api/chatApi";
-import { useUploadFileMutation } from "@/lib/api/fileApi";
-import { useChat } from "@/hooks/useChat";
-import { MessageResponse } from "@/types/chatType/messageType";
+import { useGetChatByIdQuery, useMarkAllMessagesAsReadMutation } from "@/lib/api/chatApi";
+import { useChatActions } from "@/hooks/chat/useChatActions";
 import { ChatParticipant } from "@/types/chatType/chatType";
 import MobileChatHeader from "./components/MobileChatHeader";
 import MobileMessageList from "./components/MobileMessageList";
 import MobileChatInput from "./components/MobileChatInput";
 import TypingIndicator from "./components/TypingIndicator";
 import { MessageSkeleton } from "./components/MessageSkeleton";
-import { toast } from "sonner";
 
 interface MobileChatWindowProps {
     chatId: string;
 }
 
-const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
+const MobileChatWindow = ({
     chatId,
-}) => {
+}: MobileChatWindowProps) => {
     const router = useRouter();
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
 
     // API fetches
     const { data: chat, isLoading: isLoadingChat } = useGetChatByIdQuery(chatId);
-    
-    const [uploadFile] = useUploadFileMutation();
-    const [editMessageMutation] = useEditMessageMutation();
-    const [deleteMessageMutation] = useDeleteMessageMutation();
     const [markAllAsReadMutation] = useMarkAllMessagesAsReadMutation();
 
     const {
         messages: socketMessages,
         typingUsers,
-        sendMessage,
-        finalizeMessage,
-        updateMessageMetadata,
         startTyping,
         stopTyping,
         isFetchingMessages,
@@ -49,138 +38,59 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         hasMore,
         loadMore,
         markAsRead,
-        editMessage,
-        deleteMessage,
-    } = useChat(chatId, currentUserId);
+        replyingTo,
+        editingMessage,
+        isSending,
+        handleSendMessage,
+        handleRetryUpload,
+        handleRemoveLocalMessage,
+        handleEditMessage,
+        handleUnsendMessage,
+        handleReplyMessage,
+        cancelReply,
+        cancelEdit
+    } = useChatActions(chatId, currentUserId);
 
-    const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
-    const [editingMessage, setEditingMessage] = useState<MessageResponse | null>(null);
     const [showOptionsId, setShowOptionsId] = useState<string | null>(null);
     const [dropdownCoords, setDropdownCoords] = useState<{ top: number, left: number } | null>(null);
     
     const optionsRef = useRef<HTMLDivElement>(null);
     const optionsToggleRef = useRef<HTMLButtonElement>(null);
     const lastReadMessageIdRef = useRef<string | null>(null);
+    const initialMarkedRef = useRef<string | null>(null);
 
-    // Mark as read when chat opens or new messages arrive
+    const hasChatData = !!chat;
+    useEffect(() => {
+        if (chatId && chat?.unreadCount && chat.unreadCount > 0 && initialMarkedRef.current !== chatId) {
+            initialMarkedRef.current = chatId;
+            markAllAsReadMutation(chatId).unwrap().catch(err => {
+                console.error("Failed to mark all as read API:", err);
+            });
+            // console.log("Marked all as read API from mobile chat window");
+        }
+    }, [chatId, hasChatData, chat?.unreadCount, markAllAsReadMutation]); // Run when chatId changes or chat data is loaded
+
+    // Mark as read via socket for new incoming messages during active session
     useEffect(() => {
         const lastMessageId = chat?.lastMessage?.id;
-        const unreadCount = chat?.unreadCount || 0;
         const lastSenderId = chat?.lastMessage?.senderId;
 
         const shouldMarkAsRead = 
             chatId && 
-            unreadCount > 0 && 
+            lastMessageId &&
             lastReadMessageIdRef.current !== lastMessageId &&
             lastSenderId !== currentUserId;
 
-        if (shouldMarkAsRead && lastMessageId) {
+        if (shouldMarkAsRead) {
             lastReadMessageIdRef.current = lastMessageId;
-            // console.log(`[MobileChatWindow] Emitting chat:read for messageId: ${lastMessageId}`);
             markAsRead(lastMessageId);
-            
-            // Still call API to ensure backend persistence
-            markAllAsReadMutation(chatId).unwrap().catch(err => {
-                console.error("Failed to mark all as read API:", err);
-            });
         }
-    }, [chatId, chat?.unreadCount, chat?.lastMessage?.id, chat?.lastMessage?.senderId, currentUserId, markAsRead, markAllAsReadMutation]);
+    }, [chatId, chat?.lastMessage?.id, chat?.lastMessage?.senderId, currentUserId, markAsRead]);
 
     const participant = useMemo(() => {
         if (!chat || !currentUserId) return null;
         return chat?.participants?.find((p: ChatParticipant) => p?.id !== currentUserId) || chat?.participants[0];
     }, [chat, currentUserId]);
-
-    const [isSending, setIsSending] = useState(false);
-
-    const handleSendMessage = async (text: string, files: File[]) => {
-        if (editingMessage) {
-            setIsSending(true);
-            try {
-                let attachmentIds: string[] = [];
-                if (files?.length > 0) {
-                    const uploadPromises = files.map(file => {
-                        const formData = new FormData();
-                        formData.append('file', file);
-                        return uploadFile(formData).unwrap();
-                    });
-                    const responses = await Promise.all(uploadPromises);
-                    attachmentIds = responses?.map((res: any) => res?.data?.id || res?.fileId || "");
-                }
-
-                // Use optimistic edit
-                const messageId = editingMessage?.id;
-                setEditingMessage(null);
-
-                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
-                if (result) {
-                    console.log("[MobileChatWindow] Edit failed, message was rolled back");
-                }
-            } catch (error) {
-                console.error("Failed to edit message:", error);
-            } finally {
-                setIsSending(false);
-            }
-            return;
-        }
-
-        // New message flow with optimistic UI
-        // Capture clientId from sendMessage for synchronization
-        const clientId = await sendMessage(text, files, replyingTo?.id || undefined);
-        if (!clientId) return;
-
-        setReplyingTo(null);
-
-        if (files.length > 0) {
-            const uploadResults: string[] = [];
-            let hasFailures = false;
-
-            const uploadPromises = files.map(async (file, index) => {
-                const tempId = `pending-${clientId}-${index}`;
-                try {
-                    const formData = new FormData();
-                    formData.append('file', file);
-                    const res = await uploadFile(formData).unwrap();
-                    const fileId = res.data?.id || res?.fileId;
-                    
-                    if (fileId) {
-                        uploadResults[index] = fileId;
-                        updateMessageMetadata(clientId, {
-                            uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
-                                Array.isArray(prev) ? prev.map((f) => f.id === tempId ? { ...f, status: 'uploaded', fileId } : f) : prev
-                        });
-                    } else {
-                        // Handle missing fileId gracefully
-                        hasFailures = true;
-                        updateMessageMetadata(clientId, {
-                            uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
-                                Array.isArray(prev) ? prev?.map((f) => f?.id === tempId ? { ...f, status: 'failed' } : f) : prev
-                        });
-                    }
-                } catch (error) {
-                    console.error("Failed to upload file:", error);
-                    hasFailures = true;
-                    updateMessageMetadata(clientId, {
-                        uploadingFiles: (prev: { id: string, status: string, fileId?: string }[]) => 
-                            Array.isArray(prev) ? prev?.map((f) => f?.id === tempId ? { ...f, status: 'failed' } : f) : prev
-                    });
-                }
-            });
-
-            await Promise.all(uploadPromises);
-
-            if (!hasFailures) {
-                finalizeMessage(clientId, uploadResults.filter(Boolean));
-            } else {
-                toast.error("Some files failed to upload. Please retry or remove them.");
-            }
-        }
-    };
-
-    const handleUnsendMessage = async (message: MessageResponse) => {
-        await deleteMessage(message.id, deleteMessageMutation);
-        setShowOptionsId(null);
-    };
 
     const handleBack = () => {
         router.push("/chats");
@@ -226,9 +136,9 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                         messages={socketMessages}
                         participant={participant as ChatParticipant}
                         editingMessage={editingMessage}
-                        onReply={setReplyingTo}
+                        onReply={handleReplyMessage}
                         onEdit={(msg) => {
-                            setEditingMessage(msg);
+                            handleEditMessage(msg);
                             setShowOptionsId(null);
                         }}
                         onUnsend={handleUnsendMessage}
@@ -241,6 +151,8 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                         hasMore={hasMore}
                         loadMore={loadMore}
                         isLoadingMore={isFetchingMessages}
+                        onRetryUpload={handleRetryUpload}
+                        onRemoveLocalMessage={handleRemoveLocalMessage}
                     />
                 )}
             </div>
@@ -251,9 +163,9 @@ const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                 key={editingMessage ? `edit-${editingMessage?.id}` : 'new'}
                 onSend={handleSendMessage}
                 replyingTo={replyingTo}
-                cancelReply={() => setReplyingTo(null)}
+                cancelReply={cancelReply}
                 editingMessage={editingMessage}
-                cancelEdit={() => setEditingMessage(null)}
+                cancelEdit={cancelEdit}
                 participantName={participant?.displayName}
                 onTyping={startTyping}
                 onStopTyping={stopTyping}

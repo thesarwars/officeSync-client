@@ -16,13 +16,13 @@ interface DropdownPosition {
   shouldOpenAbove: boolean;
 }
 
-const ToolbarSortDropdown: React.FC<ToolbarSortDropdownProps> = ({
+const ToolbarSortDropdown = ({
   currentSort,
   onSortChange,
   options,
   label = "Sort",
   className = "",
-}) => {
+}: ToolbarSortDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
   

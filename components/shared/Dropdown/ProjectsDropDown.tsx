@@ -43,14 +43,14 @@ interface ProjectsDropDownProps {
     };
 }
 
-const ProjectsDropDown: React.FC<ProjectsDropDownProps> = ({
+const ProjectsDropDown = ({
     isOpen,
     onClose,
     selectedProject,
     onSelectProject,
     buttonRef,
     projects
-}) => {
+}: ProjectsDropDownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);

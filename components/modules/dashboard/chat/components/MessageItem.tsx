@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { BsReplyFill, BsCheckAll } from "react-icons/bs";
@@ -22,6 +22,8 @@ interface MessageItemProps {
     onReply: (message: MessageResponse) => void;
     onEdit: (message: MessageResponse) => void;
     onUnsend: (messageId: string) => void;
+    onRetryUpload?: (clientId: string) => void;
+    onRemoveLocalMessage?: (clientId: string) => void;
     showDropdownId: string | null;
     setShowDropdownId: (id: string | null) => void;
     dropdownCoords: { top: number; left: number } | null;
@@ -30,7 +32,7 @@ interface MessageItemProps {
     toggleRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-const MessageItem: React.FC<MessageItemProps> = ({
+const MessageItem = ({
     message,
     member,
     isCurrentUser,
@@ -40,14 +42,16 @@ const MessageItem: React.FC<MessageItemProps> = ({
     onReply,
     onEdit,
     onUnsend,
+    onRetryUpload,
+    onRemoveLocalMessage,
     showDropdownId,
     setShowDropdownId,
     dropdownCoords,
     setDropdownCoords,
     dropdownRef,
     toggleRef,
-}) => {
-    const [previewFileId, setPreviewFileId] = React.useState<string | null>(null);
+}: MessageItemProps) => {
+    const [previewFileId, setPreviewFileId] = useState<string | null>(null);
 
     return (
         <>
@@ -113,42 +117,70 @@ const MessageItem: React.FC<MessageItemProps> = ({
                                         ))}
 
                                         {/* Uploading Files (Optimistic) */}
-                                        {message?.metadata?.uploadingFiles?.map((file, idx) => (
-                                            <div key={`uploading-${file?.id}-${idx}`} className="rounded-lg overflow-hidden border border-gray-200 bg-gray-50 p-2 flex items-center gap-2 relative">
-                                                <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center shrink-0">
-                                                    {file?.status === 'uploading' ? (
-                                                        <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                                                    ) : file?.status === 'failed' ? (
-                                                        <div className="text-red-500 text-xs font-bold">!</div>
-                                                    ) : (
-                                                        <FiFile className="text-gray-400" />
-                                                    )}
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-[10px] text-gray-600 truncate">{file?.name}</p>
-                                                    {file?.status === 'uploading' && (
-                                                        <div className="w-full h-1 bg-gray-200 rounded-full mt-1 overflow-hidden">
-                                                            <div className="h-full bg-blue-500 animate-pulse" style={{ width: '100%' }} />
-                                                        </div>
-                                                    )}
-                                                    {file?.status === 'failed' && (
-                                                        <div className="flex items-center gap-2 mt-0.5">
-                                                            <span className="text-[9px] text-red-500 font-medium">Failed</span>
-                                                            <button className="text-[9px] text-blue-600 hover:underline">Retry</button>
-                                                            <button className="text-[9px] text-gray-500 hover:underline">Remove</button>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                    {message?.metadata?.uploadingFiles?.map((file, idx) => (
+                                        <div key={`uploading-${file?.id}-${idx}`} className="rounded-lg overflow-hidden border border-gray-200 bg-gray-50 p-2 flex items-center gap-2 relative">
+                                            <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center shrink-0">
+                                                {file?.status === 'uploading' ? (
+                                                    <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : file?.status === 'failed' ? (
+                                                    <div className="text-red-500 text-xs font-bold">!</div>
+                                                ) : (
+                                                    <FiFile className="text-gray-400" />
+                                                )}
                                             </div>
-                                        ))}
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[10px] text-gray-600 truncate">{file?.name}</p>
+                                                {file?.status === 'uploading' && (
+                                                    <div className="w-full h-1 bg-gray-200 rounded-full mt-1 overflow-hidden">
+                                                        <div className="h-full bg-blue-500 animate-pulse" style={{ width: '100%' }} />
+                                                    </div>
+                                                )}
+                                                {file?.status === 'failed' && (
+                                                    <div className="flex items-center gap-2 mt-0.5">
+                                                        <span className="text-[9px] text-red-500 font-medium">Failed</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                                {/* Failed status for text messages or shared file failure */}
+                                {(message?.metadata?.failed || message?.metadata?.uploadingFiles?.some((f: { status: string }) => f.status === 'failed')) && (
+                                    <div className="flex flex-col gap-2 mb-2">
+                                        {message?.metadata?.failed && !message?.metadata?.uploadingFiles?.some((f: { status: string }) => f.status === 'failed') && (
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-5 h-5 bg-red-100/20 rounded flex items-center justify-center shrink-0">
+                                                    <span className="text-red-200 text-xs font-bold font-mono italic">!</span>
+                                                </div>
+                                                <span className="text-[10px] text-red-200 font-medium">Message failed to send</span>
+                                            </div>
+                                        )}
+                                        
+                                        <div className={`flex items-center gap-3 px-1 py-1 mt-1 border-t ${isCurrentUser ? "border-white/20" : "border-gray-100"}`}>
+                                            <button 
+                                                onClick={() => message.clientId && onRetryUpload?.(message.clientId)}
+                                                className={`text-[10px] font-bold ${isCurrentUser ? "text-white" : "text-blue-600"} hover:underline flex items-center gap-1`}
+                                            >
+                                                Retry All
+                                            </button>
+                                            <button 
+                                                onClick={() => message.clientId && onRemoveLocalMessage?.(message.clientId)}
+                                                className={`text-[10px] font-bold ${isCurrentUser ? "text-red-200" : "text-red-600"} hover:underline flex items-center gap-1`}
+                                            >
+                                                Remove Message
+                                            </button>
+                                        </div>
                                     </div>
                                 )}
+                                
                                 <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
                                     {linkifyText(message?.body, isCurrentUser)}
                                 </p>
-                                
+
                                 {message?.isEdited && (
-                                    <span className={`text-[9px] mt-1 block opacity-60 text-right ${isCurrentUser ? "text-blue-100" : "text-gray-400"}`}>
+                                    <span className={`text-[9px] mt-1 block opacity-70 text-right ${isCurrentUser ? "text-blue-50" : "text-gray-500"}`}>
                                         (edited)
                                     </span>
                                 )}
@@ -161,9 +193,9 @@ const MessageItem: React.FC<MessageItemProps> = ({
                                         message.readByInfo?.isReadByAll ? (
                                             <BsCheckAll className="w-3.5 h-3.5 text-blue-300" />
                                         ) : message?.deliveredTo && message.deliveredTo?.length > 0 ? (
-                                            <BsCheckAll className="w-3.5 h-3.5 text-white/70" />
+                                            <BsCheckAll className="w-3.5 h-3.5 text-white/95" />
                                         ) : (
-                                            <MdOutlineCheck className="w-3.5 h-3.5 text-white/70" />
+                                            <MdOutlineCheck className="w-3.5 h-3.5 text-white/95" />
                                         )
                                     )}
                                 </div>

@@ -7,7 +7,7 @@ interface ProjectDetailsSectionProps {
   project: Project;
 }
 
-const ProjectDetailsSection: React.FC<ProjectDetailsSectionProps> = ({ project }) => {
+const ProjectDetailsSection = ({ project }: ProjectDetailsSectionProps) => {
   const [isOpen, setIsOpen] = useState(true);
 
   return (

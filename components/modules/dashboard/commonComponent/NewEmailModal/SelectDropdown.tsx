@@ -32,7 +32,7 @@ interface SelectDropdownProps {
 
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
-const SelectDropdown: React.FC<SelectDropdownProps> = ({
+const SelectDropdown = ({
   type,
   value,
   onChange,
@@ -45,7 +45,7 @@ const SelectDropdown: React.FC<SelectDropdownProps> = ({
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
-}) => {
+}: SelectDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 

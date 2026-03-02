@@ -252,12 +252,12 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
                     <div className="flex items-center justify-center p-4">
                       <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                     </div>
-                  ) : taskData.items.length > 0 ? (
+                  ) : taskData?.items?.length > 0 ? (
                     <>
-                      {taskData.items.map((task: any) => (
+                      {taskData?.items?.map((task: any) => (
                         <button
-                          key={task.id}
-                          onClick={() => handleLinkToTask(task.id)}
+                          key={task?.id}
+                          onClick={() => handleLinkToTask(task?.id)}
                           disabled={isLinkingEmail}
                           className="flex flex-col items-start w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 text-left"
                         >
@@ -281,17 +281,17 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
 
                       {/* Infinite Scroll & Loading Indicators */}
                       <div className="py-2 px-4">
-                        {taskData.hasMore && observerRef && (
+                        {taskData?.hasMore && observerRef && (
                           <div ref={observerRef as any} key={isFetchingTasks ? 'loading' : 'idle'} className="h-1" />
                         )}
                         
-                        {taskData.hasMore && isFetchingTasks && page > 1 && (
+                        {taskData?.hasMore && isFetchingTasks && page > 1 && (
                           <div className="flex items-center justify-center p-2">
                             <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                           </div>
                         )}
 
-                        {!taskData.hasMore && taskData.items.length > 0 && (
+                        {!taskData?.hasMore && taskData?.items?.length > 0 && (
                           <div className="text-[10px] text-center text-gray-400 font-medium py-1 uppercase tracking-wider">
                             No more tasks
                           </div>

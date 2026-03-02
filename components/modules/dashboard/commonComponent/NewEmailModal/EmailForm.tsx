@@ -12,7 +12,7 @@ interface EmailFormProps {
   onSubjectChange: (subject: string) => void;
 }
 
-const EmailForm: React.FC<EmailFormProps> = ({
+const EmailForm = ({
   to,
   cc,
   bcc,
@@ -21,7 +21,7 @@ const EmailForm: React.FC<EmailFormProps> = ({
   onCcChange,
   onBccChange,
   onSubjectChange,
-}) => {
+}: EmailFormProps) => {
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
   const [toInput, setToInput] = useState("");

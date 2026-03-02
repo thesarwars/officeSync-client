@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { BsReplyFill, BsCheckAll } from "react-icons/bs";
 import { MdOutlineCheck } from "react-icons/md";
 import { HiOutlineDotsVertical } from "react-icons/hi";
-import { FiEdit } from "react-icons/fi";
+import { FiEdit, FiFile } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
 import { MessageResponse } from "@/types/chatType/messageType";
 import Image from "next/image";
@@ -19,16 +19,18 @@ interface MobileMessageItemProps {
     isEditing: boolean;
     onReply: (message: MessageResponse) => void;
     onEdit: (message: MessageResponse) => void;
-    onUnsend: (message: MessageResponse) => void;
+    onUnsend: (messageId: string) => void;
     showOptionsId: string | null;
     setShowOptionsId: (id: string | null) => void;
     dropdownCoords: { top: number; left: number } | null;
     setDropdownCoords: (coords: { top: number; left: number } | null) => void;
     optionsToggleRef: React.RefObject<HTMLButtonElement | null>;
     optionsRef: React.RefObject<HTMLDivElement | null>;
+    onRetryUpload?: (clientId: string) => void;
+    onRemoveLocalMessage?: (clientId: string) => void;
 }
 
-const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
+const MobileMessageItem = ({
     message,
     isCurrentUser,
     showTimestamp,
@@ -43,7 +45,9 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
     setDropdownCoords,
     optionsToggleRef,
     optionsRef,
-}) => {
+    onRetryUpload,
+    onRemoveLocalMessage,
+}: MobileMessageItemProps) => {
     const [previewFileId, setPreviewFileId] = useState<string | null>(null);
     const messageDate = useMemo(() => new Date(message.createdAt), [message.createdAt]);
 
@@ -104,22 +108,78 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                 } ${isEditing ? "ring-2 ring-blue-400 ring-offset-2" : ""} transition-all duration-200`}
                         >
                             {/* Attachments */}
-                            {message?.attachments && message?.attachments?.length > 0 && (
+                            {((message?.attachments && message?.attachments?.length > 0) || message?.metadata?.uploadingFiles || message?.metadata?.failed) && (
                                 <div className="flex flex-col gap-2 mb-2 w-[180px] xs:w-[200px] sm:w-[240px] max-w-full">
+                                    {/* Failed status for text messages */}
+                                    {message?.metadata?.failed && !message?.metadata?.uploadingFiles?.some((f: { status: string }) => f.status === 'failed') && (
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <div className="w-5 h-5 bg-red-100/20 rounded flex items-center justify-center shrink-0">
+                                                <span className="text-red-200 text-xs font-bold font-mono">!</span>
+                                            </div>
+                                            <span className="text-[10px] text-red-200 font-medium">Message failed to send</span>
+                                        </div>
+                                    )}
+                                    {/* Active Attachments */}
                                     {message?.attachments?.map((fileId, idx) => (
                                         <AttachmentRenderer
-                                            key={idx}
+                                            key={`idx-${fileId}-${idx}`}
                                             fileId={fileId}
                                             onPreview={() => setPreviewFileId(fileId)}
                                         />
                                     ))}
+
+                                    {/* Uploading Files (Optimistic) */}
+                                    {message?.metadata?.uploadingFiles?.map((file: { id: string, name: string, status: string }, idx: number) => (
+                                        <div key={`uploading-${file?.id}-${idx}`} className="rounded-lg overflow-hidden border border-gray-200 bg-gray-50 p-2 flex items-center gap-2 relative">
+                                            <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center shrink-0">
+                                                {file?.status === 'uploading' ? (
+                                                    <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : file?.status === 'failed' ? (
+                                                    <div className="text-red-500 text-xs font-bold">!</div>
+                                                ) : (
+                                                    <FiFile className="text-gray-400" />
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[10px] text-gray-600 truncate">{file?.name}</p>
+                                                {file?.status === 'uploading' && (
+                                                    <div className="w-full h-1 bg-gray-200 rounded-full mt-1 overflow-hidden">
+                                                        <div className="h-full bg-blue-500 animate-pulse" style={{ width: '100%' }} />
+                                                    </div>
+                                                )}
+                                                {file?.status === 'failed' && (
+                                                    <div className="flex items-center gap-2 mt-0.5">
+                                                        <span className="text-[9px] text-red-500 font-medium whitespace-nowrap">Failed</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    
+                                    {/* Shared Action Buttons for failures */}
+                                    {(message?.metadata?.failed || message?.metadata?.uploadingFiles?.some((f: { status: string }) => f.status === 'failed')) && (
+                                        <div className="flex items-center gap-3 px-1 py-1 mt-1 border-t border-white/20">
+                                            <button 
+                                                onClick={() => message.clientId && onRetryUpload?.(message.clientId)}
+                                                className="text-[10px] font-bold text-white hover:underline flex items-center gap-1"
+                                            >
+                                                Retry All
+                                            </button>
+                                            <button 
+                                                onClick={() => message.clientId && onRemoveLocalMessage?.(message.clientId)}
+                                                className="text-[10px] font-bold text-red-200 hover:text-red-100 hover:underline flex items-center gap-1"
+                                            >
+                                                Remove Message
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
                             <p className="wrap-break-word font-medium leading-relaxed text-xs sm:text-sm">{linkifyText(message?.body, isCurrentUser)}</p>
                             
                             {message?.isEdited && (
-                                <span className={`text-[8px] sm:text-[9px] mt-1 block opacity-60 text-right ${isCurrentUser ? "text-blue-100" : "text-gray-400"}`}>
+                                <span className={`text-[8px] sm:text-[9px] mt-1 block opacity-70 text-right ${isCurrentUser ? "text-blue-50" : "text-gray-500"}`}>
                                     (edited)
                                 </span>
                             )}
@@ -132,9 +192,9 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                     message?.readByInfo?.isReadByAll ? (
                                         <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-blue-300" />
                                     ) : message?.deliveredTo && message?.deliveredTo?.length > 0 ? (
-                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
+                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/95" />
                                     ) : (
-                                        <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4 text-white/70" />
+                                        <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4  text-white/95" />
                                     )
                                 )}
                             </div>
@@ -197,7 +257,7 @@ const MobileMessageItem: React.FC<MobileMessageItemProps> = ({
                                                 onClick={() => {
                                                     setShowOptionsId(null);
                                                     setDropdownCoords(null);
-                                                    onUnsend(message);
+                                                    onUnsend(message?.id);
                                                 }}
                                                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 active:bg-red-100 transition-colors"
                                             >

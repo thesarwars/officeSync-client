@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { ActivityLog } from "../../../../../types/ActivityLogs";
 import { getActivityContent } from "../../../../../lib/utils/getActivityContent";
 
@@ -6,7 +6,7 @@ interface ActivityLogItemProps {
   activity: ActivityLog;
 }
 
-const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ activity }) => {
+const ActivityLogItem = memo(({ activity }: ActivityLogItemProps) => {
   const { icon, text, date } = getActivityContent(activity);
 
   return (
@@ -23,7 +23,8 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ activity }) => {
       </p>
     </div>
   );
-};
+});
 
+ActivityLogItem.displayName = "ActivityLogItem";
 
 export default ActivityLogItem;

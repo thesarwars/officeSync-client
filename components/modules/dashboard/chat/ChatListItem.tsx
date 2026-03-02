@@ -16,10 +16,10 @@ interface ChatListItemProps {
     onClick: () => void;
 }
 
-export const ChatListItem: React.FC<ChatListItemProps> = ({
+export const ChatListItem = ({
     chat,
     onClick,
-}) => {
+}: ChatListItemProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [showDropdown, setShowDropdown] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);

@@ -16,24 +16,28 @@ interface MessageListProps {
     onReply: (message: MessageResponse) => void;
     onEdit: (message: MessageResponse) => void;
     onUnsend: (messageId: string) => void;
+    onRetryUpload?: (clientId: string) => void;
+    onRemoveLocalMessage?: (clientId: string) => void;
     hasMore: boolean;
     loadMore: () => void;
     isLoadingMore: boolean;
     chatId: string;
 }
 
-const MessageList: React.FC<MessageListProps> = ({
+const MessageList = ({
     messages,
     member,
     editingMessage,
     onReply,
     onEdit,
     onUnsend,
+    onRetryUpload,
+    onRemoveLocalMessage,
     hasMore,
     loadMore,
     isLoadingMore,
     chatId,
-}) => {
+}: MessageListProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
 
@@ -141,6 +145,8 @@ const MessageList: React.FC<MessageListProps> = ({
                             onReply={onReply}
                             onEdit={onEdit}
                             onUnsend={onUnsend}
+                            onRetryUpload={onRetryUpload}
+                            onRemoveLocalMessage={onRemoveLocalMessage}
                             showDropdownId={showDropdownId}
                             setShowDropdownId={setShowDropdownId}
                             dropdownCoords={dropdownCoords}

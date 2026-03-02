@@ -41,7 +41,7 @@ export interface TaskFormFieldsProps {
     handleRemoveFile: () => void;
 }
 
-const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
+const ModalTaskFormFields = ({
     register,
     control,
     errors,
@@ -60,7 +60,7 @@ const ModalTaskFormFields: React.FC<TaskFormFieldsProps> = ({
     handleOpenEditorModal,
     handleFileChange,
     handleRemoveFile,
-}) => {
+}: TaskFormFieldsProps) => {
     return (
         <div className="flex flex-col gap-5">
             {/* Task Name */}

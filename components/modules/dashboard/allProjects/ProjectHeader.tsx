@@ -1,8 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React from "react";
+
+
 import { LuPlus } from "react-icons/lu";
 
-const ProjectHeader = ({ onCreateProject }: any) => {
+interface ProjectHeaderProps {
+  onCreateProject: () => void;
+}
+
+const ProjectHeader = ({ onCreateProject }: ProjectHeaderProps) => {
   return (
     <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-6 lg:pt-0">
       <div className="flex items-center gap-2 flex-wrap">

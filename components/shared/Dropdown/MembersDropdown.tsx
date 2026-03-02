@@ -40,14 +40,14 @@ interface DropdownPosition {
     transform: string;
 }
 
-const MembersDropdown: React.FC<MembersDropdownProps> = ({
+const MembersDropdown = ({
     isOpen,
     onClose,
     selectedMembers,
     onSelectMembers,
     buttonRef,
     isPending = false,
-}) => {
+}: MembersDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState("");

@@ -24,7 +24,7 @@ interface NewEmailModalProps {
   initialTask?: any;
 }
 
-const NewEmailModal: React.FC<NewEmailModalProps> = ({ 
+const NewEmailModal = ({ 
   isOpen, 
   onClose, 
   entityType, 
@@ -32,7 +32,7 @@ const NewEmailModal: React.FC<NewEmailModalProps> = ({
   projectId,
   initialProject,
   initialTask
-}) => {
+}: NewEmailModalProps) => {
   const [formData, setFormData] = useState({
     project: (entityType === "project" ? entityId : (projectId || "")) || (initialProject?.id?.toString() || ""),
     task: (entityType === "task" ? entityId : "") || (initialTask?.id?.toString() || ""),

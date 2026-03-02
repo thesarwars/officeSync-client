@@ -24,7 +24,7 @@ interface ChatDropdownProps {
     onLoadMoreChats?: () => void;
 }
 
-export const ChatDropdown: React.FC<ChatDropdownProps> = ({
+export const ChatDropdown = ({
     chats,
     users,
     activeTab,
@@ -38,7 +38,7 @@ export const ChatDropdown: React.FC<ChatDropdownProps> = ({
     hasMoreChats = false,
     isLoadingMoreChats = false,
     onLoadMoreChats,
-}) => {
+}: ChatDropdownProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
 
     const { observerRef } = useInfiniteScroll({

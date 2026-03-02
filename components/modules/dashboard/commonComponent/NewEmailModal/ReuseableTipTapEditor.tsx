@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
@@ -17,14 +17,14 @@ interface ReuseableTipTapEditorProps {
   isLoading?: boolean;
 }
 
-const ReuseableTipTapEditor: React.FC<ReuseableTipTapEditorProps> = ({
+const ReuseableTipTapEditor = ({
   content,
   onContentChange,
   onAttachmentsChange,
   onSend,
   isLoading,
-}) => {
-  const [attachments, setAttachments] = React.useState<AttachedFile[]>([]);
+}: ReuseableTipTapEditorProps) => {
+  const [attachments, setAttachments] = useState<AttachedFile[]>([]);
 
   const editor = useTipTapEditor({
     initialContent: content,

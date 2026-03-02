@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React from "react";
+import React, { memo } from "react";
 import { FaCaretDown } from "react-icons/fa6";
 import ProjectRow from "./ProjectRow";
 import { ProjectStatus as StatusData } from "@/types/projects/Projects";
@@ -25,7 +25,7 @@ interface ProjectGroupProps {
     isMyView?: boolean;
 }
 
-const ProjectGroup: React.FC<ProjectGroupProps> = ({
+const ProjectGroup = memo(({
     status,
     sortBy,
     sortOrder,
@@ -41,7 +41,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
     hideActions,
     hideTasks,
     isMyView,
-}) => {
+}: ProjectGroupProps) => {
     const isHex = status?.color?.startsWith("#");
     const isExpanded = expandedGroups.includes(status?.name);
     
@@ -108,7 +108,7 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
             {/* Project Rows */}
             {isExpanded && (
                 <>
-                    {projects.map((project, index) => (
+                    {projects?.map((project, index) => (
                         <ProjectRow
                             key={project?.id}
                             project={project as any}
@@ -161,6 +161,8 @@ const ProjectGroup: React.FC<ProjectGroupProps> = ({
             )}
         </div>
     );
-};
+});
+
+ProjectGroup.displayName = "ProjectGroup";
 
 export default ProjectGroup;

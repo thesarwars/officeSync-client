@@ -7,8 +7,7 @@ interface ExtendedTaskFormFieldsProps extends TaskFormFieldsProps {
     variant: "modal" | "drawer";
 }
 
-const TaskFormFields: React.FC<ExtendedTaskFormFieldsProps> = (props) => {
-    const { variant, ...rest } = props;
+const TaskFormFields = ({variant, ...rest}: ExtendedTaskFormFieldsProps) => {
 
     if (variant === "modal") {
         return <ModalTaskFormFields {...rest} />;

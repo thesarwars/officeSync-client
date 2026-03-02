@@ -11,11 +11,11 @@ interface AttachmentRendererProps {
   className?: string;
 }
 
-const AttachmentRenderer: React.FC<AttachmentRendererProps> = ({ 
+const AttachmentRenderer = ({ 
   fileId, 
   onPreview,
   className = ""
-}) => {
+}: AttachmentRendererProps) => {
   const { data: fileData, isLoading } = useGetFileDataByIdQuery(fileId);
 
   if (isLoading) {

@@ -32,13 +32,13 @@ const TeamIcon = ({ name, className }: { name?: string; className?: string }) =>
     return Icon ? React.createElement(Icon, { className }) : null;
 };
 
-const TeamDropDown: React.FC<TeamDropdownProps> = ({
+const TeamDropDown = ({
     isOpen,
     onClose,
     selectedTeam,
     onSelectTeam,
     buttonRef,
-}) => {
+}: TeamDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 

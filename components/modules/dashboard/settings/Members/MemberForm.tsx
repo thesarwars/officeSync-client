@@ -37,7 +37,7 @@ const TeamIcon = ({ name, className }: { name?: string; className?: string }) =>
   return Icon ? React.createElement(Icon, { className }) : null;
 };
 
-const MemberForm: React.FC<MemberFormProps> = ({ memberToEdit, onSuccess, variant }) => {
+const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
   const isUpdateMode = !!memberToEdit && memberToEdit.status === "Active";
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);

@@ -1,5 +1,5 @@
 
-import React from "react";
+
 import Image from "next/image";
 
 import { ProjectMember } from "@/types/projects/Projects";
@@ -8,7 +8,7 @@ interface AssigneesComponentProps {
   assignees: ProjectMember[];
 }
 
-const AssigneesComponent: React.FC<AssigneesComponentProps> = ({ assignees }) => {
+const AssigneesComponent = ({ assignees }: AssigneesComponentProps) => {
   if (!assignees || assignees?.length === 0) {
     return <div className="p-4 text-sm text-gray-500">No assignees</div>;
   }

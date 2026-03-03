@@ -6,8 +6,8 @@ export interface TimelineRange {
 export interface DraggingTask {
   taskId: string;
   isLabel?: boolean;
-  initialStartTime: Date;
-  initialEndTime: Date;
+  startTimeStamp: number;
+  endTimeStamp: number;
   type: "move" | "resize-start" | "resize-end";
   startX: number;
   initialScrollLeft: number;

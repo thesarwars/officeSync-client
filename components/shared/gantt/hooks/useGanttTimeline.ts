@@ -156,8 +156,8 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
     const d = normalizeDate(date);
     if (!d) return; // Ignore invalid expansion dates
 
-    const EXPANSION_DAYS = 15;
-    const THRESHOLD_DAYS = 5;
+    const EXPANSION_DAYS = 60;
+    const THRESHOLD_DAYS = 2;
 
     setTimelineRange(prev => {
       const newStart = new Date(prev.start);
@@ -194,11 +194,19 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
     return diffDays * COLUMN_WIDTH;
   }, [startTimestamp]);
 
+  const getDateFromPosition = useCallback((pixelX: number) => {
+    const days = Math.floor(pixelX / COLUMN_WIDTH);
+    const date = new Date(startTimestamp);
+    date.setDate(date.getDate() + days);
+    return date;
+  }, [startTimestamp]);
+
   return {
     timelineRange,
     timelineDates,
     timelineMonths,
     getPosition,
+    getDateFromPosition,
     expandTimelineIfNeeded,
   };
 };

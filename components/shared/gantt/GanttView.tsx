@@ -2,7 +2,7 @@
 "use client";
 import React, { useEffect, useRef, useMemo, useState, memo, useCallback } from "react";
 import { GanttViewProps, GanttTask, GanttLabel, GanttLabelEvent } from "./types";
-import { useGanttTimeline } from "./hooks/useGanttTimeline";
+import { useGanttTimeline, COLUMN_WIDTH } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { IoClose } from "react-icons/io5";
 import GanttHeader from "./components/GanttHeader";
@@ -45,6 +45,9 @@ const GanttView = memo(({
   
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+
+  const prevTimelineStartRef = useRef<Date | null>(null);
+  const lastUpdatedTaskIdRef = useRef<string | null>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(800);
   
@@ -61,8 +64,53 @@ const GanttView = memo(({
     timelineDates,
     timelineMonths,
     getPosition,
+    getDateFromPosition,
     expandTimelineIfNeeded,
   } = useGanttTimeline(ganttData, viewMode);
+
+  // --- SYNCHRONOUS SCROLL COMPENSATION ---
+  // We use useLayoutEffect to adjust the scroll position BEFORE the browser paints.
+  // This eliminates the visual "jump" when the timeline expands left.
+  React.useLayoutEffect(() => {
+    if (prevTimelineStartRef.current && activeScrollRef.current) {
+        const diffMs = prevTimelineStartRef.current.getTime() - timelineRange.start.getTime();
+        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        
+        if (diffDays > 0) {
+            const addedPixels = diffDays * COLUMN_WIDTH;
+            activeScrollRef.current.scrollLeft += addedPixels;
+        }
+    }
+    prevTimelineStartRef.current = timelineRange.start;
+  }, [timelineRange.start, activeScrollRef]);
+
+  const onInteractionSuccess = useCallback((taskId: string) => {
+    lastUpdatedTaskIdRef.current = taskId;
+  }, []);
+
+  // --- POST-UPDATE RECOVERY (Centering) ---
+  useEffect(() => {
+    if (lastUpdatedTaskIdRef.current && ganttData && activeScrollRef.current) {
+        const taskId = lastUpdatedTaskIdRef.current;
+        const task = ganttData.tasks.find(t => t.taskId === taskId);
+        const labelEvent = ganttData.labels
+            .flatMap(l => l.events.map(e => ({ id: `${l.labelId}___${e.eventId}`, event: e })))
+            .find(item => item.id === taskId);
+
+        const targetDate = task?.startTime || labelEvent?.event.activeFrom;
+        
+        if (targetDate) {
+            const xPos = getPosition(targetDate);
+            const containerWidth = activeScrollRef.current.offsetWidth;
+            // Center the task in the viewport
+            activeScrollRef.current.scrollTo({
+                left: xPos - containerWidth / 3,
+                behavior: 'smooth'
+            });
+        }
+        lastUpdatedTaskIdRef.current = null;
+    }
+  }, [ganttData, getPosition, activeScrollRef]);
 
   // Step 6: Data Normalization (O(1) lookups and pre-flattening)
   const { flattenedRows, taskMap } = useMemo(() => {
@@ -101,9 +149,11 @@ const GanttView = memo(({
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
+    getDateFromPosition,
     activeScrollRef,
-    { start: timelineRange.start, end: timelineRange.end },
-    taskMap // Pass the O(1) lookup map
+    timelineRange,
+    taskMap,
+    onInteractionSuccess
   );
 
   useEffect(() => {

@@ -13,9 +13,10 @@ import { useRole } from "@/hooks/useRole";
 
 const ProjectNoteItem = memo<ProjectNoteItemProps>(({
   note,
+  id,
   onEdit,
   onDelete,
-  activeDropdown,
+  isDropdownOpen,
   setActiveDropdown,
 }) => {
   const { user, isAdminOrOwner, isMember } = useRole();
@@ -59,14 +60,14 @@ const ProjectNoteItem = memo<ProjectNoteItemProps>(({
           <div className="relative">
             <button
               ref={buttonRef}
-              onClick={() => setActiveDropdown(activeDropdown === note?.id ? null : note?.id)}
+              onClick={() => setActiveDropdown(isDropdownOpen ? null : id)}
               className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
             >
               <BsThreeDotsVertical className="text-sm" />
             </button>
 
             <TimelineActionDropdown
-              isOpen={activeDropdown === note?.id}
+              isOpen={isDropdownOpen}
               onClose={() => setActiveDropdown(null)}
               actions={actions}
               buttonRef={buttonRef}

@@ -15,7 +15,7 @@ interface AllTaskActivitiesComponentProps {
   task: Task;
 }
 
-const AllTaskActivitiesComponent: React.FC<AllTaskActivitiesComponentProps> = ({ task }) => {
+const AllTaskActivitiesComponent = ({ task }: AllTaskActivitiesComponentProps) => {
   const [isSubtaskOpen, setIsSubtaskOpen] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
 

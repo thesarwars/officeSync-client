@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+
 import Image from "next/image";
 import { Menu, Search } from "lucide-react";
 import logo from "@/public/assets/auth/brandLogo.png"
@@ -10,6 +10,7 @@ interface TopNavigationProps {
 }
 
 const TopNavigation = ({ onMenuClick, onSearchClick }: TopNavigationProps) => {
+  
     return (
         <header className="fixed top-0 left-0 right-0 h-16 bg-white border-b border-gray-200 z-40 lg:hidden">
             <div className="h-full px-4 flex items-center justify-between">

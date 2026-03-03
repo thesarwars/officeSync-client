@@ -112,7 +112,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     updateProjectNote: builder.mutation({
@@ -121,7 +121,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     deleteProjectNote: builder.mutation({
@@ -129,7 +129,7 @@ const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/notes/${noteId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     // Project Files
@@ -175,7 +175,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     updateProjectUpdate: builder.mutation({
@@ -184,7 +184,7 @@ const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     deleteProjectUpdate: builder.mutation({
@@ -192,7 +192,7 @@ const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/updates/${updateId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["Project", "Timeline"],
     }),
 
     // Gantt Chart
@@ -259,7 +259,7 @@ const projectsApi = baseApi.injectEndpoints({
         params: { page, limit },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project","Task",],
+      providesTags: ["Project", "Task", "Timeline"],
     }),
 
     // Project Labels

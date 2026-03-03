@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import MessageSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Message";
@@ -16,12 +16,12 @@ interface SharedFileListProps {
   pageSize?: number;
 }
 
-const SharedFileList: React.FC<SharedFileListProps> = ({
+const SharedFileList = ({
   entityId,
   entityType,
   hideView = false,
   pageSize = 20,
-}) => {
+}: SharedFileListProps) => {
   const {
     displayedFiles,
     isLoading,
@@ -46,6 +46,11 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
     handleDeleteConfirm,
     handleView,
   } = useFileManagement({ entityId, entityType, pageSize });
+
+  const handleDeleteClick = useCallback((file: FileItem) => {
+    setFileToDelete(file);
+    setDeleteModalOpen(true);
+  }, [setFileToDelete, setDeleteModalOpen]);
 
   if (isLoading) {
     return (
@@ -85,10 +90,7 @@ const SharedFileList: React.FC<SharedFileListProps> = ({
             newName={newName}
             setNewName={setNewName}
             onRename={handleRename}
-            onDelete={(f) => {
-              setFileToDelete(f);
-              setDeleteModalOpen(true);
-            }}
+            onDelete={handleDeleteClick}
             onDownload={handleDownload}
             onView={handleView}
             setEditingId={setEditingId}

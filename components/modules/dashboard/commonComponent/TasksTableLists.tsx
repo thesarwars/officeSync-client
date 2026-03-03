@@ -45,7 +45,7 @@ const TasksTable = ({
     isMyView,
     isLoading
 }: TasksTableProps) => {
-    // console.log("🎨 [Render] TasksTable")
+    //console.log("🎨 [Render] TasksTable")
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
         statuses?.reduce((acc, status) => {

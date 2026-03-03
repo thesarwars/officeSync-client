@@ -48,7 +48,7 @@ const GanttTabContent = memo(({
   onUpdateLabelEvent,
   onDeleteLabelEvent
 }: GanttTabContentProps) => {
-  //console.log("🎨 [Render] GanttTabContent");
+ // console.log("🎨 [Render] GanttTabContent");
   const expandedProjectDetails = useMemo(() => {
     if (!expandedProjectId || !ganttApiData?.project) return null;
     

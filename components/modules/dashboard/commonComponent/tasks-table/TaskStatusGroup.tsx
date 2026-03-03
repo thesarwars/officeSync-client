@@ -38,7 +38,7 @@ const TaskStatusGroup = memo(({
     hideActions,
     isMyView,
 }: TaskStatusGroupProps) => {
-   // console.log("🎨 [Render] TaskStatusGroup")
+    //console.log("🎨 [Render] TaskStatusGroup")
     const { 
         tasks: rawTasks, 
         hasMore, 

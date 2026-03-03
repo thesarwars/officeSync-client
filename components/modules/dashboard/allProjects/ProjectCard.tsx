@@ -2,7 +2,7 @@
 import React, { memo, useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { Project } from "@/types/projects/Projects";
-import { useProjectMovingState } from "./ProjectDataContext";
+import { useIsProjectMoving } from "./ProjectDataContext";
 import ProjectCardContent from "./ProjectCardContent";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -24,8 +24,10 @@ const ProjectCard = memo(({
   project,
   isDragging = false,
 }: ProjectCardProps) => {
-  const { movingProjectIds } = useProjectMovingState();
-  const isMoving = movingProjectIds.has(project.id);
+  // Granular subscription — only THIS card re-renders when its own moving state changes.
+  // Previously, useProjectMovingState() subscribed to the whole movingProjectIds Set,
+  // causing ALL cards to re-render whenever ANY project started/stopped moving.
+  const isMoving = useIsProjectMoving(project.id);
 
   // Stable data ref — prevents useDraggable from seeing a new object every render
   const draggableData = useMemo(() => ({ project }), [project]);

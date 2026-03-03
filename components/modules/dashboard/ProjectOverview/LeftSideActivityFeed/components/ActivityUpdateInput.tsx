@@ -1,5 +1,5 @@
 "use client";
-import React, { memo } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import { HiX } from "react-icons/hi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ProjectStatusIcon from "@/components/shared/ProjectStatusIcon";
@@ -8,8 +8,7 @@ import AttachmentSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/P
 import { ActivityUpdateInputProps } from "@/types/Timeline/TimelineType";
 
 const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
-  updateText,
-  setUpdateText,
+  initialText,
   selectedUpdate,
   setSelectedUpdate,
   isEditing,
@@ -32,8 +31,21 @@ const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
   showStatusDropdown,
   setShowStatusDropdown,
 }) => {
+  const [localUpdateText, setLocalUpdateText] =useState(initialText);
+
+  useEffect(() => {
+    setLocalUpdateText(initialText);
+  }, [initialText]);
+
   const currentUpdateType = updateTypes.find((t) => t.id === selectedUpdate);
   const isProcessing = isCreating || isUpdating || isUploading;
+  
+  const handlePost = useCallback(async () => {
+    const success = await onPostUpdate(localUpdateText);
+    if (success) {
+      setLocalUpdateText("");
+    }
+  }, [onPostUpdate, localUpdateText]);
 
   return (
     <div className="shrink-0 sm:px-6 px-3 pb-3 sm:pb-6">
@@ -56,8 +68,8 @@ const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
             placeholder="Write a project update..."
             className="w-full text-gray-800 placeholder-gray-500 bg-transparent focus:outline-none resize-none text-sm transition-all duration-200"
             rows={isInputFocused ? 3 : 1}
-            value={updateText}
-            onChange={(e) => setUpdateText(e.target.value)}
+            value={localUpdateText}
+            onChange={(e) => setLocalUpdateText(e.target.value)}
             onFocus={() => setIsInputFocused(true)}
           />
         </div>
@@ -69,10 +81,10 @@ const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
               {/* Current (Server) Files */}
               {currentFiles?.map((file) => (
                 <div
-                  key={file.id}
+                  key={file?.id}
                   className="flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-md border border-blue-100"
                 >
-                  <span className="text-sm text-blue-700 max-w-[200px] truncate">{file.originalName}</span>
+                  <span className="text-sm text-blue-700 max-w-[200px] truncate">{file?.originalName}</span>
                   <button
                     onClick={() => removeCurrentFile?.(file.id)}
                     className="text-blue-500 hover:text-red-500"
@@ -158,7 +170,7 @@ const ActivityUpdateInput = memo<ActivityUpdateInputProps>(({
 
           <button
             className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            onClick={onPostUpdate}
+            onClick={handlePost}
             disabled={isProcessing}
           >
             {isProcessing && <LoadingSpinner className="h-auto" iconClassName="w-4 h-4 text-white" />}

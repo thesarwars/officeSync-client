@@ -73,11 +73,12 @@ const cleanMessagePreview = (bodyPreview: string): string => {
   return cleaned;
 };
 
-const TaskMessageList: React.FC<TaskMessageListProps> = ({
+const TaskMessageList = ({
   messages,
   taskId,
   onMessageClick,
-}) => {
+}: TaskMessageListProps) => {
+  
   const { user, isAdminOrOwner, isMember } = useRole();
   const [unlinkMessage, { isLoading: isUnlinking }] =
     useUnlinkEmailFromTaskMutation();

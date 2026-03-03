@@ -8,11 +8,11 @@ interface ErrorStateComponentProps {
   className?: string;
 }
 
-const ErrorStateComponent: React.FC<ErrorStateComponentProps> = ({
+const ErrorStateComponent = ({
   message = "Something went wrong. Please try again later.",
   onRetry,
   className = "h-64",
-}) => {
+}: ErrorStateComponentProps) => {
   return (
     <div className={`flex flex-col items-center justify-center gap-4 text-center p-6 ${className}`}>
       <div className="w-12 h-12 flex items-center justify-center rounded-full bg-red-50">

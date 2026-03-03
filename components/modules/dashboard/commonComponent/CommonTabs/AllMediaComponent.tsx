@@ -3,10 +3,11 @@ import React from "react";
 import SharedFileList from "@/components/shared/FileManagement/SharedFileList";
 import { AllMediaComponentProps } from "@/types/FileUpload/FileUploadType";
 
-const AllMediaComponent: React.FC<AllMediaComponentProps> = ({
+const AllMediaComponent = ({
   entityId,
   entityType,
-}) => {
+}: AllMediaComponentProps) => {
+  
   return (
     <div className="bg-white p-4 sm:p-6">
       <SharedFileList 

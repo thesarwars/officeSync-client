@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useCallback, memo } from "react";
+import React, { useCallback, memo } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -12,8 +12,25 @@ import ProjectCard from "./ProjectCard";
 import { useUpdateProjectMutation } from "@/lib/api/projectsApi";
 import { toast } from "sonner";
 import { Project, ProjectStatus as Status } from "@/types/projects/Projects";
-import { useProjectActions } from "./ProjectDataContext";
+import { useProjectActions, useActiveDragProject, projectStore } from "./ProjectDataContext";
 
+// ─── DragOverlay ──────────────────────────────────────────────────────────────
+// Isolated subscriber: only this component re-renders when activeProject changes.
+// ProjectBoard itself is completely shielded from drag-start / drag-end state changes.
+const ProjectDragOverlay = memo(() => {
+  const activeProject = useActiveDragProject();
+  return (
+    <DragOverlay>
+      {activeProject ? (
+        <ProjectCard project={activeProject} isDragging />
+      ) : null}
+    </DragOverlay>
+  );
+});
+
+ProjectDragOverlay.displayName = "ProjectDragOverlay";
+
+// ─── Board ────────────────────────────────────────────────────────────────────
 interface ProjectBoardProps {
   projects?: Project[]; // Kept for compatibility, though not used in this view
   statuses: Status[];
@@ -46,21 +63,27 @@ const ProjectBoard = memo(({
   isLoading,
 }: ProjectBoardProps) => {
   //console.log("🎨 [Render] ProjectBoard");
-  const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const { moveProject, setMovingState } = useProjectActions();
+
+  // Do NOT add useState(activeProject) here — that would re-render ProjectBoard + all
+  // ProjectColumn shells on every drag start/end. Instead, use the external store.
+  const { moveProject, setMovingState, setActiveDragProject } = useProjectActions();
   const [updateProject] = useUpdateProjectMutation();
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveProject((event.active.data.current as { project: Project })?.project || null);
-  }, []);
+    // Write to external store — no component state update means no re-render of ProjectBoard
+    setActiveDragProject((event.active.data.current as { project: Project })?.project || null);
+  }, [setActiveDragProject]);
 
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (!over) {
-      setActiveProject(null);
-      return;
-    }
+    // Read active project synchronously from store — no stale closure issue
+    const activeProject = projectStore.getState().activeProject;
+
+    // Clear the overlay immediately before the async work
+    setActiveDragProject(null);
+
+    if (!over) return;
 
     const projectId = active.id as string;
     const overId = over.id as string;
@@ -86,7 +109,7 @@ const ProjectBoard = memo(({
         const responseStatusId = result?.data?.statusId || result?.data?.status?.id || result?.statusId;
         
         if (responseStatusId && responseStatusId !== toStatusId) {
-          // Response doesn't match, rollback
+          // Rollback
           moveProject(projectId, toStatusId, fromStatusId, fromStatusName, fromStatusColor);
           toast.warning("Failed to update project status: Status mismatch");
         } else {
@@ -101,9 +124,7 @@ const ProjectBoard = memo(({
         setMovingState(projectId, false);
       }
     }
-
-    setActiveProject(null);
-  }, [statuses, activeProject, updateProject, moveProject, setMovingState]);
+  }, [statuses, updateProject, moveProject, setMovingState, setActiveDragProject]);
 
   return (
     <DndContext
@@ -131,11 +152,8 @@ const ProjectBoard = memo(({
         )}
       </div>
 
-      <DragOverlay>
-        {activeProject ? (
-          <ProjectCard project={activeProject} isDragging />
-        ) : null}
-      </DragOverlay>
+      {/* Isolated: only ProjectDragOverlay re-renders on drag start/end */}
+      <ProjectDragOverlay />
     </DndContext>
   );
 });

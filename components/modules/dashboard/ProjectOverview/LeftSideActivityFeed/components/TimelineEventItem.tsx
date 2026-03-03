@@ -15,18 +15,20 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
   onEditNote,
   onDeleteNote,
   onDeleteTask,
-  activeDropdown,
+  isDropdownOpen,
   setActiveDropdown,
 }) => {
+  // console.log("Rendered-TimelineEventItem")
   switch (event.eventType) {
     case "project.update":
       return event.update ? (
         <ProjectUpdateItem
           update={event?.update}
+          id={event?.id}
           onEdit={onEditUpdate}
           onDelete={onDeleteUpdate}
           onDownload={onDownloadFile}
-          activeDropdown={activeDropdown}
+          isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
         />
       ) : null;
@@ -34,8 +36,9 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
       return (
         <TaskCreatedItem
           task={event?.task}
+          id={event?.id}
           onDelete={onDeleteTask}
-          activeDropdown={activeDropdown}
+          isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
         />
       );
@@ -43,9 +46,10 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
       return (
         <ProjectNoteItem
           note={event?.note}
+          id={event?.id}
           onEdit={onEditNote}
           onDelete={onDeleteNote}
-          activeDropdown={activeDropdown}
+          isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
         />
       );

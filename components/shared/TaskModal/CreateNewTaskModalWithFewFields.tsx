@@ -28,6 +28,7 @@ interface CreateNewTaskModalProps {
     projectIcon?: string | null;
     messageId?: string;
     subjectSnapshot?: string;
+    onSuccess?: () => void;
 }
 
 interface TaskFormData {
@@ -57,6 +58,7 @@ const CreateNewTaskModalWithFewFields = ({
     projectIcon,
     messageId,
     subjectSnapshot,
+    onSuccess,
 }: CreateNewTaskModalProps) => {
     const [taskStatus, setTaskStatus] = useState(""); // Stores status ID
     const [assignees, setAssignees] = useState<string[]>([]); // Array of member IDs
@@ -129,13 +131,14 @@ const CreateNewTaskModalWithFewFields = ({
             }
 
             toast.success("Task created successfully!");
+            if (onSuccess) onSuccess();
             handleClose();
         } catch (error: unknown) {
             console.error("Failed to create task:", error);
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask, triggerRefresh]);
+    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask, triggerRefresh, onSuccess]);
 
     // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({}, { skip: !isOpen });

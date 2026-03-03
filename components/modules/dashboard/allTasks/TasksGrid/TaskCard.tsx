@@ -3,7 +3,7 @@
 import React, { memo, useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
-import { useTaskMovingState } from "../TaskDataContext";
+import { useIsTaskMoving } from "../TaskDataContext";
 import TaskCardContent from "./TaskCardContent";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -27,8 +27,10 @@ const TaskCard = memo(({
   status,
   isDragging = false,
 }: TaskCardProps) => {
-  const { movingTaskIds } = useTaskMovingState();
-  const isMoving = movingTaskIds.has(task.id);
+  // Granular subscription — only THIS card re-renders when its own moving state changes.
+  // Previously, useTaskMovingState() subscribed to the whole movingTaskIds Set,
+  // causing ALL cards to re-render whenever ANY task started/stopped moving.
+  const isMoving = useIsTaskMoving(task.id);
 
   // Stable data ref — prevents useDraggable from seeing a new object every render
   const draggableData = useMemo(() => ({ task }), [task]);

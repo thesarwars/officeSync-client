@@ -22,15 +22,17 @@ import ActivityFeedList from "./components/ActivityFeedList";
 import ActivityUpdateInput from "./components/ActivityUpdateInput";
 import { ProjectUpdate, TimelineEvent, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
 
 
 
 const AllActivitiesComponent = () => {
+  // console.log("Rendered-AllActivitiesComponent")
   const params = useParams();
   const projectId = params?.id as string;
 
   // Form State
-  const [updateText, setUpdateText] = useState("");
+  const [initialText, setInitialText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [currentFiles, setCurrentFiles] = useState<UpdateFile[]>([]);
   const [filesToDelete, setFilesToDelete] = useState<string[]>([]);
@@ -128,8 +130,16 @@ const AllActivitiesComponent = () => {
     setSelectedUpdateType(atRiskType.id);
   }
 
+  const handleRefresh = useCallback(() => {
+    setPage(1);
+    setAllEvents([]);
+    setHasMore(false);
+    setPrevTimelineData(null);
+    refetchTimeline();
+  }, [refetchTimeline]);
+
   const resetForm = useCallback(() => {
-    setUpdateText("");
+    setInitialText("");
     setAttachedFiles([]);
     setCurrentFiles([]);
     setFilesToDelete([]);
@@ -138,15 +148,10 @@ const AllActivitiesComponent = () => {
     setIsInputFocused(false);
     const atRiskType = updateTypes?.find((t) => t?.icon === "at-risk") || updateTypes[0];
     if (atRiskType) setSelectedUpdateType(atRiskType?.id);
-    // Reset pagination when posting new update
-    setPage(1);
-    setAllEvents([]);
-    setHasMore(true);
-    setPrevTimelineData(null);
   }, [updateTypes]);
 
-  const handlePostUpdate = useCallback(async () => {
-    if (!updateText.trim()) {
+  const handlePostUpdate = useCallback(async (text: string) => {
+    if (!text.trim()) {
         toast.error("Please enter a project update.");
         return;
     }
@@ -164,7 +169,7 @@ const AllActivitiesComponent = () => {
                 updateId: editingUpdateId,
                 data: {
                     updateTypeId: selectedUpdateType,
-                    body: updateText,
+                    body: text,
                 }
             }).unwrap();
 
@@ -183,7 +188,7 @@ const AllActivitiesComponent = () => {
                 id: projectId,
                 data: {
                     updateTypeId: selectedUpdateType,
-                    body: updateText,
+                    body: text,
                 }
             }).unwrap();
             
@@ -213,13 +218,28 @@ const AllActivitiesComponent = () => {
         toast.success(isEditing ? "Project update updated successfully!" : "Project update posted successfully!");
         
         resetForm();
-        refetchTimeline();
+        handleRefresh();
+        return true;
     } catch (error: any) {
         const errorMessage = error?.data?.message || "Failed to process update.";
         toast.error(errorMessage);
         console.error("Update Error:", error);
+        return false;
     }
-  }, [updateText, selectedUpdateType, editingUpdateId, isEditing, projectId, filesToDelete, attachedFiles, updateProjectUpdate, createProjectUpdate, deleteFile, uploadFile, refetchTimeline, resetForm]);
+  }, [
+    selectedUpdateType, 
+    editingUpdateId, 
+    isEditing, 
+    projectId, 
+    filesToDelete, 
+    attachedFiles, 
+    updateProjectUpdate, 
+    createProjectUpdate, 
+    deleteFile, 
+    uploadFile, 
+    resetForm, 
+    handleRefresh
+  ]);
 
   const handleFileUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -238,7 +258,7 @@ const AllActivitiesComponent = () => {
     setFilesToDelete((prev) => [...prev, fileId]);
   }, []);
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = useCallback(async () => {
     if (!deleteConfig.id || !deleteConfig.type) return;
     try {
         if (deleteConfig.type === "update") {
@@ -250,15 +270,15 @@ const AllActivitiesComponent = () => {
         }
         toast.success(`${deleteConfig.type} deleted successfully`);
         setDeleteConfig({ isOpen: false, type: null, id: null });
-        refetchTimeline();
+        handleRefresh();
     } catch (err) {
         toast.error(`Failed to delete ${deleteConfig.type}`);
         console.error(err);
     }
-  };
+  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleRefresh]);
 
   const handleEditUpdate = useCallback((update: ProjectUpdate) => {
-    setUpdateText(update.body);
+    setInitialText(update.body);
     setSelectedUpdateType(update.updateType.id);
     setEditingUpdateId(update.id);
     setCurrentFiles(update.files || []);
@@ -294,28 +314,52 @@ const AllActivitiesComponent = () => {
     setDeleteConfig({ isOpen: true, type, id });
   }, []);
 
+  const handleOpenDeleteUpdate = useCallback((id: string) => {
+    handleOpenDelete("update", id);
+  }, [handleOpenDelete]);
+
+  const handleOpenDeleteNote = useCallback((id: string) => {
+    handleOpenDelete("note", id);
+  }, [handleOpenDelete]);
+
+  const handleOpenDeleteTask = useCallback((id: string) => {
+    handleOpenDelete("task", id);
+  }, [handleOpenDelete]);
+
   const handleNewTaskClick = useCallback(() => {
     setIsTaskModalOpen(true);
   }, []);
 
-  const handleCloseDelete = () => {
+  const handleCloseDelete = useCallback(() => {
     setDeleteConfig({ isOpen: false, type: null, id: null });
-  };
+  }, []);
 
-  const handleCloseNote = () => {
+  const handleCloseNote = useCallback(() => {
     setNoteConfig({ isOpen: false });
-  };
+  }, []);
 
-  const handleCloseTask = () => {
+  const handleCloseTask = useCallback(() => {
     setIsTaskModalOpen(false);
-  };
+  }, []);
+
+  const handleLoadMore = useCallback(() => {
+    setPage(prev => prev + 1);
+  }, []);
 
   // Infinite scroll hook
   const { observerRef, isLoadingMore } = useInfiniteScroll({
-    onLoadMore: () => setPage(prev => prev + 1),
+    onLoadMore: handleLoadMore,
     hasMore,
     isLoading: isLoadingTimeline,
   });
+
+  // Listen for global refresh signals from other components (modals, drawers)
+  const refreshSignal = useRefreshSignalExternal();
+  React.useEffect(() => {
+    if (refreshSignal > 0) {
+      handleRefresh();
+    }
+  }, [refreshSignal, handleRefresh]);
 
   return (
     <div className="flex flex-col h-full w-full">
@@ -333,11 +377,11 @@ const AllActivitiesComponent = () => {
             error={timelineError as any}
             onRetry={refetchTimeline}
             onEditUpdate={handleEditUpdate}
-            onDeleteUpdate={(id: string) => handleOpenDelete("update", id)}
+            onDeleteUpdate={handleOpenDeleteUpdate}
             onDownloadFile={handleDownload}
             onEditNote={handleEditNote}
-            onDeleteNote={(id: string) => handleOpenDelete("note", id)}
-            onDeleteTask={(id: string) => handleOpenDelete("task", id)}
+            onDeleteNote={handleOpenDeleteNote}
+            onDeleteTask={handleOpenDeleteTask}
             observerRef={observerRef as any}
             isLoadingMore={isLoadingMore}
             hasMore={hasMore}
@@ -346,8 +390,7 @@ const AllActivitiesComponent = () => {
       </div>
 
       <ActivityUpdateInput
-        updateText={updateText}
-        setUpdateText={setUpdateText}
+        initialText={initialText}
         selectedUpdate={selectedUpdateType}
         setSelectedUpdate={setSelectedUpdateType}
         isEditing={isEditing}

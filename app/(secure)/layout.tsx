@@ -37,6 +37,7 @@ export default function DashboardLayout({
 //   layoutRenderCount.current++;
 //   console.log(`🏠 LAYOUT Rendered: ${layoutRenderCount.current} times`);
 // }); // No dependency array means it runs on EVERY render
+// console.log("layout rendered")
 
   
   const pathname = usePathname();

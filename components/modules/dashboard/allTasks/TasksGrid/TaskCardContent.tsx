@@ -29,7 +29,7 @@ const TaskCardContent = memo(({
   isDraggingSource,
   isMoving,
 }: TaskCardContentProps) => {
- //console.log(`📄 [Render] TaskCardContent: ${task?.name}`);
+//console.log(`📄 [Render] TaskCardContent: ${task?.name}`);
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "---";

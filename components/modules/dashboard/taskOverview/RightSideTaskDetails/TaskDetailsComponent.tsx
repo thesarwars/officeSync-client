@@ -36,7 +36,7 @@ interface TaskDetailsComponentProps {
   task: Task;
 }
 
-const TaskDetailsComponent: React.FC<TaskDetailsComponentProps> = ({ task }) => {
+const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
   const [updateTask] = useUpdateTaskMutation();
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
 

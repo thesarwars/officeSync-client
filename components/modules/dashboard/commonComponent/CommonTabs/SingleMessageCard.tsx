@@ -29,10 +29,10 @@ interface SingleMessageCardProps {
   onClose: () => void;
 }
 
-const SingleMessageCard: React.FC<SingleMessageCardProps> = ({
+const SingleMessageCard = ({
   message,
   onClose,
-}) => {
+}: SingleMessageCardProps) => {
   const formatDateTime = (dateTime: string) => {
     const date = new Date(dateTime);
     return date.toLocaleString("en-US", {

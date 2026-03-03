@@ -39,7 +39,7 @@ const ProjectRow = memo(({
     hideActions,
     hideTasks,
 }: ProjectRowProps) => {
-    // console.log("🎨 [Render] ProjectRow");
+    //console.log("🎨 [Render] ProjectRow");
     const {
         isDropdownOpen,
         dropdownPosition,

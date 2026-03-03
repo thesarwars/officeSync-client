@@ -3,12 +3,12 @@ import { FaCaretDown, FaCaretRight } from "react-icons/fa6";
 import { FiPlus } from "react-icons/fi";
 import SubtaskList from "./ActivitySubtaskList";
 
-const SubtaskSection: React.FC<SubtaskSectionProps> = ({
+const SubtaskSection = ({
   isOpen,
   onToggle,
   onNewSubtask,
   subtasks,
-}) => {
+}: SubtaskSectionProps) => {
   return (
     <div>
       <div className="px-3 sm:px-4 md:px-5 pt-3 sm:pt-4 pb-2 sm:pb-3 flex items-center justify-between">

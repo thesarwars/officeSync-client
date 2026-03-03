@@ -51,18 +51,19 @@ const getColorClasses = (color: string) => {
   };
 };
 
-const ProjectColumn = memo(({
+// ─── Column Body ───────────────────────────────────────────────────────────────
+// Contains all expensive rendering: data fetching, project list, infinite scroll.
+// Wrapped in React.memo so it only re-renders when its own data changes.
+// Does NOT call useDroppable, so dnd-kit pointer-move events never reach it.
+const ProjectColumnBody = memo(({
   status,
   borderColor,
   sortBy,
   sortOrder,
   priorityFilter,
 }: ProjectColumnProps) => {
-  //console.log(`📂 [Render] ProjectColumn: ${status?.name}`);
+   //console.log(`📂 [Render] ProjectColumnBody: ${status?.name}`);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const { setNodeRef } = useDroppable({
-    id: status.id,
-  });
 
   const { 
     projects: rawProjects, 
@@ -96,7 +97,6 @@ const ProjectColumn = memo(({
 
   return (
     <div
-      ref={setNodeRef}
       className={`w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0 h-full flex flex-col ${!isHex ? borderColor : ""}`}
       style={isHex ? { borderTopColor: status?.color } : {}}
     >
@@ -185,6 +185,38 @@ const ProjectColumn = memo(({
           initialStatusId={status?.id}
         />
       )}
+    </div>
+  );
+});
+
+ProjectColumnBody.displayName = "ProjectColumnBody";
+
+// ─── Column Shell ─────────────────────────────────────────────────────────────
+// Thin wrapper that owns useDroppable(). This component WILL re-render during
+// drag (because dnd-kit fires all droppable subscribers on every pointer-move),
+// but since it renders nothing itself — just set the ref on a div — this
+// re-render is completely free. The expensive ProjectColumnBody is shielded.
+const ProjectColumn = memo(({
+  status,
+  borderColor,
+  sortBy,
+  sortOrder,
+  priorityFilter,
+}: ProjectColumnProps) => {
+ //console.log(`📂 [Render] ProjectColumn: ${status?.name}`);
+  const { setNodeRef } = useDroppable({
+    id: status.id,
+  });
+
+  return (
+    <div ref={setNodeRef} className="shrink-0">
+      <ProjectColumnBody
+        status={status}
+        borderColor={borderColor}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        priorityFilter={priorityFilter}
+      />
     </div>
   );
 });

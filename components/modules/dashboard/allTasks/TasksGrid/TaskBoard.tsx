@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useState, memo } from "react";
+import React, { useCallback, memo } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -13,8 +13,25 @@ import TaskCard from "./TaskCard";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import { toast } from "sonner";
-import { useTaskActions, useTaskMovingState } from "../TaskDataContext";
+import { useTaskActions, useActiveDragTask, taskStore } from "../TaskDataContext";
 
+// ─── DragOverlay ──────────────────────────────────────────────────────────────
+// Isolated subscriber: only this component re-renders when activeTask changes.
+// TaskBoard itself is completely shielded from drag-start / drag-end state changes.
+const TaskDragOverlay = memo(() => {
+  const activeTask = useActiveDragTask();
+  return (
+    <DragOverlay>
+      {activeTask && activeTask?.status ? (
+        <TaskCard task={activeTask} status={activeTask?.status} isDragging />
+      ) : null}
+    </DragOverlay>
+  );
+});
+
+TaskDragOverlay.displayName = "TaskDragOverlay";
+
+// ─── Board ────────────────────────────────────────────────────────────────────
 interface TaskBoardProps {
   statuses: TaskStatus[];
   projectId?: string;
@@ -22,8 +39,6 @@ interface TaskBoardProps {
   sortOrder?: string;
   priorityFilter?: string;
 }
-
-
 
 const TaskBoard = memo(({ 
   statuses, 
@@ -33,22 +48,27 @@ const TaskBoard = memo(({
   priorityFilter,
 }: TaskBoardProps) => {
   // console.log("🎨 [Render] TaskBoard");
-  const { moveTask } = useTaskActions();
-  const { setMovingState } = useTaskMovingState();
-  const [activeTask, setActiveTask] = useState<Task | null>(null);
+
+  // Do NOT add useState(activeTask) here — that would re-render TaskBoard + all
+  // TaskColumn shells on every drag start/end. Instead, use the external store.
+  const { moveTask, setMovingState, setActiveDragTask } = useTaskActions();
   const [updateTask] = useUpdateTaskMutation();
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    setActiveTask((event.active.data.current as { task: Task })?.task || null);
-  }, []);
+    // Write to external store — no component state update means no re-render of TaskBoard
+    setActiveDragTask((event.active.data.current as { task: Task })?.task || null);
+  }, [setActiveDragTask]);
 
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (!over) {
-      setActiveTask(null);
-      return;
-    }
+    // Read active task synchronously from store — no stale closure issue
+    const activeTask = taskStore.getState().activeTask;
+
+    // Clear the overlay immediately before the async work
+    setActiveDragTask(null);
+
+    if (!over) return;
 
     const taskId = active.id as string;
     const overId = over.id as string;
@@ -74,7 +94,7 @@ const TaskBoard = memo(({
         const responseStatusId = result?.data?.statusId || result?.data?.status?.id || result?.statusId;
         
         if (responseStatusId && responseStatusId !== toStatusId) {
-          // Rollback context
+          // Rollback
           moveTask(taskId, toStatusId, fromStatusId, fromStatusName, fromStatusColor, { 
             sortBy, 
             sortOrder, 
@@ -87,7 +107,7 @@ const TaskBoard = memo(({
       } catch (err) {
         console.error("Failed to update task status:", err);
         toast.error("Failed to update task status");
-        // Rollback context
+        // Rollback
         moveTask(taskId, toStatusId, fromStatusId, fromStatusName, fromStatusColor, { 
           sortBy, 
           sortOrder, 
@@ -97,9 +117,7 @@ const TaskBoard = memo(({
         setMovingState(taskId, false);
       }
     }
-
-    setActiveTask(null);
-  }, [statuses, activeTask, updateTask, moveTask, setMovingState, sortBy, sortOrder, priorityFilter]);
+  }, [statuses, updateTask, moveTask, setMovingState, setActiveDragTask, sortBy, sortOrder, priorityFilter]);
 
   return (
     <DndContext
@@ -121,11 +139,8 @@ const TaskBoard = memo(({
         ))}
       </div>
 
-      <DragOverlay>
-        {activeTask && activeTask?.status ? (
-          <TaskCard task={activeTask} status={activeTask?.status} isDragging />
-        ) : null}
-      </DragOverlay>
+      {/* Isolated: only TaskDragOverlay re-renders on drag start/end */}
+      <TaskDragOverlay />
     </DndContext>
   );
 });

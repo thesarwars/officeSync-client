@@ -45,7 +45,7 @@ const ProjectGroup = memo(({
     hideTasks,
     isMyView,
 }: ProjectGroupProps) => {
-    // console.log("🎨 [Render] ProjectGroup");
+    //console.log("🎨 [Render] ProjectGroup");
     const isHex = status?.color?.startsWith("#");
 
     const {

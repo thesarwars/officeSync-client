@@ -14,12 +14,12 @@ interface TaskHeaderProps {
   isUpdating: boolean;
 }
 
-const ActivityTaskHeader: React.FC<TaskHeaderProps> = ({
+const ActivityTaskHeader = ({
   task,
   onNewSubtask,
   onUpdateTask,
   isUpdating,
-}) => {
+}: TaskHeaderProps) => {
   // States for visibility
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);

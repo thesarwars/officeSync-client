@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+
 import { IoClose } from "react-icons/io5";
 import RightSideTaskDetails from "./RightSideTaskDetails";
 import { Task } from "@/types/tasks/Tasks";
@@ -11,11 +11,11 @@ interface RightSideTaskDetailsSidebarProps {
     task: Task;
 }
 
-const RightSideTaskDetailsSidebar: React.FC<RightSideTaskDetailsSidebarProps> = ({
+const RightSideTaskDetailsSidebar = ({
     isOpen,
     onClose,
     task,
-}) => {
+}: RightSideTaskDetailsSidebarProps) => {
     return (
         <>
             {/* Backdrop Overlay */}

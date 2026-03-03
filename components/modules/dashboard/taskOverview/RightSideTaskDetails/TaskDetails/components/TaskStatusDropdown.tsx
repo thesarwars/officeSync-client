@@ -13,11 +13,11 @@ interface TaskStatusDropdownProps {
   onSelect: (value: string) => void;
 }
 
-const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({
+const TaskStatusDropdown = ({
   value,
   statuses,
   onSelect,
-}) => {
+}: TaskStatusDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

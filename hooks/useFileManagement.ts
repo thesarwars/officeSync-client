@@ -91,7 +91,7 @@ export const useFileManagement = ({
     [isLoading, isFetching, hasMore]
   );
 
-  const handleDownload = async (file: FileItem) => {
+  const handleDownload = useCallback(async (file: FileItem) => {
     try {
       const response = await triggerDownload(file.id).unwrap();
       const blob = new Blob([response as any]);
@@ -108,24 +108,25 @@ export const useFileManagement = ({
       toast.error("Failed to download file");
       console.error(err);
     }
-  };
+  }, [triggerDownload]);
 
-  const handleRename = async (id: string) => {
-    if (!newName.trim()) {
+  const handleRename = useCallback(async (id: string, nameToUse?: string) => {
+    const finalName = nameToUse || newName;
+    if (!finalName.trim()) {
       toast.error("Name cannot be empty");
       return;
     }
     try {
-      await renameFile({ id, originalName: newName }).unwrap();
+      await renameFile({ id, originalName: finalName }).unwrap();
       toast.success("File renamed successfully");
       setEditingId(null);
     } catch (err) {
       toast.error("Failed to rename file");
       console.error(err);
     }
-  };
+  }, [newName, renameFile]);
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = useCallback(async () => {
     if (!fileToDelete) return;
     try {
       await deleteFile(fileToDelete.id).unwrap();
@@ -136,12 +137,12 @@ export const useFileManagement = ({
       toast.error("Failed to delete file");
       console.error(err);
     }
-  };
+  }, [deleteFile, fileToDelete]);
 
-  const handleView = (file: FileItem) => {
+  const handleView = useCallback((file: FileItem) => {
     setFileToPreview(file);
     setPreviewOpen(true);
-  };
+  }, []);
 
   return {
     displayedFiles,

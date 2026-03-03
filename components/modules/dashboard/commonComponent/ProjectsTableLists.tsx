@@ -39,7 +39,7 @@ const ProjectsTable = ({
     isLoading,
     isMyView
 }: ProjectsTableProps) => {
-    //console.log("🎨 [Render] ProjectsTable");
+   //console.log("🎨 [Render] ProjectsTable");
     const router = useRouter();
 
     // Use Set<string> instead of string[] so toggling one group does NOT create a

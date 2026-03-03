@@ -18,15 +18,20 @@ interface TaskColumnProps {
   borderColor?: string;
 }
 
-const TaskColumn: React.FC<TaskColumnProps> = memo(({
+// ─── Column Body ──────────────────────────────────────────────────────────────
+// Contains all expensive rendering: data fetching, task list, infinite scroll.
+// Wrapped in React.memo so it only re-renders when its own data changes.
+// It does NOT call useDroppable, so the dnd-kit pointer-move events
+// do NOT reach this component during a drag.
+const TaskColumnBody = memo(({
   status,
   projectId,
   sortBy,
   sortOrder,
   priorityFilter,
   borderColor,
-}) => {
-  // console.log(`🎨 [Render] TaskColumn: ${status.name}`);
+}: TaskColumnProps) => {
+   //console.log(`🎨 [Render] TaskColumnBody: ${status.name}`);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { 
     tasks: rawTasks, 
@@ -52,13 +57,8 @@ const TaskColumn: React.FC<TaskColumnProps> = memo(({
 
   const tasks = rawTasks;
 
-  const { setNodeRef } = useDroppable({
-    id: status.id,
-  });
-
   return (
     <div
-      ref={setNodeRef}
       className="w-80 p-4 bg-white rounded-lg shadow-md border-t-2 shrink-0 h-full flex flex-col"
       style={{ borderTopColor: borderColor }}
     >
@@ -154,6 +154,40 @@ const TaskColumn: React.FC<TaskColumnProps> = memo(({
           />
         </div>
       )}
+    </div>
+  );
+});
+
+TaskColumnBody.displayName = "TaskColumnBody";
+
+// ─── Column Shell ─────────────────────────────────────────────────────────────
+// Thin wrapper that owns useDroppable(). This component WILL re-render during
+// drag (because dnd-kit fires all droppable subscribers on every pointer-move),
+// but since it renders nothing itself — just sets the ref on a div — this
+// re-render is completely free. The expensive TaskColumnBody is shielded.
+const TaskColumn = memo(({
+  status,
+  projectId,
+  sortBy,
+  sortOrder,
+  priorityFilter,
+  borderColor,
+}: TaskColumnProps) => {
+   //console.log(`🎨 [Render] TaskColumn: ${status.name}`);
+  const { setNodeRef } = useDroppable({
+    id: status.id,
+  });
+
+  return (
+    <div ref={setNodeRef} className="shrink-0">
+      <TaskColumnBody
+        status={status}
+        projectId={projectId}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        priorityFilter={priorityFilter}
+        borderColor={borderColor}
+      />
     </div>
   );
 });

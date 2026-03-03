@@ -30,7 +30,7 @@ const TaskRow = memo(({
     onDelete,
     hideActions,
 }: TaskRowProps) => {
-     //console.log("🎨 [Render] TaskRow")
+    //console.log("🎨 [Render] TaskRow")
     const {
         isDropdownOpen,
         dropdownPosition,

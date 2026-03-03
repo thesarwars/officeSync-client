@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useGetMyProjectsQuery } from "@/lib/api/myApi";
-import { useProjectDataStore, useProjectActions } from "../../components/modules/dashboard/allProjects/ProjectDataContext";
+import { useProjectSlice, useProjectActions, useProjectRefreshSignal } from "../../components/modules/dashboard/allProjects/ProjectDataContext";
 
 interface UseProjectStatusDataProps {
   statusId?: string;
@@ -22,17 +22,20 @@ export const useProjectStatusData = ({
   priority,
   isMyView = false,
 }: UseProjectStatusDataProps) => {
-  // Granular hooks: reads from data context, writes via stable action callbacks
-  const { projectsByStatus, refreshSignal } = useProjectDataStore();
-  const { setProjects } = useProjectActions();
-
   // Normalize statusId for context key vs API parameter
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
+  // ─── Granular subscription ─────────────────────────────────────────────────
+  // useProjectSlice re-renders ONLY when this column's slice changes.
+  // Previously, useProjectDataStore() subscribed to ALL columns.
+  const slice = useProjectSlice(contextKey);
+  const { setProjects } = useProjectActions();
+
+  // Refresh signal is read from the external store directly
+  const refreshSignal = useProjectRefreshSignal();
 
   const filterKey = `${apiStatusId ?? ""}-${limit}-${sortBy ?? ""}-${sortOrder ?? ""}-${priority ?? ""}-${refreshSignal}`;
-
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -74,7 +77,7 @@ export const useProjectStatusData = ({
 
   const { data, isFetching, isLoading, error } = isMyView ? myProjectsQuery : allProjectsQuery;
 
-  // Sync API response into the shared data context
+  // Sync API response into the external store
   useEffect(() => {
     if (data) {
       const newItems = Array.isArray(data) ? data : (data?.data || []);
@@ -97,24 +100,15 @@ export const useProjectStatusData = ({
 
   const fetchNextPage = useCallback(() => {
     if (!isFetching && !isLoading) {
-      const current = projectsByStatus[contextKey];
-      if (current?.hasMore) {
+      if (slice?.hasMore) {
         setPagination(prev => ({ ...prev, page: prev.page + 1 }));
       }
     }
-  }, [isFetching, isLoading, projectsByStatus, contextKey]);
+  }, [isFetching, isLoading, slice]);
 
-  const projects = useMemo(() => {
-    return projectsByStatus[contextKey]?.data || [];
-  }, [projectsByStatus, contextKey]);
-
-  const totalItems = useMemo(() => {
-    return projectsByStatus[contextKey]?.totalItems || 0;
-  }, [projectsByStatus, contextKey]);
-
-  const hasMore = useMemo(() => {
-    return projectsByStatus[contextKey]?.hasMore ?? true;
-  }, [projectsByStatus, contextKey]);
+  const projects = useMemo(() => slice?.data || [], [slice]);
+  const totalItems = useMemo(() => slice?.totalItems || 0, [slice]);
+  const hasMore = useMemo(() => slice?.hasMore ?? true, [slice]);
 
   return {
     projects,

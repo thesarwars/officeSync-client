@@ -21,7 +21,7 @@ interface RightSideTaskDetailsProps {
   task: any;
 }
 
-const RightSideTaskDetails: React.FC<RightSideTaskDetailsProps> = ({ task }) => {
+const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);

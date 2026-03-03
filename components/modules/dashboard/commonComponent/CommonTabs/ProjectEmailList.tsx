@@ -39,11 +39,12 @@ interface ProjectEmailListProps {
   onEmailClick: (conversationId: string) => void;
 }
 
-const ProjectEmailList: React.FC<ProjectEmailListProps> = ({
+const ProjectEmailList = ({
   emails,
   projectId,
   onEmailClick,
-}) => {
+}: ProjectEmailListProps) => {
+
   const { user, isAdminOrOwner, isMember } = useRole();
   const [unlinkEmail, { isLoading: isUnlinking }] =
     useUnlinkEmailFromProjectMutation();

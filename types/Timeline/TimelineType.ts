@@ -19,7 +19,7 @@ export interface TimelineEventItemProps {
   onEditNote: (note: any) => void;
   onDeleteNote: (id: string) => void;
   onDeleteTask: (id: string) => void;
-  activeDropdown: string | null;
+  isDropdownOpen: boolean;
   setActiveDropdown: (id: string | null) => void;
 }
 
@@ -44,9 +44,10 @@ export interface ProjectNote {
 
 export interface ProjectNoteItemProps {
   note: ProjectNote;
+  id: string;
   onEdit: (note: ProjectNote) => void;
   onDelete: (noteId: string) => void;
-  activeDropdown: string | null;
+  isDropdownOpen: boolean;
   setActiveDropdown: (id: string | null) => void;
 }
 
@@ -77,8 +78,9 @@ export interface TaskCreatedEvent {
 
 export interface TaskCreatedItemProps {
   task: TaskCreatedEvent;
+  id: string;
   onDelete: (taskId: string) => void;
-  activeDropdown: string | null;
+  isDropdownOpen: boolean;
   setActiveDropdown: (id: string | null) => void;
 }
 
@@ -119,22 +121,22 @@ export interface ProjectUpdate {
 
 export interface ProjectUpdateItemProps {
   update: ProjectUpdate;
+  id: string;
   onEdit: (update: ProjectUpdate) => void;
   onDelete: (updateId: string) => void;
   onDownload: (file: UpdateFile) => void;
-  activeDropdown: string | null;
+  isDropdownOpen: boolean;
   setActiveDropdown: (id: string | null) => void;
 }
 
 
 export interface ActivityUpdateInputProps {
-  updateText: string;
-  setUpdateText: (text: string) => void;
+  initialText: string;
   selectedUpdate: string;
   setSelectedUpdate: (id: string) => void;
   isEditing: boolean;
   onCancelEdit: () => void;
-  onPostUpdate: () => void;
+  onPostUpdate: (text: string) => any;
   attachedFiles: File[];
   removeFile: (index: number) => void;
   currentFiles?: UpdateFile[];

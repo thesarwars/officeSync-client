@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+
 import { GoArrowDown } from "react-icons/go";
 
 interface ProjectsTableHeaderProps {

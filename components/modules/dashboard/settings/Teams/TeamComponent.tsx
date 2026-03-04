@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { LuPlus, LuSearch } from "react-icons/lu";
 import FilterComponent from "@/components/shared/FilterComponent";
 import { toast } from "sonner";
@@ -59,15 +59,15 @@ const TeamComponent = () => {
     return filteredTeams.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredTeams, currentPage]);
 
-  const handleEdit = (team: Team) => {
+  const handleEdit = useCallback((team: Team) => {
     setSelectedTeam(team);
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleDeleteClick = (team: Team) => {
+  const handleDeleteClick = useCallback((team: Team) => {
     setTeamToDelete(team);
     setIsDeleteModalOpen(true);
-  };
+  }, []);
 
   const handleConfirmDelete = async () => {
     if (!teamToDelete) return;

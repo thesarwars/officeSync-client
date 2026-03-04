@@ -64,7 +64,6 @@ const GanttView = memo(({
     timelineDates,
     timelineMonths,
     getPosition,
-    getDateFromPosition,
     expandTimelineIfNeeded,
   } = useGanttTimeline(ganttData, viewMode);
 
@@ -149,7 +148,6 @@ const GanttView = memo(({
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
-    getDateFromPosition,
     activeScrollRef,
     timelineRange,
     taskMap,

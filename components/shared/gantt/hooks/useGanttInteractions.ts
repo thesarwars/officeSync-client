@@ -23,7 +23,6 @@ export const useGanttInteractions = (
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: any }) => Promise<any>,
   updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: any }) => Promise<any>,
   expandTimelineIfNeeded: (date: Date) => void,
-  getDateFromPosition: (pixelX: number) => Date,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>,
   timelineRange: TimelineRange,
   taskMap: Map<string, any>,

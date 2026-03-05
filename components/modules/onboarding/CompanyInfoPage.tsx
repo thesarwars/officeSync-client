@@ -12,6 +12,10 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { clearSession } from "@/helpers/sessionHelper";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/lib/store";
+import { setTokenInCookies } from "@/services/authServices";
+import { setUser } from "@/lib/slice/userSlice";
 
 type CompanyInfoData = z.infer<typeof companyInfoSchema>;
 
@@ -20,12 +24,14 @@ interface CompanyInfoPageProps {
   currentStep: number;
 }
 
-const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
+const CompanyInfoPage = ({
   setupTenantAction,
   currentStep,
-}) => {
+}: CompanyInfoPageProps) => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+    const dispatch = useDispatch();
+  const currentUser = useSelector((state: RootState) => state.user.user);
 
   const form = useForm<CompanyInfoData>({
     resolver: zodResolver(companyInfoSchema),
@@ -62,9 +68,30 @@ const CompanyInfoPage: React.FC<CompanyInfoPageProps> = ({
       }
 
       
-      if (!res || res.success === false) {
+      // if (!res || res.success === false) {
+      //   toast.error(res?.message || "Failed to setup tenant.");
+      //   return;
+      // }
+       if (res && (res?.success || res?.data)) {
+        const { accessToken, refreshToken, tenant } = res?.data;
+
+     
+        if (accessToken) {
+          await setTokenInCookies(accessToken, refreshToken);
+        }
+        if (currentUser) {
+          const updatedUser = {
+            ...currentUser,
+            tenant: tenant,
+            tenantId: tenant.id
+          };
+          dispatch(setUser(updatedUser));
+        }
+
+        toast.success("Organization details saved successfully!");
+        router.push("/onboarding/team");
+      } else {
         toast.error(res?.message || "Failed to setup tenant.");
-        return;
       }
  
       toast.success("Organization details saved successfully!");

@@ -60,7 +60,7 @@ const features = [
   },
 ];
 
-const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
+const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);

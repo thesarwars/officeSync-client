@@ -5,10 +5,10 @@ interface StepIndicatorProps {
   totalSteps: number;
 }
 
-const StepIndicator: React.FC<StepIndicatorProps> = ({
+const StepIndicator = ({
   currentStep,
   totalSteps,
-}) => {
+}: StepIndicatorProps) => {
   return (
     <div
       className="flex gap-1.5 sm:gap-2"

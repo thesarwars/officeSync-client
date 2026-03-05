@@ -70,6 +70,19 @@ const ReusableSelect = ({
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const selectRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const seenOptionsRef = useRef<Map<string | number, SelectOption>>(new Map());
+
+  // Populate seenOptionsRef Map with all unique options seen during the component's lifecycle
+  useEffect(() => {
+    if (options && options.length > 0) {
+      options.forEach(option => {
+        const key = option.id || option.value;
+        if (key !== undefined && key !== null) {
+          seenOptionsRef.current.set(key, option);
+        }
+      });
+    }
+  }, [options]);
 
   const { observerRef } = useInfiniteScroll({
     onLoadMore: onLoadMore || (() => {}),
@@ -140,10 +153,16 @@ const ReusableSelect = ({
           const singleValue = !isMultiSelectValue ? field.value : null;
 
           const selectedOption = !multiSelect
-            ? options.find((opt) => opt.value === singleValue || opt.id === singleValue)
+            ? options.find((opt) => opt.value === singleValue || opt.id === singleValue) || 
+              (singleValue !== undefined && singleValue !== null ? seenOptionsRef.current.get(singleValue) : null)
             : null;
 
           const selectedCount = multiSelect ? selectedValues.length : 0;
+          
+          // Helper to get option details for multi-select (checks current options then cache)
+          const getSelectedOptionDetails = (val: string | number) => {
+            return options.find(opt => (opt.id || opt.value) === val) || seenOptionsRef.current.get(val);
+          };
 
           const handleOptionSelect = (value: string | number) => {
             if (multiSelect) {
@@ -211,9 +230,10 @@ const ReusableSelect = ({
                       {/* Show icons for selected labels */}
                       {showIcons && selectedCount > 0 ? (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {options
-                            .filter((opt) => selectedValues?.includes(opt?.id || opt?.value))
-                            .map((opt, idx) => (
+                          {selectedValues
+                             .map((val: string | number) => getSelectedOptionDetails(val))
+                             .filter((opt: SelectOption | undefined): opt is SelectOption => opt !== undefined)
+                             .map((opt: SelectOption, idx: number) => (
                               <div
                                 key={idx}
                                 className="w-6 h-6 rounded flex items-center justify-center shrink-0"
@@ -247,10 +267,11 @@ const ReusableSelect = ({
                       ) : showAvatars && selectedCount > 0 ? (
                         <div className="flex items-center gap-1">
                           <div className="flex -space-x-2">
-                            {options
-                              .filter((opt) => selectedValues?.includes(opt?.id || opt?.value))
-                              .slice(0, 5)
-                              .map((opt, idx) => (
+                            {selectedValues
+                               .map((val: string | number) => getSelectedOptionDetails(val))
+                               .filter((opt: SelectOption | undefined): opt is SelectOption => opt !== undefined)
+                               .slice(0, 5)
+                               .map((opt: SelectOption, idx: number) => (
                                 <div
                                   key={idx}
                                   className="relative inline-block"

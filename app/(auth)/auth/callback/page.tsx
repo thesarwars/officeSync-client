@@ -44,6 +44,8 @@ const AuthCallbackPage = () => {
     skip: !tokensSet,
   });
 
+  // console.log("onboardingData", onboardingData);
+
   // Stabilize error messages
   const authErrorMessage = useMemo(() => {
     if (!isError) return null;

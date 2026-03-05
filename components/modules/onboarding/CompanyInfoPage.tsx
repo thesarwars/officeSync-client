@@ -61,6 +61,7 @@ const CompanyInfoPage = ({
       };
       
       const res = await setupTenantAction(payload);
+      // console.log("Setup tenant response:", res);
       
       if (res?.statusCode === 401) {
         await clearSession();
@@ -94,8 +95,7 @@ const CompanyInfoPage = ({
         toast.error(res?.message || "Failed to setup tenant.");
       }
  
-      toast.success("Organization details saved successfully!");
-      router.push("/onboarding/team");
+    
     } catch (error: any) {
       console.error("Setup tenant error:", error);
       toast.error(error.message || "Failed to setup tenant.");

@@ -17,11 +17,13 @@ interface OnboardingStatus {
 
  */
 export const getOnboardingRedirectPath = (status: OnboardingStatus): string => {
-  if (status.completed) {
+  const { completed, steps } = status;
+
+
+  if (completed || steps.trialStarted) {
     return "/";
   }
 
-  const steps = status.steps;
 
   if (!steps.tenantSetup) {
     return "/onboarding";
@@ -35,9 +37,10 @@ export const getOnboardingRedirectPath = (status: OnboardingStatus): string => {
     return "/onboarding/invite";
   }
 
+
   if (!steps.trialStarted) {
-    return "/onboarding/start-trial";
+    return "/onboarding/start-trial"; 
   }
 
-  return "/onboarding"; // Default fallback
+  return "/"; 
 };

@@ -53,6 +53,10 @@ const CreateProjectDrawer = ({
       leads: "",
       assignees: "",
       status: initialStatusId || "",
+      budget: "" as any,
+      description: "",
+      startDate: "",
+      endDate: "",
     },
   });
 

@@ -27,10 +27,10 @@ interface CreateTeamPageProps {
   currentStep: number;
 }
 
-const CreateTeamPage: React.FC<CreateTeamPageProps> = ({
+const CreateTeamPage = ({
   createTeamAction,
   currentStep,
-}) => {
+}: CreateTeamPageProps) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);

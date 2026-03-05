@@ -60,10 +60,10 @@ const features = [
   },
 ];
 
-const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
-  const router = useRouter();
+const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const onStart = async () => {
     setIsLoading(true);
@@ -79,7 +79,9 @@ const WelcomePage: React.FC<WelcomePageProps> = ({ startTrialAction }) => {
       if (res?.data?.success || res?.success) {
         dispatch(removeTeamId());
         toast.success("Welcome aboard! Trial started.");
-        router.push("/"); // Redirect to dashboard or home
+      setTimeout(() => {
+          router.push("/"); 
+        }, 1500);
       } else {
         toast.error(res?.message || "Failed to start trial.");
       }

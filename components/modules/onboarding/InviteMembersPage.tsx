@@ -23,10 +23,10 @@ interface InviteMembersPageProps {
   currentStep: number;
 }
 
-const InviteMembersPage: React.FC<InviteMembersPageProps> = ({
+const InviteMembersPage = ({
   inviteMembersAction,
   currentStep,
-}) => {
+}: InviteMembersPageProps) => {
   const router = useRouter();
   const { teamId } = useSelector((state: RootState) => state.onboarding);
   const [isLoading, setIsLoading] = useState(false);

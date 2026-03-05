@@ -15,7 +15,8 @@ interface TeamRowProps {
   onDelete: (team: any) => void;
 }
 
-const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
+const TeamRow = React.memo(({ team, index, onEdit, onDelete }: TeamRowProps) => {
+ 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -130,6 +131,8 @@ const TeamRow: React.FC<TeamRowProps> = ({ team, index, onEdit, onDelete }) => {
       </div>
     </div>
   );
-};
+});
+
+TeamRow.displayName = "TeamRow";
 
 export default TeamRow;

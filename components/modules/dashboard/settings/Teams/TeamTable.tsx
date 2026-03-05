@@ -11,7 +11,8 @@ interface TeamTableProps {
   onDelete: (team: any) => void;
 }
 
-const TeamTable: React.FC<TeamTableProps> = ({ teams, onEdit, onDelete }) => {
+const TeamTable = ({ teams, onEdit, onDelete }: TeamTableProps) => {
+
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Inactive"]);
 
   const toggleGroup = (status: string) => {

@@ -7,7 +7,7 @@ interface TaskDetailsSectionProps {
   task: Task;
 }
 
-const TaskDetailsSection: React.FC<TaskDetailsSectionProps> = ({ task }) => {
+const TaskDetailsSection = ({ task }: TaskDetailsSectionProps) => {
   const [isOpen, setIsOpen] = useState(true);
 
   return (

@@ -22,6 +22,7 @@ interface RightSideProjectDetailsProps {
 }
 
 const RightSideProjectDetails = ({ project }: RightSideProjectDetailsProps) => {
+ 
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);

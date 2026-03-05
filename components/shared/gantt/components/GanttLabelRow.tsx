@@ -26,7 +26,7 @@ const GanttLabelRow = ({
   onDetailOpen,
   optimisticUpdate,
 }: GanttLabelRowProps) => {
-  console.log("GanttLabelRow", GanttLabelRow);
+  //console.log("🎨 [Render] GanttLabelRow");
   const taskId = `${label.labelId}___${event.eventId}`;
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);

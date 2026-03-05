@@ -20,6 +20,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>(({
   ganttData,
   formatFullDate,
 }, ref) => {
+  //console.log("🎨 [Render] GanttModals");
   const [selectedTask, setSelectedTask] = useState<GanttTask | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<{ label: GanttLabel; event: GanttLabelEvent } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);

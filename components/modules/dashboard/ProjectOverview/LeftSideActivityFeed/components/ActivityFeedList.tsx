@@ -99,7 +99,7 @@ const ActivityFeedList = memo<ActivityFeedListProps>(({
           onEditNote={onEditNote}
           onDeleteNote={onDeleteNote}
           onDeleteTask={onDeleteTask}
-          activeDropdown={activeDropdown}
+          isDropdownOpen={activeDropdown === event.id}
           setActiveDropdown={setActiveDropdown}
         />
       ))}

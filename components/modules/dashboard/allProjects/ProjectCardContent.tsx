@@ -33,7 +33,7 @@ const ProjectCardContent = memo(({
   isDraggingSource,
   isMoving,
 }: ProjectCardContentProps) => {
-//   console.log(`📄 [Render] ProjectCard: ${project?.name}`);
+// console.log(`📄 [Render] ProjectCard: ${project?.name}`);
 
   const formatDate = useCallback((dateString: string | undefined | null) => {
     if (!dateString) return "---";

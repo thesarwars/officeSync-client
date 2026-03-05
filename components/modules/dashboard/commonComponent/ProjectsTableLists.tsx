@@ -11,7 +11,7 @@ import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal
 
 import ProjectsTableHeader from "./projects-table/ProjectsTableHeader";
 import ProjectGroup from "./projects-table/ProjectGroup";
-import { useProjectData } from "../allProjects/ProjectDataContext";
+import { useProjectActions } from "../allProjects/ProjectDataContext";
 
 // Specific interface for the table view row since it has slightly flat structure for team
 export interface TableProject extends Omit<Project, 'team'> {
@@ -29,26 +29,33 @@ interface ProjectsTableProps {
     isMyView?: boolean;
 }
 
-const ProjectsTable = ({ 
-    statuses, 
-    sortBy, 
+const ProjectsTable = ({
+    statuses,
+    sortBy,
     sortOrder,
-    priorityFilter, 
-    hideActions, 
+    priorityFilter,
+    hideActions,
     hideTasks,
     isLoading,
     isMyView
 }: ProjectsTableProps) => {
-    console.log("🎨 [Render] ProjectsTable");
+   //console.log("🎨 [Render] ProjectsTable");
     const router = useRouter();
-    const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
-    const [expandedProjects, setExpandedProjects] = useState<string[]>([]);
+
+    // Use Set<string> instead of string[] so toggling one group does NOT create a
+    // new reference for every other group, allowing memo to bail out correctly.
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+    const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(new Set());
+
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
     const [selectedProject, setSelectedProject] = useState<{ id: string; name: string; icon: string | null } | null>(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
-    const { removeProject, projectsByStatus } = useProjectData();
-    
+
+    // Use only the stable actions hook — NOT useProjectData() which subscribes to the
+    // mutable data context and re-renders this table every time any group fetches data.
+    const { removeProjectFromAllStatuses } = useProjectActions();
+
     const [deleteProject, { isLoading: isDeleting }] = useDeleteProjectMutation();
 
     const handleProjectClick = useCallback((projectId: string, event: React.MouseEvent) => {
@@ -59,17 +66,29 @@ const ProjectsTable = ({
         router.push(`/project/${projectId}`);
     }, [router]);
 
-    const toggleGroup = useCallback((status: string) => {
-        setExpandedGroups((prev) => 
-            prev.includes(status) ? prev.filter((s) => s !== status) : [...prev, status]
-        );
+    const toggleGroup = useCallback((statusName: string) => {
+        setExpandedGroups((prev) => {
+            const next = new Set(prev);
+            if (next.has(statusName)) {
+                next.delete(statusName);
+            } else {
+                next.add(statusName);
+            }
+            return next;
+        });
     }, []);
 
     const toggleProjectTasks = useCallback((projectName: string, event: React.MouseEvent) => {
         event.stopPropagation();
-        setExpandedProjects((prev) => 
-            prev.includes(projectName) ? prev.filter((p) => p !== projectName) : [...prev, projectName]
-        );
+        setExpandedProjectIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(projectName)) {
+                next.delete(projectName);
+            } else {
+                next.add(projectName);
+            }
+            return next;
+        });
     }, []);
 
     const handleCreateTask = useCallback((project: { id: string; name: string; icon: string | null }, event: React.MouseEvent) => {
@@ -88,14 +107,10 @@ const ProjectsTable = ({
 
         try {
             await deleteProject(projectToDelete?.id).unwrap();
-            
-            // Find which status this project belonged to and remove it from context
-            Object.keys(projectsByStatus).forEach(statusId => {
-                const belongsToStatus = projectsByStatus[statusId]?.data?.some(p => p.id === projectToDelete?.id);
-                if (belongsToStatus) {
-                    removeProject(projectToDelete?.id, statusId);
-                }
-            });
+
+            // removeProjectFromAllStatuses iterates buckets internally — no need to
+            // subscribe to projectsByStatus here, preventing table-wide re-renders.
+            removeProjectFromAllStatuses(projectToDelete.id);
 
             toast.success(`Project "${projectToDelete?.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
@@ -133,9 +148,10 @@ const ProjectsTable = ({
                             sortBy={sortBy}
                             sortOrder={sortOrder}
                             priorityFilter={priorityFilter}
-                            expandedGroups={expandedGroups}
+                            // Pass isExpanded as a boolean so memo can bail out when other groups toggle
+                            isExpanded={expandedGroups.has(status?.name)}
                             toggleGroup={toggleGroup}
-                            expandedProjects={expandedProjects}
+                            expandedProjectIds={expandedProjectIds}
                             toggleProjectTasks={toggleProjectTasks}
                             handleProjectClick={handleProjectClick}
                             handleCreateTask={handleCreateTask}

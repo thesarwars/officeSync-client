@@ -20,14 +20,14 @@ interface ActivityFeedItemProps {
   setActiveDropdown: (id: string | null) => void;
 }
 
-const ActivityFeedItem: React.FC<ActivityFeedItemProps> = ({
+const ActivityFeedItem = ({
   update,
   onEdit,
   onDelete,
   onDownload,
   activeDropdown,
   setActiveDropdown,
-}) => {
+}: ActivityFeedItemProps) => {
   return (
     <div className="border border-gray-200 bg-[#f6f6f6] rounded-lg sm:p-5 p-3">
       <div className="flex justify-between mb-3">

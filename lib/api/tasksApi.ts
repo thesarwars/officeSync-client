@@ -10,7 +10,7 @@ const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     getAllTasks: builder.query<any, { projectId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
@@ -65,7 +65,7 @@ const tasksApi = baseApi.injectEndpoints({
           patchResultAll.undo();
         }
       },
-      invalidatesTags: ["Task", "Project"],
+      invalidatesTags: ["Task", "Project", "Timeline"],
     }),
 
     deleteTask: builder.mutation({
@@ -73,7 +73,7 @@ const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task", "Project"],
+      invalidatesTags: ["Task", "Project", "Timeline"],
     }),
 
     // Sub-tasks
@@ -165,7 +165,7 @@ const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     updateTaskNote: builder.mutation({
@@ -174,7 +174,7 @@ const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     deleteTaskNote: builder.mutation({
@@ -182,7 +182,7 @@ const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/notes/${noteId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     // Task Files

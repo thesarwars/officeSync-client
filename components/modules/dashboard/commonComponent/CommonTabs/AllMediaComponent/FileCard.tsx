@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback } from "react";
+import React, { useCallback, memo } from "react";
 import Image from "next/image";
 import moment from "moment";
 import { AiOutlineFile, AiOutlineDownload, AiOutlineDelete, AiOutlineCheck, AiOutlineClose, AiOutlineEye } from "react-icons/ai";
@@ -24,7 +24,7 @@ interface FileCardProps {
   hideView?: boolean;
 }
 
-const FileCard: React.FC<FileCardProps> = ({
+const FileCard = ({
   file,
   isEditing,
   newName,
@@ -37,7 +37,7 @@ const FileCard: React.FC<FileCardProps> = ({
   isRenaming,
   lastFileElementRef,
   hideView = false,
-}) => {
+}: FileCardProps) => {
   const { user, isAdminOrOwner, isMember } = useRole();
   const canManage = isAdminOrOwner || (isMember && user?.id === file?.uploader?.id);
 
@@ -202,4 +202,4 @@ const FileCard: React.FC<FileCardProps> = ({
   );
 };
 
-export default FileCard;
+export default memo(FileCard);

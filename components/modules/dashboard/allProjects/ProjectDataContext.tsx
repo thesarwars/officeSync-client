@@ -1,6 +1,9 @@
+
 "use client";
-import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useCallback, useMemo, useSyncExternalStore } from "react";
 import { Project } from "@/types/projects/Projects";
+
+// ─── Data types ────────────────────────────────────────────────────────────────
 
 interface StatusProjects {
   data: Project[];
@@ -9,131 +12,210 @@ interface StatusProjects {
   lastPage: number;
 }
 
-// ─── Context type definitions ────────────────────────────────────────────────
+type ProjectsByStatus = Record<string, StatusProjects>;
 
-/** Stable mutation callbacks — these never change reference. */
+// ─── Minimal external store ───────────────────────────────────────────────────
+// Higher performance than React Context for high-frequency updates (drag/drop).
+
+type Listener = () => void;
+
+interface ProjectStore {
+  projectsByStatus: ProjectsByStatus;
+  projectIdToStatusId: Map<string, string>; // Maps projectId -> statusId
+  allProjects: Map<string, Project>;         // Maps projectId -> Project object for O(1) lookup
+  movingProjectIds: Set<string>;
+  refreshSignal: number;
+  activeProject: Project | null;             // Currently dragged project — owned by store, not component state
+}
+
+function createProjectStore() {
+  let state: ProjectStore = {
+    projectsByStatus: {},
+    projectIdToStatusId: new Map(),
+    allProjects: new Map(),
+    movingProjectIds: new Set<string>(),
+    refreshSignal: 0,
+    activeProject: null,
+  };
+  const listeners = new Set<Listener>();
+
+  function getState() { return state; }
+
+  function setState(updater: (prev: ProjectStore) => ProjectStore) {
+    state = updater(state);
+    listeners.forEach(l => l());
+  }
+
+  function subscribe(listener: Listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  return { getState, setState, subscribe };
+}
+
+export const projectStore = createProjectStore();
+
+const EMPTY_SLICE: StatusProjects = { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
+const EMPTY_SET = new Set<string>();
+const EMPTY_OBJECT = {};
+
+// ─── Stable Selectors ──────────────────────────────────────────────────────────
+
+const getProjectsByStatusSnapshot = () => projectStore.getState().projectsByStatus;
+const getMovingProjectIdsSnapshot = () => projectStore.getState().movingProjectIds;
+const getRefreshSignalSnapshot    = () => projectStore.getState().refreshSignal;
+
+// ─── Context type definitions ─────────────────────────────────────────────────
+
 interface ProjectActionsContextType {
   setProjects: (statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
-  removeProject: (projectId: string, statusId: string) => void;
   addProject: (project: Project) => void;
+  removeProject: (projectId: string, statusId: string) => void;
+  removeProjectFromAllStatuses: (projectId: string) => void;
   moveProject: (projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => void;
   triggerRefresh: () => void;
   setMovingState: (projectId: string, isMoving: boolean) => void;
+  setActiveDragProject: (project: Project | null) => void;
+  getProjectsByStatus: () => ProjectsByStatus;
 }
 
-/** Mutable project data — changes when API data arrives or filters reset. */
-interface ProjectDataContextType {
-  projectsByStatus: Record<string, StatusProjects>;
-  refreshSignal: number;
-}
-
-/** Drag/moving state — only changes during drag-and-drop. */
-interface ProjectMovingContextType {
-  movingProjectIds: Set<string>;
-}
-
-// ─── Three focused contexts ──────────────────────────────────────────────────
 const ProjectActionsContext = createContext<ProjectActionsContextType | undefined>(undefined);
-const ProjectDataContext = createContext<ProjectDataContextType | undefined>(undefined);
-const ProjectMovingContext = createContext<ProjectMovingContextType | undefined>(undefined);
 
-// ─── Provider ────────────────────────────────────────────────────────────────
+// ─── Provider ──────────────────────────────────────────────────────────────────
 export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [projectsByStatus, setProjectsByStatus] = useState<Record<string, StatusProjects>>({});
-  const [refreshSignal, setRefreshSignal] = useState(0);
-  const [movingProjectIds, setMovingProjectIds] = useState<Set<string>>(new Set());
-
-  const triggerRefresh = useCallback(() => {
-    setRefreshSignal(prev => prev + 1);
-  }, []);
 
   const setMovingState = useCallback((projectId: string, isMoving: boolean) => {
-    setMovingProjectIds((prev) => {
-      const newSet = new Set(prev);
-      if (isMoving) {
-        newSet.add(projectId);
-      } else {
-        newSet.delete(projectId);
-      }
-      return newSet;
+    projectStore.setState(prev => {
+      if (prev.movingProjectIds.has(projectId) === isMoving) return prev;
+      const newSet = new Set(prev.movingProjectIds);
+      if (isMoving) newSet.add(projectId);
+      else newSet.delete(projectId);
+      return { ...prev, movingProjectIds: newSet };
     });
   }, []);
 
+  const triggerRefresh = useCallback(() => {
+    projectStore.setState(prev => ({ ...prev, refreshSignal: prev.refreshSignal + 1 }));
+  }, []);
+
   const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
-    setProjectsByStatus((prev) => {
-      const current = prev[statusId] || { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
-      const newData = isAppend
-        ? [...current.data, ...projects.filter(p => !current.data.some(cp => cp.id === p.id))]
-        : projects;
+    projectStore.setState(prev => {
+      const current = prev.projectsByStatus[statusId] || EMPTY_SLICE;
+
+      // O(N) deduplication using Set
+      const currentIds = new Set(current.data.map(p => p.id));
+      const uniqueNewProjects = isAppend ? projects.filter(p => !currentIds.has(p.id)) : projects;
+      const newData = isAppend ? [...current.data, ...uniqueNewProjects] : projects;
+
+      const newProjectIdToStatusId = new Map(prev.projectIdToStatusId);
+      const newAllProjects = new Map(prev.allProjects);
+
+      projects.forEach(project => {
+        newAllProjects.set(project.id, project);
+        // Only map primary status buckets (not 'all-' composite keys)
+        if (!statusId.startsWith('all-')) {
+          const baseStatusId = statusId.split('-')[0];
+          newProjectIdToStatusId.set(project.id, baseStatusId);
+        }
+      });
 
       return {
         ...prev,
-        [statusId]: {
-          data: newData,
-          hasMore: pagination.hasMore,
-          totalItems: pagination.totalItems,
-          lastPage: pagination.page
+        projectsByStatus: {
+          ...prev.projectsByStatus,
+          [statusId]: {
+            data: newData,
+            hasMore: pagination.hasMore,
+            totalItems: pagination.totalItems,
+            lastPage: pagination.page,
+          },
         },
+        projectIdToStatusId: newProjectIdToStatusId,
+        allProjects: newAllProjects,
       };
     });
   }, []);
 
   const addProject = useCallback((project: Project) => {
-    setProjectsByStatus((prev) => {
-      const newMap = { ...prev };
-      const statusId = project.status?.id || "unassigned";
+    projectStore.setState(prev => {
+      const statusId = project?.status?.id || "unassigned";
+      const newMap = { ...prev.projectsByStatus };
+      const newProjectIdToStatusId = new Map(prev.projectIdToStatusId);
+      const newAllProjects = new Map(prev.allProjects);
 
-      // Iterate through all keys in the context (all-all, all-my, status-all etc)
-      // and update any that should contain this project
+      newProjectIdToStatusId.set(project.id, statusId);
+      newAllProjects.set(project.id, project);
+
+      let updated = false;
       Object.keys(newMap).forEach(key => {
         const isAllProjects = key.includes("all-");
         const isMatchStatus = key.startsWith(`${statusId}-`);
-
         if (isAllProjects || isMatchStatus) {
           const current = newMap[key];
+          // O(1) check: skip if already present
           if (current.data.some(p => p.id === project.id)) return;
-
-          newMap[key] = {
-            ...current,
-            data: [project, ...current.data],
-            totalItems: current.totalItems + 1
-          };
+          newMap[key] = { ...current, data: [project, ...current.data], totalItems: (current.totalItems || 0) + 1 };
+          updated = true;
         }
       });
 
-      return newMap;
+      if (!updated) {
+        // New project not yet in any bucket — only update maps if truly new
+        if (prev.allProjects.get(project.id)) return prev;
+      }
+
+      return {
+        ...prev,
+        projectsByStatus: newMap,
+        projectIdToStatusId: newProjectIdToStatusId,
+        allProjects: newAllProjects,
+      };
     });
   }, []);
 
   const removeProject = useCallback((projectId: string, statusId: string) => {
-    setProjectsByStatus((prev) => {
-      const current = prev[statusId];
-      if (!current) return prev;
+    projectStore.setState(prev => {
+      const current = prev.projectsByStatus[statusId];
+      if (!current || !current.data.some(p => p.id === projectId)) return prev;
+
       return {
         ...prev,
-        [statusId]: {
-          ...current,
-          data: current.data.filter((p) => p.id !== projectId),
-          totalItems: Math.max(0, current.totalItems - 1)
+        projectsByStatus: {
+          ...prev.projectsByStatus,
+          [statusId]: {
+            ...current,
+            data: current.data.filter(p => p.id !== projectId),
+            totalItems: Math.max(0, current.totalItems - 1),
+          },
         },
       };
     });
   }, []);
 
-  const moveProject = useCallback((projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => {
-    setProjectsByStatus((prev) => {
-      const newMap = { ...prev };
-      let projectToMove: Project | undefined;
-
-      // First, find the project in ANY bucket
-      for (const key in newMap) {
-        const found = newMap[key].data.find(p => p.id === projectId);
-        if (found) {
-          projectToMove = found;
-          break;
+  const removeProjectFromAllStatuses = useCallback((projectId: string) => {
+    projectStore.setState(prev => {
+      const newMap = { ...prev.projectsByStatus };
+      let changed = false;
+      Object.keys(newMap).forEach(key => {
+        const bucket = newMap[key];
+        if (bucket.data.some(p => p.id === projectId)) {
+          newMap[key] = {
+            ...bucket,
+            data: bucket.data.filter(p => p.id !== projectId),
+            totalItems: Math.max(0, bucket.totalItems - 1),
+          };
+          changed = true;
         }
-      }
+      });
+      return changed ? { ...prev, projectsByStatus: newMap } : prev;
+    });
+  }, []);
 
+  const moveProject = useCallback((projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => {
+    projectStore.setState(prev => {
+      // O(1) project lookup using allProjects map
+      const projectToMove = prev.allProjects.get(projectId);
       if (!projectToMove) return prev;
 
       const updatedProject = {
@@ -141,139 +223,194 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         status: { ...projectToMove.status!, id: toStatusId, name: toStatusName, color: toStatusColor }
       };
 
-      // Now update all buckets
-      Object.keys(newMap).forEach(key => {
-        const currentBucket = newMap[key];
-        const isAllProjects = key.startsWith("all-");
-        const isSourceStatus = key.startsWith(`${fromStatusId}-`);
-        const isTargetStatus = key.startsWith(`${toStatusId}-`);
+      const newProjectIdToStatusId = new Map(prev.projectIdToStatusId);
+      const newAllProjects = new Map(prev.allProjects);
+      newProjectIdToStatusId.set(projectId, toStatusId);
+      newAllProjects.set(projectId, updatedProject);
 
-        if (isAllProjects) {
-          // In "All Projects" bucket, just update the project instance
+      // ─── Targeted bucket updates ──────────────────────────────────────────────
+      // Only update the source, target, and "all-" buckets.
+      // All other column buckets keep their references stable (no Context Cascade).
+      const newMap = { ...prev.projectsByStatus };
+
+      Object.keys(newMap).forEach(key => {
+        const isAllBucket    = key.startsWith("all-");
+        const isSourceBucket = !isAllBucket && key.startsWith(`${fromStatusId}-`);
+        const isTargetBucket = !isAllBucket && key.startsWith(`${toStatusId}-`);
+
+        // Skip any bucket not involved in this move
+        if (!isAllBucket && !isSourceBucket && !isTargetBucket) return;
+
+        const currentBucket = newMap[key];
+
+        if (isAllBucket) {
+          // In-place index replacement to avoid a full .map() scan
+          const idx = currentBucket.data.findIndex(p => p.id === projectId);
+          if (idx === -1) return;
+          const newData = [...currentBucket.data];
+          newData[idx] = updatedProject;
+          newMap[key] = { ...currentBucket, data: newData };
+        } else if (isSourceBucket) {
+          if (!currentBucket.data.some(p => p.id === projectId)) return;
           newMap[key] = {
             ...currentBucket,
-            data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p)
+            data: currentBucket.data.filter(p => p.id !== projectId),
+            totalItems: Math.max(0, currentBucket.totalItems - 1),
           };
-        } else if (isSourceStatus) {
-          // In source status bucket, remove the project
+        } else if (isTargetBucket) {
           if (currentBucket.data.some(p => p.id === projectId)) {
+            // Already in target — just update metadata
             newMap[key] = {
               ...currentBucket,
-              data: currentBucket.data.filter(p => p.id !== projectId),
-              totalItems: Math.max(0, currentBucket.totalItems - 1)
+              data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p),
             };
-          }
-        } else if (isTargetStatus) {
-          // In target status bucket, add the project
-          if (!currentBucket.data.some(p => p.id === projectId)) {
+          } else {
             newMap[key] = {
               ...currentBucket,
               data: [updatedProject, ...currentBucket.data],
-              totalItems: currentBucket.totalItems + 1
-            };
-          } else {
-            // Already there, just update
-            newMap[key] = {
-              ...currentBucket,
-              data: currentBucket.data.map(p => p.id === projectId ? updatedProject : p)
+              totalItems: currentBucket.totalItems + 1,
             };
           }
         }
       });
 
-      return newMap;
+      return {
+        ...prev,
+        projectsByStatus: newMap,
+        projectIdToStatusId: newProjectIdToStatusId,
+        allProjects: newAllProjects,
+      };
     });
   }, []);
 
-  // ── Memoize each context value independently ─────────────────────────────
-  // Actions never change (all callbacks have stable refs from useCallback)
+  const setActiveDragProject = useCallback((project: Project | null) => {
+    projectStore.setState(prev => {
+      if (prev.activeProject === project) return prev;
+      return { ...prev, activeProject: project };
+    });
+  }, []);
+
+  const getProjectsByStatus = useCallback(() => projectStore.getState().projectsByStatus, []);
+
   const actionsValue = useMemo<ProjectActionsContextType>(() => ({
-    setProjects,
-    removeProject,
-    addProject,
-    moveProject,
-    triggerRefresh,
-    setMovingState,
-  }), [setProjects, removeProject, addProject, moveProject, triggerRefresh, setMovingState]);
-
-  // Data only changes when project lists or refresh signal change
-  const dataValue = useMemo<ProjectDataContextType>(() => ({
-    projectsByStatus,
-    refreshSignal,
-  }), [projectsByStatus, refreshSignal]);
-
-  // Moving state only changes on drag start/end
-  const movingValue = useMemo<ProjectMovingContextType>(() => ({
-    movingProjectIds,
-  }), [movingProjectIds]);
+    setProjects, addProject, removeProject, removeProjectFromAllStatuses,
+    moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus,
+  }), [setProjects, addProject, removeProject, removeProjectFromAllStatuses,
+      moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus]);
 
   return (
     <ProjectActionsContext.Provider value={actionsValue}>
-      <ProjectDataContext.Provider value={dataValue}>
-        <ProjectMovingContext.Provider value={movingValue}>
-          {children}
-        </ProjectMovingContext.Provider>
-      </ProjectDataContext.Provider>
+      {children}
     </ProjectActionsContext.Provider>
   );
 };
 
-// ─── Granular hooks ───────────────────────────────────────────────────────────
+// ─── Granular Data Reading Hooks (Bypass Context Cascade) ─────────────────────
 
-/**
- * Returns stable mutation callbacks.
- * Consumers of this hook will NEVER re-render due to project data changes.
- * Use in: ProjectBoard, CreateProjectDrawer, any mutation-only component.
- */
+/** Stable mutation callbacks. Does NOT trigger re-renders when data changes. */
 export const useProjectActions = () => {
   const context = useContext(ProjectActionsContext);
   if (!context) {
     return {
       setProjects: () => {},
-      removeProject: () => {},
       addProject: () => {},
+      removeProject: () => {},
+      removeProjectFromAllStatuses: () => {},
       moveProject: () => {},
       triggerRefresh: () => {},
       setMovingState: () => {},
+      setActiveDragProject: () => {},
+      getProjectsByStatus: () => ({}),
     } as ProjectActionsContextType;
   }
   return context;
 };
 
+/** Re-renders ONLY when the specific column slice changes. */
+export function useProjectSlice(contextKey: string): StatusProjects {
+  const getSnapshot = useCallback(
+    () => projectStore.getState().projectsByStatus[contextKey] ?? EMPTY_SLICE,
+    [contextKey]
+  );
+  return useSyncExternalStore(projectStore.subscribe, getSnapshot, () => EMPTY_SLICE);
+}
+
+/** Re-renders ONLY when movingProjectIds set changes. */
+export const useProjectMovingState = () => {
+  const movingProjectIds = useSyncExternalStore(
+    projectStore.subscribe,
+    getMovingProjectIdsSnapshot,
+    () => EMPTY_SET
+  );
+  const { setMovingState } = useProjectActions();
+  return { movingProjectIds, setMovingState };
+};
+
 /**
- * Returns projectsByStatus and refreshSignal.
- * Re-renders only when project data changes.
- * Use in: useProjectStatusData.
+ * Granular hook — re-renders ONLY when THIS SPECIFIC project's moving state changes.
+ * Use this instead of useProjectMovingState() in ProjectCard to prevent all cards
+ * from re-rendering when any single project starts/stops moving.
+ */
+export function useIsProjectMoving(projectId: string): boolean {
+  const getSnapshot = useCallback(
+    () => projectStore.getState().movingProjectIds.has(projectId),
+    [projectId]
+  );
+  return useSyncExternalStore(projectStore.subscribe, getSnapshot, () => false);
+}
+
+/** Re-renders ONLY when global refresh is triggered. */
+export function useProjectRefreshSignal() {
+  return useSyncExternalStore(
+    projectStore.subscribe,
+    getRefreshSignalSnapshot,
+    () => 0
+  );
+}
+
+/**
+ * Granular hook — ONLY the DragOverlay subscribes to activeProject changes.
+ * ProjectBoard itself does NOT maintain activeProject in useState, so it never
+ * re-renders during drag. This is the key fix for the 30+ render problem.
+ */
+export function useActiveDragProject(): Project | null {
+  const getSnapshot = useCallback(() => projectStore.getState().activeProject, []);
+  return useSyncExternalStore(projectStore.subscribe, getSnapshot, () => null);
+}
+
+/**
+ * Compatibility hook — subscribes to projectsByStatus snapshot.
+ * Note: Re-renders on ANY project change across ALL columns.
+ * Prefer useProjectSlice() for column-scoped reads.
  */
 export const useProjectDataStore = () => {
-  const context = useContext(ProjectDataContext);
-  if (!context) {
-    return { projectsByStatus: {} as Record<string, StatusProjects>, refreshSignal: 0 };
-  }
-  return context;
+  const projectsByStatus = useSyncExternalStore(
+    projectStore.subscribe,
+    getProjectsByStatusSnapshot,
+    () => EMPTY_OBJECT as ProjectsByStatus
+  );
+  const refreshSignal = useSyncExternalStore(
+    projectStore.subscribe,
+    getRefreshSignalSnapshot,
+    () => 0
+  );
+
+  return useMemo(() => ({
+    projectsByStatus,
+    refreshSignal,
+  }), [projectsByStatus, refreshSignal]);
 };
 
-/**
- * Returns movingProjectIds (the Set of project IDs currently being dragged).
- * Re-renders only during drag-and-drop, NOT when project lists change.
- * Use in: ProjectCard only.
- */
-export const useProjectMovingState = () => {
-  const context = useContext(ProjectMovingContext);
-  if (!context) return { movingProjectIds: new Set<string>() };
-  return context;
-};
-
-
+/** Compatibility alias — use granular hooks above for new code. */
 export const useProjectData = () => {
   const { projectsByStatus, refreshSignal } = useProjectDataStore();
   const actions = useProjectActions();
   const { movingProjectIds } = useProjectMovingState();
 
-  return {
+  return useMemo(() => ({
     projectsByStatus,
     refreshSignal,
     movingProjectIds,
     ...actions,
-  };
+  }), [projectsByStatus, refreshSignal, movingProjectIds, actions]);
 };

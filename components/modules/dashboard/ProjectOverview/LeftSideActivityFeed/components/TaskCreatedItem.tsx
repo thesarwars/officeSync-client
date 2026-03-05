@@ -19,8 +19,9 @@ import { useRole } from "@/hooks/useRole";
 
 const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   task,
+  id,
   onDelete,
-  activeDropdown,
+  isDropdownOpen,
   setActiveDropdown,
 }) => {
   const { user, isAdminOrOwner, isMember } = useRole();
@@ -133,14 +134,14 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
         <div className="relative">
           <button
             ref={buttonRef}
-            onClick={() => setActiveDropdown(activeDropdown === task?.id ? null : task?.id)}
+            onClick={() => setActiveDropdown(isDropdownOpen ? null : id)}
             className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
           >
             <BsThreeDotsVertical className="text-sm" />
           </button>
 
           <TimelineActionDropdown
-            isOpen={activeDropdown === task?.id}
+            isOpen={isDropdownOpen}
             onClose={() => setActiveDropdown(null)}
             actions={actions}
             buttonRef={buttonRef}

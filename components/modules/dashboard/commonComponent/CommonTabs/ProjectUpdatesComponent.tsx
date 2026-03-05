@@ -21,15 +21,17 @@ import ProjectUpdateItem from "../../ProjectOverview/LeftSideActivityFeed/compon
 import ActivityUpdateInput from "../../ProjectOverview/LeftSideActivityFeed/components/ActivityUpdateInput";
 import { ProjectUpdate, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useRefreshSignalExternal } from "../../allTasks/TaskDataContext";
 
 interface ProjectUpdatesComponentProps {
   entityId: string;
   entityType?: string;
 }
 
-const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
+const ProjectUpdatesComponent = ({
   entityId,
-}) => {
+}: ProjectUpdatesComponentProps) => {
+  
   // Form State
   const [updateText, setUpdateText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -62,6 +64,13 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
     isLoading: isLoadingUpdates,
     refetch: refetchUpdates,
   } = useGetProjectUpdatesQuery(entityId);
+
+  const refreshSignal = useRefreshSignalExternal();
+  React.useEffect(() => {
+    if (refreshSignal > 0) {
+      refetchUpdates();
+    }
+  }, [refreshSignal, refetchUpdates]);
 
   // Mutations
   const [createProjectUpdate, { isLoading: isCreating }] =
@@ -109,8 +118,8 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
     setActiveDropdown(null);
   }, [updateTypes]);
 
-  const handlePostUpdate = useCallback(async () => {
-    if (!updateText.trim()) {
+  const handlePostUpdate = useCallback(async (text: string) => {
+    if (!text.trim()) {
       toast.error("Please enter a project update.");
       return;
     }
@@ -128,7 +137,7 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
           updateId: editingUpdateId,
           data: {
             updateTypeId: selectedUpdateType,
-            body: updateText,
+            body: text,
           },
         }).unwrap();
 
@@ -149,7 +158,7 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
           id: entityId,
           data: {
             updateTypeId: selectedUpdateType,
-            body: updateText,
+            body: text,
           },
         }).unwrap();
 
@@ -184,13 +193,14 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
 
       resetForm();
       refetchUpdates();
+      return true;
     } catch (error: any) {
       const errorMessage = error?.data?.message || "Failed to process update.";
       toast.error(errorMessage);
       console.error("Update Error:", error);
+      return false;
     }
   }, [
-    updateText,
     selectedUpdateType,
     editingUpdateId,
     isEditing,
@@ -293,7 +303,7 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
           <div className="flex justify-center items-center h-40">
             <LoadingSpinner />
           </div>
-        ) : updates.length === 0 ? (
+        ) : updates?.length === 0 ? (
            <div className="text-center text-gray-500 py-10">
             No updates found. Be the first to post an update!
            </div>
@@ -301,12 +311,13 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
           <div className="space-y-4">
             {updates.map((update) => (
               <ProjectUpdateItem
-                key={update.id}
+                key={update?.id}
+                id={update?.id}
                 update={update}
                 onEdit={handleEditUpdate}
-                onDelete={() => handleOpenDelete(update.id)}
+                onDelete={() => handleOpenDelete(update?.id)}
                 onDownload={handleDownload}
-                activeDropdown={activeDropdown}
+                isDropdownOpen={activeDropdown === update?.id}
                 setActiveDropdown={setActiveDropdown}
               />
             ))}
@@ -316,8 +327,7 @@ const ProjectUpdatesComponent: React.FC<ProjectUpdatesComponentProps> = ({
 
        <div className="shrink-0 bg-white z-10">
         <ActivityUpdateInput
-            updateText={updateText}
-            setUpdateText={setUpdateText}
+            initialText={updateText}
             selectedUpdate={selectedUpdateType}
             setSelectedUpdate={setSelectedUpdateType}
             isEditing={isEditing}

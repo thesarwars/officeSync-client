@@ -6,6 +6,7 @@ interface GanttGridProps {
 }
 
 const GanttGrid = ({ timelineDates }: GanttGridProps) => {
+  //console.log("🎨 [Render] GanttGrid");
   const width = timelineDates.length * COLUMN_WIDTH;
   
   return (

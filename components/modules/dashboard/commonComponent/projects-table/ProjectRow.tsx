@@ -39,7 +39,7 @@ const ProjectRow = memo(({
     hideActions,
     hideTasks,
 }: ProjectRowProps) => {
-    console.log("🎨 [Render] ProjectRow");
+    //console.log("🎨 [Render] ProjectRow");
     const {
         isDropdownOpen,
         dropdownPosition,
@@ -233,13 +233,12 @@ const ProjectRow = memo(({
                 )}
             </div>
 
-            {/* Expanded Tasks Section */}
-            {!hideTasks && (
+          
+            {!hideTasks && isExpanded && (
                 <ProjectTasks
                     projectId={project?.id}
                     projectName={project?.name}
                     projectIcon={project?.icon}
-                    isExpanded={isExpanded}
                     onToggleTasks={onToggleTasks}
                     onCreateTask={onCreateTask}
                 />

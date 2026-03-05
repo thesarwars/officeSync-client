@@ -1,7 +1,7 @@
 import { SubtaskListProps } from "@/types/subtask/Subtask";
 import SubtaskItem from "./ActivitySubtaskItem";
 
-const SubtaskList: React.FC<SubtaskListProps> = ({ subtasks }) => {
+const SubtaskList = ({ subtasks }: SubtaskListProps) => {
  
   return (
     <div className="border-t border-gray-200 overflow-x-auto">

@@ -27,12 +27,12 @@ import { createPortal } from "react-dom";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
 
-const CreateSubtaskForm: React.FC<CreateSubtaskFormProps> = ({
+const CreateSubtaskForm = ({
   onSubmit,
   onClose,
   isCreating,
   task,
-}) => {
+}: CreateSubtaskFormProps) => {
   const { register, handleSubmit, setValue, control } = useForm({
     defaultValues: {
       title: "",

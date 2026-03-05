@@ -17,10 +17,11 @@ interface AllEmailsComponentProps {
   entityType: "project" | "task";
 }
 
-const AllEmailsComponent: React.FC<AllEmailsComponentProps> = ({
+const AllEmailsComponent = ({
   entityId,
   entityType,
-}) => {
+}: AllEmailsComponentProps) => {
+  
   const [selectedConversationId, setSelectedConversationId] = useState<
     string | null
   >(null);

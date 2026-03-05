@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { memo } from "react";
 import { FaCaretDown } from "react-icons/fa6";
 import { AiFillCaretRight } from "react-icons/ai";
 import TaskRow from "./TaskRow";
@@ -23,7 +23,7 @@ interface TaskStatusGroupProps {
     isMyView?: boolean;
 }
 
-const TaskStatusGroup = ({
+const TaskStatusGroup = memo(({
     status,
     projectId,
     sortBy,
@@ -38,6 +38,7 @@ const TaskStatusGroup = ({
     hideActions,
     isMyView,
 }: TaskStatusGroupProps) => {
+    //console.log("🎨 [Render] TaskStatusGroup")
     const { 
         tasks: rawTasks, 
         hasMore, 
@@ -137,6 +138,8 @@ const TaskStatusGroup = ({
             )}
         </div>
     );
-};
+});
+
+TaskStatusGroup.displayName = "TaskStatusGroup";
 
 export default TaskStatusGroup;

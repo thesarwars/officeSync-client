@@ -24,7 +24,7 @@ const GanttTaskRow = ({
   onDoubleClick,
   optimisticUpdate,
 }: GanttTaskRowProps) => {
-  console.log("GanttTaskRow", GanttTaskRow);
+  //console.log("🎨 [Render] GanttTaskRow");
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
 

@@ -12,9 +12,12 @@ interface ProjectGroupProps {
     sortBy?: string;
     sortOrder?: string;
     priorityFilter?: string;
-    expandedGroups: string[];
+    // isExpanded is computed in the parent so memo can bail out correctly:
+    // only the toggled group's boolean changes — all other groups stay stable.
+    isExpanded: boolean;
     toggleGroup: (status: string) => void;
-    expandedProjects: string[];
+    // Set<string> instead of string[] so memo comparison doesn't fail on reference changes
+    expandedProjectIds: Set<string>;
     toggleProjectTasks: (projectName: string, event: React.MouseEvent) => void;
     handleProjectClick: (projectId: string, event: React.MouseEvent) => void;
     handleCreateTask: (project: { id: string; name: string; icon: string | null }, event: React.MouseEvent) => void;
@@ -30,9 +33,9 @@ const ProjectGroup = memo(({
     sortBy,
     sortOrder,
     priorityFilter,
-    expandedGroups,
+    isExpanded,
     toggleGroup,
-    expandedProjects,
+    expandedProjectIds,
     toggleProjectTasks,
     handleProjectClick,
     handleCreateTask,
@@ -42,17 +45,16 @@ const ProjectGroup = memo(({
     hideTasks,
     isMyView,
 }: ProjectGroupProps) => {
-    console.log("🎨 [Render] ProjectGroup");
+    //console.log("🎨 [Render] ProjectGroup");
     const isHex = status?.color?.startsWith("#");
-    const isExpanded = expandedGroups.includes(status?.name);
-    
-    const { 
-        projects: rawProjects, 
-        hasMore, 
-        isFetching, 
-        isLoading, 
-        fetchNextPage, 
-        isFetchingNextPage 
+
+    const {
+        projects: rawProjects,
+        hasMore,
+        isFetching,
+        isLoading,
+        fetchNextPage,
+        isFetchingNextPage
     } = useProjectStatusData({
         statusId: status.id,
         limit: 12,
@@ -116,7 +118,7 @@ const ProjectGroup = memo(({
                             index={index}
                             onProjectClick={handleProjectClick}
                             onToggleTasks={toggleProjectTasks}
-                            isExpanded={expandedProjects.includes(project?.name)}
+                            isExpanded={expandedProjectIds.has(project?.name)}
                             onCreateTask={handleCreateTask}
                             formatDate={formatDate}
                             onDeleteProject={handleDeleteProject}
@@ -124,12 +126,11 @@ const ProjectGroup = memo(({
                             hideTasks={hideTasks}
                         />
                     ))}
-                    
+
                     {/* Infinite Scroll Sentinel & Indicators */}
                     <div className="bg-white">
-                        {/* Always render sentinel when hasMore is true to keep observer attached */}
                         {hasMore && <div key={projects?.length} ref={observerRef} className="h-1" />}
-                        
+
                         {isFetchingNextPage && (
                             <div className="flex items-center justify-center py-4">
                                 <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />

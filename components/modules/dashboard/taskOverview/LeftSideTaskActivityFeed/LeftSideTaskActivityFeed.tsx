@@ -13,7 +13,8 @@ interface LeftSideTaskActivityFeedProps {
   task: Task;
 }
 
-const LeftSideTaskActivityFeed: React.FC<LeftSideTaskActivityFeedProps> = ({ task }) => {
+const LeftSideTaskActivityFeed = ({ task }: LeftSideTaskActivityFeedProps) => {
+  // console.log("REDNERED-LEFT-SIDE-TASK-ACTIVITY-FEED")
   const [activeTab, setActiveTab] = useState("all");
 
   const tabs = [

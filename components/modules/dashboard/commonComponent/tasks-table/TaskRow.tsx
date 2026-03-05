@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+"use client";
+import React, { useMemo, memo } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -21,7 +22,7 @@ interface TaskRowProps {
     hideActions?: boolean;
 }
 
-const TaskRow = ({
+const TaskRow = memo(({
     task,
     color,
     formatDate,
@@ -29,6 +30,7 @@ const TaskRow = ({
     onDelete,
     hideActions,
 }: TaskRowProps) => {
+    //console.log("🎨 [Render] TaskRow")
     const {
         isDropdownOpen,
         dropdownPosition,
@@ -232,6 +234,8 @@ const TaskRow = ({
             </div>
         </div>
     );
-};
+});
+
+TaskRow.displayName = "TaskRow";
 
 export default TaskRow;

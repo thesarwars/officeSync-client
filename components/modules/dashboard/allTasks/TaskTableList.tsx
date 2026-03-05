@@ -9,13 +9,13 @@ interface TaskTableListProps {
   priorityFilter?: string;
 }
 
-const TaskTableList: React.FC<TaskTableListProps> = ({ 
+const TaskTableList = ({ 
   statuses, 
   projectId, 
   sortBy, 
   sortOrder, 
   priorityFilter 
-}) => {
+}:TaskTableListProps) => {
   return (
     <TasksTable 
       statuses={statuses} 

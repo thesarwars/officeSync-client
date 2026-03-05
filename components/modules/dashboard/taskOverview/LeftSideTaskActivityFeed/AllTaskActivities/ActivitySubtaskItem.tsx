@@ -6,7 +6,7 @@ import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import { SubtaskItemProps } from "@/types/subtask/Subtask";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
-const SubtaskItem: React.FC<SubtaskItemProps> = ({ task }) => {
+const SubtaskItem = ({ task }: SubtaskItemProps) => {
   // Helper function to format dates
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {

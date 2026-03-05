@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import NoteEditor from "./NoteEditor";
 import { useCreateProjectNoteMutation, useUpdateProjectNoteMutation } from "@/lib/api/projectsApi";
 import { useCreateTaskNoteMutation, useUpdateTaskNoteMutation } from "@/lib/api/tasksApi";
+import { useTaskActions } from "../../allTasks/TaskDataContext";
 import { toast } from "sonner";
 
 interface AddNoteModalProps {
@@ -15,6 +16,7 @@ interface AddNoteModalProps {
   noteId?: string;
   initialContent?: string;
   isEditing?: boolean;
+  onSuccess?: () => void;
 }
 
 const AddNoteModal = ({
@@ -25,8 +27,10 @@ const AddNoteModal = ({
   noteId,
   initialContent = "",
   isEditing = false,
+  onSuccess,
 }: AddNoteModalProps) => {
   const [noteContent, setNoteContent] = useState(initialContent);
+  const { triggerRefresh } = useTaskActions();
 
 
   const [prevInitialContent, setPrevInitialContent] = useState(initialContent);
@@ -104,6 +108,8 @@ const AddNoteModal = ({
       if (res.success) {
         toast.success(isEditing ? "Note updated successfully" : "Note added successfully");
         setNoteContent(""); // Clear content for next time
+        triggerRefresh();
+        if (onSuccess) onSuccess();
         onClose();
       } else {
         toast.error(res.message || "Failed to save note");

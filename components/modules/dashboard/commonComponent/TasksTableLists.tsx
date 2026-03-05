@@ -1,11 +1,12 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { toast } from "sonner";
 
 import { TaskStatus } from "@/types/tasks/Tasks";
 import { useDeleteTaskMutation } from "@/lib/api/tasksApi";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
-import { useTaskData } from "../allTasks/TaskDataContext";
+import { useTaskActions } from "../allTasks/TaskDataContext";
+import { Task } from "@/types/tasks/Tasks";
 
 import TaskStatusGroup from "./tasks-table/TaskStatusGroup";
 
@@ -20,6 +21,20 @@ interface TasksTableProps {
     isLoading?: boolean;
 }
 
+const formatDate = (dateString?: string) => {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+const getStatusBgColor = (color: string) => {
+    return { backgroundColor: `${color}10` };
+};
+
+const getStatusDotColor = (color: string) => {
+    return { backgroundColor: color };
+};
+
 const TasksTable = ({ 
     statuses, 
     projectId, 
@@ -30,6 +45,7 @@ const TasksTable = ({
     isMyView,
     isLoading
 }: TasksTableProps) => {
+    //console.log("🎨 [Render] TasksTable")
     // State for expanded status groups
     const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
         statuses?.reduce((acc, status) => {
@@ -41,30 +57,31 @@ const TasksTable = ({
     // Delete task state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [taskToDelete, setTaskToDelete] = useState<{ id: string; name: string } | null>(null);
-    const { removeTask, tasksByStatus } = useTaskData();
+    const { removeTask, getTasksByStatus } = useTaskActions();
     const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
 
-    const toggleStatus = (statusId: string) => {
+    const toggleStatus = useCallback((statusId: string) => {
         setExpandedStatus((prev) => ({
             ...prev,
             [statusId]: !prev[statusId],
         }));
-    };
+    }, []);
 
-    const handleDeleteTask = (id: string, name: string) => {
+    const handleDeleteTask = useCallback((id: string, name: string) => {
         setTaskToDelete({ id, name });
         setIsDeleteModalOpen(true);
-    };
+    }, []);
 
-    const confirmDelete = async () => {
+    const confirmDelete = useCallback(async () => {
         if (!taskToDelete) return;
 
         try {
             await deleteTask(taskToDelete.id).unwrap();
             
             // Find which status this task belonged to and remove it from context
-            Object.keys(tasksByStatus).forEach(statusId => {
-                const belongsToStatus = tasksByStatus[statusId].data.some(t => t.id === taskToDelete.id);
+            const currentTasksByStatus = getTasksByStatus();
+            Object.keys(currentTasksByStatus).forEach(statusId => {
+                const belongsToStatus = currentTasksByStatus[statusId].data.some((t: Task) => t.id === taskToDelete.id);
                 if (belongsToStatus) {
                     removeTask(taskToDelete.id, statusId);
                 }
@@ -77,21 +94,9 @@ const TasksTable = ({
             console.error('Failed to delete task:', error);
             toast.error('Failed to delete task. Please try again.');
         }
-    };
+    }, [taskToDelete, deleteTask, getTasksByStatus, removeTask]);
 
-    const formatDate = (dateString?: string) => {
-        if (!dateString) return null;
-        const date = new Date(dateString);
-        return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    };
 
-    const getStatusBgColor = (color: string) => {
-        return { backgroundColor: `${color}10` };
-    };
-
-    const getStatusDotColor = (color: string) => {
-        return { backgroundColor: color };
-    };
 
     return (
         <div className="w-full">

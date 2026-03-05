@@ -1,4 +1,4 @@
-import React from "react";
+
 import { useForm } from "react-hook-form";
 import AttachSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/NewEmail/Attach";
 interface UpdateTaskFormData {
@@ -10,7 +10,7 @@ interface UpdateTaskFormProps {
   onSubmit: (data: UpdateTaskFormData) => void;
 }
 
-const UpdateTaskForm: React.FC<UpdateTaskFormProps> = ({ onSubmit }) => {
+const UpdateTaskForm = ({ onSubmit }: UpdateTaskFormProps) => {
   const { register, handleSubmit } = useForm<UpdateTaskFormData>();
 
   const handleFormSubmit = (data: UpdateTaskFormData) => {

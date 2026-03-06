@@ -22,6 +22,7 @@ interface ChatDropdownProps {
     hasMoreChats?: boolean;
     isLoadingMoreChats?: boolean;
     onLoadMoreChats?: () => void;
+    onLeaveSuccess?: (id: string) => void;
 }
 
 export const ChatDropdown = ({
@@ -38,6 +39,7 @@ export const ChatDropdown = ({
     hasMoreChats = false,
     isLoadingMoreChats = false,
     onLoadMoreChats,
+    onLeaveSuccess,
 }: ChatDropdownProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
 
@@ -138,6 +140,7 @@ export const ChatDropdown = ({
                                     key={chat?.id}
                                     chat={chat}
                                     onClick={() => onChatSelect(chat?.id)}
+                                    onLeaveSuccess={onLeaveSuccess}
                                 />
                             ))}
                             

@@ -63,7 +63,18 @@ const AllActivitiesComponent = () => {
   const [page, setPage] = useState(1);
   const [allEvents, setAllEvents] = useState<TimelineEvent[]>([]);
   const [hasMore, setHasMore] = useState(true);
-  const [prevTimelineData, setPrevTimelineData] = useState<any>(null);
+  const [lastSyncKey, setLastSyncKey] = useState<string | null>(null);
+
+  // Reset state when project changes
+  const [lastProjectId, setLastProjectId] = useState(projectId);
+  if (projectId !== lastProjectId) {
+    setLastProjectId(projectId);
+    setPage(1);
+    setAllEvents([]);
+    if (setLastSyncKey) setLastSyncKey(null);
+  }
+
+  const lastSignalRef = useRef(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
@@ -101,26 +112,51 @@ const AllActivitiesComponent = () => {
   
 
 
-  // Synchronize timeline events with state during render to avoid cascading renders
-  if (timelineData && timelineData !== prevTimelineData) {
-    setPrevTimelineData(timelineData);
-    const newEvents = (timelineData as any)?.events || [];
-    const meta = (timelineData as any)?.meta;
+  // Robust Sync Key (V18): Detects changes without blind resets
+  const currentSyncKey = useMemo(() => {
+    const data = timelineData as any;
+    if (!data?.events) return null;
+    const firstFive = data.events.slice(0, 5).map((e: any) => e.id).join(",");
+    const total = data?.meta?.totalCount || data?.meta?.total || 0;
+    return `${firstFive}|${total}`;
+  }, [timelineData]);
+
+
+  // Synchronize timeline events with state during render (Hybrid Upsert)
+  if (timelineData && currentSyncKey !== lastSyncKey) {
+    setLastSyncKey(currentSyncKey);
+    const data = timelineData as any;
+    const incomingEvents = data.events || [];
+    const meta = data.meta;
     
-    if (page === 1) {
-      // First page: replace all events
-      setAllEvents(newEvents);
-    } else {
-      // Subsequent pages: append new events
-      setAllEvents(prev => [...prev, ...newEvents]);
-    }
+    setAllEvents(prev => {
+      if (page === 1) {
+        // Hybrid Merge: Prepend new items without wiping loaded pages from scroll
+        const existingIds = new Set(prev.map(e => e.id));
+        const uniqueIncoming = incomingEvents.filter((e: any) => !existingIds.has(e.id));
+        
+        if (uniqueIncoming.length === 0 && prev.length > 0) return prev;
+        
+        // Items from page 1 always go to the top, then merge with existing
+        const merged = [...uniqueIncoming, ...prev];
+        // Sort to ensure correct timeline order (descending)
+        return merged.sort((a, b) => 
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        );
+      }
+
+      // Standard append for subsequent pages
+      const existingIds = new Set(prev.map(e => e.id));
+      const uniqueIncoming = incomingEvents.filter((e: any) => !existingIds.has(e.id));
+      return [...prev, ...uniqueIncoming];
+    });
     
-    // Update hasMore based on meta info
-    if (meta) {
-      setHasMore(meta.hasNextPage || meta.page < meta.totalPages);
+    // Update hasMore based on meta info (Improved V18)
+    const totalCount = meta?.totalCount || meta?.total || 0;
+    if (totalCount > 0) {
+      setHasMore(totalCount > allEvents.length);
     } else {
-      // Fallback: if no meta info, check if we got fewer events than limit
-      setHasMore(newEvents.length >= 10);
+      setHasMore(incomingEvents.length >= 10);
     }
   }
 
@@ -131,12 +167,14 @@ const AllActivitiesComponent = () => {
   }
 
   const handleRefresh = useCallback(() => {
-    setPage(1);
-    setAllEvents([]);
-    setHasMore(false);
-    setPrevTimelineData(null);
-    refetchTimeline();
-  }, [refetchTimeline]);
+    // Soft Refresh: Refetch Page 1 and let Sync logic merge new items
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      refetchTimeline();
+    }
+    setLastSyncKey(null); // Force sync check
+  }, [page, refetchTimeline, setLastSyncKey]);
 
   const resetForm = useCallback(() => {
     setInitialText("");
@@ -356,7 +394,8 @@ const AllActivitiesComponent = () => {
   // Listen for global refresh signals from other components (modals, drawers)
   const refreshSignal = useRefreshSignalExternal();
   React.useEffect(() => {
-    if (refreshSignal > 0) {
+    if (refreshSignal > lastSignalRef.current) {
+      lastSignalRef.current = refreshSignal;
       handleRefresh();
     }
   }, [refreshSignal, handleRefresh]);

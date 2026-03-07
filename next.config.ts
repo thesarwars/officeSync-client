@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
+        hostname: "api.stage.officesyncpro.com",
+      },
+      {
+        protocol: "https",
         hostname: "api.officesync.staging.saleque.com",
       },
       {

@@ -9,6 +9,7 @@ import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ interface UseCreateTaskProps {
 
 export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initialProjectId, parentTaskId }: UseCreateTaskProps) => {
     const { addTask, triggerRefresh } = useTaskData();
+    const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
     const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
     const [taskSummary, setTaskSummary] = useState("");
@@ -221,6 +223,11 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
             if (newTask) {
                 addTask(newTask);
                 triggerRefresh();
+
+                // Trigger project-wide refresh if a project is associated
+                if (data.project) {
+                    triggerProjectRefresh();
+                }
             }
 
             if (uploadedFile && taskId) {

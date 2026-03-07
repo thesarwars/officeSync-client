@@ -22,15 +22,35 @@ import ActivityFeedList from "./components/ActivityFeedList";
 import ActivityUpdateInput from "./components/ActivityUpdateInput";
 import { ProjectUpdate, TimelineEvent, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { useProjectRefreshSignal, useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 
 
 const AllActivitiesComponent = () => {
-  // console.log("Rendered-AllActivitiesComponent")
   const params = useParams();
   const projectId = params?.id as string;
+  const refreshSignal = useProjectRefreshSignal();
+  const { triggerRefresh } = useProjectActions();
 
+  const handleGlobalRefresh = useCallback(() => {
+    triggerRefresh();
+  }, [triggerRefresh]);
+
+  return (
+    <AllActivitiesContent 
+      key={`${projectId}-${refreshSignal}`}
+      projectId={projectId}
+      onGlobalRefresh={handleGlobalRefresh}
+    />
+  );
+};
+
+interface ContentProps {
+  projectId: string;
+  onGlobalRefresh: () => void;
+}
+
+const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
   // Form State
   const [initialText, setInitialText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -63,18 +83,8 @@ const AllActivitiesComponent = () => {
   const [page, setPage] = useState(1);
   const [allEvents, setAllEvents] = useState<TimelineEvent[]>([]);
   const [hasMore, setHasMore] = useState(true);
-  const [lastSyncKey, setLastSyncKey] = useState<string | null>(null);
-
-  // Reset state when project changes
-  const [lastProjectId, setLastProjectId] = useState(projectId);
-  if (projectId !== lastProjectId) {
-    setLastProjectId(projectId);
-    setPage(1);
-    setAllEvents([]);
-    if (setLastSyncKey) setLastSyncKey(null);
-  }
-
-  const lastSignalRef = useRef(0);
+  const [prevTimelineData, setPrevTimelineData] = useState<any>(null);
+  const [isResetting, setIsResetting] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
@@ -84,7 +94,9 @@ const AllActivitiesComponent = () => {
   const { data: timelineData, isLoading: isLoadingTimeline, error: timelineError, refetch: refetchTimeline } = useGetProjectTimelineQuery({ 
     id: projectId, 
     page, 
-    limit: 10 
+    limit: 20 
+  }, {
+    refetchOnMountOrArgChange: true,
   });
   const { data: tasksData, isLoading: isLoadingTasks } = useGetAllTasksQuery({ projectId });
   
@@ -112,51 +124,31 @@ const AllActivitiesComponent = () => {
   
 
 
-  // Robust Sync Key (V18): Detects changes without blind resets
-  const currentSyncKey = useMemo(() => {
-    const data = timelineData as any;
-    if (!data?.events) return null;
-    const firstFive = data.events.slice(0, 5).map((e: any) => e.id).join(",");
-    const total = data?.meta?.totalCount || data?.meta?.total || 0;
-    return `${firstFive}|${total}`;
-  }, [timelineData]);
-
-
-  // Synchronize timeline events with state during render (Hybrid Upsert)
-  if (timelineData && currentSyncKey !== lastSyncKey) {
-    setLastSyncKey(currentSyncKey);
-    const data = timelineData as any;
-    const incomingEvents = data.events || [];
-    const meta = data.meta;
+  // Synchronize timeline events with state during render to avoid cascading renders
+  if (timelineData && timelineData !== prevTimelineData) {
+    setPrevTimelineData(timelineData);
+    const newEvents = (timelineData as any)?.events || [];
+    const meta = (timelineData as any)?.meta;
     
-    setAllEvents(prev => {
-      if (page === 1) {
-        // Hybrid Merge: Prepend new items without wiping loaded pages from scroll
-        const existingIds = new Set(prev.map(e => e.id));
-        const uniqueIncoming = incomingEvents.filter((e: any) => !existingIds.has(e.id));
-        
-        if (uniqueIncoming.length === 0 && prev.length > 0) return prev;
-        
-        // Items from page 1 always go to the top, then merge with existing
-        const merged = [...uniqueIncoming, ...prev];
-        // Sort to ensure correct timeline order (descending)
-        return merged.sort((a, b) => 
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-        );
-      }
-
-      // Standard append for subsequent pages
-      const existingIds = new Set(prev.map(e => e.id));
-      const uniqueIncoming = incomingEvents.filter((e: any) => !existingIds.has(e.id));
-      return [...prev, ...uniqueIncoming];
-    });
-    
-    // Update hasMore based on meta info (Improved V18)
-    const totalCount = meta?.totalCount || meta?.total || 0;
-    if (totalCount > 0) {
-      setHasMore(totalCount > allEvents.length);
+    if (page === 1) {
+      // First page: replace all events
+      setAllEvents(newEvents);
+      setIsResetting(false);
     } else {
-      setHasMore(incomingEvents.length >= 10);
+      // Subsequent pages: append new events with deduplication
+      setAllEvents(prev => {
+        const existingIds = new Set(prev.map(e => e.id));
+        const uniqueNewEvents = newEvents.filter((e: TimelineEvent) => !existingIds.has(e.id));
+        return [...prev, ...uniqueNewEvents];
+      });
+    }
+    
+    // Update hasMore based on meta info
+    if (meta) {
+      setHasMore(meta.hasNextPage || meta.page < meta.totalPages);
+    } else {
+      // Fallback: if no meta info, check if we got fewer events than limit
+      setHasMore(newEvents.length >= 10);
     }
   }
 
@@ -166,15 +158,10 @@ const AllActivitiesComponent = () => {
     setSelectedUpdateType(atRiskType.id);
   }
 
-  const handleRefresh = useCallback(() => {
-    // Soft Refresh: Refetch Page 1 and let Sync logic merge new items
-    if (page !== 1) {
-      setPage(1);
-    } else {
-      refetchTimeline();
-    }
-    setLastSyncKey(null); // Force sync check
-  }, [page, refetchTimeline, setLastSyncKey]);
+  const handleGlobalRefresh = useCallback(() => {
+    // With the key pattern, we just need to notify the parent to update the refreshSignal
+    onGlobalRefresh();
+  }, [onGlobalRefresh]);
 
   const resetForm = useCallback(() => {
     setInitialText("");
@@ -256,7 +243,7 @@ const AllActivitiesComponent = () => {
         toast.success(isEditing ? "Project update updated successfully!" : "Project update posted successfully!");
         
         resetForm();
-        handleRefresh();
+        handleGlobalRefresh();
         return true;
     } catch (error: any) {
         const errorMessage = error?.data?.message || "Failed to process update.";
@@ -276,7 +263,7 @@ const AllActivitiesComponent = () => {
     deleteFile, 
     uploadFile, 
     resetForm, 
-    handleRefresh
+    handleGlobalRefresh
   ]);
 
   const handleFileUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -308,12 +295,12 @@ const AllActivitiesComponent = () => {
         }
         toast.success(`${deleteConfig.type} deleted successfully`);
         setDeleteConfig({ isOpen: false, type: null, id: null });
-        handleRefresh();
+        handleGlobalRefresh();
     } catch (err) {
         toast.error(`Failed to delete ${deleteConfig.type}`);
         console.error(err);
     }
-  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleRefresh]);
+  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleGlobalRefresh]);
 
   const handleEditUpdate = useCallback((update: ProjectUpdate) => {
     setInitialText(update.body);
@@ -381,8 +368,10 @@ const AllActivitiesComponent = () => {
   }, []);
 
   const handleLoadMore = useCallback(() => {
-    setPage(prev => prev + 1);
-  }, []);
+    if (!isResetting) {
+      setPage(prev => prev + 1);
+    }
+  }, [isResetting]);
 
   // Infinite scroll hook
   const { observerRef, isLoadingMore } = useInfiniteScroll({
@@ -391,14 +380,7 @@ const AllActivitiesComponent = () => {
     isLoading: isLoadingTimeline,
   });
 
-  // Listen for global refresh signals from other components (modals, drawers)
-  const refreshSignal = useRefreshSignalExternal();
-  React.useEffect(() => {
-    if (refreshSignal > lastSignalRef.current) {
-      lastSignalRef.current = refreshSignal;
-      handleRefresh();
-    }
-  }, [refreshSignal, handleRefresh]);
+  // Removed refreshSignal useEffect as it's now handled by the key prop pattern
 
   return (
     <div className="flex flex-col h-full w-full">
@@ -412,7 +394,7 @@ const AllActivitiesComponent = () => {
 
           <ActivityFeedList
             events={allEvents}
-            isLoading={isLoadingTimeline && page === 1}
+            isLoading={(isLoadingTimeline && page === 1) || isResetting}
             error={timelineError as any}
             onRetry={refetchTimeline}
             onEditUpdate={handleEditUpdate}

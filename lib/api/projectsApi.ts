@@ -259,7 +259,7 @@ const projectsApi = baseApi.injectEndpoints({
         params: { page, limit },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project", "Task", "Timeline"],
+      providesTags: ["Timeline", "Task"],
     }),
 
     // Project Labels
@@ -289,6 +289,7 @@ const projectsApi = baseApi.injectEndpoints({
         actorId,
         fromDate,
         toDate,
+      
       }: {
         id: string | number;
         page?: number;
@@ -297,13 +298,14 @@ const projectsApi = baseApi.injectEndpoints({
         actorId?: string;
         fromDate?: string;
         toDate?: string;
+        
       }) => ({
         url: `/projects/${id}/activities`,
         method: "GET",
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["Timeline"],
     }),
 
   }),

@@ -10,6 +10,8 @@ import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
+import { useTaskActions } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 interface UseDetailsStateOptions<T> {
   entity: T | undefined;
@@ -30,6 +32,8 @@ export function useDetailsState<T extends Record<string, any>>({
   const { data: teamsData } = useGetTeamsQuery({});
   const { data: membersData } = useGetMembersQuery({});
    const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
+  const { triggerRefresh: triggerTaskRefresh } = useTaskActions();
+  const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
 
     const statusesData = entityType === "project" ? projectStatuses : taskStatuses;
   
@@ -217,6 +221,13 @@ export function useDetailsState<T extends Record<string, any>>({
         clearOptimistic();
       } else {
         onSuccess?.();
+        
+        // Trigger refreshes based on entity type
+        if (entityType === "project") {
+          triggerProjectRefresh();
+        } else {
+          triggerTaskRefresh();
+        }
       }
     } catch (error: any) {
       toast.error(error?.data?.message || "Error updating field");
@@ -229,7 +240,7 @@ export function useDetailsState<T extends Record<string, any>>({
         return next;
       });
     }
-  }, [entity, statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
+  }, [entity, statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType, triggerProjectRefresh, triggerTaskRefresh]);
 
 
 

@@ -45,27 +45,6 @@ const AllEmailsComponent = ({
   } = useGetLinkedMessagesQuery(entityId, { skip: entityType !== "task" });
 
 
-//   const {
-//   data: projectEmails,
-//   isLoading: isProjectLoading,
-//   error: projectError,
-//   refetch: refetchProjectEmails,
-// } = useGetLinkedEmailsQuery(entityId, { 
-//   skip: entityType !== "project",
-//   refetchOnFocus: true,       
-//   refetchOnReconnect: true,   
-// });
-
-// const {
-//   data: taskMessages,
-//   isLoading: isTaskLoading,
-//   error: taskError,
-//   refetch: refetchTaskMessages,
-// } = useGetLinkedMessagesQuery(entityId, { 
-//   skip: entityType !== "task",
-//   refetchOnFocus: true,      
-//   refetchOnReconnect: true,  
-// });
 
   const emails = entityType === "project" ? projectEmails : taskMessages;
   const isLoading = entityType === "project" ? isProjectLoading : isTaskLoading;

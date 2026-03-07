@@ -26,7 +26,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
           update={event?.update}
           id={event?.id}
           onEdit={onEditUpdate}
-          onDelete={onDeleteUpdate}
+          onDelete={() => onDeleteUpdate(event.id)}
           onDownload={onDownloadFile}
           isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
@@ -37,7 +37,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
         <TaskCreatedItem
           task={event?.task}
           id={event?.id}
-          onDelete={onDeleteTask}
+          onDelete={() => onDeleteTask(event.id)}
           isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
         />
@@ -48,7 +48,7 @@ const TimelineEventItem = memo<TimelineEventItemProps>(({
           note={event?.note}
           id={event?.id}
           onEdit={onEditNote}
-          onDelete={onDeleteNote}
+          onDelete={() => onDeleteNote(event.id)}
           isDropdownOpen={isDropdownOpen}
           setActiveDropdown={setActiveDropdown}
         />

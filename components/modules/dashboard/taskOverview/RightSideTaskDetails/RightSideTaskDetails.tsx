@@ -8,8 +8,8 @@ import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Project
 import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
-import dynamic from "next/dynamic";
 import TaskActivityLogs from "../TaskActivityLogs";
+import dynamic from "next/dynamic";
 
 // Lazy-loaded components
 const NewEmailModal = dynamic(() => import("../../commonComponent/NewEmailModal/NewEmailModal"));
@@ -70,12 +70,16 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
 
         {/* Collapsible Sections */}
         <div className="pb-8">
-          <TaskDetailsSection task={task} />
+          <TaskDetailsSection 
+            task={task} 
+          />
           <ResourcesSection 
             source="task"
             taskId={task?.id}
           />
-          <AssigneesSection assignees={task?.assignees || []} />
+          <AssigneesSection 
+             assignees={task?.assignees || []} 
+          />
           <TaskActivityLogs key={task?.id} />
         </div>
       </div>

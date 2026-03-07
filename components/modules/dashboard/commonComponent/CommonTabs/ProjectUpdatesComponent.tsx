@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef, useCallback, useMemo } from "react";
+import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import {
   useCreateProjectUpdateMutation,
@@ -66,7 +66,7 @@ const ProjectUpdatesComponent = ({
   } = useGetProjectUpdatesQuery(entityId);
 
   const refreshSignal = useRefreshSignalExternal();
-  React.useEffect(() => {
+ useEffect(() => {
     if (refreshSignal > 0) {
       refetchUpdates();
     }

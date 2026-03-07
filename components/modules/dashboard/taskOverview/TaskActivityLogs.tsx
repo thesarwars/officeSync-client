@@ -1,57 +1,68 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useParams } from "next/navigation";
-import React, {  useState } from "react";
+import React, { useState } from "react";
 import { ActivityLog } from "../../../../types/ActivityLogs";
 import { useGetTaskActivitiesQuery } from "../../../../lib/api/tasksApi";
 import ActivityLogsSection from "../commonComponent/ActivityLogs/ActivityLogsSection";
+import { useRefreshSignalExternal } from "../allTasks/TaskDataContext";
 
 const TaskActivityLogs = () => {
     const { id } = useParams();
+    const taskId = id as string;
+    const refreshSignal = useRefreshSignalExternal();
+
+    // The key pattern: When taskId or refreshSignal changes, 
+    // the internal content component is unmounted and remounted with a fresh state.
+    return (
+        <TaskActivityLogsContent 
+            key={`${taskId}-${refreshSignal}`} 
+            taskId={taskId} 
+        />
+    );
+};
+
+interface ContentProps {
+    taskId: string;
+}
+
+const TaskActivityLogsContent = ({ taskId }: ContentProps) => {
     const [page, setPage] = useState(1);
     const [accumulatedActivities, setAccumulatedActivities] = useState<ActivityLog[]>([]);
-    const [prevData, setPrevData] = useState<any>(null);
+    const [lastProcessedData, setLastProcessedData] = useState<any>(null);
+    const [isResetting, setIsResetting] = useState(true);
+    const limit = 20;
 
     const { data, isLoading, isError, isFetching } = useGetTaskActivitiesQuery({
-        id: id as string,
+        id: taskId,
         page,
-        limit: 20,
+        limit,
+    }, {
+        refetchOnMountOrArgChange: true,
     });
 
-    // Reset and accumulation logic
-    // useEffect(() => {
-    //     queueMicrotask(() => {
-    //         setAccumulatedActivities([]);
-    //         setPage(1);
-    //     });
-    // }, [id]);
-
-    // useEffect(() => {
-    //     if (data?.data) {
-    //         queueMicrotask(() => {
-    //             setAccumulatedActivities((prev) => {
-    //                 if (page === 1) return data.data;
-    //                 const existingIds = new Set(prev.map((a) => a.id));
-    //                 const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
-    //                 return [...prev, ...newItems];
-    //             });
-    //         });
-    //     }
-    // }, [data, page]);
-
-    if (data && data !== prevData) {
-        setPrevData(data); 
+    // Synchronize activities with state during render
+    if (data && data !== lastProcessedData) {
+        setLastProcessedData(data);
+        
+        if (page === 1) {
+            setIsResetting(false);
+        }
 
         setAccumulatedActivities((prev) => {
-            if (page === 1) return data.data;
-
-            const existingIds = new Set(prev.map((a) => a.id));
-            const newItems = data.data.filter((a: ActivityLog) => !existingIds.has(a.id));
-            return [...prev, ...newItems];
+            const incoming = (data.data || []) as ActivityLog[];
+            
+            // Map-based upsert: ensures real-time consistency without full resets.
+            const activityMap = new Map(prev.map(a => [a.id, a]));
+            incoming.forEach((a: ActivityLog) => activityMap.set(a.id, a));
+            
+            return Array.from(activityMap.values()).sort((a, b) =>
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
         });
     }
 
     const handleLoadMore = () => {
-        if (data?.meta?.hasNext && !isFetching) {
+        const totalFromServer = data?.meta?.total || 0;
+        if (totalFromServer > accumulatedActivities.length && !isFetching) {
             setPage((prev) => prev + 1);
         }
     };
@@ -59,9 +70,9 @@ const TaskActivityLogs = () => {
     return (
         <ActivityLogsSection
             activities={accumulatedActivities}
-            isLoading={isLoading && page === 1}
+            isLoading={isResetting || (isLoading && accumulatedActivities.length === 0)}
             isError={isError}
-            hasNext={data?.meta?.hasNext || false}
+            hasNext={data?.meta?.total ? data.meta.total > accumulatedActivities.length : false}
             onLoadMore={handleLoadMore}
             isLoadingMore={isFetching && page > 1}
         />

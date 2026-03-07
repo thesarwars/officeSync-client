@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useMemo, memo } from "react";
 import TaskBoard from "./TasksGrid/TaskBoard";
-import TaskTableList from "./TaskTableList";
 import TaskToolbar from "./TaskToolbar";
 import GanttTabContent from "./components/GanttTabContent";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import TaskTable from "./TaskTable";
 
 interface TaskContentProps {
   activeView: string;
@@ -92,7 +92,7 @@ const TaskContentInternal = memo(({
           <div className="flex-1 flex flex-col overflow-hidden min-h-0 pb-6 lg:pb-0">
             <div className="flex-1 bg-white rounded-lg overflow-auto">
               <div className="min-w-[850px] py-4">
-                <TaskTableList 
+                <TaskTable
                   statuses={filteredStatuses} 
                   projectId={projectIdFromUrl || undefined}
                   sortBy={apiSort.sortBy}

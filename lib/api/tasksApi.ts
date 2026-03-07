@@ -65,7 +65,7 @@ const tasksApi = baseApi.injectEndpoints({
           patchResultAll.undo();
         }
       },
-      invalidatesTags: ["Task", "Project", "Timeline"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     deleteTask: builder.mutation({
@@ -73,7 +73,7 @@ const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task", "Project", "Timeline"],
+      invalidatesTags: ["Task", "Timeline"],
     }),
 
     // Sub-tasks

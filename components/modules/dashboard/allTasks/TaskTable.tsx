@@ -1,5 +1,6 @@
-import TasksTable from "../commonComponent/TasksTableLists";
+
 import { TaskStatus } from "@/types/tasks/Tasks";
+import TasksTableLists from "../commonComponent/TasksTableLists";
 
 interface TaskTableListProps {
   statuses: TaskStatus[];
@@ -9,7 +10,7 @@ interface TaskTableListProps {
   priorityFilter?: string;
 }
 
-const TaskTableList = ({ 
+const TaskTable = ({ 
   statuses, 
   projectId, 
   sortBy, 
@@ -17,7 +18,7 @@ const TaskTableList = ({
   priorityFilter 
 }:TaskTableListProps) => {
   return (
-    <TasksTable 
+    <TasksTableLists 
       statuses={statuses} 
       projectId={projectId}
       sortBy={sortBy}
@@ -27,4 +28,4 @@ const TaskTableList = ({
   );
 };
 
-export default TaskTableList;
+export default TaskTable;

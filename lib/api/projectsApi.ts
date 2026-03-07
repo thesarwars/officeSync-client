@@ -259,7 +259,7 @@ const projectsApi = baseApi.injectEndpoints({
         params: { page, limit },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project", "Task", "Timeline"],
+      providesTags: ["Timeline", "Task"],
     }),
 
     // Project Labels
@@ -289,6 +289,7 @@ const projectsApi = baseApi.injectEndpoints({
         actorId,
         fromDate,
         toDate,
+      
       }: {
         id: string | number;
         page?: number;
@@ -297,29 +298,14 @@ const projectsApi = baseApi.injectEndpoints({
         actorId?: string;
         fromDate?: string;
         toDate?: string;
+        
       }) => ({
         url: `/projects/${id}/activities`,
         method: "GET",
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
-      serializeQueryArgs: ({ queryArgs }: { queryArgs: any }) => {
-        const { id, actionTypes, actorId, fromDate, toDate } = queryArgs;
-        return { id, actionTypes, actorId, fromDate, toDate };
-      },
-      merge: (currentCache: any, newItems: any, { arg }: { arg: any }) => {
-        if (arg.page === 1) {
-          return newItems;
-        }
-        return {
-          ...newItems,
-          data: [...(currentCache.data || []), ...newItems.data],
-        };
-      },
-      forceRefetch({ currentArg, previousArg }: { currentArg: any; previousArg: any }) {
-        return currentArg?.page !== previousArg?.page;
-      },
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["Timeline"],
     }),
 
   }),

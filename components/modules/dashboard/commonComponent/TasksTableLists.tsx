@@ -35,7 +35,7 @@ const getStatusDotColor = (color: string) => {
     return { backgroundColor: color };
 };
 
-const TasksTable = ({ 
+const TasksTableLists = ({ 
     statuses, 
     projectId, 
     sortBy, 
@@ -139,4 +139,4 @@ const TasksTable = ({
     );
 };
 
-export default TasksTable;
+export default TasksTableLists;

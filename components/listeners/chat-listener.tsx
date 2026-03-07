@@ -19,6 +19,7 @@ export function ChatListener() {
   const activeChatId = params?.chatId as string | undefined;
   
   const socketUserIdRef = useRef<string | null>(null);
+  const lastProcessedMsgIdRef = useRef<string | null>(null);
   const activeChatsRef = useRef<{ activeChatId?: string; chatWindows: any[] }>({
     activeChatId,
     chatWindows
@@ -30,7 +31,6 @@ export function ChatListener() {
   }, [activeChatId, chatWindows]);
 
   // Helper to determine if a chat is currently actively being viewed
-  // It uses the Ref so it stays "transparent" to the socket useEffect
   const isChatActiveRef = (chatId: string) => {
     const { activeChatId: id, chatWindows: windows } = activeChatsRef.current;
     if (chatId === id) return true;
@@ -39,6 +39,17 @@ export function ChatListener() {
 
   useEffect(() => {
     if (!socket || !isConnected) return;
+
+    const refreshGlobalUnread = (messageId: string, chatId: string, senderId: string) => {
+      const myId = socketUserIdRef.current || currentUser?.id;
+      // 1. Only if from someone else
+      // 2. Only if the chat is NOT active (if active, we wait for read-receipt)
+      // 3. Deduplicate: Only if we haven't processed this message ID yet
+      if (senderId !== myId && !isChatActiveRef(chatId) && lastProcessedMsgIdRef.current !== messageId) {
+        lastProcessedMsgIdRef.current = messageId;
+        dispatch(chatApi.util.invalidateTags(['UnreadCount']));
+      }
+    };
 
     const markAsDelivered = (chatId: string, messageId: string) => {
       if (!socket || !isConnected || !chatId || !messageId) return;
@@ -52,22 +63,17 @@ export function ChatListener() {
       if (chatId && messageId) {
         const myId = socketUserIdRef.current || currentUser?.id;
         if (message?.senderId !== myId) {
-          // Skip if we are already in this chat (specific useChat hook handles it)
           if (!isChatActiveRef(chatId)) {
             markAsDelivered(chatId, messageId);
           }
         }
 
         dispatch(chatApi.util.invalidateTags([
-          { type: 'Chat', id: chatId },
-          { type: 'ChatMessages', id: chatId },
-          'ChatList'
+          { type: 'ChatMessages', id: chatId }
         ]));
-      } else {
-        dispatch(chatApi.util.invalidateTags(['ChatList']));
+      
+        refreshGlobalUnread(messageId, chatId, message?.senderId);
       }
-      // Always invalidate total unread count on new message
-      dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     };
 
     const handleNewNotification = (notification: any) => {
@@ -79,11 +85,16 @@ export function ChatListener() {
         if (chatId && messageId) {
           const myId = socketUserIdRef.current || currentUser?.id;
           if (senderId !== myId) {
-            // Skip if we are already in this chat (specific useChat hook handles it)
             if (!isChatActiveRef(chatId)) {
               markAsDelivered(chatId, messageId);
             }
           }
+          
+          dispatch(chatApi.util.invalidateTags([
+            { type: 'ChatMessages', id: chatId }
+          ]));
+
+          refreshGlobalUnread(messageId, chatId, senderId);
         }
       }
     };
@@ -96,9 +107,7 @@ export function ChatListener() {
       const chatId = data.chatId || data.payload?.chatId;
       if (chatId) {
         dispatch(chatApi.util.invalidateTags([
-          { type: 'Chat', id: chatId }, 
-          { type: 'ChatMessages', id: chatId },
-          'ChatList'
+          { type: 'ChatMessages', id: chatId }
         ]));
       }
     };
@@ -107,12 +116,8 @@ export function ChatListener() {
       const chatId = data.chatId || data.payload?.chatId;
       if (chatId) {
         dispatch(chatApi.util.invalidateTags([
-          { type: 'Chat', id: chatId }, 
-          { type: 'ChatMessages', id: chatId },
-          'ChatList'
+          { type: 'ChatMessages', id: chatId }
         ]));
-      } else {
-        dispatch(chatApi.util.invalidateTags(['ChatList']));
       }
       dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     };
@@ -121,12 +126,8 @@ export function ChatListener() {
       const chatId = data.chatId || data.payload?.chatId;
       if (chatId) {
         dispatch(chatApi.util.invalidateTags([
-          { type: 'Chat', id: chatId }, 
-          { type: 'ChatMessages', id: chatId },
-          'ChatList'
+          { type: 'ChatMessages', id: chatId }
         ]));
-      } else {
-        dispatch(chatApi.util.invalidateTags(['ChatList']));
       }
       dispatch(chatApi.util.invalidateTags(['UnreadCount']));
     }
@@ -135,14 +136,19 @@ export function ChatListener() {
       const chatId = data.chatId || data.payload?.chatId;
       if (chatId) {
         dispatch(chatApi.util.invalidateTags([
-          { type: 'Chat', id: chatId }, 
-          { type: 'ChatMessages', id: chatId },
-          'ChatList'
+          { type: 'ChatMessages', id: chatId }
         ]));
-      } else {
-        dispatch(chatApi.util.invalidateTags(['ChatList']));
       }
       dispatch(chatApi.util.invalidateTags(['UnreadCount']));
+    };
+
+    const handleMessageUpdated = (data: any) => {
+      const chatId = data.chatId || data.payload?.chatId;
+      if (chatId) {
+        dispatch(chatApi.util.invalidateTags([
+          { type: 'ChatMessages', id: chatId }
+        ]));
+      }
     };
 
     socket.on('chat:message:new', handleNewMessage);
@@ -151,6 +157,7 @@ export function ChatListener() {
     socket.on('chat:read-receipt', handleReadReceipt);
     socket.on('chat:read-all', handleReadAll);
     socket.on('chat:message:deleted', handleMessageDeleted);
+    socket.on('chat:message:updated', handleMessageUpdated);
     socket.on('connection:acknowledged', handleConnectionAck);
 
     return () => {
@@ -160,6 +167,7 @@ export function ChatListener() {
       socket.off('chat:read-receipt', handleReadReceipt);
       socket.off('chat:read-all', handleReadAll);
       socket.off('chat:message:deleted', handleMessageDeleted);
+      socket.off('chat:message:updated', handleMessageUpdated);
       socket.off('connection:acknowledged', handleConnectionAck);
     };
   }, [socket, isConnected, dispatch, currentUser?.id]);

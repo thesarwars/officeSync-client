@@ -14,11 +14,13 @@ import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal
 interface ChatListItemProps {
     chat: Chat;
     onClick: () => void;
+    onLeaveSuccess?: (id: string) => void;
 }
 
 export const ChatListItem = ({
     chat,
     onClick,
+    onLeaveSuccess,
 }: ChatListItemProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [showDropdown, setShowDropdown] = useState(false);
@@ -75,6 +77,7 @@ export const ChatListItem = ({
         try {
             await deleteChat(chat.id).unwrap();
             toast.success("Chat deleted successfully");
+            onLeaveSuccess?.(chat.id);
             setIsDeleteModalOpen(false);
         } catch (error) {
             toast.error("Failed to delete chat");

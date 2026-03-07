@@ -36,7 +36,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/direct/${participantId}`,
         method: "POST",
       }),
-      invalidatesTags: ["Chat", "UnreadCount", "ChatList"],
+      invalidatesTags: ["ChatList"],
     }),
 
     getChatById: builder.query({
@@ -56,7 +56,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat", "UnreadCount", "ChatList"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }],
     }),
 
     leaveChat: builder.mutation({
@@ -64,7 +64,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${id}/leave`,
         method: "POST",
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: "Chat", id }, "Chat", "UnreadCount", "ChatList"],
+      invalidatesTags: (_result, _error, id) => [{ type: "Chat", id }, "ChatList"],
     }),
 
     getChatMessages: builder.query({
@@ -85,7 +85,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat", "UnreadCount", "ChatList"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }],
     }),
 
     removeParticipant: builder.mutation({
@@ -93,7 +93,7 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${id}/participants/${userId}`,
         method: "DELETE",
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }, "Chat", "UnreadCount", "ChatList"],
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Chat", id }],
     }),
 
     markAllMessagesAsRead: builder.mutation({
@@ -102,10 +102,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "POST",
       }),
       invalidatesTags: (_result, _error, id) => [
-        { type: "Chat", id }, 
-        "Chat", 
-        "ChatList", 
-        "UnreadCount"
+        { type: "Chat", id }
       ],
     }),
 
@@ -116,10 +113,7 @@ export const chatApi = baseApi.injectEndpoints({
         data,
       }),
       invalidatesTags: (_result, _error, { chatId }) => [
-        { type: "Chat", id: chatId }, 
-        "Chat", 
-        "ChatList",
-        "UnreadCount",
+        { type: "Chat", id: chatId },
         { type: "ChatMessages", id: chatId }
       ],
     }),
@@ -130,10 +124,7 @@ export const chatApi = baseApi.injectEndpoints({
         method: "DELETE",
       }),
       invalidatesTags: (_result, _error, { chatId }) => [
-        { type: "Chat", id: chatId }, 
-        "Chat", 
-        "ChatList",
-        "UnreadCount",
+        { type: "Chat", id: chatId },
         { type: "ChatMessages", id: chatId }
       ],
     }),
@@ -165,4 +156,5 @@ export const {
   useEditMessageMutation,
   useDeleteMessageMutation,
   useGetTotalUnreadCountQuery,
+  useLazyGetChatByIdQuery,
 } = chatApi;

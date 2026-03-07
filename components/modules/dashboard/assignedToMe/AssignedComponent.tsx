@@ -6,12 +6,12 @@ import CreateProjectDrawer from "../allProjects/CreateProjectDrawer";
 
 import AssignedToolbar from "./AssignedToolbar";
 import ProjectsTable from "../commonComponent/ProjectsTableLists";
-import TasksTable from "../commonComponent/TasksTableLists";
 import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
 import CreateTaskModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
 import { useGetProjectStatusesQuery, useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 import { ProjectStatus } from "@/types/projects/Projects";
 import { TaskStatus } from "@/types/tasks/Tasks";
+import TasksTableLists from "../commonComponent/TasksTableLists";
 
 const AssignedComponent = () => {
     const [activeView, setActiveView] = useState<"projects" | "tasks">("projects");
@@ -110,7 +110,7 @@ const AssignedComponent = () => {
                 ) : (
                     <div className="bg-white rounded-lg w-full h-full overflow-x-auto py-4">
                         <div className="min-w-[850px]">
-                            <TasksTable 
+                            <TasksTableLists
                                 statuses={filteredStatuses as TaskStatus[]} 
                                 isMyView={true} 
                                 hideActions={true} 

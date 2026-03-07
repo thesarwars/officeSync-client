@@ -10,6 +10,8 @@ import { useListEmailMessagesQuery, useMarkEmailAsReadMutation, useMarkAsUnreadM
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import EmailItem from "./EmailItem";
+import { useSocketContext } from "@/providers/socket-provider";
+import { EmailNewEvent } from "@/types/socket-types";
 
 interface Message {
   id: string;
@@ -41,35 +43,26 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
   const pathname = usePathname();
   
   const isSentItems = folder === "sentitems";
-  
   const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
 
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   
-  // Pagination state
+  // Pagination & List state
   const [allMessages, setAllMessages] = useState<Message[]>([]);
   const [skip, setSkip] = useState(0);
-  const top = 50;
+  const top = 50; 
   
-  // Refs for cleanup and tracking
+  // Refs
   const observerRef = useRef<IntersectionObserver | null>(null);
   const isMountedRef = useRef(true);
 
-  // Create stable query key
+  // Query Key for cache tracking
   const queryKey = useMemo(() => 
     `${searchQuery}|${urlFilter}|${folder}`, 
     [searchQuery, urlFilter, folder]
   );
   
-  // Reset when query changes (Adjustment during render)
-  const [lastQueryKey, setLastQueryKey] = useState(queryKey);
-  if (queryKey !== lastQueryKey) {
-    setLastQueryKey(queryKey);
-    setSkip(0);
-    setAllMessages([]);
-  }
-
-  //  Fetch emails with proper parameters
+  // 1. Fetch emails
   const { data: emailData, isLoading, isFetching } = useListEmailMessagesQuery({
     folder: folder,
     search: searchQuery || undefined,
@@ -79,36 +72,56 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
     unreadOnly: !isSentItems && urlFilter === "Unread" ? true : undefined,
   });
 
-  // Accumulate messages when data changes (Adjustment during render)
-  const [lastEmailData, setLastEmailData] = useState<ListMessagesResponse | undefined>(undefined);
-  if (emailData && emailData !== lastEmailData) {
-    setLastEmailData(emailData);
-    const data = emailData as ListMessagesResponse | undefined;
-    if (data?.messages) {
-      setAllMessages(prev => {
-        // If skip is 0, we should replace (fresh start for this query)
-        if (skip === 0) {
-          return data.messages;
-        }
+  // 2. Identify changes via Sync Key
+  const currentSyncKey = useMemo(() => {
+    if (!emailData?.messages) return null;
+    const items = emailData.messages as Message[];
+    const firstFive = items.slice(0, 5).map((m: Message) => `${m.id}-${m.isRead}`).join(",");
+    return `${queryKey}|${firstFive}|${emailData.totalCount}`;
+  }, [emailData?.messages, emailData?.totalCount, queryKey]);
 
-        // Otherwise, append avoiding duplicates
-        const newMessages = data.messages.filter(
-          msg => !prev.some(p => p.id === msg.id)
+  const [lastSyncKey, setLastSyncKey] = useState<string | null>(null);
+
+  // 3. Reset logic (Adjustment during render)
+  const [lastQueryKey, setLastQueryKey] = useState(queryKey);
+  if (queryKey !== lastQueryKey) {
+    setLastQueryKey(queryKey);
+    setSkip(0);
+    setAllMessages([]);
+    setLastSyncKey(null);
+    // Note: Can't touch ref here, will handle in Sync Effect
+  }
+
+  // 4. Data Sync: Merge incoming pages without resetting scroll (Adjustment during render)
+  if (emailData && currentSyncKey !== lastSyncKey) {
+    setLastSyncKey(currentSyncKey);
+    const data = emailData as ListMessagesResponse;
+    
+    if (data.messages) {
+      setAllMessages(prev => {
+        if (skip === 0) return data.messages;
+
+        const existingIds = new Set(prev.map(m => m.id));
+        const uniqueIncoming = data.messages.filter(m => !existingIds.has(m.id));
+        
+        if (uniqueIncoming.length === 0) return prev;
+
+        const merged = [...prev, ...uniqueIncoming];
+        return merged.sort((a, b) => 
+          new Date(b.receivedDateTime).getTime() - new Date(a.receivedDateTime).getTime()
         );
-        return [...prev, ...newMessages];
       });
     }
   }
 
+  // Mutations
   const [markAsRead, { isLoading: isMarkingRead }] = useMarkEmailAsReadMutation();
   const [markAsUnread, { isLoading: isMarkingUnread }] = useMarkAsUnreadMutation();
-  
   const isUpdatingStatus = isMarkingRead || isMarkingUnread;
 
   //  Handle read/unread toggle
   const handleToggleReadStatus = useCallback(async (e: React.MouseEvent, email: Message) => {
     e.stopPropagation();
-    
     if (!isMountedRef.current || isUpdatingStatus) return;
     
     try {
@@ -127,87 +140,93 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
     }
   }, [markAsRead, markAsUnread, isUpdatingStatus]);
 
-  //  Intersection Observer with proper cleanup
+  //  Intersection Observer for Pagination
   const lastEmailElementRef = useCallback(
     (node: HTMLDivElement | null) => {
-      // Cleanup previous observer
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-      
-      // Don't observe while loading
+      if (observerRef.current) observerRef.current.disconnect();
       if (isLoading || isFetching) return;
       
-      // Create new observer
       observerRef.current = new IntersectionObserver((entries) => {
         const data = emailData as ListMessagesResponse | undefined;
-        
         if (entries[0].isIntersecting && data?.nextLink && isMountedRef.current) {
           setSkip(prev => prev + top);
         }
       });
       
-      // Observe the node
-      if (node) {
-        observerRef.current.observe(node);
-      }
+      if (node) observerRef.current.observe(node);
     },
-    [isLoading, isFetching, emailData]
+    [isLoading, isFetching, emailData, top]
   );
 
-  //  Update URL parameters
+  const { socket, isConnected } = useSocketContext();
+
+  // Socket Listener for Real-Time Arrival (Hybrid Upsert)
+  useEffect(() => {
+    if (!socket || !isConnected || isSentItems) return;
+
+    const handleNewEmail = (event: EmailNewEvent) => {
+      const newMessage: Message = {
+        id: event?.messageId, // Correct field from socket-types
+        conversationId: event?.conversationId,
+        subject: event?.subject,
+        from: {
+          email: event?.from.emailAddress.address,
+          name: event?.from.emailAddress.name || event?.from.emailAddress.address,
+        },
+        bodyPreview: event?.bodyPreview || "", 
+        isRead: event?.isRead || false,
+        receivedDateTime: event?.receivedDateTime,
+      };
+
+      setAllMessages((prev) => {
+        if (prev.some(m => m.id === newMessage.id)) return prev;
+        const updated = [newMessage, ...prev];
+        return updated.sort((a, b) => 
+          new Date(b.receivedDateTime).getTime() - new Date(a.receivedDateTime).getTime()
+        );
+      });
+    };
+
+    socket.on('email:new', handleNewEmail);
+    return () => {
+      socket.off('email:new', handleNewEmail);
+    };
+  }, [socket, isConnected, isSentItems]);
+
+  // URL Updates
   const updateUrl = useCallback((name: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (value && value !== "All") {
-      params.set(name, value);
-    } else {
-      params.delete(name);
-    }
+    if (value && value !== "All") params.set(name, value);
+    else params.delete(name);
     router.push(`${pathname}?${params.toString()}`);
   }, [searchParams, pathname, router]);
 
-  //  Handle email click
+  // Navigation
   const handleEmailClick = useCallback(async (email: Message) => {
     const basePath = isSentItems ? "/sentitems" : "/inbox";
     router.push(`${basePath}/${email.conversationId}`);
-    
-    // Automatically mark as read if it's currently unread (only for inbox)
     if (!isSentItems && !email.isRead) {
-      try {
-        await markAsRead(email.id).unwrap();
-      } catch (err) {
-        console.error("Failed to mark email as read on click:", err);
-      }
+      try { await markAsRead(email.id).unwrap(); }
+      catch (err) { console.error("Failed to mark email as read:", err); }
     }
   }, [router, markAsRead, isSentItems]);
 
-  //  Format time helper
+  // Format Time
   const formatTime = useCallback((dateTime: string) => {
     const date = new Date(dateTime);
     const now = new Date();
-    
     if (date.toDateString() === now.toDateString()) {
-      return date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      });
+      return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
     }
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }, []);
 
-  //  Cleanup on unmount
+  // Lifecycle
   useEffect(() => {
     isMountedRef.current = true;
-    
     return () => {
       isMountedRef.current = false;
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
+      if (observerRef.current) observerRef.current.disconnect();
     };
   }, []);
 

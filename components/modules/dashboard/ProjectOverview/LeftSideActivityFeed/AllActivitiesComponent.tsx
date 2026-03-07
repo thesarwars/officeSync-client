@@ -22,15 +22,35 @@ import ActivityFeedList from "./components/ActivityFeedList";
 import ActivityUpdateInput from "./components/ActivityUpdateInput";
 import { ProjectUpdate, TimelineEvent, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { useProjectRefreshSignal, useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 
 
 const AllActivitiesComponent = () => {
-  // console.log("Rendered-AllActivitiesComponent")
   const params = useParams();
   const projectId = params?.id as string;
+  const refreshSignal = useProjectRefreshSignal();
+  const { triggerRefresh } = useProjectActions();
 
+  const handleGlobalRefresh = useCallback(() => {
+    triggerRefresh();
+  }, [triggerRefresh]);
+
+  return (
+    <AllActivitiesContent 
+      key={`${projectId}-${refreshSignal}`}
+      projectId={projectId}
+      onGlobalRefresh={handleGlobalRefresh}
+    />
+  );
+};
+
+interface ContentProps {
+  projectId: string;
+  onGlobalRefresh: () => void;
+}
+
+const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
   // Form State
   const [initialText, setInitialText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -64,6 +84,7 @@ const AllActivitiesComponent = () => {
   const [allEvents, setAllEvents] = useState<TimelineEvent[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [prevTimelineData, setPrevTimelineData] = useState<any>(null);
+  const [isResetting, setIsResetting] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
@@ -73,7 +94,9 @@ const AllActivitiesComponent = () => {
   const { data: timelineData, isLoading: isLoadingTimeline, error: timelineError, refetch: refetchTimeline } = useGetProjectTimelineQuery({ 
     id: projectId, 
     page, 
-    limit: 10 
+    limit: 20 
+  }, {
+    refetchOnMountOrArgChange: true,
   });
   const { data: tasksData, isLoading: isLoadingTasks } = useGetAllTasksQuery({ projectId });
   
@@ -110,9 +133,14 @@ const AllActivitiesComponent = () => {
     if (page === 1) {
       // First page: replace all events
       setAllEvents(newEvents);
+      setIsResetting(false);
     } else {
-      // Subsequent pages: append new events
-      setAllEvents(prev => [...prev, ...newEvents]);
+      // Subsequent pages: append new events with deduplication
+      setAllEvents(prev => {
+        const existingIds = new Set(prev.map(e => e.id));
+        const uniqueNewEvents = newEvents.filter((e: TimelineEvent) => !existingIds.has(e.id));
+        return [...prev, ...uniqueNewEvents];
+      });
     }
     
     // Update hasMore based on meta info
@@ -130,13 +158,10 @@ const AllActivitiesComponent = () => {
     setSelectedUpdateType(atRiskType.id);
   }
 
-  const handleRefresh = useCallback(() => {
-    setPage(1);
-    setAllEvents([]);
-    setHasMore(false);
-    setPrevTimelineData(null);
-    refetchTimeline();
-  }, [refetchTimeline]);
+  const handleGlobalRefresh = useCallback(() => {
+    // With the key pattern, we just need to notify the parent to update the refreshSignal
+    onGlobalRefresh();
+  }, [onGlobalRefresh]);
 
   const resetForm = useCallback(() => {
     setInitialText("");
@@ -218,7 +243,7 @@ const AllActivitiesComponent = () => {
         toast.success(isEditing ? "Project update updated successfully!" : "Project update posted successfully!");
         
         resetForm();
-        handleRefresh();
+        handleGlobalRefresh();
         return true;
     } catch (error: any) {
         const errorMessage = error?.data?.message || "Failed to process update.";
@@ -238,7 +263,7 @@ const AllActivitiesComponent = () => {
     deleteFile, 
     uploadFile, 
     resetForm, 
-    handleRefresh
+    handleGlobalRefresh
   ]);
 
   const handleFileUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -270,12 +295,12 @@ const AllActivitiesComponent = () => {
         }
         toast.success(`${deleteConfig.type} deleted successfully`);
         setDeleteConfig({ isOpen: false, type: null, id: null });
-        handleRefresh();
+        handleGlobalRefresh();
     } catch (err) {
         toast.error(`Failed to delete ${deleteConfig.type}`);
         console.error(err);
     }
-  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleRefresh]);
+  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleGlobalRefresh]);
 
   const handleEditUpdate = useCallback((update: ProjectUpdate) => {
     setInitialText(update.body);
@@ -343,8 +368,10 @@ const AllActivitiesComponent = () => {
   }, []);
 
   const handleLoadMore = useCallback(() => {
-    setPage(prev => prev + 1);
-  }, []);
+    if (!isResetting) {
+      setPage(prev => prev + 1);
+    }
+  }, [isResetting]);
 
   // Infinite scroll hook
   const { observerRef, isLoadingMore } = useInfiniteScroll({
@@ -353,13 +380,7 @@ const AllActivitiesComponent = () => {
     isLoading: isLoadingTimeline,
   });
 
-  // Listen for global refresh signals from other components (modals, drawers)
-  const refreshSignal = useRefreshSignalExternal();
-  React.useEffect(() => {
-    if (refreshSignal > 0) {
-      handleRefresh();
-    }
-  }, [refreshSignal, handleRefresh]);
+  // Removed refreshSignal useEffect as it's now handled by the key prop pattern
 
   return (
     <div className="flex flex-col h-full w-full">
@@ -373,7 +394,7 @@ const AllActivitiesComponent = () => {
 
           <ActivityFeedList
             events={allEvents}
-            isLoading={isLoadingTimeline && page === 1}
+            isLoading={(isLoadingTimeline && page === 1) || isResetting}
             error={timelineError as any}
             onRetry={refetchTimeline}
             onEditUpdate={handleEditUpdate}

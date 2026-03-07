@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { ChatParticipant } from "@/types/chatType/chatType";
@@ -60,8 +60,8 @@ export const ChatWindow = ({
     } = useChatActions(chatId, currentUser?.id || "");
 
     const [markAllAsReadMutation] = useMarkAllMessagesAsReadMutation();
-    const lastReadMessageIdRef = React.useRef<string | null>(null);
-    const initialMarkedRef = React.useRef<string | null>(null);
+    const lastReadMessageIdRef = useRef<string | null>(null);
+    const initialMarkedRef = useRef<string | null>(null);
 
     // Initial Mark All as Read API call on mount
     useEffect(() => {

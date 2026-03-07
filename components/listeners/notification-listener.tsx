@@ -78,6 +78,7 @@ export function NotificationListener() {
       // Deduplication: Chat synchronization is handled by ChatListener via chat events.
       // NotificationListener only handles global UI alerts (toasts/sounds).
       if (type === 'chat_message') {
+        console.log('chat message payload from notification listener', notification.payload);
         const chatName = notification.payload?.chatName || 'New Message';
         const preview = notification.payload?.preview || 'You received a new message';
         const chatId = notification.payload?.chatId;
@@ -86,15 +87,11 @@ export function NotificationListener() {
         
         if (chatId) {
           dispatch(chatApi.util.invalidateTags([
-            { type: 'Chat', id: chatId },
-            { type: 'ChatMessages', id: chatId },
-            'ChatList'
+            { type: 'ChatMessages', id: chatId }
           ]));
         } else {
-          dispatch(chatApi.util.invalidateTags(['Chat', 'ChatList']));
+          // No generic Chat invalidation here to prevent list refreshes
         }
-        // Always invalidate unread count on chat message notification
-        dispatch(chatApi.util.invalidateTags(['UnreadCount']));
       }
 
       // if (type && type.startsWith('project')) {

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Task } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation, useGetSubTasksQuery, useCreateTaskMutation } from "@/lib/api/tasksApi";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 import SubtaskSection from "./SubtaskSection";
 import CreateSubtaskForm from "./CreateSubtaskForm";
@@ -20,6 +21,7 @@ const AllTaskActivitiesComponent = ({ task }: AllTaskActivitiesComponentProps) =
   const [showCreateForm, setShowCreateForm] = useState(false);
 
   // Mutations and queries
+  const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
   const [updateTask, { isLoading: isUpdating }] = useUpdateTaskMutation();
   const { data: subtasksResponse, isLoading: isLoadingSubtasks, error: subtasksError } = useGetSubTasksQuery(task.id);
   const [createTask, { isLoading: isCreatingSubtask }] = useCreateTaskMutation();
@@ -75,6 +77,10 @@ const AllTaskActivitiesComponent = ({ task }: AllTaskActivitiesComponentProps) =
         projectId: task?.project?.id || null,
         parentTaskId: task?.id || null,
       }).unwrap();
+
+      if (task?.project?.id) {
+        triggerProjectRefresh();
+      }
 
       toast.success("Subtask created successfully");
       setShowCreateForm(false);

@@ -52,7 +52,7 @@ const DrawerTaskFormFields = ({
                         className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
                     >
                         {!isHtmlEmpty(taskSummary) ? (
-                            <SafeHtml html={taskSummary} className="text-xs text-gray-500" />
+                            <SafeHtml html={taskSummary} className="text-xs text-gray-500" isTruncated={true} limit={150} />
                         ) : (
                             "Write a task short summary"
                         )}

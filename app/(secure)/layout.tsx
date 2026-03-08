@@ -7,6 +7,10 @@ import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/Bo
 import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
 import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
 import CreateProjectDrawer from "@/components/modules/dashboard/allProjects/CreateProjectDrawer";
+import CreateTaskDrawer from "@/components/shared/TaskModal/CreateTaskDrawerWithAllFields";
+import CreateTaskWithAllFieldsModal from "@/components/shared/TaskModal/CreateTaskWithAllFieldsModal";
+import CreateTeamModal from "@/components/modules/dashboard/settings/Teams/CreateTeamModal";
+import MemberModal from "@/components/modules/dashboard/settings/Members/MemberModal";
 import React, { useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
@@ -44,6 +48,21 @@ export default function DashboardLayout({
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
+  const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
+  const [isCreateTaskFewFieldsOpen, setIsCreateTaskFewFieldsOpen] = useState(false);
+  const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
+  const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
+
+  const onOpenQuickTask = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    setIsCreateTaskFewFieldsOpen(true);
+  };
+
+  const onOpenQuickTaskDrawer = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    setIsCreateTaskOpen(true);
+  };
 
   const { data: projectsResponse, isLoading, isError } = useGetAllProjectsQuery({
     limit: 3,
@@ -74,6 +93,10 @@ export default function DashboardLayout({
                   isLoading={isLoading}
                   isError={isError}
                   onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                  onOpenCreateTask={() => setIsCreateTaskFewFieldsOpen(true)}
+                  onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
+                  onOpenMemberModal={() => setIsMemberModalOpen(true)}
+                  onOpenQuickTask={onOpenQuickTask}
                 />
               </div>
 
@@ -104,6 +127,10 @@ export default function DashboardLayout({
                   isLoading={isLoading}
                   isError={isError}
                   pathname={pathname}
+                  onOpenCreateTask={() => setIsCreateTaskOpen(true)}
+                  onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
+                  onOpenMemberModal={() => setIsMemberModalOpen(true)}
+                  onOpenQuickTask={onOpenQuickTaskDrawer}
                 />
 
                 {/* Main Content */}
@@ -116,13 +143,46 @@ export default function DashboardLayout({
                 <BottomNavigation />
               </div>
 
-              {/* Create Project Drawer */}
+               {/* Create Project Drawer */}
               {isCreateProjectOpen && (
                 <CreateProjectDrawer
                   isOpen={isCreateProjectOpen}
                   onClose={() => setIsCreateProjectOpen(false)}
                 />
               )}
+
+              {/* Create Task Drawer */}
+              {/* Create Task Drawer */}
+              <CreateTaskDrawer
+                isOpen={isCreateTaskOpen}
+                onClose={() => {
+                  setIsCreateTaskOpen(false);
+                  setSelectedProjectId(undefined);
+                }}
+                projectId={selectedProjectId}
+              />
+
+              {/* Create New Task Modal With all Fields */}
+              <CreateTaskWithAllFieldsModal
+                isOpen={isCreateTaskFewFieldsOpen}
+                onClose={() => {
+                  setIsCreateTaskFewFieldsOpen(false);
+                  setSelectedProjectId(undefined);
+                }}
+                projectId={selectedProjectId}
+              />
+
+              {/* Create Team Modal */}
+              <CreateTeamModal
+                isOpen={isCreateTeamOpen}
+                onClose={() => setIsCreateTeamOpen(false)}
+              />
+
+              {/* Member Modal */}
+              <MemberModal
+                isOpen={isMemberModalOpen}
+                onClose={() => setIsMemberModalOpen(false)}
+              />
 
               {/* WebSocket Listeners */}
               <NotificationListener />

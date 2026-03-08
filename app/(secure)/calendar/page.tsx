@@ -3,7 +3,7 @@ import CalendarComponent from "@/components/modules/calendar/CalendarComponent";
 
 const CalendarPage = () => {
   return (
-    <div className="h-screen overflow-hidden  md:pt-0 pt-20">
+    <div >
       <CalendarComponent />
     </div>
   );

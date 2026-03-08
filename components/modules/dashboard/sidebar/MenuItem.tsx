@@ -11,6 +11,7 @@ interface MenuItemProps {
     isActive: boolean;
     isCollapsed?: boolean;
     onClick?: () => void;
+    onPlusClick?: () => void;
 }
 
 const MenuItem = ({
@@ -21,11 +22,12 @@ const MenuItem = ({
     isActive,
     isCollapsed = false,
     onClick,
+    onPlusClick,
 }: MenuItemProps) => {
     const content = (
         <div
             className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between"
-                } h-12 px-3 cursor-pointer rounded-lg transition-colors ${isActive
+                } h-12 px-3 cursor-pointer rounded-lg transition-colors group ${isActive
                     ? "bg-blue-50 text-blue-600"
                     : "hover:bg-gray-50 hover:text-gray-700 text-gray-500"
                 }`}
@@ -45,8 +47,17 @@ const MenuItem = ({
                 {!isCollapsed && <span className="text-base">{label}</span>}
             </div>
             {hasPlus && !isCollapsed && (
-                <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
-                    <span className="text-lg">+</span>
+                <div 
+                    className="w-6 h-6 flex items-center justify-end text-gray-400 hover:text-gray-700 transition-colors"
+                    onClick={(e) => {
+                        if (onPlusClick) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onPlusClick();
+                        }
+                    }}
+                >
+                    <span className="text-xl leading-none">+</span>
                 </div>
             )}
         </div>

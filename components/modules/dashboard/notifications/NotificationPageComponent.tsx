@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/lib/store";
+
 import { 
     useGetNotificationsQuery, 
     useMarkAllAsReadMutation,
@@ -21,6 +24,11 @@ const NotificationPageComponent = () => {
     const [lastAllData, setLastAllData] = useState<unknown>(null);
     const limit = 10;
 
+    // Watch for new notifications pushed via socket (from notification-listener.tsx)
+    // When the version bumps, reset to page 1 so the new notification is fetched and shown.
+    const notificationVersion = useSelector((state: RootState) => state.notificationVersion.version);
+    const [prevNotificationVersion, setPrevNotificationVersion] = useState(notificationVersion);
+
     // Queries
     const { data: allData, isLoading: allLoading, isFetching: allFetching, isError: allError } = 
         useGetNotificationsQuery({ page, limit }, { skip: activeTab !== "all" });
@@ -39,6 +47,17 @@ const NotificationPageComponent = () => {
         if (activeTab === "all") {
             setAllNotifications([]);
             setPage(1);
+            setLastAllData(null);
+        }
+    }
+
+    // Reset to page 1 during render when a new notification arrives via socket
+    // This ensures the new item (newest-first on page 1) is always fetched.
+    if (notificationVersion !== prevNotificationVersion) {
+        setPrevNotificationVersion(notificationVersion);
+        if (activeTab === "all") {
+            setPage(1);
+            setAllNotifications([]);
             setLastAllData(null);
         }
     }

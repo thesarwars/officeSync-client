@@ -12,14 +12,21 @@ import { ReminderStatus } from "@/types/reminderTypes";
 interface RemainderModalProps {
     isOpen: boolean;
     onClose: () => void;
+    onCreateModalChange?: (isOpen: boolean) => void;
 }
 
-const RemainderModal: React.FC<RemainderModalProps> = ({
+const RemainderModal = ({
     isOpen,
     onClose,
-}) => {
+    onCreateModalChange,
+}: RemainderModalProps) => {
     const [activeTab, setActiveTab] = useState<"todo" | "done">("todo");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+    const handleSetCreateModal = (value: boolean) => {
+        setIsCreateModalOpen(value);
+        onCreateModalChange?.(value);
+    };
 
     const statusMap: Record<string, ReminderStatus> = {
         todo: "scheduled",
@@ -37,7 +44,7 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
             {/* Overlay */}
             <div
                 className="fixed inset-0 z-40"
-                onClick={onClose}
+                onClick={() => { if (!isCreateModalOpen) onClose(); }}
             />
 
             {/* Modal */}
@@ -108,7 +115,7 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
                         </button>
                     </Link>
                     <button
-                        onClick={() => setIsCreateModalOpen(true)}
+                        onClick={() => handleSetCreateModal(true)}
                         className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center gap-2 transition-colors"
                     >
                         <span className="text-lg">+</span>
@@ -120,7 +127,7 @@ const RemainderModal: React.FC<RemainderModalProps> = ({
             {/* Create Reminder Modal */}
             <CreateRemainderModal
                 isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
+                onClose={() => handleSetCreateModal(false)}
             />
         </>
     );

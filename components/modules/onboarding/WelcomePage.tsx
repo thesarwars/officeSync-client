@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { removeTeamId } from "@/lib/slice/onboardingSlice";
+import Cookies from "js-cookie";
 import Image from "next/image";
 import logo from "@/public/assets/auth/brandLogo.png";
-// import backIcon from "@/public/assets/onboarding/back.png";
+import { MdKeyboardBackspace } from "react-icons/md";
 import pipelineIcon from "@/public/assets/onboarding/pipeline.png";
 import chromeIcon from "@/public/assets/onboarding/chrome.png";
 import enhanceIcon from "@/public/assets/onboarding/enhance.png";
@@ -63,7 +64,18 @@ const features = [
 const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   const onStart = async () => {
     setIsLoading(true);
@@ -77,37 +89,46 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
       }
 
       if (res?.data?.success || res?.success) {
+        // Set onboarding completion cookie for 30 days
+        Cookies.set("onboarding_finished", "true", { expires: 30, path: "/" });
+        
         dispatch(removeTeamId());
-        toast.success("Welcome aboard! Trial started.");
-      setTimeout(() => {
-          router.push("/"); 
+        setIsRedirecting(true);
+        
+        timeoutRef.current = setTimeout(() => {
+          toast.success("Welcome aboard! Trial started.");
+          router.push("/");
         }, 1500);
+        // We do NOT call setIsLoading(false) here to keep the button disabled
+        return;
       } else {
         toast.error(res?.message || "Failed to start trial.");
+        setIsLoading(false);
+        setIsRedirecting(false);
       }
     } catch (error: any) {
       console.error("Start trial error:", error);
       toast.error(error.message || "Failed to start trial.");
-    } finally {
       setIsLoading(false);
+      setIsRedirecting(false);
     }
   };
 
-  // const onBack = () => {
-  //   router.back();
-  // };
+  const onBack = () => {
+    router.back();
+  };
 
   return (
     <div className="flex flex-col md:flex-row justify-center gap-0 w-full max-w-[1200px] mx-auto px-0 md:px-6">
       <div className="w-full md:w-[462px] bg-white rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none md:border md:border-gray-200 border-none p-4 sm:p-8 md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none flex flex-col justify-between min-h-[410px] md:min-h-[600px]">
         <div>
-          {/* <button
+          <button
             onClick={onBack}
             aria-label="Go back"
             className="mb-4 sm:mb-6 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
           >
-            <Image src={backIcon} alt="Back" width={20} height={20} />
-          </button> */}
+            <MdKeyboardBackspace size={24} className="text-gray-600" />
+          </button>
 
           <div className="flex flex-col items-center text-center">
             <Image
@@ -134,7 +155,7 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
             disabled={isLoading}
             className="w-full h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Starting..." : "Start Free Trial"}
+              {isRedirecting ? "Redirecting..." : isLoading ? "Starting..." : "Start Free Trial"}
           </button>
           <div className="flex justify-center">
             <StepIndicator currentStep={3} totalSteps={4} />

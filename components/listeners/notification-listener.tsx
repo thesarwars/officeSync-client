@@ -5,6 +5,7 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
 import { notificationApi } from '@/lib/api/notificationApi';
+import { bumpNotificationVersion } from '@/lib/slice/notificationVersionSlice';
 import type { Notification } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
 import { chatApi } from '@/lib/api/chatApi';
@@ -110,7 +111,9 @@ export function NotificationListener() {
       //   ]));
       // }
 
-      // Always invalidate notification list
+      // Always invalidate notification list AND bump version so
+      // NotificationPageComponent resets to page=1 to show the new notification.
+      dispatch(bumpNotificationVersion());
       dispatch(notificationApi.util.invalidateTags(['Notification']));
     });
 

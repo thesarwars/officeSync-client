@@ -12,12 +12,7 @@ import {
   TaskList,
 } from "@tiptap/extension-list";
 
-import {
-  ProfileImageUpload,
-  ProfileFormFields,
-  EmailSignatureEditor,
-  ProfileActionButtons,
-} from "@/components/modules/dashboard/settings/Profile";
+
 
 import {
   profileUpdateSchema,
@@ -25,6 +20,10 @@ import {
 } from "@/schemas/profileUpdateSchema";
 
 import { useUpdateProfileSettingsMutation, useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
+import { ProfileImageUpload } from "./ProfileImageUpload";
+import { ProfileFormFields } from "./ProfileFormFields";
+import { EmailSignatureEditor } from "./EmailSignatureEditor";
+import { ProfileActionButtons } from "./ProfileActionButtons";
 
 const ProfileComponent = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);

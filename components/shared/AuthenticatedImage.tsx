@@ -73,7 +73,7 @@ const AuthenticatedImage = ({
       height={!fill ? height : undefined}
       className={className}
       onClick={onClick}
-      unoptimized
+      // unoptimized
     />
   );
 };

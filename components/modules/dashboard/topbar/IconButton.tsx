@@ -48,6 +48,7 @@ export const IconButton = ({
           alt="Profile"
           width={isProfile ? 40 : 32}
           height={isProfile ? 40 : 32}
+         
           className={`${isProfile ? "w-10 h-10" : "w-8 h-8"} rounded-full object-cover`}
         />
       ) : IconComponent ? (

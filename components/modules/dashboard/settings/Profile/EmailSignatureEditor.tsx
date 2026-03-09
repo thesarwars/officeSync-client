@@ -31,9 +31,9 @@ const ToolbarButton = ({
   </button>
 );
 
-export const EmailSignatureEditor: React.FC<EmailSignatureEditorProps> = ({
+export const EmailSignatureEditor = ({
   editor,
-}) => {
+}: EmailSignatureEditorProps) => {
   const [isBlockTypeOpen, setIsBlockTypeOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

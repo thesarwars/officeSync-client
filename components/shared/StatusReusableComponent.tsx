@@ -28,7 +28,7 @@ interface StatusReusableComponentProps {
   refetch?: () => Promise<unknown>;
 }
 
-const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
+const StatusReusableComponent = ({
   title,
   initialStatuses,
   onCreate,
@@ -44,7 +44,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   type = 'color',
   iconOptions = [],
   refetch,
-}) => {
+}: StatusReusableComponentProps) => {
   const [statuses, setStatuses] = useState<Status[]>(initialStatuses);
   const [lockedIds, setLockedIds] = useState<Set<string | number>>(new Set());
   const [hasChanges, setHasChanges] = useState(false);
@@ -227,7 +227,7 @@ const StatusReusableComponent: React.FC<StatusReusableComponentProps> = ({
   );
 
   const renderStatusItem = (status: Status) => (
-    <div key={status.id} className={lockedIds.has(status.id) ? "opacity-50 pointer-events-none cursor-not-allowed w-full" : "w-full"}>
+    <div key={status?.id} className={lockedIds.has(status?.id) ? "opacity-50 pointer-events-none cursor-not-allowed w-full" : "w-full"}>
       <StatusItem
         status={status}
         isEditing={editingStatusId === status?.id}

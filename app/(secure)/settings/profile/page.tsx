@@ -1,8 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import MobileBackButton from "@/components/modules/dashboard/settings/MobileBackButton";
-import ProfileComponent from "@/components/modules/dashboard/settings/Profile/ProfileComponent";
+import ProfileSkeleton from "@/components/modules/dashboard/settings/Profile/ProfileSkeleton";
 import { Suspense } from "react";
+
+
+
+const ProfileComponent = dynamic(
+  () => import("@/components/modules/dashboard/settings/Profile/ProfileComponent"),
+  { ssr: false }
+);
 
 const ProfilePage = () => {
   return (
@@ -15,11 +23,10 @@ const ProfilePage = () => {
 
 const ProfilePageWithSuspense = () => {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<ProfileSkeleton />}>
       <ProfilePage />
     </Suspense>
   );
 };
 
 export default ProfilePageWithSuspense;
-

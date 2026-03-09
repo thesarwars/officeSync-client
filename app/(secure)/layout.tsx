@@ -49,14 +49,14 @@ export default function DashboardLayout({
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
-  const [isCreateTaskFewFieldsOpen, setIsCreateTaskFewFieldsOpen] = useState(false);
+  const [isCreateTaskAllFieldsOpen, setIsCreateTaskAllFieldsOpen] = useState(false);
   const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
 
   const onOpenQuickTask = (projectId: string) => {
     setSelectedProjectId(projectId);
-    setIsCreateTaskFewFieldsOpen(true);
+    setIsCreateTaskAllFieldsOpen(true);
   };
 
   const onOpenQuickTaskDrawer = (projectId: string) => {
@@ -93,7 +93,7 @@ export default function DashboardLayout({
                   isLoading={isLoading}
                   isError={isError}
                   onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-                  onOpenCreateTask={() => setIsCreateTaskFewFieldsOpen(true)}
+                  onOpenCreateTask={() => setIsCreateTaskAllFieldsOpen(true)}
                   onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
                   onOpenMemberModal={() => setIsMemberModalOpen(true)}
                   onOpenQuickTask={onOpenQuickTask}
@@ -164,9 +164,9 @@ export default function DashboardLayout({
 
               {/* Create New Task Modal With all Fields */}
               <CreateTaskWithAllFieldsModal
-                isOpen={isCreateTaskFewFieldsOpen}
+                isOpen={isCreateTaskAllFieldsOpen}
                 onClose={() => {
-                  setIsCreateTaskFewFieldsOpen(false);
+                  setIsCreateTaskAllFieldsOpen(false);
                   setSelectedProjectId(undefined);
                 }}
                 projectId={selectedProjectId}

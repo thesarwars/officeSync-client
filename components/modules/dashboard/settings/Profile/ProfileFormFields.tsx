@@ -13,14 +13,14 @@ interface ProfileFormFieldsProps {
   disabled?: boolean;
 }
 
-export const ProfileFormFields: React.FC<ProfileFormFieldsProps> = ({
+export const ProfileFormFields = ({
   register,
   errors,
   setValue,
   selectedTimezone,
   setSelectedTimezone,
   disabled = false,
-}) => {
+}: ProfileFormFieldsProps) => {
   return (
     <>
       {/* Full Name Field */}

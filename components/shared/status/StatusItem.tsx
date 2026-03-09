@@ -1,6 +1,5 @@
 import React from "react";
-import { BsThreeDotsVertical } from "react-icons/bs";
-import { MdOutlineDelete } from "react-icons/md";
+import { LuTrash2, LuPencil } from "react-icons/lu";
 import { FaCheck, FaXmark } from "react-icons/fa6";
 import { Status, IconOption } from "./types";
 import ColorDropdown from "./ColorDropdown";
@@ -26,7 +25,7 @@ interface StatusItemProps {
   isLoading?: boolean;
 }
 
-const StatusItem: React.FC<StatusItemProps> = ({
+const StatusItem = ({
   status,
   isEditing,
   editingName,
@@ -44,7 +43,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
   type = "color",
   iconOptions = [],
   isLoading = false,
-}) => {
+}: StatusItemProps) => {
   const renderStatusIndicator = () => {
     if (type === "icon" && status.icon) {
       const iconOption = iconOptions.find((opt) => opt.value === status.icon);
@@ -66,6 +65,8 @@ const StatusItem: React.FC<StatusItemProps> = ({
     );
   };
 
+  const colorButtonRef = React.useRef<HTMLButtonElement>(null);
+
   const renderEditingIndicator = () => {
     if (type === "icon" && editingIcon) {
       const iconOption = iconOptions.find((opt) => opt.value === editingIcon);
@@ -84,6 +85,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
     const isHexColor = editingColor?.startsWith("#");
     return (
       <button
+        ref={colorButtonRef}
         onClick={onToggleDropdown}
         className={`w-6 h-6 rounded-full ${!isHexColor ? (editingColor || "#D1D5DB") : ""}`}
         style={isHexColor ? { backgroundColor: editingColor } : {}}
@@ -101,6 +103,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
               isOpen={editDropdownOpen}
               onColorSelect={onColorChange || (() => { })}
               onClose={onToggleDropdown}
+              buttonRef={colorButtonRef}
             />
           ) : (
             <IconDropdown
@@ -137,6 +140,13 @@ const StatusItem: React.FC<StatusItemProps> = ({
         {isEditing ? (
           <>
             <button
+              onClick={onCancelEdit}
+              disabled={isLoading}
+              className="text-red-500 hover:text-red-700 disabled:text-gray-300"
+            >
+              <FaXmark size={16} />
+            </button>
+            <button
               onClick={onSaveEdit}
               disabled={isLoading || !editingName.trim()}
               className="text-green-600 hover:text-green-700 disabled:text-gray-400"
@@ -147,13 +157,7 @@ const StatusItem: React.FC<StatusItemProps> = ({
                 <FaCheck size={16} />
               )}
             </button>
-            <button
-              onClick={onCancelEdit}
-              disabled={isLoading}
-              className="text-red-500 hover:text-red-700 disabled:text-gray-300"
-            >
-              <FaXmark size={16} />
-            </button>
+          
           </>
         ) : isLoading ? (
           <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0" />
@@ -161,15 +165,15 @@ const StatusItem: React.FC<StatusItemProps> = ({
           <>
             <button
               onClick={() => onEdit(status)}
-              className="text-gray-500 hover:text-gray-700 transition-colors"
+              className="text-green-500 hover:text-green-700 transition-colors"
             >
-              <BsThreeDotsVertical size={16} />
+              <LuPencil size={16} />
             </button>
             <button
               onClick={() => onDelete(status?.id)}
               className="text-red-500 hover:text-red-700 transition-colors"
             >
-              <MdOutlineDelete size={20} />
+              <LuTrash2 size={20}  />
             </button>
           </>
         )}

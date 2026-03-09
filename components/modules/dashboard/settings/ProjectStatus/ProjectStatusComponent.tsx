@@ -39,7 +39,7 @@ const ProjectStatusComponent: React.FC = () => {
 
     const handleDelete = async (id: string | number) => {
         try {
-            await deleteProjectStatus(id).unwrap();
+           await deleteProjectStatus(id).unwrap();
             toast.success("Project status deleted successfully");
         } catch (error) {
             toast.error("Failed to delete project status");

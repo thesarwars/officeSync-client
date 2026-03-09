@@ -21,7 +21,7 @@ interface NewStatusInputProps {
   iconOptions?: IconOption[];
 }
 
-const NewStatusInput: React.FC<NewStatusInputProps> = ({
+const NewStatusInput = ({
   newStatusName,
   selectedColor,
   selectedIcon,
@@ -35,7 +35,9 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
   isLoading = false,
   type = 'color',
   iconOptions = [],
-}) => {
+}: NewStatusInputProps) => {
+  const colorButtonRef = React.useRef<HTMLButtonElement>(null);
+
   const renderIndicator = () => {
     if (type === 'icon' && selectedIcon) {
       const iconOption = iconOptions.find(opt => opt.value === selectedIcon);
@@ -54,6 +56,7 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
     const isHexColor = selectedColor?.startsWith("#");
     return (
       <button
+        ref={colorButtonRef}
         onClick={onToggleDropdown}
         className={`w-6 h-6 rounded-full ${!isHexColor ? (selectedColor || "#D1D5DB") : ""}`}
         style={isHexColor ? { backgroundColor: selectedColor } : {}}
@@ -74,6 +77,7 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
               isOpen={isDropdownOpen}
               onColorSelect={onColorChange!}
               onClose={onToggleDropdown}
+              buttonRef={colorButtonRef}
             />
           ) : (
             <IconDropdown
@@ -101,7 +105,15 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+     
         <button
+          onClick={onCancel}
+          disabled={isLoading}
+          className="text-red-500 hover:text-red-700 disabled:text-gray-300"
+        >
+          <FaXmark size={16} />
+        </button>
+           <button
           onClick={onSave}
           disabled={!newStatusName.trim() || isLoading}
           className="text-green-600 hover:text-green-700 disabled:text-gray-400"
@@ -111,13 +123,6 @@ const NewStatusInput: React.FC<NewStatusInputProps> = ({
           ) : (
             <FaCheck size={16} />
           )}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={isLoading}
-          className="text-red-500 hover:text-red-700 disabled:text-gray-300"
-        >
-          <FaXmark size={16} />
         </button>
       </div>
     </div>

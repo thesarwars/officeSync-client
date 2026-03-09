@@ -40,7 +40,7 @@ const FilePreviewModal = ({ fileId, onClose }: FilePreviewModalProps) => {
 
     return createPortal(
         <div 
-            className="fixed inset-0 z-[10000] bg-black/90 flex flex-col animate-in fade-in duration-200"
+            className="fixed inset-0 z-10000 bg-black/90 flex flex-col animate-in fade-in duration-200"
             onClick={onClose}
         >
             <div className="flex items-center justify-between p-4 text-white">
@@ -90,7 +90,7 @@ const FilePreviewModal = ({ fileId, onClose }: FilePreviewModalProps) => {
                                 fill
                                 className="object-contain shadow-2xl rounded-lg"
                                 priority
-                                unoptimized
+                               
                             />
                         </div>
                     ) : isVideo && objectUrl ? (

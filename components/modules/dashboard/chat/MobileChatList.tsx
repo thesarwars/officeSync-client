@@ -262,7 +262,7 @@ export const MobileChatList = () => {
 
         socket.on('chat:message:new', handleNewMessage);
         socket.on('notification:new', handleNotification);
-        socket.on('chat:read-all', handleReadEvent);
+        // socket.on('chat:read-all', handleReadEvent);
         socket.on('chat:read-receipt', handleReadEvent);
         socket.on('chat:message:updated', handleMessageUpdate);
         socket.on('chat:message:deleted', handleMessageDelete);
@@ -270,7 +270,7 @@ export const MobileChatList = () => {
         return () => {
             socket.off('chat:message:new', handleNewMessage);
             socket.off('notification:new', handleNotification);
-            socket.off('chat:read-all', handleReadEvent);
+            // socket.off('chat:read-all', handleReadEvent);
             socket.off('chat:read-receipt', handleReadEvent);
             socket.off('chat:message:updated', handleMessageUpdate);
             socket.off('chat:message:deleted', handleMessageDelete);

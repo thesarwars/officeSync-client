@@ -102,7 +102,8 @@ export const chatApi = baseApi.injectEndpoints({
         method: "POST",
       }),
       invalidatesTags: (_result, _error, id) => [
-        { type: "Chat", id }
+        { type: "Chat", id },
+        "UnreadCount"
       ],
     }),
 
@@ -113,8 +114,7 @@ export const chatApi = baseApi.injectEndpoints({
         data,
       }),
       invalidatesTags: (_result, _error, { chatId }) => [
-        { type: "Chat", id: chatId },
-        { type: "ChatMessages", id: chatId }
+        { type: "Chat", id: chatId }
       ],
     }),
 
@@ -125,7 +125,7 @@ export const chatApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { chatId }) => [
         { type: "Chat", id: chatId },
-        { type: "ChatMessages", id: chatId }
+        "UnreadCount"
       ],
     }),
 

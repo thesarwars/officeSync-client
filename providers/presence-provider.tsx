@@ -17,11 +17,13 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
   const [onlineUsers, setOnlineUsers] = useState<Map<string, PresenceData>>(new Map());
 
   useEffect(() => {
+    // console.log('[PresenceProvider] Socket changed:', { hasSocket: !!socket, isConnected });
     if (!socket || !isConnected) return;
 
+    // console.log('[PresenceProvider] Fetching initial online users...');
     // Get initial online users
     socket.emit('presence:get-online-users', (response: { onlineUsers: string[] }) => {
-      //console.log('[Presence] Initial online users:', response.onlineUsers);
+      // console.log('[PresenceProvider] Received initial online users:', response.onlineUsers);
       setOnlineUsers((prev) => {
         const next = new Map(prev);
         response.onlineUsers.forEach((userId) => {

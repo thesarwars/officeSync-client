@@ -8,7 +8,6 @@ import { notificationApi } from '@/lib/api/notificationApi';
 import { bumpNotificationVersion } from '@/lib/slice/notificationVersionSlice';
 import type { Notification } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
-import { chatApi } from '@/lib/api/chatApi';
 import { NotificationPermissionModal } from '../modules/dashboard/notifications/NotificationPermissionModal';
 
 export function NotificationListener() {
@@ -73,43 +72,8 @@ export function NotificationListener() {
         }
       }
 
-      // SMART INVALIDATION: Refresh relevant data based on notification type
-      const { type } = notification;
-
-      // Deduplication: Chat synchronization is handled by ChatListener via chat events.
-      // NotificationListener only handles global UI alerts (toasts/sounds).
-      if (type === 'chat_message') {
-        console.log('chat message payload from notification listener', notification.payload);
-        const chatName = notification.payload?.chatName || 'New Message';
-        const preview = notification.payload?.preview || 'You received a new message';
-        const chatId = notification.payload?.chatId;
-
-        toast.info(`${chatName}: ${preview}`);
-        
-        if (chatId) {
-          dispatch(chatApi.util.invalidateTags([
-            { type: 'ChatMessages', id: chatId }
-          ]));
-        } else {
-          // No generic Chat invalidation here to prevent list refreshes
-        }
-      }
-
-      // if (type && type.startsWith('project')) {
-      //   console.log('RT Sync: Project update detected, refreshing project cache');
-      //   dispatch(baseApi.util.invalidateTags([
-      //     { type: 'Project', id: payload?.projectId },
-      //     'Project'
-      //   ]));
-      // } 
-      
-      // if (type && type.startsWith('task')) {
-      //   console.log('RT Sync: Task update detected, refreshing task cache');
-      //   dispatch(baseApi.util.invalidateTags([
-      //     { type: 'Task', id: payload?.taskId },
-      //     'Task'
-      //   ]));
-      // }
+      // SMART INVALIDATION: Refresh relevant data based on notification list
+      // (Global UI alerts like toasts/sounds are handled above)
 
       // Always invalidate notification list AND bump version so
       // NotificationPageComponent resets to page=1 to show the new notification.

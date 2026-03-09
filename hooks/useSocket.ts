@@ -1,87 +1,111 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { Socket } from 'socket.io-client';
-import { getSocket, disconnectSocket } from '@/lib/socket';
+import { onSocketChange, getSocket } from '@/lib/socket';
 import { getAccessTokenFromCookies } from '@/services/authServices';
 
 export function useSocket() {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  
+  // Use a ref to track the current socket to avoid stale closures in listeners
+  const socketRef = useRef<Socket | null>(null);
+
+  const setupListeners = useCallback((socketInstance: Socket) => {
+    // console.log('[useSocket] Setting up listeners for socket:', socketInstance.id || 'new-socket');
+    
+    // Remove potential existing listeners to avoid duplicates
+    socketInstance.off('connect');
+    socketInstance.off('disconnect');
+    socketInstance.off('connect_error');
+
+    socketInstance.on('connect', () => {
+      console.log(' WebSocket connected');
+      setIsConnected(true);
+      setConnectionError(null);
+    });
+
+    socketInstance.on('disconnect', (reason: string) => {
+      console.log(' WebSocket disconnected event:', reason);
+      setIsConnected(false);
+    });
+
+    socketInstance.on('connect_error', (error: Error) => {
+      console.error(' WebSocket connection error event:', error.message);
+      setConnectionError(error.message);
+      setIsConnected(false);
+    });
+    
+    // Initial state check - IMPORTANT: if already connected, the 'connect' event won't fire again
+    if (socketInstance.connected) {
+      //console.log(' Socket already connected:', socketInstance.id);
+      setIsConnected(true);
+      setConnectionError(null);
+    } else {
+      setIsConnected(false);
+    }
+  }, []);
+
+  const cleanupListeners = useCallback((socketInstance: Socket) => {
+    // console.log('[useSocket] Cleaning up listeners for socket:', socketInstance.id || 'instance');
+    socketInstance.off('connect');
+    socketInstance.off('disconnect');
+    socketInstance.off('connect_error');
+  }, []);
 
   useEffect(() => {
-    let socketInstance: any;
-    const initializeSocket = async () => {
+    // console.log('[useSocket] Hook mounted, starting observer');
+
+    // 1. Observe changes to the global socket instance
+    const unsubscribe = onSocketChange((newSocket) => {
+      // console.log('[useSocket] Global socket instance changed:', !!newSocket);
+      
+      // Cleanup OLD socket if it exists and is different
+      if (socketRef.current && socketRef.current !== newSocket) {
+        cleanupListeners(socketRef.current);
+      }
+
+      socketRef.current = newSocket;
+      setSocket(newSocket);
+      
+      if (newSocket) {
+        setupListeners(newSocket);
+      } else {
+        setIsConnected(false);
+      }
+    });
+
+    // 2. Start initial connection if needed
+    const startInitialConnection = async () => {
       try {
         const token = await getAccessTokenFromCookies();
-        
-        if (!token) {
+        if (token) {
+          // console.log('[useSocket] Triggering initial connection with token');
+        getSocket(token);
+          //       socketInstance.onAny((event: string, data) => {
+          // console.log('Socket Event:', event, data);
+          // });
+        } else {
+          // console.warn('[useSocket] No token found for initial connection');
           setConnectionError('No authentication token found');
-          return;
         }
-
-         socketInstance = getSocket(token);
-        //  socketInstance.onAny((event: string, data: any) => {
-        //   console.log('Socket Event:', event, data);
-        //   });
-
-        // Connection event handlers
-        socketInstance.on('connect', () => {
-          console.log('WebSocket connected:', socketInstance.id);
-          setIsConnected(true);
-          setConnectionError(null);
-        });
-
-        socketInstance.on('disconnect', (reason: string) => {
-          console.log('WebSocket disconnected:', reason);
-          setIsConnected(false);
-        });
-
-        socketInstance.on('connect_error', (error: Error) => {
-          console.error('WebSocket connection error:', error.message);
-          setConnectionError(error.message);
-          setIsConnected(false);
-        });
-
-        socketInstance.on('connection:acknowledged', () => {
-          //data: { userId: string; tenantId: string; timestamp: string }
-          // console.log('Connection acknowledged:', data);
-          // data contains: { userId, tenantId, timestamp }
-        });
-
-        setSocket(socketInstance);
-
-        // Cleanup on unmount
-        // return () => {
-        //   socketInstance.off('connect');
-        //   socketInstance.off('disconnect');
-        //   socketInstance.off('connect_error');
-        //   socketInstance.off('connection:acknowledged');
-        //   disconnectSocket();
-        //   setSocket(null);
-        //   setIsConnected(false);
-        // };
-      } catch (error) {
-        console.error('Failed to initialize socket:', error);
-        setConnectionError('Failed to initialize WebSocket connection');
+      } catch (err) {
+        console.error('[useSocket] Failed initial connection:', err);
       }
     };
 
-    initializeSocket();
-     return () => {
-    if (socketInstance) {
-      socketInstance.off('connect');
-      socketInstance.off('disconnect');
-      socketInstance.off('connect_error');
-      socketInstance.off('connection:acknowledged');
-      disconnectSocket();
-      setSocket(null);
-      setIsConnected(false);
-    }
-  };
-  }, []);
+    startInitialConnection();
+
+    return () => {
+      // console.log('[useSocket] Hook unmounting');
+      unsubscribe();
+      if (socketRef.current) {
+        cleanupListeners(socketRef.current);
+      }
+    };
+  }, [setupListeners, cleanupListeners]);
 
   return { socket, isConnected, connectionError };
 }

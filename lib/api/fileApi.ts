@@ -10,7 +10,8 @@ const fileApi = baseApi.injectEndpoints({
         data: formData,
         contentType: "multipart/form-data",
       }),
-      invalidatesTags: ["Project", "Task"], // Adjust tags based on what should be refreshed
+      // Generic uploads shouldn't cross-invalidate unrelated lists like Projects/Tasks
+      // Specific refreshes are handled by uploadTaskFile/uploadProjectFile
     }),
 
     listFiles: builder.query({
@@ -31,7 +32,6 @@ const fileApi = baseApi.injectEndpoints({
       transformResponse: (response: any) => {
         return response.data || response;
       },
-      providesTags: ["Project", "Task"], // Or a dedicated "File" tag if added to baseApi
     }),
 
     getFileDataById: builder.query({
@@ -50,7 +50,6 @@ const fileApi = baseApi.injectEndpoints({
         method: "PATCH",
         data: { originalName },
       }),
-      invalidatesTags: ["Project", "Task"],
     }),
 
     deleteFile: builder.mutation({
@@ -58,7 +57,6 @@ const fileApi = baseApi.injectEndpoints({
         url: `/files/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project", "Task"],
     }),
 
     downloadFile: builder.query({

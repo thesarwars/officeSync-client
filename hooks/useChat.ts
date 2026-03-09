@@ -8,6 +8,8 @@ import { MessageResponse } from '@/types/chatType/messageType';
 import { useChatMessages } from './chat/useChatMessages';
 import { useChatSocket } from './chat/useChatSocket';
 import { useChatOptimistic } from './chat/useChatOptimistic';
+import { isSocketConnected, getSocket } from '@/lib/socket';
+import Cookies from 'js-cookie';
 
 export function useChat(chatId: string | null, currentUserId: string) {
     const { socket, isConnected } = useSocketContext();
@@ -57,7 +59,14 @@ export function useChat(chatId: string | null, currentUserId: string) {
      * Declared BEFORE sendMessage to avoid hoisting/access-before-declaration issues.
      */
     const emitSocketMessage = useCallback((body: string, attachments: string[], clientId: string, replyToMessageId?: string) => {
-        if (!socket || !chatId) return;
+        // Always try to get the latest socket if the one from context is disconnected
+        let activeSocket = socket;
+        if (!activeSocket || !activeSocket.connected) {
+            const token = Cookies.get('accessToken');
+            if (token) activeSocket = getSocket(token);
+        }
+
+        if (!activeSocket || !chatId) return;
 
         const payload = {
             chatId,
@@ -69,7 +78,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
             },
         };
         
-        socket.emit(
+        activeSocket.emit(
             'chat:message',
             payload,
             (response: { status: string; message?: MessageResponse; error?: string }) => {
@@ -91,7 +100,26 @@ export function useChat(chatId: string | null, currentUserId: string) {
     // Send message via WebSocket with multi-stage upload flow
     const sendMessage = useCallback(
         async (body: string, files: File[] = [], replyToMessageId?: string) => {
-            if (!socket || !isConnected || !chatId) {
+            // Wait logic for transient disconnections (e.g., token refresh)
+            let currentSocket = socket;
+            let currentIsConnected = isConnected;
+
+            if (!currentSocket || !currentIsConnected) {
+                console.log('[useChat] Socket disconnected, waiting for reconnection up to 2s...');
+                for (let i = 0; i < 20; i++) { // 2 seconds total (20 * 100ms)
+                    if (isSocketConnected()) {
+                        const token = Cookies.get('accessToken');
+                        if (token) {
+                            currentSocket = getSocket(token);
+                            currentIsConnected = true;
+                            break;
+                        }
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+            }
+
+            if (!currentSocket || !currentIsConnected || !chatId) {
                 console.warn('[useChat] Send message failed: disconnected or no chatId');
                 toast.error('Cannot send message', { description: 'Not connected to chat. please refresh the page' });
                 return null;

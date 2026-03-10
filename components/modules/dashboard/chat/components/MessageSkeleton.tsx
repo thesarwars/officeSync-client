@@ -3,7 +3,7 @@ import React from "react";
 const MessageItemSkeleton = ({ isCurrentUser = false }: { isCurrentUser?: boolean }) => (
     <div className={`flex items-end gap-2 ${isCurrentUser ? "flex-row-reverse" : "flex-row"} animate-pulse`}>
         {!isCurrentUser && (
-            <div className="w-7 h-7 rounded-full bg-gray-100 flex-shrink-0 mb-1 border border-gray-200" />
+            <div className="w-7 h-7 rounded-full bg-gray-100 shrink-0 mb-1 border border-gray-200" />
         )}
         <div className={`flex flex-col max-w-[85%] sm:max-w-[70%] ${isCurrentUser ? "items-end" : "items-start"}`}>
             <div

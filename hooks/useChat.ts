@@ -1,24 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-'use client';
-
-import { useCallback } from 'react';
-import { useSocketContext } from '@/providers/socket-provider';
+import { useCallback, useRef } from 'react';
+import { useDispatch } from 'react-redux';
+import { Socket } from 'socket.io-client';
+import { AppDispatch } from '@/lib/store';
 import { toast } from 'sonner';
 import { MessageResponse } from '@/types/chatType/messageType';
+import { 
+    useEditMessageMutation, 
+    useDeleteMessageMutation 
+} from '@/lib/api/chatApi';
 import { useChatMessages } from './chat/useChatMessages';
 import { useChatSocket } from './chat/useChatSocket';
 import { useChatOptimistic } from './chat/useChatOptimistic';
-import { isSocketConnected, getSocket } from '@/lib/socket';
-import Cookies from 'js-cookie';
+import { 
+    updateChatMessagesCache, 
+    updateMessageMetadataInCache 
+} from '@/lib/utils/RtkQueryChatCacheUpdate';
 
-export function useChat(chatId: string | null, currentUserId: string) {
-    const { socket, isConnected } = useSocketContext();
+export function useChat({ chatId, currentUserId, socket, isConnected }: {
+    chatId: string | null;
+    currentUserId: string;
+    socket: Socket | null;
+    isConnected: boolean;
+}) {
+    const dispatch = useDispatch<AppDispatch>();
+    const fileRegistry = useRef<Map<string, File>>(new Map());
 
-    // useChatMessages handles state, pagination and memoization
+    // useChatMessages handles state, pagination and memoization derived from RTK cache
     const {
         messages,
         allMessagesRef,
-        setRealtimeMessages,
         isFetchingMessages,
         isLoading,
         hasMore,
@@ -26,7 +37,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
         removeMessage
     } = useChatMessages(chatId);
 
-    // useChatSocket handles connection, listeners and typing
+    // useChatSocket handles connection, listeners and typing (patches cache directly)
     const {
         typingUsers,
         isSubscribed,
@@ -38,108 +49,44 @@ export function useChat(chatId: string | null, currentUserId: string) {
         socket,
         isConnected,
         chatId,
-        currentUserId,
-        allMessagesRef,
-        setRealtimeMessages,
-        removeMessage
+        currentUserId
     });
 
     const {
         editMessage,
         deleteMessage
     } = useChatOptimistic({
-        chatId,
-        allMessagesRef,
-        setRealtimeMessages,
-        removeMessage
+        chatId
     });
 
-    /**
-     * Helper to emit chat:message event.
-     * Declared BEFORE sendMessage to avoid hoisting/access-before-declaration issues.
-     */
-    const emitSocketMessage = useCallback((body: string, attachments: string[], clientId: string, replyToMessageId?: string) => {
-        // Always try to get the latest socket if the one from context is disconnected
-        let activeSocket = socket;
-        if (!activeSocket || !activeSocket.connected) {
-            const token = Cookies.get('accessToken');
-            if (token) activeSocket = getSocket(token);
-        }
+    const [editMessageMutation] = useEditMessageMutation();
+    const [deleteMessageMutation] = useDeleteMessageMutation();
 
-        if (!activeSocket || !chatId) return;
-
-        const payload = {
-            chatId,
-            message: {
-                body,
-                attachments,
-                replyToMessageId,
-                clientId,
-            },
-        };
-        
-        activeSocket.emit(
-            'chat:message',
-            payload,
-            (response: { status: string; message?: MessageResponse; error?: string }) => {
-                if (response.status === 'ok' && response.message) {
-                    setRealtimeMessages((prev) => 
-                        prev.map(m => m.clientId === clientId ? response.message! : m)
-                    );
-                } else if (response.error) {
-                    console.error('[useChat] Message send failed:', response.error);
-                    toast.error('Failed to send message', { description: response.error });
-                    setRealtimeMessages((prev) => 
-                        prev.map(m => m.clientId === clientId ? { ...m, metadata: { ...m.metadata, failed: true, isPending: false } } : m)
-                    );
-                }
-            }
-        );
-    }, [socket, chatId, setRealtimeMessages]);
-
-    // Send message via WebSocket with multi-stage upload flow
     const sendMessage = useCallback(
         async (body: string, files: File[] = [], replyToMessageId?: string) => {
-            // Wait logic for transient disconnections (e.g., token refresh)
-            let currentSocket = socket;
-            let currentIsConnected = isConnected;
-
-            if (!currentSocket || !currentIsConnected) {
-                console.log('[useChat] Socket disconnected, waiting for reconnection up to 2s...');
-                for (let i = 0; i < 20; i++) { // 2 seconds total (20 * 100ms)
-                    if (isSocketConnected()) {
-                        const token = Cookies.get('accessToken');
-                        if (token) {
-                            currentSocket = getSocket(token);
-                            currentIsConnected = true;
-                            break;
-                        }
-                    }
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                }
-            }
-
-            if (!currentSocket || !currentIsConnected || !chatId) {
-                console.warn('[useChat] Send message failed: disconnected or no chatId');
-                toast.error('Cannot send message', { description: 'Not connected to chat. please refresh the page' });
+            if (!socket || !isConnected || !chatId) {
+                toast.error('Cannot send message', { description: 'Not connected to chat.' });
                 return null;
             }
 
             const clientId = `${currentUserId}-${Date.now()}-${Math.random()}`;
             
-            // Create initial optimistic metadata for files
-            const uploadingFiles = files.map((file, index) => ({
-                id: `pending-${clientId}-${index}`,
-                name: file.name,
-                type: file.type,
-                status: 'uploading' as 'uploading' | 'uploaded' | 'failed',
-                progress: 0,
-                fileObj: file // Keep reference for retry
-            }));
+            // Create initial optimistic metadata for files (store actual files in registry)
+            const uploadingFiles = files.map((file, index) => {
+                const pendingId = `pending-${clientId}-${index}`;
+                fileRegistry.current.set(pendingId, file);
+                return {
+                    id: pendingId,
+                    name: file.name,
+                    type: file.type,
+                    status: 'uploading' as const,
+                    progress: 0
+                };
+            });
 
             // Optimistic message
             const optimisticMessage: MessageResponse = {
-                id: `temp-${clientId}`,
+                id: clientId, // Temporary ID
                 chatId,
                 senderId: currentUserId,
                 sender: {
@@ -149,7 +96,7 @@ export function useChat(chatId: string | null, currentUserId: string) {
                     avatarUrl: null
                 },
                 body,
-                attachments: [], // Empty initially
+                attachments: [], 
                 deliveredTo: [],
                 readBy: [],
                 readByInfo: {
@@ -157,73 +104,75 @@ export function useChat(chatId: string | null, currentUserId: string) {
                     isReadByAll: false
                 },
                 clientId,
-                replyToMessageId,
+                replyToMessageId: replyToMessageId || null,
                 isEdited: false,
                 editedAt: null,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
                 metadata: {
                     uploadingFiles,
-                    isPending: files.length > 0
+                    isPending: files.length > 0,
+                    isOptimistic: true
                 }
             };
 
-            setRealtimeMessages((prev) => [...prev, optimisticMessage]);
+            // Patch RTK cache immediately
+            updateChatMessagesCache(dispatch, chatId, optimisticMessage);
 
             if (files.length === 0) {
-                // No files, just send message
-                emitSocketMessage(body, [], clientId, replyToMessageId);
+                    socket.emit('chat:message', {
+                    chatId,
+                    message: { body, clientId, replyToMessageId }
+                }, (ack: { status: string; error?: string }) => {
+                    if (ack?.status !== 'ok') {
+                        updateMessageMetadataInCache(dispatch, chatId, clientId, { failed: true });
+                    }
+                });
             }
             
             return clientId;
         },
-        [socket, isConnected, chatId, currentUserId, setRealtimeMessages, emitSocketMessage]
+        [socket, isConnected, chatId, currentUserId, dispatch]
     );
 
     // Triggered when uploads are done
     const finalizeMessage = useCallback((clientId: string, attachmentIds: string[]) => {
-        // Find message by clientId to get body and other properties
         const msg = allMessagesRef.current.find(m => m?.clientId === clientId);
-        if (!msg) {
-            console.warn('[useChat] finalizeMessage: message not found for clientId:', clientId);
-            return;
-        }
+        if (!msg || !chatId) return;
 
-        // Trigger socket send OUTSIDE state setter
-        emitSocketMessage(msg.body, attachmentIds, clientId, msg.replyToMessageId || undefined);
+        socket?.emit('chat:message', {
+            chatId,
+            message: {
+                body: msg.body,
+                attachments: attachmentIds,
+                clientId,
+                replyToMessageId: msg.replyToMessageId
+            }
+        });
 
-        // Update local state to reflect final state
-        setRealtimeMessages(prev => prev.map(m => 
-            m?.clientId === clientId 
-                ? { ...m, attachments: attachmentIds, updatedAt: new Date().toISOString(), metadata: { ...m.metadata, isPending: false } } 
-                : m
-        ));
-    }, [emitSocketMessage, setRealtimeMessages, allMessagesRef]);
+        updateMessageMetadataInCache(dispatch, chatId, clientId, { isPending: false });
+    }, [socket, chatId, allMessagesRef, dispatch]);
 
     const updateMessageMetadata = useCallback((clientId: string, metadataUpdates: any) => {
-        setRealtimeMessages(prev => prev.map(m => {
-            if (m?.clientId !== clientId) return m;
+        if (chatId) {
+            updateMessageMetadataInCache(dispatch, chatId, clientId, metadataUpdates);
+        }
+    }, [chatId, dispatch]);
 
-            // Handle functional updates for individual metadata keys if provided
-            const updatedMetadata = { ...m.metadata };
-            Object.keys(metadataUpdates).forEach(key => {
-                const update = metadataUpdates[key];
-                if (typeof update === 'function') {
-                    // Pass the previous value of THIS metadata key to the function
-                    updatedMetadata[key] = update(updatedMetadata[key]);
-                } else {
-                    updatedMetadata[key] = update;
-                }
-            });
+    const handleEditMessage = useCallback((messageId: string, newBody: string, attachments?: any[]) => {
+        return editMessage(messageId, newBody, attachments, editMessageMutation);
+    }, [editMessage, editMessageMutation]);
 
-            return { ...m, metadata: updatedMetadata, updatedAt: new Date().toISOString() };
-        }));
-    }, [setRealtimeMessages]);
+    const handleDeleteMessage = useCallback((messageId: string) => {
+        return deleteMessage(messageId, deleteMessageMutation);
+    }, [deleteMessage, deleteMessageMutation]);
 
+    const getFileFromRegistry = useCallback((pendingId: string) => {
+        return fileRegistry.current.get(pendingId);
+    }, []);
 
     return {
         messages,
-        setMessages: setRealtimeMessages, // Backward compat
         typingUsers,
         isSubscribed,
         isConnected,
@@ -234,13 +183,14 @@ export function useChat(chatId: string | null, currentUserId: string) {
         sendMessage,
         finalizeMessage,
         updateMessageMetadata,
-        editMessage,
-        deleteMessage,
+        editMessage: handleEditMessage,
+        deleteMessage: handleDeleteMessage,
         startTyping,
         stopTyping,
         markAsRead,
         markAsDelivered,
         removeMessage,
-        allMessagesRef
+        allMessagesRef,
+        getFileFromRegistry
     };
 }

@@ -193,6 +193,35 @@ export const updateMessageStatusInCache = (
   );
 };
 
+export const updateMessageMetadataInCache = (
+  dispatch: AppDispatch,
+  chatId: string,
+  clientId: string,
+  metadataUpdates: any
+) => {
+  dispatch(
+    chatApi.util.updateQueryData('getChatMessages', { id: chatId } as any, (draft: any) => {
+      if (!draft) return;
+      const messages = Array.isArray(draft) ? draft : (draft.messages || draft.data || []);
+      const msg = messages.find((m: any) => m.clientId === clientId);
+      if (msg) {
+        if (!msg.metadata) msg.metadata = {};
+        
+        Object.keys(metadataUpdates).forEach(key => {
+          const update = metadataUpdates[key];
+          if (typeof update === 'function') {
+            msg.metadata[key] = update(msg.metadata[key]);
+          } else {
+            msg.metadata[key] = update;
+          }
+        });
+        
+        msg.updatedAt = new Date().toISOString();
+      }
+    })
+  );
+};
+
 export const updateSpecificChatCache = (
   dispatch: AppDispatch,
   chatId: string, 

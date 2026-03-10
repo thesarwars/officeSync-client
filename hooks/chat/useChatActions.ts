@@ -2,14 +2,15 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useSocketContext } from '@/providers/socket-provider';
 import { useChat } from '@/hooks/useChat';
-import { useEditMessageMutation, useDeleteMessageMutation } from '@/lib/api/chatApi';
 import { useUploadFileMutation as useFileApiUploadMutation } from '@/lib/api/fileApi';
 import { MessageResponse } from '@/types/chatType/messageType';
 import { toast } from 'sonner';
 
 export function useChatActions(chatId: string, currentUserId: string) {
-    const chatBase = useChat(chatId, currentUserId);
+    const { socket, isConnected } = useSocketContext();
+    const chatBase = useChat({ chatId, currentUserId, socket, isConnected });
     const {
         sendMessage,
         finalizeMessage,
@@ -17,12 +18,11 @@ export function useChatActions(chatId: string, currentUserId: string) {
         editMessage,
         deleteMessage,
         removeMessage,
-        allMessagesRef
+        allMessagesRef,
+        getFileFromRegistry
     } = chatBase;
 
     const [uploadFile] = useFileApiUploadMutation();
-    const [editMessageMutation] = useEditMessageMutation();
-    const [deleteMessageMutation] = useDeleteMessageMutation();
 
     const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
     const [editingMessage, setEditingMessage] = useState<MessageResponse | null>(null);
@@ -49,7 +49,7 @@ export function useChatActions(chatId: string, currentUserId: string) {
                 const messageId = editingMessage?.id;
                 setEditingMessage(null);
 
-                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined, editMessageMutation);
+                const result = await editMessage(messageId, text, attachmentIds?.length > 0 ? attachmentIds : undefined);
                 if (result) {
                     console.log("[useChatActions] Edit failed, message was rolled back");
                 }
@@ -110,7 +110,7 @@ export function useChatActions(chatId: string, currentUserId: string) {
                 toast.error("Some files failed to upload. Please retry to send message or remove this message.");
             }
         }
-    }, [editingMessage, editMessage, editMessageMutation, sendMessage, replyingTo, uploadFile, updateMessageMetadata, finalizeMessage]);
+    }, [editingMessage, editMessage, sendMessage, replyingTo, uploadFile, updateMessageMetadata, finalizeMessage]);
 
     const handleRetryUpload = useCallback(async (clientId: string) => {
         const msg = allMessagesRef.current.find((m: any) => m.clientId === clientId);
@@ -128,7 +128,7 @@ export function useChatActions(chatId: string, currentUserId: string) {
 
         const results = await Promise.all(failedFiles.map(async (fileData: any) => {
             const tempId = fileData.id;
-            const file = fileData.fileObj;
+            const file = getFileFromRegistry(tempId);
             
             if (!file) {
                 console.error("File object missing for retry");
@@ -199,7 +199,7 @@ export function useChatActions(chatId: string, currentUserId: string) {
         } else if (stillHasFailures) {
             toast.error("Some files still failed to upload. Please try again to send message or remove this message.");
         }
-    }, [allMessagesRef, finalizeMessage, updateMessageMetadata, uploadFile]);
+    }, [allMessagesRef, finalizeMessage, updateMessageMetadata, uploadFile, getFileFromRegistry]);
 
     const handleRemoveLocalMessage = useCallback((clientId: string) => {
         removeMessage(`temp-${clientId}`);
@@ -212,8 +212,8 @@ export function useChatActions(chatId: string, currentUserId: string) {
     }, []);
 
     const handleUnsendMessage = useCallback(async (messageId: string) => {
-        await deleteMessage(messageId, deleteMessageMutation);
-    }, [deleteMessage, deleteMessageMutation]);
+        await deleteMessage(messageId);
+    }, [deleteMessage]);
 
     const handleReplyMessage = useCallback((message: MessageResponse) => {
         setReplyingTo(message);

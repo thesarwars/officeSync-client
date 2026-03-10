@@ -19,7 +19,7 @@ interface ChatActionProps {
     onOpenChat: (chatId: string, participant?: ChatParticipant) => void;
 }
 
-const CHAT_LIMIT = 20;
+const CHAT_LIMIT = 7;
 
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);

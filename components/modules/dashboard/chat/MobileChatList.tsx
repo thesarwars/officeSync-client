@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
@@ -16,7 +17,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 
-const PAGE_LIMIT = 20;
+const PAGE_LIMIT = 7;
 
 export const MobileChatList = () => {
     const router = useRouter();

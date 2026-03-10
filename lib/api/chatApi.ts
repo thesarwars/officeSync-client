@@ -71,8 +71,40 @@ export const chatApi = baseApi.injectEndpoints({
       query: ({ id, params = {} }: { id: string; params?: { page?: number; limit?: number } }) => ({
         url: `/chats/${id}/messages`,
         method: "GET",
-        params: { limit: 20, ...params },
+        params: { limit: 40, ...params },
       }),
+      // SSOT Optimization: Exclude page from cache key so all pages merge into one entry
+      serializeQueryArgs: ({ endpointName, queryArgs }) => {
+        return `${endpointName}-${queryArgs.id}`;
+      },
+      // Merge strategy for infinite scroll (Facebook style)
+      merge: (currentCache, newItems, { arg }) => {
+        const page = arg.params?.page ?? 1;
+        if (page === 1) return newItems;
+
+        const currentMessages = currentCache.messages || currentCache.data || [];
+        const newMessages = newItems.messages || newItems.data || [];
+        
+        // Use a Map for O(1) deduplication during merge
+        const messageMap = new Map();
+        [...currentMessages, ...newMessages].forEach(m => {
+          if (m?.id) messageMap.set(m.id, { ...(messageMap.get(m.id) || {}), ...m });
+        });
+
+        const mergedMessages = Array.from(messageMap.values()).sort((a, b) => 
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+
+        return {
+          ...newItems,
+          messages: mergedMessages,
+          data: mergedMessages // for compatibility
+        };
+      },
+      // Force refetch when page changes
+      forceRefetch: ({ currentArg, previousArg }) => {
+        return currentArg?.params?.page !== previousArg?.params?.page || currentArg?.id !== previousArg?.id;
+      },
       transformResponse: (response: any) => {
         return response.data || response;
       },
@@ -113,6 +145,26 @@ export const chatApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
+      async onQueryStarted({ chatId, messageId, data }, { dispatch, queryFulfilled }) {
+        // Optimistic update
+        const patchResult = dispatch(
+          chatApi.util.updateQueryData('getChatMessages', { id: chatId } as any, (draft: any) => {
+            const messages = draft.messages || draft.data || [];
+            const msg = messages.find((m: any) => m.id === messageId);
+            if (msg) {
+              msg.body = data.body;
+              if (data.attachments) msg.attachments = data.attachments;
+              msg.isEdited = true;
+              msg.updatedAt = new Date().toISOString();
+            }
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
       invalidatesTags: (_result, _error, { chatId }) => [
         { type: "Chat", id: chatId }
       ],
@@ -123,6 +175,21 @@ export const chatApi = baseApi.injectEndpoints({
         url: `/chats/${chatId}/messages/${messageId}`,
         method: "DELETE",
       }),
+      async onQueryStarted({ chatId, messageId }, { dispatch, queryFulfilled }) {
+        // Optimistic delete (soft removal from cache)
+        const patchResult = dispatch(
+          chatApi.util.updateQueryData('getChatMessages', { id: chatId } as any, (draft: any) => {
+            const messages = draft.messages || draft.data || [];
+            const index = messages.findIndex((m: any) => m.id === messageId);
+            if (index !== -1) messages.splice(index, 1);
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
       invalidatesTags: (_result, _error, { chatId }) => [
         { type: "Chat", id: chatId },
         "UnreadCount"

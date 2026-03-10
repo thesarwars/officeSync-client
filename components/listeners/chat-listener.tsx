@@ -196,19 +196,27 @@ export function ChatListener() {
     // }
 
     const handleMessageDeleted = (data: any) => {
+      // console.log('RT Sync: Message deleted received via chat-listener', data);
       const chatId = data.chatId || data.payload?.chatId;
       const messageId = data.messageId || data.payload?.messageId;
       if (chatId && messageId) {
         removeMessageFromCache(dispatch, chatId, messageId);
+        // dispatch(chatApi.util.invalidateTags([
+        //     { type: "Chat", id: chatId },
+        // ]));
       }
     };
 
     const handleMessageUpdated = (data: any) => {
+      // console.log('RT Sync: Message updated received via chat-listener', data);
       const chatId = data.chatId || data.payload?.chatId;
       const messageId = data.messageId || data.payload?.messageId || data.id;
       const updates = data.payload || data;
       if (chatId && messageId) {
         updateSingleMessageInCache(dispatch, chatId, messageId, updates);
+        //    dispatch(chatApi.util.invalidateTags([
+        //     { type: "Chat", id: chatId },
+        // ]));
       }
     };
 

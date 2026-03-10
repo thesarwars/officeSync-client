@@ -35,12 +35,45 @@ const MemberRow = memo(({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { isAdminOrOwner } = useRole();
+  const { user, isOwner, isAdmin, isMember } = useRole();
+  const isSelf = user?.id === member?.id;
+  const capitalizedRole = member.role.charAt(0).toUpperCase() + member.role.slice(1).toLowerCase();
+
+  // Role-based management logic:
+  // 1. Members cannot perform any management actions (disabled icon).
+  // 2. Admins cannot edit or delete Owners (disabled icon).
+  // 3. Owners can edit everyone, and delete anyone except themselves.
+  // 4. Admins can edit themselves, other Admins, and Members, but can only delete Members.
+  const targetRole = member.role.toLowerCase();
+  const isTargetOwner = targetRole.includes("owner");
+  const isTargetMember = targetRole.includes("member");
+  
+  // High-level permission flags
+  const isActionDisabled = isMember || (isAdmin && isTargetOwner);
+  
+  // Specific action permissions (only relevant if not disabled)
+  const canEdit = isOwner || (isAdmin && !isTargetOwner);
+  
+  const canDeleteOrCancel = 
+    (isOwner && !isSelf) || // Owner can delete anyone except self
+    (isAdmin && isTargetMember); // Admin can ONLY delete members
 
   useLayoutEffect(() => {
     if (isMenuOpen && buttonRef.current && dropdownRef.current) {
       const buttonRect = buttonRef.current.getBoundingClientRect();
-      const dropdownHeight = member.status === "Active" ? 40 : 80; // Estimated heights
+      
+      // Calculate height based on visible items
+      let itemCount = 0;
+      if (member.status === "Active") {
+        if (canEdit) itemCount++;
+        if (canDeleteOrCancel) itemCount++;
+      } else {
+        // Invited status: Resend and (optionally) Cancel
+        itemCount++; // Resend
+        if (canDeleteOrCancel) itemCount++; // Cancel
+      }
+      
+      const dropdownHeight = itemCount * 40;
       const spaceBelow = window.innerHeight - buttonRect.bottom;
       const spaceAbove = buttonRect.top;
 
@@ -54,7 +87,7 @@ const MemberRow = memo(({
         zIndex: "9999",
       });
     }
-  }, [isMenuOpen, member.status]);
+  }, [isMenuOpen, member.status, isSelf, canEdit, canDeleteOrCancel]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -120,72 +153,80 @@ const MemberRow = memo(({
       <div className="relative flex justify-end">
         <button
           ref={buttonRef}
-          onClick={() => isAdminOrOwner && setIsMenuOpen(!isMenuOpen)}
-          disabled={!isAdminOrOwner}
+          onClick={() => !isActionDisabled && setIsMenuOpen(!isMenuOpen)}
+          disabled={isActionDisabled}
           className={`p-1 rounded-full transition-colors ${
-            isAdminOrOwner 
-              ? "hover:bg-gray-200" 
-              : "cursor-not-allowed opacity-50"
+            isActionDisabled
+              ? "cursor-not-allowed opacity-50"
+              : "hover:bg-gray-200"
           }`}
           aria-label="Actions"
         >
           <HiDotsVertical className="w-5 h-5 text-gray-500" />
         </button>
 
-        {isAdminOrOwner && isMenuOpen &&
+        {isMenuOpen &&
           createPortal(
-            <div
-              ref={dropdownRef}
-              className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
-            >
-              {member?.status === "Active" ? (
-                <>
-                  <button
-                    onClick={() => {
-                      onEdit(member);
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors font-medium flex items-center gap-2"
-                  >
-                    <FiEdit className="w-4 h-4 text-gray-500" /> Edit
-                  </button>
-                  <button
-                    onClick={() => {
-                      onDelete(member?.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2 border-t border-gray-100"
-                  >
-                    <AiOutlineDelete className="w-4 h-4" /> Delete Member
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => {
-                      onResend(member?.id);
-                      setIsMenuOpen(false);
-                    }}
-                    disabled={isResending}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                  >
-                    {isResending ? "Resending..." : "Resend Invitation"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      onCancel(member?.id);
-                      setIsMenuOpen(false);
-                    }}
-                    disabled={isCanceling}
-                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
-                  >
-                    {isCanceling ? "Canceling..." : "Cancel Invitation"}
-                  </button>
-                </>
+                <div
+                  ref={dropdownRef}
+                  className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
+                >
+                  {member?.status === "Active" ? (
+                    <>
+                      {canEdit && (
+                        <button
+                          onClick={() => {
+                            onEdit(member);
+                            setIsMenuOpen(false);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors font-medium flex items-center gap-2"
+                        >
+                          <FiEdit className="w-4 h-4 text-gray-500" /> Edit
+                        </button>
+                      )}
+                      {canDeleteOrCancel && (
+                        <button
+                          onClick={() => {
+                            onDelete(member?.id);
+                            setIsMenuOpen(false);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors font-medium flex items-center gap-2 border-t border-gray-100"
+                        >
+                          <AiOutlineDelete className="w-4 h-4" /> Delete {capitalizedRole}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {canEdit && (
+                        <button
+                          onClick={() => {
+                            onResend(member?.id);
+                            setIsMenuOpen(false);
+                          }}
+                          disabled={isResending}
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        >
+                          {isResending ? "Resending..." : "Resend Invitation"}
+                        </button>
+                      )}
+                      {canDeleteOrCancel && (
+                        <button
+                          onClick={() => {
+                            onCancel(member?.id);
+                            setIsMenuOpen(false);
+                          }}
+                          disabled={isCanceling}
+                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 border-t border-gray-100"
+                        >
+                          {isCanceling ? "Canceling..." : "Cancel Invitation"}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>,
+                document.body
               )}
-            </div>,
-            document.body
-          )}
       </div>
     </div>
   );

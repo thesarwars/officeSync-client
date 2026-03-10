@@ -25,6 +25,7 @@ const Topbar = () => {
   const pathname = usePathname();
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const [isCreateReminderModalOpen, setIsCreateReminderModalOpen] = useState(false);
   const { openChat } = useChatManagerContext();
 
   const notificationModalRef = useRef<HTMLDivElement>(null);
@@ -35,6 +36,11 @@ const Topbar = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // Don't close when the nested CreateReminderModal is open — its fixed divs
+      // live outside reminderModalRef in the DOM, so every click inside it
+      // would otherwise trigger this check and close the parent.
+      if (isCreateReminderModalOpen) return;
+
       if (notificationModalRef.current && !notificationModalRef.current.contains(event.target as Node)) {
         setIsNotificationModalOpen(false);
       }
@@ -57,7 +63,7 @@ const Topbar = () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscapeKey);
     };
-  }, []);
+  }, [isCreateReminderModalOpen]);
 
 
   return (
@@ -75,6 +81,7 @@ const Topbar = () => {
             <RemainderModal
               isOpen={isReminderModalOpen}
               onClose={() => setIsReminderModalOpen(false)}
+              onCreateModalChange={(open) => setIsCreateReminderModalOpen(open)}
             />
           </div>
 

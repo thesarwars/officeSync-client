@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import useDebounce from "@/hooks/useDebounce";
 import { useCreateTaskMutation } from "@/lib/api/tasksApi";
 import { useGetTaskStatusesQuery, useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
-import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+import { useGetAllProjectsQuery, useGetProjectByIdQuery } from "@/lib/api/projectsApi";
 import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
 import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
@@ -57,6 +57,13 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
         limit: 10
     }, { skip: !isOpen });
 
+    // Fetch the pre-selected project by ID so it can always be displayed in the dropdown,
+    // even if it's on a later page of the infinite scroll list.
+    const { data: initialProjectData } = useGetProjectByIdQuery(
+        initialProjectId!,
+        { skip: !isOpen || !initialProjectId }
+    );
+
     // Reset and accumulation logic using render-phase adjustment for efficiency and to avoid useEffect lint errors
     const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
     const [hasMoreProjects, setHasMoreProjects] = useState(true);
@@ -102,6 +109,7 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
         control,
         handleSubmit,
         reset,
+        setValue,
         formState: { errors },
     } = useForm<TaskFormData>({
         defaultValues: {
@@ -116,6 +124,16 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
             documentUrl: "",
         },
     });
+
+    // Sync the project field whenever the modal opens or the pre-selected project changes.
+    // This is needed because the modal is always mounted in the layout, so useForm only
+    // initializes once. When the user clicks the '+' on a project in the sidebar,
+    // initialProjectId prop updates but the form value doesn't automatically reflect it.
+    useEffect(() => {
+        if (isOpen) {
+            setValue("project", initialProjectId || "");
+        }
+    }, [isOpen, initialProjectId, setValue]);
 
     const isLoadingData = isStatusesLoading || isTeamsLoading || isMembersLoading || isProjectsLoading || isLabelsLoading;
 
@@ -145,12 +163,28 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
     }, [membersData]);
 
     const projectOptionsMap = useMemo(() => {
-        return accumulatedProjects?.map((project: Project) => ({
+        const mappedAccumulated = accumulatedProjects?.map((project: Project) => ({
             value: project?.id,
             label: project?.name,
             icon: getLibraryIcon(project?.icon || ""),
         }));
-    }, [accumulatedProjects]);
+
+        // If we have a pre-selected project and it's NOT already in the accumulated list,
+        // inject it at the top so the dropdown can display its name and icon.
+        if (initialProjectId && initialProjectData) {
+            const alreadyInList = mappedAccumulated.some((p) => p.value === initialProjectId);
+            if (!alreadyInList) {
+                const injected = {
+                    value: initialProjectData.id,
+                    label: initialProjectData.name,
+                    icon: getLibraryIcon(initialProjectData.icon || ""),
+                };
+                return [injected, ...mappedAccumulated];
+            }
+        }
+
+        return mappedAccumulated;
+    }, [accumulatedProjects, initialProjectId, initialProjectData]);
 
 
     const handleProjectSearch = (query: string) => {
@@ -214,6 +248,8 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
                 budget: data.budget ? Number(data.budget) : undefined,
                 parentTaskId: parentTaskId || null,
             };
+
+            // console.log("payload", payload);
 
             const response = await createTask(payload).unwrap();
             const taskId = response?.data?.id || response?.id;

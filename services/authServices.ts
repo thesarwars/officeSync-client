@@ -29,6 +29,7 @@ export const removeTokenFromCookies = async () => {
   const cookieStore = await cookies();
   cookieStore.delete("accessToken");
   cookieStore.delete("refreshToken");
+  cookieStore.delete("onboarding_finished");
 };
 
 // Logout helper

@@ -4,6 +4,7 @@ import authReducer from "./slice/authSlice";
 import userReducer from "./slice/userSlice";
 import onboardingReducer from "./slice/onboardingSlice";
 import integrationRedirectReducer from "./slice/integrationRedirectSlice";
+import notificationVersionReducer from "./slice/notificationVersionSlice";
 import storage from "redux-persist/lib/storage";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import {
@@ -49,6 +50,7 @@ export const store = configureStore({
     user: persistedUserReducer,
     onboarding: persistedOnboardingReducer,
     integrationRedirect: persistedIntegrationRedirectReducer,
+    notificationVersion: notificationVersionReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

@@ -11,9 +11,22 @@ interface SidebarProps {
   isLoading: boolean;
   isError: boolean;
   onOpenCreateProject: () => void;
+  onOpenCreateTask: () => void;
+  onOpenCreateTeam: () => void;
+  onOpenMemberModal: () => void;
+  onOpenQuickTask?: (projectId: string) => void;
 }
 
-const Sidebar = ({ projects, isLoading, isError, onOpenCreateProject }: SidebarProps) => {
+const Sidebar = ({ 
+  projects, 
+  isLoading, 
+  isError, 
+  onOpenCreateProject,
+  onOpenCreateTask,
+  onOpenCreateTeam,
+  onOpenMemberModal,
+  onOpenQuickTask
+}: SidebarProps) => {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -46,6 +59,10 @@ const Sidebar = ({ projects, isLoading, isError, onOpenCreateProject }: SidebarP
           className="hidden xl:flex"
           onToggle={() => setIsCollapsed(true)}
           onOpenCreateProject={onOpenCreateProject}
+          onOpenCreateTask={onOpenCreateTask}
+          onOpenCreateTeam={onOpenCreateTeam}
+          onOpenMemberModal={onOpenMemberModal}
+          onOpenQuickTask={onOpenQuickTask}
           projects={projects}
           isLoading={isLoading}
           isError={isError}

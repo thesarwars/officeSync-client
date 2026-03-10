@@ -15,12 +15,14 @@ import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 
 import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "@/lib/slice/userSlice";
+import { resetIntegration } from "@/lib/slice/integrationRedirectSlice";
 import { RootState } from "@/lib/store";
 import { clearSession } from "@/helpers/sessionHelper";
 import { useGetUnreadCountQuery } from "@/lib/api/notificationApi";
 import { useGetTotalUnreadCountQuery } from "@/lib/api/chatApi";
 
 const BottomNavigation = () => {
+     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const { data: unreadCountData } = useGetUnreadCountQuery();
     const { data: chatUnreadData } = useGetTotalUnreadCountQuery();
     const unreadCount = unreadCountData?.count || 0;
@@ -57,12 +59,16 @@ const BottomNavigation = () => {
     }, [isProfileDropupOpen]);
 
     const handleLogout = async () => {
+        if (isLoggingOut) return; 
         try {
+            setIsLoggingOut(true);
             await clearSession();
             dispatch(removeUser());
+            dispatch(resetIntegration());
             router.push("/login");
         } catch (error) {
             console.error("Logout failed:", error);
+            setIsLoggingOut(false);
         }
     };
 
@@ -100,13 +106,16 @@ const BottomNavigation = () => {
                                     </div>
                                 </Link>
                                 <div
-                                    className="px-4 py-3 hover:bg-gray-50 cursor-pointer rounded-b-lg transition-colors"
-                                    onClick={() => {
-                                        handleLogout();
-                                        setIsProfileDropupOpen(false);
-                                    }}
+                                    className={`px-4 py-3 transition-colors rounded-b-lg ${
+                                        isLoggingOut 
+                                            ? "bg-gray-50 cursor-not-allowed" 
+                                            : "hover:bg-gray-50 cursor-pointer"
+                                    }`}
+                                    onClick={() => !isLoggingOut && handleLogout()}
                                 >
-                                    <span className="text-sm text-red-600">Logout</span>
+                                    <span className={`text-sm font-medium ${isLoggingOut ? "text-gray-400" : "text-red-600"}`}>
+                                        {isLoggingOut ? "Logging out..." : "Logout"}
+                                    </span>
                                 </div>
                             </div>
                         )}

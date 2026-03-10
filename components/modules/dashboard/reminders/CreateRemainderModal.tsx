@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import ReusableDatePicker from "@/components/ui/ReusableDatePicker";
@@ -20,10 +20,10 @@ interface ReminderFormData {
     time: string;
 }
 
-const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
+const CreateRemainderModal = ({
     isOpen,
     onClose,
-}) => {
+}: CreateRemainderModalProps) => {
     const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
     const [createReminder, { isLoading }] = useCreateReminderMutation();
 
@@ -42,7 +42,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
     });
 
     // Generate time options and filter them based on input
-    const filteredTimeOptions = React.useMemo(() => {
+    const filteredTimeOptions = useMemo(() => {
         const times = [];
         for (let hour = 0; hour < 24; hour++) {
             for (let minute = 0; minute < 60; minute += 30) {
@@ -115,11 +115,14 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
             {/* Overlay with glassmorphism */}
             <div
                 className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50"
-                onClick={onClose}
+                onClick={(e) => { e.stopPropagation(); onClose(); }}
             />
 
             {/* Modal */}
-            <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] sm:w-[550px] bg-white rounded-lg shadow-xl z-50 max-h-[90vh] flex flex-col overflow-hidden">
+            <div 
+                className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] sm:w-[550px] bg-white rounded-lg shadow-xl z-50 max-h-[90vh] flex flex-col overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+            >
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
                     <h2 className="text-lg font-semibold text-gray-900">Create Reminder</h2>
@@ -216,6 +219,7 @@ const CreateRemainderModal: React.FC<CreateRemainderModalProps> = ({
                                                 onMouseDown={(e) => {
                                                     // Prevent input blur before click registers
                                                     e.preventDefault();
+                                                    e.stopPropagation();
                                                     setValue("time", time, { shouldValidate: true });
                                                     setIsTimePickerOpen(false);
                                                 }}

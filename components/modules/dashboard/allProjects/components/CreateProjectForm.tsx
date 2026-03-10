@@ -103,7 +103,7 @@ const CreateProjectForm = ({
             className="text-xs text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
           >
             {!isHtmlEmpty(projectSummary) ? (
-              <SafeHtml html={projectSummary} className="text-xs text-gray-500" />
+              <SafeHtml html={projectSummary} className="text-xs text-gray-500" isTruncated={true} limit={150} />
             ) : (
               "Write a short summary"
             )}

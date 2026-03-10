@@ -8,7 +8,7 @@ import { IoClose } from "react-icons/io5";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import { toast } from "sonner";
-// import backIcon from "@/public/assets/onboarding/back.png";
+// import { MdKeyboardBackspace } from "react-icons/md";
 import teamIcon from "@/public/assets/onboarding/team.png";
 import ReusableInput from "@/components/ui/ReusableInput";
 import StepIndicator from "./StepIndicator";
@@ -105,7 +105,7 @@ const CreateTeamPage = ({
           aria-label="Go back to previous step"
           className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
         >
-          <Image src={backIcon} alt="Back" width={20} height={20} />
+          <MdKeyboardBackspace size={20} className="text-gray-600" />
         </button> */}
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8 sm:space-y-10">
           <div className="space-y-2 text-center">

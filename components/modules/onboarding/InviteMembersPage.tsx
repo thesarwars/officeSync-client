@@ -5,8 +5,7 @@ import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 
-// import Image from "next/image";
-// import backIcon from "@/public/assets/onboarding/back.png";
+import { MdKeyboardBackspace } from "react-icons/md";
 import StepIndicator from "./StepIndicator";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import { inviteMembersSchema } from "@/schemas/onboardingSchema";
@@ -65,7 +64,7 @@ const InviteMembersPage = ({
       const validInvites = data.emails.filter(i => i.email && i.email.trim() !== "");
       
       if (validInvites.length === 0) {
-        onSkip();
+        toast.error("Please enter at least one email to invite members.");
         return;
       }
 
@@ -87,6 +86,7 @@ const InviteMembersPage = ({
       }
 
       if (!response || response.success === false) {
+        // console.log("Invite response:", response);
         toast.error(response?.message || "Failed to invite members.");
         return;
       }
@@ -107,9 +107,9 @@ const InviteMembersPage = ({
     router.push("/onboarding/start-trial");
   };
 
-  // const onBack = () => {
-  //   router.back();
-  // };
+  const onBack = () => {
+    router.back();
+  };
 
   const roleOptions = [
     // { value: "owner", label: "Owner" },
@@ -121,13 +121,13 @@ const InviteMembersPage = ({
   return (
     <div className="w-full max-w-[624px] mx-auto px-0 sm:px-6">
       <div className="bg-white rounded-2xl md:border md:border-gray-200 border-none p-4  md:p-14 md:shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] shadow-none">
-        {/* <button
+        <button
           type="button"
           onClick={onBack}
           className="mb-6 sm:mb-8 w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
         >
-          <Image src={backIcon} alt="Back" width={20} height={20} />
-        </button> */}
+          <MdKeyboardBackspace size={20} className="text-gray-600" />
+        </button>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 sm:space-y-10">
           <div className="w-full text-center">

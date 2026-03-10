@@ -19,6 +19,8 @@ const AuthCallbackPage = () => {
   const searchParams = useSearchParams();
   const code = searchParams.get("code");
   const state = searchParams.get("state");
+  const errorParam = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
   const router = useRouter();
   const dispatch = useDispatch();
   const action = useSelector((state: RootState) => state.auth.action);
@@ -81,6 +83,16 @@ const AuthCallbackPage = () => {
       router.push(path);
     }
   }, [router]);
+
+  // Handle provider-level errors (e.g., access denied)
+  useEffect(() => {
+    if (errorParam && isMountedRef.current && !isProcessed.current) {
+      // console.error("Auth Provider Error:", errorParam, errorDescription);
+      isProcessed.current = true;
+      // showToast(errorDescription || "Access denied or authentication failed.", 'error');
+      navigateTo(action === "signup" ? "/signup" : "/login");
+    }
+  }, [errorParam, errorDescription, action, showToast, navigateTo]);
 
   // Handle authentication callback
   useEffect(() => {

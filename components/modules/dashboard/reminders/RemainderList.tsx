@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import moment from "moment";
 import { IReminder } from "@/types/reminderTypes";
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
@@ -17,13 +17,13 @@ interface RemainderListProps {
     emptyMessage?: string;
 }
 
-const RemainderList: React.FC<RemainderListProps> = ({
+const RemainderList = ({
     reminders,
     limit,
     emptyMessage = "No reminders found",
-}) => {
+}: RemainderListProps) => {
     const [completeReminder] = useCompleteReminderMutation();
-    const [completingIds, setCompletingIds] = React.useState<Set<string>>(new Set());
+    const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
     const router = useRouter();
 
     const handleNavigate = (reminder: IReminder) => {

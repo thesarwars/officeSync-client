@@ -29,7 +29,7 @@ interface Team {
   icon?: string;
 }
 
-const roles = ["Admin", "Member"];
+
 
 const TeamIcon = ({ name, className }: { name?: string; className?: string }) => {
   if (!name) return null;
@@ -46,6 +46,17 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
   const [createInvite, { isLoading: isCreating }] = useCreateInviteMutation();
   const [updateMember, { isLoading: isUpdating }] = useUpdateMemberMutation();
 
+  const availableRoles = useMemo(() => {
+    const baseRoles = ["Admin", "Member"];
+    const currentMemberRole = memberToEdit?.role?.toLowerCase();
+    
+    if (currentMemberRole === "owner") {
+      return ["Owner", ...baseRoles];
+    }
+    
+    return baseRoles;
+  }, [memberToEdit]);
+
   const { register, handleSubmit, setValue, reset, control } = useForm<MemberFormData>({
     defaultValues: {
       email: "",
@@ -60,7 +71,7 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
   useEffect(() => {
     if (memberToEdit) {
       const roleStr = memberToEdit.role.charAt(0).toUpperCase() + memberToEdit.role.slice(1).toLowerCase();
-      const displayRole = roles.includes(roleStr) ? roleStr : "Member";
+      const displayRole = availableRoles.includes(roleStr) ? roleStr : "Member";
       
       setValue("email", memberToEdit.email);
       setValue("role", displayRole);
@@ -76,7 +87,7 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
         team: "",
       });
     }
-  }, [memberToEdit, setValue, reset]);
+  }, [memberToEdit, setValue, reset, availableRoles]);
 
   const selectedTeamData = useMemo(() => teamsData?.data?.find((t: Team) => t.id === watchedTeamId), [teamsData, watchedTeamId]);
   const selectedTeamName = selectedTeamData?.name || "";
@@ -133,6 +144,8 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
     setIsTeamDropdownOpen(false);
   }, [watchedTeamId, setValue]);
 
+  const isRoleDisabled = isUpdateMode && memberToEdit?.role?.toLowerCase() === "owner";
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={`space-y-6 ${variant === "desktop" ? "px-6 pb-6" : "p-4 pb-8"}`}>
       {/* Email Input */}
@@ -157,16 +170,17 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
         <div className="relative">
           <button
             type="button"
-            onClick={handleToggleRoleDropdown}
-            className={`w-full ${inputHeight} bg-white border border-gray-200 rounded-lg ${textSize} text-gray-950 flex items-center justify-between hover:border-gray-300 transition-colors`}
+            onClick={() => !isRoleDisabled && handleToggleRoleDropdown()}
+            disabled={isRoleDisabled}
+            className={`w-full ${inputHeight} ${isRoleDisabled ? 'bg-gray-50 cursor-not-allowed' : 'bg-white hover:border-gray-300'} border border-gray-200 rounded-lg ${textSize} text-gray-950 flex items-center justify-between transition-colors`}
           >
             <span>{watchedRole}</span>
-            <TiArrowSortedDown className={`${variant === "desktop" ? "w-4 h-4" : "w-5 h-5"} text-gray-500`} />
+            {!isRoleDisabled && <TiArrowSortedDown className={`${variant === "desktop" ? "w-4 h-4" : "w-5 h-5"} text-gray-500`} />}
           </button>
 
           {isRoleDropdownOpen && (
             <div className={`absolute ${dropdownTop} left-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 overflow-hidden`}>
-              {roles.map((role) => (
+              {availableRoles.map((role) => (
                 <button
                   key={role}
                   type="button"

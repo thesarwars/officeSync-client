@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React from "react";
-import { IoChevronBackOutline, IoSendOutline } from "react-icons/io5";
+import React, { useState } from "react";
+import { IoChevronBackOutline, IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
-import ChevronDown from "@/public/assets/onboarding/select.png";
 import MenuItem from "./MenuItem";
 
 // Dashboard SVG components
@@ -22,20 +21,29 @@ import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 const OpenSidebar = ({
   onToggle,
   onOpenCreateProject,
+  onOpenCreateTask,
+  onOpenCreateTeam,
+  onOpenMemberModal,
   projects,
   isLoading,
   isError,
   pathname,
+  onOpenQuickTask,
   className = "",
 }: {
   onToggle: () => void;
   onOpenCreateProject: () => void;
+  onOpenCreateTask: () => void;
+  onOpenCreateTeam: () => void;
+  onOpenMemberModal: () => void;
   projects: any[];
   isLoading: boolean;
   isError: boolean;
   pathname: string;
+  onOpenQuickTask?: (projectId: string) => void;
   className?: string;
 }) => {
+  const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
   const truncateName = (name: string, limit: number = 18) => {
     return name.length > limit ? name.substring(0, limit) + "..." : name;
   };
@@ -92,38 +100,50 @@ const OpenSidebar = ({
         </div>
 
         <div className="w-[250px] px-5 pb-4">
-          <div className="flex items-center gap-3 h-12 py-2 mb-3">
+          <div 
+            className="flex items-center gap-3 h-12 py-2 mb-3 cursor-pointer select-none"
+            onClick={() => setIsCoreSpaceOpen(!isCoreSpaceOpen)}
+          >
             <span className="text-gray-600 text-sm font-medium">
               Core Space
             </span>
-            <Image src={ChevronDown} alt="Expand" width={14} height={14} />
+            {isCoreSpaceOpen ? (
+               <IoCaretDown className="text-gray-400 w-5 h-5" />
+            ) : (
+               <IoCaretUp className="text-gray-400 w-5 h-5" />
+            )}
           </div>
-          <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
-            <MenuItem
-              IconComponent={TasksSVGComponent}
-              label="Tasks"
-              hasPlus
-              href="/tasks"
-              isActive={pathname === "/tasks"}
-              isCollapsed={false}
-            />
-            <MenuItem
-              IconComponent={TeamsSVGComponent}
-              label="Teams"
-              hasPlus
-              href="/teams"
-              isActive={pathname === "/teams"}
-              isCollapsed={false}
-            />
-            <MenuItem
-              IconComponent={MembersSVGComponent}
-              label="Members"
-              hasPlus
-              href="/members"
-              isActive={pathname === "/members"}
-              isCollapsed={false}
-            />
-          </div>
+          {isCoreSpaceOpen && (
+            <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
+              <MenuItem
+                IconComponent={TasksSVGComponent}
+                label="Tasks"
+                hasPlus
+                onPlusClick={onOpenCreateTask}
+                href="/tasks"
+                isActive={pathname === "/tasks"}
+                isCollapsed={false}
+              />
+              <MenuItem
+                IconComponent={TeamsSVGComponent}
+                label="Teams"
+                hasPlus
+                onPlusClick={onOpenCreateTeam}
+                href="/teams"
+                isActive={pathname === "/teams"}
+                isCollapsed={false}
+              />
+              <MenuItem
+                IconComponent={MembersSVGComponent}
+                label="Members"
+                hasPlus
+                onPlusClick={onOpenMemberModal}
+                href="/members"
+                isActive={pathname === "/members"}
+                isCollapsed={false}
+              />
+            </div>
+          )}
         </div>
 
         <div className="w-[250px] px-5 pt-0">
@@ -177,8 +197,15 @@ const OpenSidebar = ({
                       <span className="text-base truncate flex-1">
                         {truncateName(project.name)}
                       </span>
-                      <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
-                        <span className="text-lg">+</span>
+                      <div 
+                        className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-blue-600 transition-colors z-10"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onOpenQuickTask?.(project.id);
+                        }}
+                      >
+                        <span className="text-lg font-medium">+</span>
                       </div>
                     </div>
                   </Link>

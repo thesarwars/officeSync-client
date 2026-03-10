@@ -2,14 +2,20 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
+import { removeUser } from "@/lib/slice/userSlice";
+import { resetIntegration } from "@/lib/slice/integrationRedirectSlice";
+// import { useRouter } from "next/navigation";
 import { RxAvatar } from "react-icons/rx";
 import { clearSession } from "@/helpers/sessionHelper";
 import { IconButton } from "./IconButton";
 
 export const ProfileDropdown = () => {
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const user = useSelector((state: RootState) => state.user.user);
+  const dispatch = useDispatch();
+  // const router = useRouter();
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -24,10 +30,18 @@ export const ProfileDropdown = () => {
   }, []);
 
   const handleLogout = async () => {
+      if (isLoggingOut) return; 
+    
     try {
+      setIsLoggingOut(true);
       await clearSession();
+      dispatch(removeUser());
+      dispatch(resetIntegration());
+      // router.push("/login");
+      
     } catch (error) {
       console.error("Logout failed:", error);
+      setIsLoggingOut(false);
     }
   };
 
@@ -63,10 +77,14 @@ export const ProfileDropdown = () => {
           <div className="mx-2 my-1 border-t border-gray-50"></div>
           
           <div
-            className="px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 cursor-pointer transition-colors"
+            className={`px-4 py-2.5 text-sm font-bold transition-colors ${
+              isLoggingOut 
+                ? "text-gray-400 cursor-not-allowed bg-gray-50" 
+                : "text-red-500 hover:bg-red-50 cursor-pointer"
+            }`}
             onClick={handleLogout}
           >
-            Logout
+            {isLoggingOut ? "Logging out..." : "Logout"}
           </div>
         </div>
       )}

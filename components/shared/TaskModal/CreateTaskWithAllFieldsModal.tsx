@@ -13,6 +13,7 @@ interface CreateTaskModalProps {
 }
 
 const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTaskId }: CreateTaskModalProps) => {
+    // console.log("projectId", projectId);
     const {
         register,
         control,

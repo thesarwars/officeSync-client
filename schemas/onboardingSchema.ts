@@ -26,7 +26,13 @@ export const inviteMembersSchema = z.object({
 });
 
 export const createTeamSchema = z.object({
-  teamName: z.string().optional(),
-  teamIdentifier: z.string().optional(),
+  teamName: z
+    .string()
+    .trim()
+    .min(1, { message: "Team name is required" }),
+  teamIdentifier: z
+    .string()
+    .trim()
+    .min(1, { message: "Team identifier is required" }),
   teamIcon: z.string().optional(),
 });

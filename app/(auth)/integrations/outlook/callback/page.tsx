@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/lib/store";
-import { clearRedirectPath } from "@/lib/slice/integrationRedirectSlice";
+import { clearRedirectPath, setIsConnected } from "@/lib/slice/integrationRedirectSlice";
 
 const OutlookCallbackPage = () => {
   const searchParams = useSearchParams();
@@ -55,6 +55,7 @@ const OutlookCallbackPage = () => {
         const status = response?.data?.status || response?.status;
         
         if (status === "connected") {
+          dispatch(setIsConnected(true));
           toast.success("Outlook Integration successful!");
           navigateToPrevPath();
         }
@@ -72,7 +73,7 @@ const OutlookCallbackPage = () => {
     // Mark as processed BEFORE starting async operation to prevent race conditions
     isProcessed.current = true;
     processCallback();
-  }, [code, state, handleCallback, navigateToPrevPath]);
+  }, [code, state, handleCallback, navigateToPrevPath, dispatch]);
 
   return (
     <div className="flex items-center justify-center min-h-[60vh] bg-gray-50/50 rounded-xl border border-dashed border-gray-200">

@@ -1,13 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-"use client";
-
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
-import ChevronDown from "@/public/assets/onboarding/select.png";
 import MenuItem from "../sidebar/MenuItem";
+import { IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -18,7 +16,6 @@ import TeamsSVGComponent from "@/public/assets/dashboard-svg/Teams";
 import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
-import { IoSendOutline } from "react-icons/io5";
 
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
@@ -26,21 +23,30 @@ interface MobileSidebarProps {
     isOpen: boolean;
     onClose: () => void;
     onOpenCreateProject: () => void;
+    onOpenCreateTask: () => void;
+    onOpenCreateTeam: () => void;
+    onOpenMemberModal: () => void;
     projects: any[];
     isLoading: boolean;
     isError: boolean;
     pathname: string;
+    onOpenQuickTask?: (projectId: string) => void;
 }
 
 const MobileSidebar = ({
     isOpen,
     onClose,
     onOpenCreateProject,
+    onOpenCreateTask,
+    onOpenCreateTeam,
+    onOpenMemberModal,
     projects,
     isLoading,
     isError,
     pathname,
+    onOpenQuickTask,
 }: MobileSidebarProps) => {
+    const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
     const truncateName = (name: string, limit: number = 18) => {
         return name.length > limit ? name.substring(0, limit) + "..." : name;
     };
@@ -139,41 +145,62 @@ const MobileSidebar = ({
 
                         {/* Core Space */}
                         <div className="pt-4 pb-4">
-                            <div className="flex items-center gap-2 h-10 mb-2">
+                            <div 
+                                className="flex items-center gap-2 h-10 mb-2 cursor-pointer select-none"
+                                onClick={() => setIsCoreSpaceOpen(!isCoreSpaceOpen)}
+                            >
                                 <span className="text-gray-600 text-sm font-medium">
                                     Core Space
                                 </span>
-                                <Image src={ChevronDown} alt="Expand" width={12} height={12} />
+                                {isCoreSpaceOpen ? (
+                                    <IoCaretDown className="text-gray-400 w-5 h-5" />
+                                ) : (
+                                    <IoCaretUp className="text-gray-400 w-5 h-5" />
+                                )}
                             </div>
-                            <div className="flex flex-col gap-2 pb-4 border-b border-gray-200">
-                                <MenuItem
-                                    IconComponent={TasksSVGComponent}
-                                    label="Tasks"
-                                    hasPlus
-                                    href="/tasks"
-                                    isActive={pathname === "/tasks"}
-                                    isCollapsed={false}
-                                    onClick={onClose}
-                                />
-                                <MenuItem
-                                    IconComponent={TeamsSVGComponent}
-                                    label="Teams"
-                                    hasPlus
-                                    href="/teams"
-                                    isActive={pathname === "/teams"}
-                                    isCollapsed={false}
-                                    onClick={onClose}
-                                />
-                                <MenuItem
-                                    IconComponent={MembersSVGComponent}
-                                    label="Members"
-                                    hasPlus
-                                    href="/members"
-                                    isActive={pathname === "/members"}
-                                    isCollapsed={false}
-                                    onClick={onClose}
-                                />
-                            </div>
+                            {isCoreSpaceOpen && (
+                                <div className="flex flex-col gap-2 pb-4 border-b border-gray-200">
+                                    <MenuItem
+                                        IconComponent={TasksSVGComponent}
+                                        label="Tasks"
+                                        hasPlus
+                                        onPlusClick={() => {
+                                            onOpenCreateTask();
+                                            onClose();
+                                        }}
+                                        href="/tasks"
+                                        isActive={pathname === "/tasks"}
+                                        isCollapsed={false}
+                                        onClick={onClose}
+                                    />
+                                    <MenuItem
+                                        IconComponent={TeamsSVGComponent}
+                                        label="Teams"
+                                        hasPlus
+                                        onPlusClick={() => {
+                                            onOpenCreateTeam();
+                                            onClose();
+                                        }}
+                                        href="/teams"
+                                        isActive={pathname === "/teams"}
+                                        isCollapsed={false}
+                                        onClick={onClose}
+                                    />
+                                    <MenuItem
+                                        IconComponent={MembersSVGComponent}
+                                        label="Members"
+                                        hasPlus
+                                        onPlusClick={() => {
+                                            onOpenMemberModal();
+                                            onClose();
+                                        }}
+                                        href="/members"
+                                        isActive={pathname === "/members"}
+                                        isCollapsed={false}
+                                        onClick={onClose}
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {/* Projects */}
@@ -232,9 +259,17 @@ const MobileSidebar = ({
                                                     <span className="text-base truncate flex-1">
                                                         {truncateName(project?.name)}
                                                     </span>
-                                                    <div className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-gray-700">
-                                                        <span className="text-lg">+</span>
-                                                    </div>
+                                                <div 
+                                                    className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-blue-600 transition-colors z-10"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                        onOpenQuickTask?.(project?.id);
+                                                        onClose();
+                                                    }}
+                                                >
+                                                    <span className="text-lg font-medium">+</span>
+                                                </div>
                                                 </div>
                                             </Link>
                                         );

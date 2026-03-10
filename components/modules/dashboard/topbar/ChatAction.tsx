@@ -19,7 +19,7 @@ interface ChatActionProps {
     onOpenChat: (chatId: string, participant?: ChatParticipant) => void;
 }
 
-const CHAT_LIMIT = 7;
+const CHAT_LIMIT = 20;
 
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
     // console.log("ChatAction rendering");

@@ -8,6 +8,7 @@ import { useGetChatByIdQuery, useMarkAllMessagesAsReadMutation } from "@/lib/api
 import { useChatActions } from "@/hooks/chat/useChatActions";
 import { useCallback } from "react";
 import { ChatParticipant } from "@/types/chatType/chatType";
+import { MessageResponse } from "@/types/chatType/messageType";
 import MobileChatHeader from "./components/MobileChatHeader";
 import MobileMessageList from "./components/MobileMessageList";
 import MobileChatInput from "./components/MobileChatInput";
@@ -60,6 +61,11 @@ const MobileChatWindow = ({
     const lastReadMessageIdRef = useRef<string | null>(null);
     const initialMarkedRef = useRef<string | null>(null);
 
+    const handleEditMessageCallback = useCallback((msg: MessageResponse) => {
+        handleEditMessage(msg);
+        setShowOptionsId(null);
+    }, [handleEditMessage]);
+
     const markAllAsReadAsynchronous = useCallback(async (id: string) => {
         try {
             await markAllAsReadMutation(id).unwrap();
@@ -98,9 +104,9 @@ const MobileChatWindow = ({
         return chat?.participants?.find((p: ChatParticipant) => p?.id !== currentUserId) || chat?.participants[0];
     }, [chat, currentUserId]);
 
-    const handleBack = () => {
+    const handleBack = useCallback(() => {
         router.push("/chats");
-    };
+    }, [router]);
 
     if (isLoadingChat && !participant) {
         return (
@@ -143,10 +149,7 @@ const MobileChatWindow = ({
                         participant={participant as ChatParticipant}
                         editingMessage={editingMessage}
                         onReply={handleReplyMessage}
-                        onEdit={(msg) => {
-                            handleEditMessage(msg);
-                            setShowOptionsId(null);
-                        }}
+                        onEdit={handleEditMessageCallback}
                         onUnsend={handleUnsendMessage}
                         showOptionsId={showOptionsId}
                         setShowOptionsId={setShowOptionsId}

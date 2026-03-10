@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useCallback } from "react";
 // import Image from "next/image";
 import MobileMessageItem from "./MobileMessageItem";
 import { MessageResponse } from "@/types/chatType/messageType";
@@ -31,7 +31,7 @@ interface MobileMessageListProps {
     onRemoveLocalMessage?: (clientId: string) => void;
 }
 
-const MobileMessageList = ({
+const MobileMessageList = React.memo(({
     messages,
     participant,
     editingMessage,
@@ -51,6 +51,7 @@ const MobileMessageList = ({
     onRetryUpload,
     onRemoveLocalMessage,
 }: MobileMessageListProps) => {
+    // console.log("MobileMessageList rendering")
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const currentUser = useSelector((state: RootState) => state.user.user);
@@ -69,13 +70,13 @@ const MobileMessageList = ({
         chatId,
     });
 
-    const formatTime = (date: Date) => {
+    const formatTime = useCallback((date: Date) => {
         return new Intl.DateTimeFormat("en-US", {
             weekday: "short",
             hour: "numeric",
             minute: "2-digit",
         }).format(date);
-    };
+    }, []);
 
     if (messages?.length === 0) {
         return (
@@ -163,6 +164,8 @@ const MobileMessageList = ({
             )}
         </div>
     );
-};
+});
+
+MobileMessageList.displayName = "MobileMessageList";
 
 export default MobileMessageList;

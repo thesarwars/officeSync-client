@@ -12,6 +12,7 @@ import MessageList from "./components/MessageList";
 import ChatInput from "./components/ChatInput";
 import TypingIndicator from "./components/TypingIndicator";
 import { MessageSkeleton } from "./components/MessageSkeleton";
+import { MessageResponse } from "@/types/chatType/messageType";
 
 interface ChatWindowProps {
     chatId: string;
@@ -32,6 +33,7 @@ export const ChatWindow = ({
     unreadCount = 0,
     isMinimized = false,
 }: ChatWindowProps) => {
+    // console.log("ChatWindow rendering")
     const currentUser = useSelector((state: RootState) => state.user.user);
     
     const {
@@ -99,13 +101,17 @@ export const ChatWindow = ({
     const { isUserOnline } = usePresence();
 
     // Convert to Member format for compatibility with existing components
-    const member = {
+    const member = React.useMemo(() => ({
         id: participant?.id,
         name: participant?.displayName,
         avatar: participant?.avatarUrl,
         isActive: isUserOnline(participant?.id),
         leftAt: participant?.leftAt,
-    };
+    }), [participant, isUserOnline]);
+
+    const handleEditMessageCallback = useCallback((msg: MessageResponse) => {
+        handleEditMessage(msg);
+    }, [handleEditMessage]);
 
     // Responsive positioning
     const rightPosition = 20 + position * 340;
@@ -134,7 +140,7 @@ export const ChatWindow = ({
                         member={member}
                         editingMessage={editingMessage}
                         onReply={handleReplyMessage}
-                        onEdit={(msg) => handleEditMessage(msg)}
+                        onEdit={handleEditMessageCallback}
                         onUnsend={handleUnsendMessage}
                         onRetryUpload={handleRetryUpload}
                         onRemoveLocalMessage={handleRemoveLocalMessage}

@@ -1,3 +1,4 @@
+import React from "react";
 import Image from "next/image";
 import { usePresence } from "@/hooks/usePresence";
 import { ChatParticipant } from "@/types/chatType/chatType";
@@ -11,11 +12,12 @@ interface MemberListItemProps {
     onSuccess?: (chatId: string, participant?: ChatParticipant) => void;
 }
 
-export const MemberListItem = ({
+export const MemberListItem = React.memo(({
     member,
     existingChatId,
     onSuccess,
 }: MemberListItemProps) => {
+   
     const { isUserOnline } = usePresence();
     const [createDirectChat, { isLoading }] = useCreateDirectChatMutation();
     const router = useRouter();
@@ -94,4 +96,6 @@ export const MemberListItem = ({
             )}
         </div>
     );
-};
+});
+
+MemberListItem.displayName = "MemberListItem";

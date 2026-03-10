@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { useChat } from '@/hooks/useChat';
 import { useUploadFileMutation as useFileApiUploadMutation } from '@/lib/api/fileApi';
@@ -220,7 +220,7 @@ export function useChatActions(chatId: string, currentUserId: string) {
         setEditingMessage(null);
     }, []);
 
-    return {
+    return useMemo(() => ({
         ...chatBase,
         replyingTo,
         setReplyingTo,
@@ -235,5 +235,18 @@ export function useChatActions(chatId: string, currentUserId: string) {
         handleReplyMessage,
         cancelReply,
         cancelEdit
-    };
+    }), [
+        chatBase,
+        replyingTo,
+        editingMessage,
+        isSending,
+        handleSendMessage,
+        handleRetryUpload,
+        handleRemoveLocalMessage,
+        handleEditMessage,
+        handleUnsendMessage,
+        handleReplyMessage,
+        cancelReply,
+        cancelEdit
+    ]);
 }

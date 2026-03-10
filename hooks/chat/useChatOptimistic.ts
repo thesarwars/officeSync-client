@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 
 interface UseChatOptimisticProps {
@@ -53,8 +53,8 @@ export function useChatOptimistic({
         }
     }, [chatId]);
 
-    return {
+    return useMemo(() => ({
         editMessage,
         deleteMessage
-    };
+    }), [editMessage, deleteMessage]);
 }

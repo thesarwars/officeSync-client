@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useRef, useState } from 'react';
+import { useEffect, useCallback, useRef, useState, useMemo } from 'react';
 import { Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { MessageResponse, TypingUser } from '@/types/chatType/messageType';
@@ -178,13 +178,20 @@ export function useChatSocket({
         socket.emit('chat:typing:stop', { chatId });
     }, [socket, isConnected, chatId]);
 
-    return {
+    return useMemo(() => ({
         typingUsers,
         isSubscribed,
         startTyping,
         stopTyping,
         markAsRead,
         markAsDelivered
-    };
+    }), [
+        typingUsers,
+        isSubscribed,
+        startTyping,
+        stopTyping,
+        markAsRead,
+        markAsDelivered
+    ]);
 }
 

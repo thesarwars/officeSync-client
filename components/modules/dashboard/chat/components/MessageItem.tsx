@@ -32,7 +32,7 @@ interface MessageItemProps {
     toggleRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-const MessageItem = ({
+const MessageItem = React.memo(({
     message,
     member,
     isCurrentUser,
@@ -51,6 +51,7 @@ const MessageItem = ({
     dropdownRef,
     toggleRef,
 }: MessageItemProps) => {
+    // console.log("MessageItem rendering")
     const [previewFileId, setPreviewFileId] = useState<string | null>(null);
 
     return (
@@ -275,6 +276,8 @@ const MessageItem = ({
             </div>
         </>
     );
-};
+});
+
+MessageItem.displayName = "MessageItem";
 
 export default MessageItem;

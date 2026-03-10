@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useCallback } from "react";
 import MessageItem from "./MessageItem";
 import { MessageResponse } from "@/types/chatType/messageType";
 import { Member } from "@/types/chatType/chatType";
@@ -24,7 +24,7 @@ interface MessageListProps {
     chatId: string;
 }
 
-const MessageList = ({
+const MessageList = React.memo(({
     messages,
     member,
     editingMessage,
@@ -38,6 +38,7 @@ const MessageList = ({
     isLoadingMore,
     chatId,
 }: MessageListProps) => {
+    // console.log("MessageList rendering")
     const currentUser = useSelector((state: RootState) => state.user.user);
     const currentUserId = currentUser?.id || "";
 
@@ -93,13 +94,13 @@ const MessageList = ({
         };
     }, [showDropdownId]);
 
-    const formatTime = (date: Date) => {
+    const formatTime = useCallback((date: Date) => {
         return new Intl.DateTimeFormat("en-US", {
             weekday: "short",
             hour: "numeric",
             minute: "2-digit",
         }).format(date);
-    };
+    }, []);
 
     return (
         <div 
@@ -173,6 +174,8 @@ const MessageList = ({
             )}
         </div>
     );
-};
+});
+
+MessageList.displayName = "MessageList";
 
 export default MessageList;

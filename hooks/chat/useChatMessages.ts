@@ -69,7 +69,7 @@ export function useChatMessages(chatId: string | null) {
         allMessagesRef.current = messages;
     }, [messages]);
 
-    return {
+    return useMemo(() => ({
         messages,
         allMessagesRef,
         isFetchingMessages,
@@ -82,5 +82,12 @@ export function useChatMessages(chatId: string | null) {
         setRealtimeMessages: () => {},
         historicalMessages: [],
         setHistoricalMessages: () => {}
-    };
+    }), [
+        messages,
+        isFetchingMessages,
+        isLoading,
+        hasMore,
+        loadMore,
+        removeMessage
+    ]);
 }

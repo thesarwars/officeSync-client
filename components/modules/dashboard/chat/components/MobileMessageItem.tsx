@@ -30,7 +30,7 @@ interface MobileMessageItemProps {
     onRemoveLocalMessage?: (clientId: string) => void;
 }
 
-const MobileMessageItem = ({
+const MobileMessageItem = React.memo(({
     message,
     isCurrentUser,
     showTimestamp,
@@ -48,6 +48,7 @@ const MobileMessageItem = ({
     onRetryUpload,
     onRemoveLocalMessage,
 }: MobileMessageItemProps) => {
+    // console.log("MobileMessageItem rendering")
     const [previewFileId, setPreviewFileId] = useState<string | null>(null);
     const messageDate = useMemo(() => new Date(message.createdAt), [message.createdAt]);
 
@@ -277,6 +278,8 @@ const MobileMessageItem = ({
             </div>
         </div>
     );
-};
+});
+
+MobileMessageItem.displayName = "MobileMessageItem";
 
 export default MobileMessageItem;

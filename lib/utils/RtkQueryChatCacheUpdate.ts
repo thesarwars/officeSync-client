@@ -145,47 +145,55 @@ export const updateMessageStatusInCache = (
         const readIndex = messages.findIndex((m: any) => m.id === data.messageId);
         if (readIndex === -1) return;
 
-        for (let i = 0; i <= readIndex; i++) {
+        // Optimized backward loop for 1000+ messages
+        for (let i = readIndex; i >= 0; i--) {
           const msg = messages[i];
-          if (msg) {
-            let changed = false;
-            
-            if (!msg.readBy) msg.readBy = [];
-            if (!msg.readBy.includes(data.userId)) {
-              msg.readBy.push(data.userId);
+          if (!msg) continue;
+
+          // Final isReadByAll state for this iteration
+          const isReadByAll = data.isReadByAll ?? true;
+
+          // Early exit: If this user already read this message 
+          // AND the 'isReadByAll' state matches, we can stop iterating.
+          if (msg.readBy?.includes(data.userId) && (!isReadByAll || msg.readByInfo?.isReadByAll)) {
+            break;
+          }
+
+          let changed = false;
+          
+          if (!msg.readBy) msg.readBy = [];
+          if (!msg.readBy.includes(data.userId)) {
+            msg.readBy.push(data.userId);
+            changed = true;
+          }
+
+          if (!msg.readByInfo) {
+            msg.readByInfo = { readByUsers: [], isReadByAll: false };
+          }
+
+          const alreadyInInfo = msg.readByInfo.readByUsers?.some((u: any) => u.id === data.userId);
+          if (!alreadyInInfo) {
+            if (!msg.readByInfo.readByUsers) msg.readByInfo.readByUsers = [];
+            msg.readByInfo.readByUsers.push({ 
+              id: data.userId, 
+              displayName: data.displayName 
+            });
+            changed = true;
+          }
+
+          // Update 'isReadByAll' status
+          if (isReadByAll && !msg.readByInfo.isReadByAll) {
+            msg.readByInfo.isReadByAll = true;
+            changed = true;
+          } else if (msg.id === data.messageId && typeof data.isReadByAll === 'boolean') {
+            if (msg.readByInfo.isReadByAll !== data.isReadByAll) {
+              msg.readByInfo.isReadByAll = data.isReadByAll;
               changed = true;
             }
+          }
 
-            if (!msg.readByInfo) {
-              msg.readByInfo = { readByUsers: [], isReadByAll: false };
-            }
-
-            const alreadyInInfo = msg.readByInfo.readByUsers?.some((u: any) => u.id === data.userId);
-            if (!alreadyInInfo) {
-              if (!msg.readByInfo.readByUsers) msg.readByInfo.readByUsers = [];
-              msg.readByInfo.readByUsers.push({ 
-                id: data.userId, 
-                displayName: data.displayName 
-              });
-              changed = true;
-            }
-
-            // If the latest message is read by all, mark this one as read by all too
-            // NOTE: server's chat:read-receipt omits isReadByAll → default TRUE (mirrors useChatSocket behavior)
-            const isReadByAll = data.isReadByAll ?? true;
-            if (isReadByAll && !msg.readByInfo.isReadByAll) {
-              msg.readByInfo.isReadByAll = true;
-              changed = true;
-            } else if (msg.id === data.messageId && typeof data.isReadByAll === 'boolean') {
-              if (msg.readByInfo.isReadByAll !== data.isReadByAll) {
-                msg.readByInfo.isReadByAll = data.isReadByAll;
-                changed = true;
-              }
-            }
-
-            if (changed) {
-              msg.updatedAt = new Date().toISOString();
-            }
+          if (changed) {
+            msg.updatedAt = new Date().toISOString();
           }
         }
       }

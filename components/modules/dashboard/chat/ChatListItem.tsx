@@ -17,11 +17,32 @@ interface ChatListItemProps {
     onLeaveSuccess?: (id: string) => void;
 }
 
-export const ChatListItem = ({
+   const formatTime = (dateStr: string) => {
+        const date = new Date(dateStr);
+        const now = new Date();
+        const diff = now.getTime() - date.getTime();
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+        if (days === 0) {
+            return new Intl.DateTimeFormat("en-US", {
+                hour: "numeric",
+                minute: "2-digit",
+            }).format(date);
+        } else if (days === 1) {
+            return "Yesterday";
+        } else if (days < 7) {
+            return new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
+        } else {
+            return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
+        }
+    };
+
+export const ChatListItem = React.memo(({
     chat,
     onClick,
     onLeaveSuccess,
 }: ChatListItemProps) => {
+    // console.log("ChatListItem rendering")
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [showDropdown, setShowDropdown] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -85,25 +106,7 @@ export const ChatListItem = ({
         }
     };
 
-    const formatTime = (dateStr: string) => {
-        const date = new Date(dateStr);
-        const now = new Date();
-        const diff = now.getTime() - date.getTime();
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-        if (days === 0) {
-            return new Intl.DateTimeFormat("en-US", {
-                hour: "numeric",
-                minute: "2-digit",
-            }).format(date);
-        } else if (days === 1) {
-            return "Yesterday";
-        } else if (days < 7) {
-            return new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
-        } else {
-            return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
-        }
-    };
+ 
 
     const lastMessageBody = chat?.lastMessage?.body || "No messages yet";
     
@@ -232,4 +235,6 @@ export const ChatListItem = ({
             </div>
         </div>
     );
-};
+});
+
+ChatListItem.displayName = "ChatListItem";

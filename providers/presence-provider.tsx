@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback, useMemo } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { PresenceData } from '@/types/socket-types';
 
@@ -88,11 +88,11 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
     return onlineUsers.get(userId)?.status === 'online';
   }, [onlineUsers]);
 
-  const value = {
+  const value = useMemo(() => ({
     onlineUsers,
     updateStatus,
     isUserOnline,
-  };
+  }), [onlineUsers, updateStatus, isUserOnline]);
 
   return (
     <PresenceContext.Provider value={value}>

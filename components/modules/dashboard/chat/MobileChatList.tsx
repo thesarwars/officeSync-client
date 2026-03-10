@@ -2,7 +2,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Loader2, CircleX } from "lucide-react";
 import { ChatListItem } from "./ChatListItem";
@@ -20,6 +20,7 @@ import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 const PAGE_LIMIT = 7;
 
 export const MobileChatList = () => {
+   
     const router = useRouter();
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [activeTab, setActiveTab] = useState<"chats" | "members">("chats");
@@ -313,9 +314,13 @@ export const MobileChatList = () => {
         isLoading: isFetchingChats,
     });
 
-    const handleChatSelect = (chatId: string) => {
+    const handleChatSelect = useCallback((chatId: string) => {
         router.push(`/chat/${chatId}`);
-    };
+    }, [router]);
+
+    const handleMemberItemSuccess = useCallback((chatId: string) => {
+        router.push(`/chat/${chatId}`);
+    }, [router]);
 
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
@@ -458,7 +463,7 @@ export const MobileChatList = () => {
                                         key={member?.id}
                                         member={member}
                                         existingChatId={existingChat?.id}
-                                        onSuccess={(chatId) => router.push(`/chat/${chatId}`)}
+                                        onSuccess={handleMemberItemSuccess}
                                     />
                                 );
                             })}

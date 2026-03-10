@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { Socket } from 'socket.io-client';
 import { AppDispatch } from '@/lib/store';
@@ -171,7 +171,7 @@ export function useChat({ chatId, currentUserId, socket, isConnected }: {
         return fileRegistry.current.get(pendingId);
     }, []);
 
-    return {
+    return useMemo(() => ({
         messages,
         typingUsers,
         isSubscribed,
@@ -192,5 +192,26 @@ export function useChat({ chatId, currentUserId, socket, isConnected }: {
         removeMessage,
         allMessagesRef,
         getFileFromRegistry
-    };
+    }), [
+        messages,
+        typingUsers,
+        isSubscribed,
+        isConnected,
+        isFetchingMessages,
+        isLoading,
+        hasMore,
+        loadMore,
+        sendMessage,
+        finalizeMessage,
+        updateMessageMetadata,
+        handleEditMessage,
+        handleDeleteMessage,
+        startTyping,
+        stopTyping,
+        markAsRead,
+        markAsDelivered,
+        removeMessage,
+        getFileFromRegistry,
+        allMessagesRef
+    ]);
 }

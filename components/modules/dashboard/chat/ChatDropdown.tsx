@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Search, CircleX, Loader2 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
@@ -25,7 +25,7 @@ interface ChatDropdownProps {
     onLeaveSuccess?: (id: string) => void;
 }
 
-export const ChatDropdown = ({
+export const ChatDropdown = React.memo(({
     chats,
     users,
     activeTab,
@@ -41,6 +41,7 @@ export const ChatDropdown = ({
     onLoadMoreChats,
     onLeaveSuccess,
 }: ChatDropdownProps) => {
+    // console.log("ChatDropdown rendering")
     const currentUser = useSelector((state: RootState) => state.user.user);
 
     const { observerRef } = useInfiniteScroll({
@@ -59,6 +60,14 @@ export const ChatDropdown = ({
             user?.email?.toLowerCase().includes(query)
         );
     }, [users, searchQuery, currentUser?.id]);
+
+    const handleMemberItemSuccess = useCallback((chatId: string, participant?: ChatParticipant) => {
+        if (participant) {
+            onMemberSelect(chatId, participant);
+        } else {
+            onChatSelect(chatId);
+        }
+    }, [onChatSelect, onMemberSelect]);
 
     const searchPlaceholder =
         activeTab === "chats" ? "Search conversations..." : "Search members...";
@@ -189,13 +198,7 @@ export const ChatDropdown = ({
                                     key={user?.id}
                                     member={user}
                                     existingChatId={existingChat?.id}
-                                    onSuccess={(chatId, participant) => {
-                                        if (participant) {
-                                            onMemberSelect(chatId, participant);
-                                        } else {
-                                            onChatSelect(chatId);
-                                        }
-                                    }}
+                                    onSuccess={handleMemberItemSuccess}
                                 />
                             );
                         })
@@ -208,4 +211,6 @@ export const ChatDropdown = ({
             </div>
         </div>
     );
-};
+});
+
+ChatDropdown.displayName = "ChatDropdown";

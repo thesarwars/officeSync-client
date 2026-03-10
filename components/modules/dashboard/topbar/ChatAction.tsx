@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import ChatSVGComponent from "@/public/assets/dashboard-svg/Chat";
@@ -22,6 +22,7 @@ interface ChatActionProps {
 const CHAT_LIMIT = 7;
 
 export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
+    // console.log("ChatAction rendering");
     const currentUser = useSelector((state: RootState) => state.user.user);
     const [isChatDropdownOpen, setIsChatDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -299,21 +300,25 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleChatSelect = (chatId: string) => {
+    const handleChatSelect = useCallback((chatId: string) => {
         const chat = allChats.find((c: any) => c.id === chatId);
         const participant = chat?.participants.find((p: any) => p.id !== currentUser?.id);
         onOpenChat(chatId, participant);
         setIsChatDropdownOpen(false);
-    };
+    }, [allChats, currentUser?.id, onOpenChat]);
 
-    const handleMemberSelect = (chatId: string, participant: ChatParticipant) => {
+    const handleMemberSelect = React.useCallback((chatId: string, participant: ChatParticipant) => {
         onOpenChat(chatId, participant);
         setIsChatDropdownOpen(false);
-    };
+    }, [onOpenChat]);
 
-    const handleLeaveChatSuccess = (chatId: string) => {
+    const handleLeaveChatSuccess = React.useCallback((chatId: string) => {
         setAllChats((prev) => prev.filter((c) => c.id !== chatId));
-    };
+    }, []);
+
+    const handleLoadMoreChats = React.useCallback(() => {
+        setChatPage(prev => prev + 1);
+    }, []);
 
     const { data: unreadCountData } = useGetTotalUnreadCountQuery();
     const totalUnreadCount = unreadCountData?.totalUnreadCount || 0;
@@ -342,7 +347,7 @@ export const ChatAction = ({ onOpenChat }: ChatActionProps) => {
                     isLoadingMembers={isFetchingMembers}
                     hasMoreChats={hasMoreChats}
                     isLoadingMoreChats={isFetchingChats && chatPage > 1}
-                    onLoadMoreChats={() => setChatPage(prev => prev + 1)}
+                    onLoadMoreChats={handleLoadMoreChats}
                     onLeaveSuccess={handleLeaveChatSuccess}
                 />
             )}

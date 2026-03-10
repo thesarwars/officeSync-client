@@ -6,7 +6,7 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { useDispatch, useSelector } from 'react-redux';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
 import { AppDispatch, RootState } from '@/lib/store';
-// import { chatApi } from '@/lib/api/chatApi';
+import { chatApi } from '@/lib/api/chatApi';
 import { useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useChatManagerContext } from '@/components/modules/dashboard/chat/ChatManagerContext';
@@ -63,6 +63,7 @@ export function ChatListener() {
     };
 
     const handleNewMessage = (message: MessageResponse) => {
+      // console.log('RT Sync: New message received via chat-listener', message);
       const chatId = message.chatId;
       const myId = socketUserIdRef.current || currentUser?.id;
       
@@ -72,7 +73,7 @@ export function ChatListener() {
       const isActive = isChatActiveRef(chatId);
 
       // 1. Update the specific chat detail cache (last message, unread count)
-      // updateSpecificChatCache(dispatch, chatId, message, isFromMe, isActive);
+      updateSpecificChatCache(dispatch, chatId, message, isFromMe, isActive);
 
       // 2. Update the messages history cache in the background
       updateChatMessagesCache(dispatch, chatId, message);
@@ -114,7 +115,9 @@ export function ChatListener() {
           createdAt: notification.payload?.createdAt,
         }
 
-        updateSpecificChatCache(dispatch,chatId, newMessage, isFromMe, isActive);
+        updateSpecificChatCache(dispatch, chatId, newMessage, isFromMe, isActive);
+
+       
 
         if (!isActive && !isFromMe) {
           if (lastProcessedMsgIdRef.current !== messageId) {
@@ -125,6 +128,8 @@ export function ChatListener() {
           }
 
           markAsDelivered(chatId, messageId);
+           // Invalidate message history so it refetches when user opens the chat
+          dispatch(chatApi.util.invalidateTags([{ type: 'ChatMessages', id: chatId }]));
           playNotificationSound();
           toast.info(`${notification.payload?.chatName || 'New Message'}: ${notification.payload?.preview || 'New message'}`);
 

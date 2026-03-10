@@ -5,7 +5,9 @@ import { Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { MessageResponse, TypingUser } from '@/types/chatType/messageType';
 import { useDispatch } from 'react-redux';
+import { AppDispatch } from '@/lib/store';
 // import { chatApi } from '@/lib/api/chatApi';
+import { updateMessageStatusInCache } from '@/lib/utils/RtkQueryChatCacheUpdate';
 
 
 interface UseChatSocketProps {
@@ -79,7 +81,7 @@ export function useChatSocket({
         }
     }, [chatId, currentUserId]);
 
-    const dispatch = useDispatch();
+    const dispatch = useDispatch<AppDispatch>();
 
     useEffect(() => {
         if (!socket || !isConnected || !chatId) return;
@@ -123,6 +125,16 @@ export function useChatSocket({
 
         const handleDelivered = (data: { messageId: string; userId: string; deliveredAt: string }) => {
             //   console.log('handleDelivered from useChatSocket', data);
+            
+            // 1. Update RTK Query cache for background persistence
+            if (chatId) {
+                updateMessageStatusInCache(dispatch, chatId, {
+                    messageId: data.messageId,
+                    userId: data.userId,
+                    type: 'delivered'
+                });
+            }
+
             setRealtimeMessages((prev) => {
                 const existing = prev.find(m => m?.id === data?.messageId) || allMessagesRef.current.find(m => m?.id === data?.messageId);
                 
@@ -158,6 +170,18 @@ export function useChatSocket({
     
         const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string; isReadByAll?: boolean }) => {
             // console.log('handleReadReceipt from useChatSocket', data);
+            
+            // 1. Update RTK Query cache for background persistence
+            if (chatId) {
+                updateMessageStatusInCache(dispatch, chatId, {
+                    messageId: data.messageId,
+                    userId: data.userId,
+                    type: 'read',
+                    displayName: data.displayName,
+                    isReadByAll: data.isReadByAll
+                });
+            }
+
             setRealtimeMessages((prev) => {
                 const allSorted = allMessagesRef.current;
                 const readIndex = allSorted.findIndex(m => m?.id === data?.messageId);

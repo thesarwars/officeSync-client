@@ -20,8 +20,9 @@ export const updateChatMessagesCache = (
   chatId: string,
   message: any
 ) => {
+  const cacheKey = { id: chatId, params: { page: 1, limit: 40 } } as any;
   dispatch(
-    chatApi.util.updateQueryData('getChatMessages', { id: chatId, params: { page: 1, limit: 40 } } as any, (draft: any) => {
+    chatApi.util.updateQueryData('getChatMessages', cacheKey, (draft: any) => {
       if (!draft) return;
 
       const messages = Array.isArray(draft) ? draft : (draft.messages || draft.data || []);
@@ -29,9 +30,17 @@ export const updateChatMessagesCache = (
       const exists = messages.find((m: any) => m.id === message.id || (m.clientId && m.clientId === message.clientId));
       if (exists) {
         // Update existing message but preserve status arrays if incoming is empty/missing
-        const preservedDeliveredTo = (Array.isArray(exists.deliveredTo) && exists.deliveredTo.length > 0) ? exists.deliveredTo : message.deliveredTo;
-        const preservedReadBy = (Array.isArray(exists.readBy) && exists.readBy.length > 0) ? exists.readBy : message.readBy;
-        const preservedReadByInfo = (exists.readByInfo?.readByUsers?.length > 0) ? exists.readByInfo : message.readByInfo;
+        const preservedDeliveredTo = (Array.isArray(exists.deliveredTo) && exists.deliveredTo.length > 0) 
+            ? exists.deliveredTo 
+            : (Array.isArray(message.deliveredTo) && message.deliveredTo.length > 0) ? message.deliveredTo : exists.deliveredTo;
+        
+        const preservedReadBy = (Array.isArray(exists.readBy) && exists.readBy.length > 0) 
+            ? exists.readBy 
+            : (Array.isArray(message.readBy) && message.readBy.length > 0) ? message.readBy : exists.readBy;
+        
+        const preservedReadByInfo = (exists.readByInfo?.readByUsers?.length > 0) 
+            ? exists.readByInfo 
+            : (message.readByInfo?.readByUsers?.length > 0) ? message.readByInfo : exists.readByInfo;
 
         Object.assign(exists, message);
         
@@ -156,13 +165,14 @@ export const updateMessageStatusInCache = (
               if (!msg.readByInfo.readByUsers) msg.readByInfo.readByUsers = [];
               msg.readByInfo.readByUsers.push({ 
                 id: data.userId, 
-                displayName: data.displayName || 'Team Member' 
+                displayName: data.displayName 
               });
               changed = true;
             }
 
             // If the latest message is read by all, mark this one as read by all too
-            const isReadByAll = data.isReadByAll ?? false;
+            // NOTE: server's chat:read-receipt omits isReadByAll → default TRUE (mirrors useChatSocket behavior)
+            const isReadByAll = data.isReadByAll ?? true;
             if (isReadByAll && !msg.readByInfo.isReadByAll) {
               msg.readByInfo.isReadByAll = true;
               changed = true;

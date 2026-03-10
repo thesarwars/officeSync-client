@@ -231,7 +231,7 @@ const GlobalSearchResult = ({ query, onClose, className = "" }: GlobalSearchResu
               <div className="mb-3">
                 <div className="px-5 py-2.5 text-[10px] font-black text-gray-400 uppercase tracking-[.25em] flex items-center justify-between">
                   <span>Projects</span>
-                  <span className="w-8 h-[1px] bg-gray-100" />
+                  <span className="w-8 h-px bg-gray-100" />
                 </div>
                 {results?.projects?.map((project) => (
                   <SearchResultRow 
@@ -248,7 +248,7 @@ const GlobalSearchResult = ({ query, onClose, className = "" }: GlobalSearchResu
               <div className="mb-3">
                 <div className="px-5 py-2.5 text-[10px] font-black text-gray-400 uppercase tracking-[.25em] flex items-center justify-between">
                   <span>Tasks</span>
-                  <span className="w-8 h-[1px] bg-gray-100" />
+                  <span className="w-8 h-px bg-gray-100" />
                 </div>
                 {results?.tasks?.map((task) => (
                   <SearchResultRow 

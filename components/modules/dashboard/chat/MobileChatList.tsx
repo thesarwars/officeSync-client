@@ -17,7 +17,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { Chat, ChatParticipant } from "@/types/chatType/chatType";
 
-const PAGE_LIMIT = 7;
+const PAGE_LIMIT = 20;
 
 export const MobileChatList = () => {
    

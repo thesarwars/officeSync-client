@@ -174,12 +174,12 @@ const OpenSidebar = ({
               </div>
             ) : isError ? (
               <div className="px-3 py-2 text-xs text-red-500">Error loading projects</div>
-            ) : projects.length > 0 ? (
-              projects.map((project) => {
-                const ProjectIcon = project.icon ? getLibraryIcon(project.icon) : null;
-                const projectPath = `/project/${project.id}`;
+            ) : projects?.length > 0 ? (
+              projects?.map((project) => {
+                const ProjectIcon = project?.icon ? getLibraryIcon(project?.icon) : null;
+                const projectPath = `/project/${project?.id}`;
                 return (
-                  <Link key={project.id} href={projectPath}>
+                  <Link key={project?.id} href={projectPath}>
                     <div
                       className={`flex items-center gap-2 h-12 px-3 cursor-pointer rounded-lg transition-colors ${
                         pathname === projectPath
@@ -195,14 +195,14 @@ const OpenSidebar = ({
                         )}
                       </div>
                       <span className="text-base truncate flex-1">
-                        {truncateName(project.name)}
+                        {truncateName(project?.name)}
                       </span>
                       <div 
                         className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-blue-600 transition-colors z-10"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          onOpenQuickTask?.(project.id);
+                          onOpenQuickTask?.(project?.id);
                         }}
                       >
                         <span className="text-lg font-medium">+</span>

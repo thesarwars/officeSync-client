@@ -35,6 +35,16 @@ const MobileChatInput = ({
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const emojiPickerRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Auto-grow textarea height
+    const autoResize = () => {
+        const el = textareaRef.current;
+        if (el) {
+            el.style.height = "auto";
+            el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+        }
+    };
 
  
     useEffect(() => {
@@ -53,15 +63,13 @@ const MobileChatInput = ({
             setMessageText("");
             setSelectedFiles([]);
             setShowEmojiPicker(false);
+            if (textareaRef.current) {
+                textareaRef.current.style.height = "auto";
+            }
         }
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-        }
-    };
+
 
     const onEmojiClick = (emojiData: EmojiClickData) => {
         setMessageText((prev: string) => prev + emojiData.emoji);
@@ -120,7 +128,7 @@ const MobileChatInput = ({
                 <div className="flex-1 bg-gray-100 rounded-[24px] px-4 py-2 flex items-end gap-2 transition-all focus-within:bg-gray-200/50">
                     <button 
                         onClick={() => fileInputRef.current?.click()}
-                        className="p-1.5 text-gray-500 hover:text-blue-600 active:scale-95 transition-all mb-[1px]"
+                        className="p-1.5 text-gray-500 hover:text-blue-600 active:scale-95 transition-all mb-px"
                     >
                         <Paperclip size={20} />
                     </button>
@@ -133,30 +141,31 @@ const MobileChatInput = ({
                     />
                     
                     <textarea
+                        ref={textareaRef}
                         value={messageText}
                         onChange={(e) => {
                             setMessageText(e.target.value);
                             onTyping?.();
+                            autoResize();
                         }}
                         onBlur={onStopTyping}
-                        onKeyDown={handleKeyDown}
                         placeholder="Type a message..."
                         rows={1}
-                        className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-sm py-1.5 max-h-32 resize-none placeholder:text-gray-400 font-medium"
+                        className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-sm py-1.5 max-h-32 resize-none placeholder:text-gray-400 font-medium leading-5"
                         style={{ height: 'auto' }}
                     />
 
                     <div className="relative shrink-0">
                         <button 
                             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                            className={`p-1.5 transition-all active:scale-95 mb-[1px] ${showEmojiPicker ? "text-yellow-500" : "text-gray-500 hover:text-yellow-500"}`}
+                            className={`p-1.5 transition-all active:scale-95 mb-px ${showEmojiPicker ? "text-yellow-500" : "text-gray-500 hover:text-yellow-500"}`}
                         >
                             <Smile size={20} />
                         </button>
                         {showEmojiPicker && (
                             <div 
                                 ref={emojiPickerRef}
-                                className="absolute bottom-full right-[-50px] mb-3 z-[9999] shadow-2xl origin-bottom-right scale-95 sm:scale-100"
+                                className="absolute bottom-full right-[-50px] mb-3 z-9999 shadow-2xl origin-bottom-right scale-95 sm:scale-100"
                             >
                                 <EmojiPicker
                                     onEmojiClick={onEmojiClick}

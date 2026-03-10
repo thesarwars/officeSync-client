@@ -5,10 +5,10 @@ interface ProfileActionButtonsProps {
   onCancel?: () => void;
 }
 
-export const ProfileActionButtons: React.FC<ProfileActionButtonsProps> = ({
+export const ProfileActionButtons = ({
   isUpdating,
   onCancel,
-}) => {
+}: ProfileActionButtonsProps) => {
   return (
     <div className="flex items-center justify-between w-full lg:max-w-[600px] h-10">
       <button

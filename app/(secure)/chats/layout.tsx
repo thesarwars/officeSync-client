@@ -1,48 +1,48 @@
 "use client";
 
-import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNavigation";
-import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/BottomNavigation";
-import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
-import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
-import React, { useState, useMemo } from "react";
-import { usePathname } from "next/navigation";
-import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
+// import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNavigation";
+// import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/BottomNavigation";
+// import MobileSidebar from "@/components/modules/dashboard/mobileNavigation/MobileSidebar";
+// import SearchModal from "@/components/modules/dashboard/mobileNavigation/SearchModal";
+// import React, { useState, useMemo } from "react";
+// import { usePathname } from "next/navigation";
+// import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 
 export default function ChatsLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const pathname = usePathname();
-    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-    const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+//     const pathname = usePathname();
+//     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+//     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
-   const { data: projectsResponse, isLoading, isError } = useGetAllProjectsQuery({
-     limit: 3,
-     page: 1,
-     });
+//    const { data: projectsResponse, isLoading, isError } = useGetAllProjectsQuery({
+//      limit: 3,
+//      page: 1,
+//      });
    
-   const projects = useMemo(() => {
-     if (!projectsResponse) return [];
-     return Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse?.data || []);
-   }, [projectsResponse]);
+//    const projects = useMemo(() => {
+//      if (!projectsResponse) return [];
+//      return Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse?.data || []);
+//    }, [projectsResponse]);
 
     return (
         <div className="flex flex-col h-screen bg-white">
             {/* Mobile TopNavigation */}
-            <TopNavigation
+            {/* <TopNavigation
                 onMenuClick={() => setIsMobileSidebarOpen(true)}
                 onSearchClick={() => setIsSearchModalOpen(true)}
-            />
+            /> */}
 
             {/* Mobile SearchModal */}
-            <SearchModal
+            {/* <SearchModal
                 isOpen={isSearchModalOpen}
                 onClose={() => setIsSearchModalOpen(false)}
-            />
+            /> */}
 
             {/* Mobile Sidebar */}
-            <MobileSidebar
+            {/* <MobileSidebar
                 isOpen={isMobileSidebarOpen}
                 onClose={() => setIsMobileSidebarOpen(false)}
                 onOpenCreateProject={() => { }}
@@ -50,7 +50,7 @@ export default function ChatsLayout({
                 isLoading={isLoading}
                 isError={isError}
                 pathname={pathname}
-            />
+            /> */}
 
             {/* Main Content - Fixed position with calculated height */}
             <main className="fixed top-16 bottom-16 left-0 right-0 lg:hidden overflow-hidden">
@@ -58,7 +58,7 @@ export default function ChatsLayout({
             </main>
 
             {/* Mobile BottomNavigation */}
-            <BottomNavigation />
+            {/* <BottomNavigation /> */}
         </div>
     );
 }

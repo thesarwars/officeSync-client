@@ -56,13 +56,20 @@ const ChatInput = ({
             setMessageText("");
             setSelectedFiles([]);
             setShowEmojiPicker(false);
+            if (textareaRef.current) {
+                textareaRef.current.style.height = "auto";
+            }
         }
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Auto-grow textarea height
+    const autoResize = () => {
+        const el = textareaRef.current;
+        if (el) {
+            el.style.height = "auto";
+            el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
         }
     };
 
@@ -117,17 +124,19 @@ const ChatInput = ({
             <div className="p-2.5 sm:p-3 border-t border-gray-200 bg-white relative">
                 <div className="flex items-center gap-2 mb-2">
                     <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-full focus-within:ring-1 focus-within:ring-blue-100 transition-shadow">
-                        <input
-                            type="text"
+                        <textarea
+                            ref={textareaRef}
                             placeholder="Write your messages"
                             value={messageText}
+                            rows={1}
                             onChange={(e) => {
                                 setMessageText(e.target.value);
                                 onTyping?.();
+                                autoResize();
                             }}
                             onBlur={() => onStopTyping?.()}
-                            onKeyDown={handleKeyDown}
-                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500"
+                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500 resize-none max-h-32 leading-5"
+                            style={{ height: "auto" }}
                         />
                         <button
                         onClick={handleSend}
@@ -171,7 +180,7 @@ const ChatInput = ({
                         {showEmojiPicker && (
                             <div 
                                 ref={emojiPickerRef}
-                                className="absolute bottom-full left-0 mb-2 z-[9999] shadow-2xl"
+                                className="absolute bottom-full left-0 mb-2 z-9999 shadow-2xl"
                             >
                                 <EmojiPicker
                                     onEmojiClick={onEmojiClick}

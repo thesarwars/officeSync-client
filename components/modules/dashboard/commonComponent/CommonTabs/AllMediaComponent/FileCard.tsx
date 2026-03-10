@@ -80,7 +80,7 @@ const FileCard = ({
      
         {/* File Icon/Thumbnail */}
         <div 
-          className="flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 bg-white rounded-lg overflow-hidden flex items-center justify-center border border-gray-200 shadow-sm relative cursor-pointer"
+          className="shrink-0 w-12 h-12 sm:w-16 sm:h-16 bg-white rounded-lg overflow-hidden flex items-center justify-center border border-gray-200 shadow-sm relative cursor-pointer"
           onClick={() => onView(file)}
         >
           {isImage ? (
@@ -143,9 +143,9 @@ const FileCard = ({
       {/* Action Buttons & Uploader */}
       <div className="flex items-center justify-between w-full sm:w-auto gap-2 ml-auto">
         <div className="hidden md:flex items-center gap-2 px-3">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs font-semibold overflow-hidden">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-linear-to-br from-blue-500 to-purple-600 text-white text-xs font-semibold overflow-hidden">
             {file?.uploader?.avatarUrl ? (
-              <Image src={file?.uploader?.avatarUrl} alt={file?.uploader?.displayName} fill className="object-cover" unoptimized />
+              <Image src={file?.uploader?.avatarUrl} alt={file?.uploader?.displayName} fill className="object-cover"  />
             ) : (
               getInitials(file?.uploader?.displayName || "Unknown User")
             )}

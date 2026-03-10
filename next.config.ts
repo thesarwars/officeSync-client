@@ -5,13 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackFileSystemCacheForDev: true,
   },
-  // cacheComponents: true,
-  // logging: {
-  //   fetches: {
-  //     fullUrl: true,
-  //   },
-  // },
+  
   allowedDevOrigins: ["*"],
+
   images: {
     remotePatterns: [
       {
@@ -21,14 +17,18 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "api.officesync.staging.saleque.com",
+        // port: "",
+        pathname: "/**", 
       },
       {
         protocol: "http",
         hostname: "localhost",
         port: "3000",
+        pathname: "/**",
       },
     ],
   },
+  
   reactCompiler: true,
 };
 

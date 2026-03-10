@@ -32,7 +32,7 @@ interface StatusListProps {
   onCancelReorder?: () => void;
 }
 
-const StatusList: React.FC<StatusListProps> = ({
+const StatusList = ({
   statuses,
   filteredStatuses,
   isLoading,
@@ -58,7 +58,7 @@ const StatusList: React.FC<StatusListProps> = ({
   isReorderSaving = false,
   onSaveReorder,
   onCancelReorder,
-}) => {
+}: StatusListProps) => {
   if (isLoading && statuses.length === 0) {
     return <LoadingSpinner className="h-40" />;
   }

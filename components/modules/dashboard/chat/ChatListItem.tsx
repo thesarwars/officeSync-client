@@ -200,7 +200,7 @@ export const ChatListItem = ({
                     ref={dropdownRef}
                     onClick={(e) => e.stopPropagation()}
                     data-portal="true"
-                    className="fixed w-44 bg-white border border-gray-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-[9999] py-1.5 animate-in fade-in zoom-in duration-100 origin-top-right scale-95"
+                    className="fixed w-44 bg-white border border-gray-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] z-9999 py-1.5 animate-in fade-in zoom-in duration-100 origin-top-right scale-95"
                     style={{
                         top: `${dropdownCoords.top + 8}px`,
                         left: `${dropdownCoords.left}px`,

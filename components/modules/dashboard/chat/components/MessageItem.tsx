@@ -175,7 +175,7 @@ const MessageItem = ({
                                     </div>
                                 )}
                                 
-                                <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
+                                <p className="text-sm wrap-break-word whitespace-pre-wrap leading-relaxed">
                                     {linkifyText(message?.body, isCurrentUser)}
                                 </p>
 
@@ -191,9 +191,9 @@ const MessageItem = ({
                                     </span>
                                     {isCurrentUser && (
                                         message.readByInfo?.isReadByAll ? (
-                                            <BsCheckAll className="w-3.5 h-3.5 text-blue-300" />
+                                            <BsCheckAll className="w-3.5 h-3.5 text-cyan-400" />
                                         ) : message?.deliveredTo && message.deliveredTo?.length > 0 ? (
-                                            <BsCheckAll className="w-3.5 h-3.5 text-white/95" />
+                                            <BsCheckAll className="w-3.5 h-3.5 text-white" />
                                         ) : (
                                             <MdOutlineCheck className="w-3.5 h-3.5 text-white/95" />
                                         )
@@ -233,7 +233,7 @@ const MessageItem = ({
                                         {showDropdownId === message?.id && dropdownCoords && typeof document !== 'undefined' && createPortal(
                                             <div
                                                 ref={dropdownRef}
-                                                className="fixed w-32 bg-white border border-gray-200 rounded-lg shadow-xl z-[9999] py-1 animate-in fade-in zoom-in duration-100"
+                                                className="fixed w-32 bg-white border border-gray-200 rounded-lg shadow-xl z-9999 py-1 animate-in fade-in zoom-in duration-100"
                                                 style={{
                                                     top: `${dropdownCoords.top}px`,
                                                     left: `${dropdownCoords.left}px`,

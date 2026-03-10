@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { ChatWindow } from "../chat/ChatWindow";
@@ -52,8 +51,8 @@ export const TopbarChatWindows = ({
                             onClose={() => onClose(chatWindow.memberId)}
                             position={index}
                             unreadCount={chat?.unreadCount || 0}
-                            lastMessageSenderId={chat?.lastMessage?.senderId}
-                            lastMessageId={chat?.lastMessage?.id}
+                            // lastMessageSenderId={chat?.lastMessage?.senderId}
+                            // lastMessageId={chat?.lastMessage?.id}
                         />
                     );
                 })}

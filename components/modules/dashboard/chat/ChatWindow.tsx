@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { ChatParticipant } from "@/types/chatType/chatType";
@@ -20,8 +20,7 @@ interface ChatWindowProps {
     onClose: () => void;
     position: number;
     unreadCount?: number;
-    lastMessageSenderId?: string;
-    lastMessageId?: string;
+    isMinimized?: boolean;
 }
 
 export const ChatWindow = ({
@@ -31,8 +30,7 @@ export const ChatWindow = ({
     onClose,
     position,
     unreadCount = 0,
-    lastMessageSenderId,
-    lastMessageId,
+    isMinimized = false,
 }: ChatWindowProps) => {
     const currentUser = useSelector((state: RootState) => state.user.user);
     
@@ -58,36 +56,45 @@ export const ChatWindow = ({
         cancelReply,
         cancelEdit
     } = useChatActions(chatId, currentUser?.id || "");
-
+    
     const [markAllAsReadMutation] = useMarkAllMessagesAsReadMutation();
     const lastReadMessageIdRef = useRef<string | null>(null);
     const initialMarkedRef = useRef<string | null>(null);
+
+    const markAllAsReadAsynchronous = useCallback(async (id: string) => {
+        try {
+            await markAllAsReadMutation(id).unwrap();
+        } catch (err) {
+            console.error("Failed to mark all as read API:", err);
+            // Reset ref on failure so it can try again
+            initialMarkedRef.current = null;
+        }
+    }, [markAllAsReadMutation]);
 
     // Initial Mark All as Read API call on mount
     useEffect(() => {
         if (chatId && unreadCount > 0 && initialMarkedRef.current !== chatId) {
             initialMarkedRef.current = chatId;
-            markAllAsReadMutation(chatId).unwrap().catch(err => {
-                console.error("Failed to mark all as read API:", err);
-            });
-            // console.log("Marked all as read API");
+            markAllAsReadAsynchronous(chatId);
         }
-    }, [chatId, unreadCount, markAllAsReadMutation]); // Only run when chatId changes or unreadCount is available
+    }, [chatId, unreadCount, markAllAsReadAsynchronous]);
 
     // Mark as read via socket for new incoming messages during active session
     useEffect(() => {
-        const latestMsgId = lastMessageId;
+        const lastMessage = messages[messages.length - 1];
+        if (!lastMessage || !chatId) return;
+
+        const latestMsgId = lastMessage.id;
         const shouldMarkAsRead = 
-            chatId && 
             latestMsgId &&
             lastReadMessageIdRef.current !== latestMsgId &&
-            lastMessageSenderId !== currentUser?.id;
+            lastMessage.senderId !== currentUser?.id;
 
         if (shouldMarkAsRead) {
             lastReadMessageIdRef.current = latestMsgId;
             markAsRead(latestMsgId);
         }
-    }, [chatId, lastMessageId, lastMessageSenderId, currentUser?.id, markAsRead]);
+    }, [chatId, messages, currentUser?.id, markAsRead]);
 
     const { isUserOnline } = usePresence();
 
@@ -105,7 +112,7 @@ export const ChatWindow = ({
 
     return (
         <div
-            className="fixed bottom-0 inset-x-0 sm:inset-x-auto sm:w-80 md:w-96 bg-white border border-gray-200 sm:rounded-t-lg shadow-2xl z-50 flex flex-col h-[calc(100vh-4rem)] sm:h-[500px]"
+            className={`fixed bottom-0 inset-x-0 sm:inset-x-auto sm:w-80 md:w-96 bg-white border border-gray-200 sm:rounded-t-lg shadow-2xl z-50 flex flex-col h-[calc(100vh-4rem)] sm:h-[500px] ${isMinimized ? 'hidden' : 'flex'}`}
             style={{
                 right: typeof window !== 'undefined' && window.innerWidth >= 640 ? `${rightPosition}px` : '0',
             }}

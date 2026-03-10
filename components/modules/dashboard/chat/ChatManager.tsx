@@ -18,20 +18,22 @@ export const ChatManager = () => {
 
     return (
         <>
-            {/* Active Chat Windows */}
+            {/* Chat Windows (Only mount if NOT minimized) */}
             {chatWindows
-                ?.filter((w) => !w?.isMinimized)
-                ?.map((chatWindow, index) => (
-                    <ActiveChatWindow
-                        key={chatWindow?.memberId}
-                        chatId={chatWindow?.memberId}
-                        participant={chatWindow?.participant}
-                        position={index}
-                        onMinimize={() => minimizeChat(chatWindow?.memberId)}
-                        onClose={() => closeChat(chatWindow?.memberId)}
-                        currentUserId={currentUser?.id}
-                    />
-                ))}
+                ?.filter((w) => !w.isMinimized)
+                ?.map((chatWindow, index) => {
+                    return (
+                        <ActiveChatWindow
+                            key={chatWindow?.memberId}
+                            chatId={chatWindow?.memberId}
+                            participant={chatWindow?.participant}
+                            position={index}
+                            onMinimize={() => minimizeChat(chatWindow?.memberId)}
+                            onClose={() => closeChat(chatWindow?.memberId)}
+                            currentUserId={currentUser?.id}
+                        />
+                    );
+                })}
 
             {/* Minimized Chats */}
             {chatWindows
@@ -87,8 +89,6 @@ const ActiveChatWindow: React.FC<{
             onClose={onClose}
             position={position}
             unreadCount={chat?.unreadCount}
-            lastMessageId={chat?.lastMessage?.id}
-            lastMessageSenderId={chat?.lastMessage?.senderId}
         />
     );
 };

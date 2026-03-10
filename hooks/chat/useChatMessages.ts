@@ -107,16 +107,36 @@ export function useChatMessages(chatId: string | null) {
             // Check if we already have this message by ID or ClientID
             const existing = (m?.id && idMap.get(m?.id)) || (m?.clientId && clientIdMap.get(m?.clientId));
             
-            // Merge: preserve fields from existing, but overwrite with new data
-            // const merged = existing ? { ...existing, ...m } : m;
-            
-            // if (merged?.id) idMap.set(merged?.id, merged);
-            // if (merged.clientId) clientIdMap.set(merged.clientId, merged);
-            if (!existing || existing.updatedAt !== m.updatedAt) {
-                const merged = existing ? { ...existing, ...m } : m;
-                if (merged?.id) idMap.set(merged?.id, merged);
-                if (merged.clientId) clientIdMap.set(merged.clientId, merged);
+            if (!existing) {
+                if (m?.id) idMap.set(m.id, m);
+                if (m.clientId) clientIdMap.set(m.clientId, m);
+                return;
             }
+
+            // Merge: preserve "advanced" status fields
+            const merged = { ...existing, ...m };
+
+            // Status preservation: if existing has more advanced status, keep it
+            const existingReadCount = existing.readBy?.length || 0;
+            const newReadCount = m.readBy?.length || 0;
+            
+            if (existing.readByInfo?.isReadByAll && !m.readByInfo?.isReadByAll) {
+                merged.readByInfo = existing.readByInfo;
+                merged.readBy = existing.readBy;
+            } else if (existingReadCount > newReadCount) {
+                merged.readBy = existing.readBy;
+                merged.readByInfo = existing.readByInfo;
+            }
+
+            const existingDeliveredCount = existing.deliveredTo?.length || 0;
+            const newDeliveredCount = m.deliveredTo?.length || 0;
+            
+            if (existingDeliveredCount > newDeliveredCount) {
+                merged.deliveredTo = existing.deliveredTo;
+            }
+
+            if (merged?.id) idMap.set(merged?.id, merged);
+            if (merged.clientId) clientIdMap.set(merged.clientId, merged);
         };
 
         // Process historical first, then realtime to allow overwriting/merging
@@ -135,10 +155,12 @@ export function useChatMessages(chatId: string | null) {
                 const aTime = new Date(a?.createdAt).getTime();
                 const bTime = new Date(b?.createdAt).getTime();
                 
-                if (aTime === bTime) {
-                    return (a?.clientId || a?.id || '').localeCompare(b?.clientId || b?.id || '');
+                if (aTime !== bTime) {
+                    return aTime - bTime;
                 }
-                return aTime - bTime;
+                
+                // Stable secondary sort
+                return (a?.id || a?.clientId || '').localeCompare(b?.id || b?.clientId || '');
             });
     }, [historicalMessages, realtimeMessages, deletedIds]);
 

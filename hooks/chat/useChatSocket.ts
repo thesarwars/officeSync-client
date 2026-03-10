@@ -5,7 +5,10 @@ import { Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { MessageResponse, TypingUser } from '@/types/chatType/messageType';
 import { useDispatch } from 'react-redux';
-import { chatApi } from '@/lib/api/chatApi';
+import { AppDispatch } from '@/lib/store';
+// import { chatApi } from '@/lib/api/chatApi';
+import { updateMessageStatusInCache } from '@/lib/utils/RtkQueryChatCacheUpdate';
+
 
 interface UseChatSocketProps {
     socket: Socket | null;
@@ -39,10 +42,13 @@ export function useChatSocket({
         [socket, isConnected, chatId]
     );
 
-    const markAsDelivered = useCallback(
+    const markAsDelivered = useCallback(    
         (messageId: string) => {
+           
             if (!socket || !isConnected || !chatId || !messageId) return;
             socket.emit('chat:delivered', { chatId, messageId });
+            // console.log('markAsDelivered from useChatSocket', messageId);
+           
         },
         [socket, isConnected, chatId]
     );
@@ -75,7 +81,7 @@ export function useChatSocket({
         }
     }, [chatId, currentUserId]);
 
-    const dispatch = useDispatch();
+    const dispatch = useDispatch<AppDispatch>();
 
     useEffect(() => {
         if (!socket || !isConnected || !chatId) return;
@@ -98,9 +104,6 @@ export function useChatSocket({
                     }
                     return [...prev, message];
                 });
-
-                // Invalidate chat metadata (e.g., to clear "Left" status)
-                dispatch(chatApi.util.invalidateTags([{ type: 'Chat', id: chatId }]));
             }
         };
 
@@ -115,12 +118,23 @@ export function useChatSocket({
                     return [...prev, updatedMessage];
                 });
 
-                // Invalidate query cache to ensure consistency across the app
-                dispatch(chatApi.util.invalidateTags([{ type: 'ChatMessages', id: chatId }]));
+                // Update local state is enough, no need for API refetch
+                // dispatch(chatApi.util.invalidateTags([{ type: 'ChatMessages', id: chatId }]));
             }
         };
 
         const handleDelivered = (data: { messageId: string; userId: string; deliveredAt: string }) => {
+            //   console.log('handleDelivered from useChatSocket', data);
+            
+            // 1. Update RTK Query cache for background persistence
+            if (chatId) {
+                updateMessageStatusInCache(dispatch, chatId, {
+                    messageId: data.messageId,
+                    userId: data.userId,
+                    type: 'delivered'
+                });
+            }
+
             setRealtimeMessages((prev) => {
                 const existing = prev.find(m => m?.id === data?.messageId) || allMessagesRef.current.find(m => m?.id === data?.messageId);
                 
@@ -151,16 +165,23 @@ export function useChatSocket({
                 removeMessage(data.messageId);
                 // Also update realtime state for good measure
                 setRealtimeMessages((prev) => prev.filter((m) => m?.id !== data?.messageId));
-                
-                // Invalidate both message and chat metadata (to update last message in list)
-                dispatch(chatApi.util.invalidateTags([
-                    { type: 'ChatMessages', id: chatId! },
-                    { type: 'Chat', id: chatId! }
-                ]));
             }
         };
     
         const handleReadReceipt = (data: { messageId: string; userId: string; displayName?: string; readAt: string; isReadByAll?: boolean }) => {
+            // console.log('handleReadReceipt from useChatSocket', data);
+            
+            // 1. Update RTK Query cache for background persistence
+            if (chatId) {
+                updateMessageStatusInCache(dispatch, chatId, {
+                    messageId: data.messageId,
+                    userId: data.userId,
+                    type: 'read',
+                    displayName: data.displayName,
+                    isReadByAll: data.isReadByAll
+                });
+            }
+
             setRealtimeMessages((prev) => {
                 const allSorted = allMessagesRef.current;
                 const readIndex = allSorted.findIndex(m => m?.id === data?.messageId);
@@ -213,6 +234,15 @@ export function useChatSocket({
         socket.emit('chat:subscribe', { chatId }, (res: { status: string; error?: string }) => {
             if (res?.status === 'subscribed' || res?.status === 'ok') {
                 setIsSubscribed(true);
+                // console.log(`[useChatSocket] Subscribed to chat: ${chatId} at ${new Date().toISOString()}`);
+                
+                // Invalidate on mount/subscribe to ensure the window has fresh history and metadata
+                // if (chatId) {
+                //     dispatch(chatApi.util.invalidateTags([
+                //         // { type: 'Chat', id: chatId },
+                //         { type: 'ChatMessages', id: chatId }
+                //     ]));
+                // }
             } else if (res?.error) {
                 console.error('[useChatSocket] Subscription error:', res?.error);
                 toast.error('Failed to join chat', { description: res?.error });
@@ -232,7 +262,16 @@ export function useChatSocket({
 
             socket.emit('chat:window:close', { chatId });
             socket.emit('chat:unsubscribe', { chatId });
+            // console.log(`[useChatSocket] Unsubscribing from chat: ${chatId} at ${new Date().toISOString()}`);
             setIsSubscribed(false);
+
+            // Invalidate chat to ensure sidebar reflects last status after leaving active window
+            // if (chatId) {
+            //     dispatch(chatApi.util.invalidateTags([
+            //         { type: 'Chat', id: chatId },
+            //         { type: 'ChatMessages', id: chatId }
+            //     ]));
+            // }
 
             // Clear all typing timers on unmount/cleanup
             Object.values(remoteTypingTimersRef.current).forEach(clearTimeout);

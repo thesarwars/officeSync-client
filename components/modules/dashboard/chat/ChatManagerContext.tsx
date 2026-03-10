@@ -1,8 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode } from "react";
+
 import { ChatWindow as ChatWindowType } from "./types";
 import { ChatParticipant } from "@/types/chatType/chatType";
+// import { useDispatch } from "react-redux";
+// import { chatApi } from "@/lib/api/chatApi";
 
 interface ChatManagerContextType {
     chatWindows: ChatWindowType[];
@@ -16,6 +19,8 @@ const ChatManagerContext = createContext<ChatManagerContextType | undefined>(und
 
 export const ChatManagerProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [chatWindows, setChatWindows] = useState<ChatWindowType[]>([]);
+    // const dispatch = useDispatch();
+
 
     const openChat = (chatId: string, participant?: ChatParticipant) => {
         const existingIndex = chatWindows?.findIndex((w) => w?.memberId === chatId);
@@ -47,6 +52,12 @@ export const ChatManagerProvider: React.FC<{ children: ReactNode }> = ({ childre
         setChatWindows((prev) =>
             prev.map((w) => (w.memberId === chatId ? { ...w, isMinimized: false } : w))
         );
+        
+        // Invalidate on restore to ensure fresh status/unread count
+        // dispatch(chatApi.util.invalidateTags([
+        //     { type: "Chat", id: chatId },
+        //     "UnreadCount"
+        // ]));
     };
 
     return (

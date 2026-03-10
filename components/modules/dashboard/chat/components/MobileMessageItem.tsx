@@ -190,9 +190,9 @@ const MobileMessageItem = ({
                                 </span>
                                 {isCurrentUser && (
                                     message?.readByInfo?.isReadByAll ? (
-                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-blue-300" />
+                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-400" />
                                     ) : message?.deliveredTo && message?.deliveredTo?.length > 0 ? (
-                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white/95" />
+                                        <BsCheckAll className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                                     ) : (
                                         <MdOutlineCheck className="w-3 h-3 sm:w-4 sm:h-4  text-white/95" />
                                     )
@@ -233,7 +233,7 @@ const MobileMessageItem = ({
                                     {showOptionsId === message?.id && dropdownCoords && typeof document !== 'undefined' && createPortal(
                                         <div
                                             ref={optionsRef}
-                                            className="fixed w-36 bg-white border border-gray-100 rounded-xl shadow-2xl z-[9999] py-1.5 animate-in fade-in zoom-in duration-100 origin-bottom"
+                                            className="fixed w-36 bg-white border border-gray-100 rounded-xl shadow-2xl z-9999 py-1.5 animate-in fade-in zoom-in duration-100 origin-bottom"
                                             style={{
                                                 top: `${dropdownCoords.top}px`,
                                                 left: `${dropdownCoords.left}px`,

@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/lib/store";
 import { useGetChatByIdQuery, useMarkAllMessagesAsReadMutation } from "@/lib/api/chatApi";
 import { useChatActions } from "@/hooks/chat/useChatActions";
+import { useCallback } from "react";
 import { ChatParticipant } from "@/types/chatType/chatType";
 import MobileChatHeader from "./components/MobileChatHeader";
 import MobileMessageList from "./components/MobileMessageList";
@@ -59,33 +60,38 @@ const MobileChatWindow = ({
     const lastReadMessageIdRef = useRef<string | null>(null);
     const initialMarkedRef = useRef<string | null>(null);
 
-    const hasChatData = !!chat;
+    const markAllAsReadAsynchronous = useCallback(async (id: string) => {
+        try {
+            await markAllAsReadMutation(id).unwrap();
+        } catch (err) {
+            console.error("Failed to mark all as read API:", err);
+            initialMarkedRef.current = null;
+        }
+    }, [markAllAsReadMutation]);
+
     useEffect(() => {
         if (chatId && chat?.unreadCount && chat.unreadCount > 0 && initialMarkedRef.current !== chatId) {
             initialMarkedRef.current = chatId;
-            markAllAsReadMutation(chatId).unwrap().catch(err => {
-                console.error("Failed to mark all as read API:", err);
-            });
-            // console.log("Marked all as read API from mobile chat window");
+            markAllAsReadAsynchronous(chatId);
         }
-    }, [chatId, hasChatData, chat?.unreadCount, markAllAsReadMutation]); // Run when chatId changes or chat data is loaded
+    }, [chatId, chat?.unreadCount, markAllAsReadAsynchronous]);
 
     // Mark as read via socket for new incoming messages during active session
     useEffect(() => {
-        const lastMessageId = chat?.lastMessage?.id;
-        const lastSenderId = chat?.lastMessage?.senderId;
+        const lastMessage = socketMessages[socketMessages.length - 1];
+        if (!lastMessage || !chatId) return;
 
+        const latestMsgId = lastMessage.id;
         const shouldMarkAsRead = 
-            chatId && 
-            lastMessageId &&
-            lastReadMessageIdRef.current !== lastMessageId &&
-            lastSenderId !== currentUserId;
+            latestMsgId &&
+            lastReadMessageIdRef.current !== latestMsgId &&
+            lastMessage.senderId !== currentUserId;
 
         if (shouldMarkAsRead) {
-            lastReadMessageIdRef.current = lastMessageId;
-            markAsRead(lastMessageId);
+            lastReadMessageIdRef.current = latestMsgId;
+            markAsRead(latestMsgId);
         }
-    }, [chatId, chat?.lastMessage?.id, chat?.lastMessage?.senderId, currentUserId, markAsRead]);
+    }, [chatId, socketMessages, currentUserId, markAsRead]);
 
     const participant = useMemo(() => {
         if (!chat || !currentUserId) return null;

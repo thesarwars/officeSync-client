@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { authRoutes, onboardingRoutes } from "./constant";
 import { getOnboardingRedirectPath } from "./helpers/routeHelpers";
 
+
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get("accessToken")?.value;
   const { pathname } = request.nextUrl;
@@ -19,14 +20,12 @@ export async function proxy(request: NextRequest) {
 
   // 1.5 Quick bypass if onboarding is already finished (cached in cookie)
   const onboardingFinished = request.cookies.get("onboarding_finished")?.value === "true";
+
   if (onboardingFinished) {
-    if (onboardingRoutes.includes(pathname) || pathname.startsWith("/onboarding/")) {
+    if (onboardingRoutes.includes(pathname) || authRoutes.includes(pathname) || pathname.startsWith("/onboarding/")) {
       return NextResponse.redirect(new URL("/", request.url));
     }
-    // If finished and on login/callback, also send to dashboard
-    if (authRoutes.includes(pathname)) {
-        return NextResponse.redirect(new URL("/", request.url));
-    }
+    return NextResponse.next(); 
   }
 
   try {
@@ -57,24 +56,30 @@ export async function proxy(request: NextRequest) {
       // 4. user completed onboarding?
       const isFinished = status.completed || status.steps?.trialStarted;
 
+      let response: NextResponse;
+
       if (isFinished) {
         // if completed, block auth and onboarding routes
         if (pathname.startsWith("/onboarding") || authRoutes.includes(pathname)) {
-          return NextResponse.redirect(new URL("/", request.url));
+          response = NextResponse.redirect(new URL("/", request.url));
+        } else {
+          response = NextResponse.next();
         }
-      } else {
-        // 5. if onboarding not completed (here your timing is fixed)
         
-        // safety bypass: if user is already on homepage (pathname === "/"), 
-        // don't send him back for database update
-        if (pathname === "/") {
-          return NextResponse.next();
-        }
+        // Set cookie for quick bypass in subsequent requests
+        response.cookies.set("onboarding_finished", "true", {
+          maxAge: 30 * 24 * 60 * 60, // 30 days
+          path: "/",
+        });
+        
+        return response;
+      } else {
+        // 5. if onboarding not completed
 
         // if on login/signup page, redirect to appropriate onboarding step
-        if (authRoutes.includes(pathname)) {
-          return NextResponse.redirect(new URL(redirectPath, request.url));
-        }
+        // if (authRoutes.includes(pathname)) {
+        //   return NextResponse.redirect(new URL(redirectPath, request.url));
+        // }
 
         // allow movement inside onboarding folder (back button support)
         if (onboardingRoutes.includes(pathname) || pathname.startsWith("/onboarding/")) {
@@ -82,9 +87,11 @@ export async function proxy(request: NextRequest) {
         }
 
         // if trying to access any other protected page, redirect to appropriate step
-        if (pathname !== redirectPath) {
-          return NextResponse.redirect(new URL(redirectPath, request.url));
-        }
+        
+        // if (pathname !== redirectPath) {
+        //   return NextResponse.redirect(new URL(redirectPath, request.url));
+        // }
+           return NextResponse.redirect(new URL(redirectPath, request.url));
       }
     }
   } catch (error) {

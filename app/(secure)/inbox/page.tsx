@@ -26,14 +26,16 @@ const InboxPage = () => {
 
   if (!isConnected && isStatusLoading) {
     return (
-      <div className="h-full flex items-center justify-center">
+      <div className="h-full min-h-[600px] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
       </div>
     );
   }
 
   if (!isConnected && !isStatusLoading) {
-    return <IntegrateOutlookUi redirectPath="/inbox" />;
+    return <div className="h-full min-h-[600px] flex flex-col items-center justify-center">
+      <IntegrateOutlookUi redirectPath="/inbox" />
+    </div>
   }
 
   return (

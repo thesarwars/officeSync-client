@@ -213,20 +213,20 @@ const CalendarComponent = () => {
 
   if (!isConnected && isStatusLoading) {
     return (
-      <div className="h-96 flex items-center justify-center ">
+      <div className="h-full min-h-[600px] flex items-center justify-center ">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
       </div>
     );
   }
 
   if (!isConnected && !isStatusLoading) {
-    return <div className="h-full mt-20">
+    return <div className="h-full min-h-[600px] flex flex-col items-center justify-center px-4 lg:pt-0 pt-8">
       <IntegrateOutlookUi redirectPath="/calendar" />
     </div>
   }
 
   return (
-    <div className="h-screen overflow-hidden  md:pt-0 pt-20" >
+    <div className="h-full  md:pt-0 pt-20" >
       <div className="h-full flex flex-col p-4 md:p-6 bg-gray-50/50">
    <div className={`flex-1 min-h-[600px] bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col transition-opacity duration-300 ${isFetching ? 'opacity-60' : 'opacity-100'}`}>
         <div className="flex-1 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">

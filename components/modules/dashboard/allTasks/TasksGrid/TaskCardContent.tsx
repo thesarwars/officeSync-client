@@ -115,10 +115,10 @@ const TaskCardContent = memo(({
               alt="Assignee"
               width={20}
               height={20}
-              className="rounded-full w-5 h-5 flex-shrink-0"
+              className="rounded-full w-5 h-5 shrink-0"
             />
           ) : (
-            <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-600 font-bold flex-shrink-0">
+            <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-600 font-bold shrink-0">
               {task.assignees?.[0]?.displayName?.[0] || "?"}
             </div>
           )}

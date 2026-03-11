@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { removeTeamId } from "@/lib/slice/onboardingSlice";
 import Cookies from "js-cookie";
@@ -97,8 +97,8 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
         
         timeoutRef.current = setTimeout(() => {
           toast.success("Welcome aboard! Trial started.");
-          router.push("/");
-        }, 1500);
+          router.push("/");     
+        }, 1000);
         // We do NOT call setIsLoading(false) here to keep the button disabled
         return;
       } else {

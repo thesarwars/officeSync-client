@@ -101,7 +101,7 @@ const ProjectColumnBody = memo(({
       style={isHex ? { borderTopColor: status?.color } : {}}
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
+      <div className="flex items-center justify-between mb-4 shrink-0">
         <div
           className={`flex items-center gap-1 border rounded-full px-3 py-1 ${colorClasses?.border} ${colorClasses?.bg}`}
           style={isHex ? { borderColor: status?.color, backgroundColor: `${status?.color}15` } : {}}

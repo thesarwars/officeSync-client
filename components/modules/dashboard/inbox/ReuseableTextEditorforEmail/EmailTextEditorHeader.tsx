@@ -112,7 +112,14 @@ const EmailTextEditorHeader = ({
           }`}
       >
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-          <button
+          <p className="text-xs sm:text-sm text-gray-600 hover:text-gray-900 bg-gray-100 px-2 py-1.5 sm:p-2 rounded-lg truncate max-w-[180px] sm:max-w-none">
+            <span className="hidden sm:inline font-semibold">From: </span>
+            <span className="sm:hidden font-semibold">From: </span>
+            {from}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-4">
+            <button
             type="button"
             onClick={handleSendClick}
             disabled={isSending}
@@ -132,14 +139,6 @@ const EmailTextEditorHeader = ({
               </>
             )}
           </button>
-
-          <p className="text-xs sm:text-sm text-gray-600 hover:text-gray-900 bg-gray-100 px-2 py-1.5 sm:p-2 rounded-lg truncate max-w-[180px] sm:max-w-none">
-            <span className="hidden sm:inline">From: </span>
-            <span className="sm:hidden">From: </span>
-            {from}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-4">
           {/* Reminder Dropdown - Hide for forward */}
           {editorType !== "forward" && (
             <div className="relative">

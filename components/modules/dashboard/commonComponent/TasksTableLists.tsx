@@ -46,13 +46,8 @@ const TasksTableLists = ({
     isLoading
 }: TasksTableProps) => {
     //console.log("🎨 [Render] TasksTable")
-    // State for expanded status groups
-    const [expandedStatus, setExpandedStatus] = useState<Record<string, boolean>>(
-        statuses?.reduce((acc, status) => {
-            acc[status.id] = false;
-            return acc;
-        }, {} as Record<string, boolean>) || {}
-    );
+    // Use collapsedStatus instead of expandedStatus to allow default expansion without useEffect.
+    const [collapsedStatus, setCollapsedStatus] = useState<Record<string, boolean>>({});
 
     // Delete task state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -61,7 +56,7 @@ const TasksTableLists = ({
     const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
 
     const toggleStatus = useCallback((statusId: string) => {
-        setExpandedStatus((prev) => ({
+        setCollapsedStatus((prev) => ({
             ...prev,
             [statusId]: !prev[statusId],
         }));
@@ -114,7 +109,7 @@ const TasksTableLists = ({
                         sortBy={sortBy}
                         sortOrder={sortOrder}
                         priorityFilter={priorityFilter}
-                        isExpanded={!!expandedStatus[status?.id]}
+                        isExpanded={!collapsedStatus[status?.id]}
                         onToggleStatus={toggleStatus}
                         formatDate={formatDate}
                         getStatusDotColor={getStatusDotColor}

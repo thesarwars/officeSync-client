@@ -42,9 +42,8 @@ const ProjectsTable = ({
    //console.log("🎨 [Render] ProjectsTable");
     const router = useRouter();
 
-    // Use Set<string> instead of string[] so toggling one group does NOT create a
-    // new reference for every other group, allowing memo to bail out correctly.
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+    // Use collapsedGroups instead of expandedGroups to allow default expansion without useEffect.
+    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
     const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(new Set());
 
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -67,7 +66,7 @@ const ProjectsTable = ({
     }, [router]);
 
     const toggleGroup = useCallback((statusName: string) => {
-        setExpandedGroups((prev) => {
+        setCollapsedGroups((prev) => {
             const next = new Set(prev);
             if (next.has(statusName)) {
                 next.delete(statusName);
@@ -149,7 +148,8 @@ const ProjectsTable = ({
                             sortOrder={sortOrder}
                             priorityFilter={priorityFilter}
                             // Pass isExpanded as a boolean so memo can bail out when other groups toggle
-                            isExpanded={expandedGroups.has(status?.name)}
+                            // Pass isExpanded as a boolean so memo can bail out when other groups toggle
+                            isExpanded={!collapsedGroups.has(status?.name)}
                             toggleGroup={toggleGroup}
                             expandedProjectIds={expandedProjectIds}
                             toggleProjectTasks={toggleProjectTasks}

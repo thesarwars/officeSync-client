@@ -42,7 +42,14 @@ const MobileChatInput = ({
         const el = textareaRef.current;
         if (el) {
             el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+            el.style.height = `${el.scrollHeight}px`;
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
         }
     };
 
@@ -148,10 +155,11 @@ const MobileChatInput = ({
                             onTyping?.();
                             autoResize();
                         }}
+                        onKeyDown={handleKeyDown}
                         onBlur={onStopTyping}
                         placeholder="Type a message..."
                         rows={1}
-                        className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-sm py-1.5 max-h-32 resize-none placeholder:text-gray-400 font-medium leading-5"
+                        className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-sm py-1.5 max-h-32 resize-none placeholder:text-gray-400 font-medium leading-5 min-w-0 wrap-break-word"
                         style={{ height: 'auto' }}
                     />
 

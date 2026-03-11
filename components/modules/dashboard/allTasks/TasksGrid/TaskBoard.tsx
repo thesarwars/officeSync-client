@@ -38,6 +38,7 @@ interface TaskBoardProps {
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
+  isLoading?: boolean;
 }
 
 const TaskBoard = memo(({ 
@@ -46,6 +47,7 @@ const TaskBoard = memo(({
   sortBy, 
   sortOrder, 
   priorityFilter,
+  isLoading,
 }: TaskBoardProps) => {
   // console.log("🎨 [Render] TaskBoard");
 
@@ -118,6 +120,15 @@ const TaskBoard = memo(({
       }
     }
   }, [statuses, updateTask, moveTask, setMovingState, setActiveDragTask, sortBy, sortOrder, priorityFilter]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full min-h-[400px]">
+        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Fetching tasks...</p>
+      </div>
+    );
+  }
 
   return (
     <DndContext

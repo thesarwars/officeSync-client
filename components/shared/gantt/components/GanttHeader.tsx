@@ -78,7 +78,7 @@ const GanttHeader = ({
             return (
               <div 
                 key={visibleRangeStart + i} 
-                className={`flex-shrink-0 w-[44px] flex items-center justify-center text-[10px] font-medium border-r border-gray-50 ${isToday ? "bg-blue-50 text-blue-600" : "text-gray-500"}`}
+                className={`shrink-0 w-[44px] flex items-center justify-center text-[10px] font-medium border-r border-gray-50 ${isToday ? "bg-blue-50 text-blue-600" : "text-gray-500"}`}
               >
                 {date.getDate().toString().padStart(2, '0')}
               </div>

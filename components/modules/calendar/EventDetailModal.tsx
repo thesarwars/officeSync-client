@@ -38,7 +38,7 @@ const EventDetailModal = ({ event, isOpen, onClose }: EventDetailModalProps) => 
   const isInvitation = (event?.isInvitation || event?.responseStatus === "none" || event?.responseStatus === "notResponded") && !event?.isOrganizer;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <div 
         className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -118,7 +118,7 @@ const EventDetailModal = ({ event, isOpen, onClose }: EventDetailModalProps) => 
               <div className="flex-1">
                 <p className="font-semibold text-gray-900 mb-2">Description</p>
                 <div 
-                  className="text-gray-600 prose prose-sm max-w-none break-words"               
+                  className="text-gray-600 prose prose-sm max-w-none wrap-break-word"               
                   // dangerouslySetInnerHTML={{ __html: event?.body?.content || event?.description }}
                 />
                 <SafeHtml html={event?.body?.content || event?.description} />

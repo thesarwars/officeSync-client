@@ -12,6 +12,7 @@ const TasksGridPage = () => {
     sortBy,
     statuses,
     projectIdFromUrl,
+    projectFilter,
     statusesLoading,
   } = useTask();
 
@@ -36,10 +37,10 @@ const TasksGridPage = () => {
 
   return (
     <div className="flex-1 h-full flex flex-col overflow-hidden min-h-0 bg-gray-50 pb-6 lg:pb-0">
-      <div className="flex-1 min-h-0 pb-4">
+      <div className="flex-1 min-h-0 ">
         <TaskBoard
           statuses={filteredStatuses}
-          projectId={projectIdFromUrl || undefined}
+          projectId={projectFilter !== "All" ? projectFilter : (projectIdFromUrl || undefined)}
           sortBy={apiSort.sortBy}
           sortOrder={apiSort.sortOrder}
           priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}

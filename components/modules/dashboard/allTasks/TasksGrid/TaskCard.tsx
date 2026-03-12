@@ -2,6 +2,7 @@
 "use client";
 import React, { memo, useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
+import Link from "next/link";
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useIsTaskMoving } from "../TaskDataContext";
 import TaskCardContent from "./TaskCardContent";
@@ -53,14 +54,17 @@ const TaskCard = memo(({
       style={style}
       {...(isMoving ? {} : listeners)}
       {...(isMoving ? {} : attributes)}
+      className="group"
     >
-      <TaskCardContent
-        task={task}
-        status={status}
-        isDragging={isDragging}
-        isDraggingSource={isDraggingSource}
-        isMoving={isMoving}
-      />
+      <Link href={`/task/${task.id}`} className="block">
+        <TaskCardContent
+          task={task}
+          status={status}
+          isDragging={isDragging}
+          isDraggingSource={isDraggingSource}
+          isMoving={isMoving}
+        />
+      </Link>
     </div>
   );
 });

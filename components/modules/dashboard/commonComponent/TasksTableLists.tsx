@@ -6,7 +6,6 @@ import { TaskStatus } from "@/types/tasks/Tasks";
 import { useDeleteTaskMutation } from "@/lib/api/tasksApi";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useTaskActions } from "../allTasks/TaskDataContext";
-import { Task } from "@/types/tasks/Tasks";
 
 import TaskStatusGroup from "./tasks-table/TaskStatusGroup";
 
@@ -52,7 +51,7 @@ const TasksTableLists = ({
     // Delete task state
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [taskToDelete, setTaskToDelete] = useState<{ id: string; name: string } | null>(null);
-    const { removeTask, getTasksByStatus } = useTaskActions();
+    const { removeTask } = useTaskActions();
     const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
 
     const toggleStatus = useCallback((statusId: string) => {
@@ -73,14 +72,7 @@ const TasksTableLists = ({
         try {
             await deleteTask(taskToDelete.id).unwrap();
             
-            // Find which status this task belonged to and remove it from context
-            const currentTasksByStatus = getTasksByStatus();
-            Object.keys(currentTasksByStatus).forEach(statusId => {
-                const belongsToStatus = currentTasksByStatus[statusId].data.some((t: Task) => t.id === taskToDelete.id);
-                if (belongsToStatus) {
-                    removeTask(taskToDelete.id, statusId);
-                }
-            });
+            removeTask(taskToDelete.id);
 
             toast.success(`Task "${taskToDelete?.name}" deleted successfully`);
             setIsDeleteModalOpen(false);
@@ -89,7 +81,7 @@ const TasksTableLists = ({
             console.error('Failed to delete task:', error);
             toast.error('Failed to delete task. Please try again.');
         }
-    }, [taskToDelete, deleteTask, getTasksByStatus, removeTask]);
+    }, [taskToDelete, deleteTask, removeTask]);
 
 
 

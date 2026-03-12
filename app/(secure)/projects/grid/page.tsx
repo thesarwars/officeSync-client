@@ -25,7 +25,7 @@ const ProjectsGridPage = () => {
 
   return (
     <div className="flex-1 h-full flex flex-col overflow-hidden min-h-0 bg-gray-50 pb-6 lg:pb-0">
-      <div className="flex-1 min-h-0 pb-4">
+      <div className="flex-1 min-h-0 ">
         <ProjectBoard
           statuses={filteredStatuses}
           sortBy={apiSort.sortBy}

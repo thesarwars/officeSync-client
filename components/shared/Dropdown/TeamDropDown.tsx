@@ -149,7 +149,7 @@ const TeamDropDown = ({
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[240px] lg:w-[200px] md:w-[240px] w-56 max-h-60 overflow-y-auto"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[240px] lg:w-[200px] md:w-[240px] w-56"
         >
             <div className="py-2">
                 {isTeamsLoading ? (

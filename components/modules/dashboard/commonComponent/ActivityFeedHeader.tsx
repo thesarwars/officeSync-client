@@ -23,7 +23,7 @@ interface ActivityHeaderProps {
 const LabelSkeleton = () => (
   <div className="flex items-center gap-2 animate-pulse overflow-hidden">
     {[1, 2, 3, 4, 5, 6].map((i) => (
-      <div key={i} className="sm:w-10 sm:h-10 w-8 h-8 rounded-full bg-gray-100 flex-shrink-0" />
+      <div key={i} className="sm:w-10 sm:h-10 w-8 h-8 rounded-full bg-gray-100 shrink-0" />
     ))}
   </div>
 );
@@ -42,7 +42,7 @@ const LabelItem = ({
   const Icon = useGetLibraryIcon(label?.icon);
 
   return (
-    <div className="relative group flex-shrink-0">
+    <div className="relative group shrink-0">
       <button
         disabled={isToggling}
         onClick={() => onToggle(label?.id, label?.name)}
@@ -70,7 +70,7 @@ const LabelItem = ({
       </button>
 
       {/* Custom Tooltip (Bottom) */}
-      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none whitespace-nowrap z-[9999] shadow-lg">
+      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none whitespace-nowrap z-9999 shadow-lg">
         <div className="relative">
           {label?.name}
           {/* Arrow pointing up */}

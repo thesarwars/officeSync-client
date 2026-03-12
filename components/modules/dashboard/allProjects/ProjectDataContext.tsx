@@ -10,6 +10,7 @@ interface StatusProjects {
   hasMore: boolean;
   totalItems: number;
   lastPage: number;
+  filterKey: string;
 }
 
 type ProjectsByStatus = Record<string, StatusProjects>;
@@ -56,7 +57,7 @@ function createProjectStore() {
 
 export const projectStore = createProjectStore();
 
-const EMPTY_SLICE: StatusProjects = { data: [], hasMore: true, totalItems: 0, lastPage: 0 };
+const EMPTY_SLICE: StatusProjects = { data: [], hasMore: true, totalItems: 0, lastPage: 0, filterKey: "" };
 const EMPTY_SET = new Set<string>();
 const EMPTY_OBJECT = {};
 
@@ -69,7 +70,7 @@ const getRefreshSignalSnapshot    = () => projectStore.getState().refreshSignal;
 // ─── Context type definitions ─────────────────────────────────────────────────
 
 interface ProjectActionsContextType {
-  setProjects: (statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
+  setProjects: (statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number; filterKey: string }, isAppend?: boolean) => void;
   addProject: (project: Project) => void;
   removeProject: (projectId: string, statusId: string) => void;
   removeProjectFromAllStatuses: (projectId: string) => void;
@@ -78,6 +79,7 @@ interface ProjectActionsContextType {
   setMovingState: (projectId: string, isMoving: boolean) => void;
   setActiveDragProject: (project: Project | null) => void;
   getProjectsByStatus: () => ProjectsByStatus;
+  clearProjects: (statusId: string, filterKey: string) => void;
 }
 
 const ProjectActionsContext = createContext<ProjectActionsContextType | undefined>(undefined);
@@ -99,7 +101,7 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     projectStore.setState(prev => ({ ...prev, refreshSignal: prev.refreshSignal + 1 }));
   }, []);
 
-  const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
+  const setProjects = useCallback((statusId: string, projects: Project[], pagination: { hasMore: boolean; totalItems: number; page: number; filterKey: string }, isAppend = false) => {
     projectStore.setState(prev => {
       const current = prev.projectsByStatus[statusId] || EMPTY_SLICE;
 
@@ -115,7 +117,8 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         newAllProjects.set(project.id, project);
         // Only map primary status buckets (not 'all-' composite keys)
         if (!statusId.startsWith('all-')) {
-          const baseStatusId = statusId.split('-')[0];
+          // Robustly extract the rawStatusId by removing the -my or -all suffix
+          const baseStatusId = statusId.replace(/-(my|all)$/, "");
           newProjectIdToStatusId.set(project.id, baseStatusId);
         }
       });
@@ -129,12 +132,39 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             hasMore: pagination.hasMore,
             totalItems: pagination.totalItems,
             lastPage: pagination.page,
+            filterKey: pagination.filterKey,
           },
         },
         projectIdToStatusId: newProjectIdToStatusId,
         allProjects: newAllProjects,
       };
     });
+  }, []);
+  
+  /**
+   * Helper to check if a project matches the filters encoded in a filterKey.
+   * filterKey format: ${apiStatusId}|${limit}|${sortBy}|${sortOrder}|${priority}|${isMyView}|${refreshSignal}
+   */
+  const matchesFilterKey = useCallback((project: Project, filterKey: string) => {
+    if (!filterKey) return true;
+    const parts = filterKey.split('|');
+    if (parts.length < 6) return true;
+
+    const [, , , , priority, isMyViewStr] = parts;
+    const isMyView = isMyViewStr === 'true';
+
+    // 1. Priority Check
+    if (priority && priority !== "All") {
+      if (project.priority?.toLowerCase() !== priority.toLowerCase()) return false;
+    }
+
+    // 2. My View Check
+    if (isMyView) {
+      // For now, if it's a "My View" bucket, we assume new/moved projects match 
+      // because the user is usually the one performing the action.
+    }
+
+    return true;
   }, []);
 
   const addProject = useCallback((project: Project) => {
@@ -153,6 +183,11 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const isMatchStatus = key.startsWith(`${statusId}-`);
         if (isAllProjects || isMatchStatus) {
           const current = newMap[key];
+          
+          // ─── Filter Awareness ───
+          // If the bucket has a filterKey, ensure the project actually matches it
+          if (current.filterKey && !matchesFilterKey(project, current.filterKey)) return;
+
           // O(1) check: skip if already present
           if (current.data.some(p => p.id === project.id)) return;
           newMap[key] = { ...current, data: [project, ...current.data], totalItems: (current.totalItems || 0) + 1 };
@@ -172,7 +207,7 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         allProjects: newAllProjects,
       };
     });
-  }, []);
+  }, [matchesFilterKey]);
 
   const removeProject = useCallback((projectId: string, statusId: string) => {
     projectStore.setState(prev => {
@@ -195,22 +230,30 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const removeProjectFromAllStatuses = useCallback((projectId: string) => {
     projectStore.setState(prev => {
+      const projectToRemove = prev.allProjects.get(projectId);
       const newMap = { ...prev.projectsByStatus };
       let changed = false;
+
       Object.keys(newMap).forEach(key => {
         const bucket = newMap[key];
-        if (bucket.data.some(p => p.id === projectId)) {
+        const index = bucket.data.findIndex(p => p.id === projectId);
+        const matches = projectToRemove && matchesFilterKey(projectToRemove, bucket.filterKey);
+
+        if (index !== -1 || matches) {
+          const newData = index !== -1 ? bucket.data.filter(p => p.id !== projectId) : bucket.data;
+          const newTotal = matches ? Math.max(0, bucket.totalItems - 1) : bucket.totalItems;
+          
           newMap[key] = {
             ...bucket,
-            data: bucket.data.filter(p => p.id !== projectId),
-            totalItems: Math.max(0, bucket.totalItems - 1),
+            data: newData,
+            totalItems: newTotal,
           };
           changed = true;
         }
       });
       return changed ? { ...prev, projectsByStatus: newMap } : prev;
     });
-  }, []);
+  }, [matchesFilterKey]);
 
   const moveProject = useCallback((projectId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string) => {
     projectStore.setState(prev => {
@@ -244,6 +287,17 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const currentBucket = newMap[key];
 
         if (isAllBucket) {
+          // ─── Filter Awareness ───
+          if (currentBucket.filterKey && !matchesFilterKey(updatedProject, currentBucket.filterKey)) {
+             // If it no longer matches 'all-' filters (e.g. priority changed), remove it
+             newMap[key] = {
+               ...currentBucket,
+               data: currentBucket.data.filter(p => p.id !== projectId),
+               totalItems: Math.max(0, currentBucket.totalItems - 1),
+             };
+             return;
+          }
+
           // In-place index replacement to avoid a full .map() scan
           const idx = currentBucket.data.findIndex(p => p.id === projectId);
           if (idx === -1) return;
@@ -258,6 +312,9 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
             totalItems: Math.max(0, currentBucket.totalItems - 1),
           };
         } else if (isTargetBucket) {
+          // ─── Filter Awareness ───
+          if (currentBucket.filterKey && !matchesFilterKey(updatedProject, currentBucket.filterKey)) return;
+
           if (currentBucket.data.some(p => p.id === projectId)) {
             // Already in target — just update metadata
             newMap[key] = {
@@ -281,7 +338,7 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         allProjects: newAllProjects,
       };
     });
-  }, []);
+  }, [matchesFilterKey]);
 
   const setActiveDragProject = useCallback((project: Project | null) => {
     projectStore.setState(prev => {
@@ -290,13 +347,22 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   }, []);
 
+  const clearProjects = useCallback((statusId: string, filterKey: string) => {
+    projectStore.setState(prev => {
+      const newMap = { ...prev.projectsByStatus };
+      // Always update if specific status exists OR we want to initialize it correctly
+      newMap[statusId] = { ...EMPTY_SLICE, filterKey };
+      return { ...prev, projectsByStatus: newMap };
+    });
+  }, []);
+
   const getProjectsByStatus = useCallback(() => projectStore.getState().projectsByStatus, []);
 
   const actionsValue = useMemo<ProjectActionsContextType>(() => ({
     setProjects, addProject, removeProject, removeProjectFromAllStatuses,
-    moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus,
+    moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus, clearProjects,
   }), [setProjects, addProject, removeProject, removeProjectFromAllStatuses,
-      moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus]);
+      moveProject, triggerRefresh, setMovingState, setActiveDragProject, getProjectsByStatus, clearProjects]);
 
   return (
     <ProjectActionsContext.Provider value={actionsValue}>
@@ -321,7 +387,8 @@ export const useProjectActions = () => {
       setMovingState: () => {},
       setActiveDragProject: () => {},
       getProjectsByStatus: () => ({}),
-    } as ProjectActionsContextType;
+      clearProjects: () => {},
+    } as unknown as ProjectActionsContextType;
   }
   return context;
 };

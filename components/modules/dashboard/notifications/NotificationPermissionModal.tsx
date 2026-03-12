@@ -66,7 +66,7 @@ export function NotificationPermissionModal() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:bottom-6 md:right-6 z-[100] md:max-w-md w-auto animate-in slide-in-from-bottom-5 duration-500">
+    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:bottom-6 md:right-6 z-100 md:max-w-md w-auto animate-in slide-in-from-bottom-5 duration-500">
       <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-100 p-5 md:p-6 overflow-hidden relative">
         <button 
           onClick={() => setShow(false)}

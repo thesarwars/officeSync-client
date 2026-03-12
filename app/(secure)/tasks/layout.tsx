@@ -24,6 +24,8 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
     handleTodayClick,
     handleMonthlyClick,
     ganttViewMode,
+    projectFilter,
+    setProjectFilter,
   } = useTask();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -49,6 +51,8 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
           onSortChange={setSortBy}
           currentSort={sortBy}
           statuses={statuses}
+          currentProject={projectFilter}
+          onProjectChange={setProjectFilter}
           onTodayClick={handleTodayClick}
           onMonthlyClick={handleMonthlyClick}
           ganttViewMode={ganttViewMode}

@@ -21,6 +21,8 @@ interface TaskContextType {
   handleTodayClick: () => void;
   handleMonthlyClick: () => void;
   projectIdFromUrl: string | null;
+  projectFilter: string;
+  setProjectFilter: (projectId: string) => void;
   statuses: any[];
   statusesLoading: boolean;
 }
@@ -28,16 +30,25 @@ interface TaskContextType {
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
 export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
+  const searchParams = useSearchParams();
+  const projectIdFromUrl = useMemo(() => searchParams.get("projectId"), [searchParams]);
+
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
+  const [projectFilter, setProjectFilter] = useState(() => projectIdFromUrl || "All");
+  const [prevProjectId, setPrevProjectId] = useState(projectIdFromUrl);
+
+  // Sync projectFilter with URL (Render-phase update)
+  if (projectIdFromUrl !== prevProjectId) {
+    setPrevProjectId(projectIdFromUrl);
+    setProjectFilter(projectIdFromUrl || "All");
+  }
+
   const [sortBy, setSortBy] = useState("New to Old");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [ganttScrollToToday, setGanttScrollToToday] = useState(false);
   const [ganttViewMode, setGanttViewMode] = useState<"daily" | "monthly">("daily");
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const searchParams = useSearchParams();
-  const projectIdFromUrl = useMemo(() => searchParams.get("projectId"), [searchParams]);
 
   const { data: statusesData, isLoading: statusesLoading } = useGetTaskStatusesQuery({});
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
@@ -82,11 +93,14 @@ export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
     handleTodayClick,
     handleMonthlyClick,
     projectIdFromUrl,
+    projectFilter,
+    setProjectFilter,
     statuses,
     statusesLoading,
   }), [
     statusFilter,
     priorityFilter,
+    projectFilter,
     sortBy,
     isDrawerOpen,
     ganttScrollToToday,

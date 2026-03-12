@@ -1,8 +1,17 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import FilterSVGComponent from "@/public/assets/dashboard-svg/Filter";
+import { Project } from "@/types/projects/Projects";
+import { IoCheckmark, IoSearch } from "react-icons/io5";
+import { FiTarget, FiFlag, FiLayers } from "react-icons/fi";
+import { Loader2 } from "lucide-react";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useGetLibraryIcon } from "@/hooks/useIcon";
+import MenuItem from "./ToolbarFilterDropdown/MenuItem";
+import SubMenu from "./ToolbarFilterDropdown/SubMenu";
+import ProjectItemNested from "./ToolbarFilterDropdown/ProjectItemNested";
 
-interface StatusOption {
+export interface StatusOption {
   id: string | number;
   name: string;
   color?: string;
@@ -16,6 +25,18 @@ interface ToolbarFilterDropdownProps {
   statuses: StatusOption[];
   label?: string;
   className?: string;
+  isTask?: boolean;
+  currentProject?: string;
+  onProjectChange?: (projectId: string) => void;
+  projects?: {
+    items: Project[];
+    hasMore: boolean;
+    isFetching: boolean;
+    handleSearch: (query: string) => void;
+    handleLoadMore: () => void;
+    searchQuery: string;
+    selectedProject?: Project;
+  };
 }
 
 interface DropdownPosition {
@@ -23,6 +44,15 @@ interface DropdownPosition {
   left: string | number;
   shouldOpenAbove: boolean;
 }
+
+const DEFAULT_PROJECTS_METADATA = { 
+  items: [], 
+  hasMore: false, 
+  isFetching: false, 
+  handleSearch: () => {}, 
+  handleLoadMore: () => {}, 
+  searchQuery: "" 
+};
 
 const ToolbarFilterDropdown = ({
   currentStatus,
@@ -32,27 +62,47 @@ const ToolbarFilterDropdown = ({
   statuses,
   label = "Filter",
   className = "",
+  isTask = false,
+  currentProject = "All",
+  onProjectChange,
+  projects = DEFAULT_PROJECTS_METADATA,
 }: ToolbarFilterDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
   
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // State adjustment during render to handle opening/closing transitions safely
-  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-  if (isOpen !== prevIsOpen) {
-    setPrevIsOpen(isOpen);
-    if (!isOpen) {
-      setDropdownPosition(null);
+  const { items: projectItems, hasMore, isFetching, handleSearch, handleLoadMore, searchQuery, selectedProject } = projects;
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: handleLoadMore,
+    hasMore: hasMore,
+    isLoading: isFetching,
+  });
+
+  // Focus search input when projects sub-menu opens
+  useEffect(() => {
+    if (activeSubMenu === "projects" && searchInputRef.current) {
+      searchInputRef.current.focus();
     }
-  }
+  }, [activeSubMenu]);
+
+  const closeDropdown = useCallback(() => {
+    setIsOpen(false);
+    setActiveSubMenu(null);
+    setDropdownPosition(null);
+    handleSearch("");
+  }, [handleSearch]);
 
   const updatePosition = useCallback(() => {
     if (isOpen && buttonRef.current) {
       const buttonRect = buttonRef.current.getBoundingClientRect();
-      const DROPDOWN_WIDTH = 240; // Increased width for better section layout
-      const DROPDOWN_HEIGHT = 350; // Approximate height for both sections
+      const DROPDOWN_WIDTH = 220; // Matches the width in dropdownStyle
+      const DROPDOWN_HEIGHT = 200; // Approximate height for the menu items
       
       const spaceBelow = window.innerHeight - buttonRect.bottom;
       const spaceAbove = buttonRect.top;
@@ -63,7 +113,7 @@ const ToolbarFilterDropdown = ({
       let leftPosition: string | number;
       // Check if there is enough space on the right
       if (buttonRect.left + DROPDOWN_WIDTH > window.innerWidth - 16) {
-         // Not enough space, align to the right of the button
+         // Not enough space, align the right edge of the dropdown with the right edge of the button
          leftPosition = `${buttonRect.right - DROPDOWN_WIDTH}px`;
       } else {
          // Enough space, align to the left of the button
@@ -103,9 +153,9 @@ const ToolbarFilterDropdown = ({
       buttonRef.current &&
       !buttonRef.current.contains(event.target as Node)
     ) {
-      setIsOpen(false);
+      closeDropdown();
     }
-  }, []);
+  }, [closeDropdown]);
 
   useEffect(() => {
     if (isOpen) {
@@ -122,28 +172,30 @@ const ToolbarFilterDropdown = ({
     onPriorityChange(priority);
   }, [onPriorityChange]);
 
+  const handleProjectSelect = useCallback((projectId: string) => {
+    onProjectChange?.(projectId);
+  }, [onProjectChange]);
+
   const dropdownStyle: React.CSSProperties = useMemo(() => {
     if (!dropdownPosition) return {};
     return {
       position: "fixed",
       top: dropdownPosition.top,
       left: dropdownPosition.left,
-      width: "240px",
+      width: "220px",
       transform: dropdownPosition.shouldOpenAbove ? "translateY(-100%)" : "none",
       zIndex: 9999,
     };
   }, [dropdownPosition]);
 
-  const displayFilterText = useMemo(() => {
-    const parts = [];
-    if (currentStatus !== "All") parts.push(currentStatus);
-    if (currentPriority !== "All") parts.push(currentPriority);
-    
-    if (parts.length === 0) return label;
-    return parts.join(", ");
-  }, [currentStatus, currentPriority, label]);
-
   const priorities = ["Low", "Medium", "High"];
+
+  const selectedProjectObj = useMemo(() => 
+    selectedProject || projectItems?.find(p => p.id === currentProject),
+    [selectedProject, projectItems, currentProject]
+  );
+
+  const SelectedProjectIcon = useGetLibraryIcon(selectedProjectObj?.icon);
 
   return (
     <>
@@ -155,7 +207,7 @@ const ToolbarFilterDropdown = ({
       >
         <FilterSVGComponent color="#71717A" />
         <span className="text-sm font-medium text-gray-700 truncate max-w-[120px]">
-          {displayFilterText}
+          {label}
         </span>
       </button>
 
@@ -164,72 +216,176 @@ const ToolbarFilterDropdown = ({
           <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-lg border border-gray-200 py-3 animate-in fade-in zoom-in duration-200 max-h-[400px] overflow-y-auto"
+            onMouseLeave={() => {
+              closeTimeoutRef.current = setTimeout(() => setActiveSubMenu(null), 300);
+            }}
+            onMouseEnter={() => {
+              if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+            }}
+            className="bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 animate-in fade-in zoom-in-95 duration-200 ring-1 ring-black/5"
           >
-            {/* Status Section */}
-            <div className="px-3 pb-2 border-b border-gray-100 last:border-0">
-              <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 px-1">Status</h3>
-              <div className="space-y-1">
-                <button
-                  onClick={() => handleStatusSelect("All")}
-                  className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
-                    currentStatus === "All" ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
-                  }`}
-                >
-                  All Status
-                </button>
-                {statuses?.map((status) => (
-                  <button
-                    key={status?.id}
-                    onClick={() => handleStatusSelect(status?.name)}
-                    className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center gap-2 transition-colors ${
-                      currentStatus === status?.name ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
-                    }`}
-                  >
-                    {status?.color && (
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: status?.color }}
-                      ></span>
-                    )}
-                    <span className="truncate">{status?.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <div className="flex flex-col">
+              {/* Status Section */}
+              <MenuItem
+                label="Status type"
+                icon={<FiTarget className="w-4 h-4" />}
+                isActive={activeSubMenu === "status"}
+                rightContent={
+                  currentStatus !== "All" && (
+                    <div 
+                      className="w-2.5 h-2.5 rounded-full shrink-0 mr-1" 
+                      style={{ backgroundColor: statuses?.find(s => s.name === currentStatus)?.color || "#cbd5e1" }}
+                    />
+                  )
+                }
+                onMouseEnter={() => setActiveSubMenu("status")}
+                onClick={() => setActiveSubMenu(activeSubMenu === "status" ? null : "status")}
+              >
+                {activeSubMenu === "status" && (
+                  <SubMenu>
+                    <button
+                      onClick={() => { handleStatusSelect("All"); closeDropdown(); }}
+                      className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${currentStatus === "All" ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                    >
+                      All Status
+                      {currentStatus === "All" && <IoCheckmark className="w-4 h-4" />}
+                    </button>
+                    <div className="h-px bg-gray-100 my-1" />
+                    {statuses?.map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => { handleStatusSelect(s.name); closeDropdown(); }}
+                        className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 ${currentStatus === s.name ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                      >
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                        <span className="truncate flex-1">{s.name}</span>
+                        {currentStatus === s.name && <IoCheckmark className="w-4 h-4" />}
+                      </button>
+                    ))}
+                  </SubMenu>
+                )}
+              </MenuItem>
 
-            {/* Priority Section */}
-            <div className="px-3 pt-3">
-              <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 px-1">Priority</h3>
-              <div className="space-y-1">
-                <button
-                  onClick={() => handlePrioritySelect("All")}
-                  className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
-                    currentPriority === "All" ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
-                  }`}
-                >
-                  All Priority
-                </button>
-                {priorities?.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => handlePrioritySelect(p)}
-                    className={`w-full px-2 py-1.5 text-left text-xs rounded hover:bg-gray-50 flex items-center justify-between transition-colors ${
-                      currentPriority === p ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-600"
-                    }`}
-                  >
-                    <span>{p}</span>
-                    {currentPriority === p && (
-                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
+              {/* Priority Section */}
+              <MenuItem
+                label="Priority"
+                icon={<FiFlag className="w-4 h-4" />}
+                isActive={activeSubMenu === "priority"}
+                currentValue={currentPriority === "All" ? "" : currentPriority}
+                onMouseEnter={() => setActiveSubMenu("priority")}
+                onClick={() => setActiveSubMenu(activeSubMenu === "priority" ? null : "priority")}
+              >
+                {activeSubMenu === "priority" && (
+                  <SubMenu>
+                    <button
+                      onClick={() => { handlePrioritySelect("All"); closeDropdown(); }}
+                      className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${currentPriority === "All" ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                    >
+                      All Priority
+                      {currentPriority === "All" && <IoCheckmark className="w-4 h-4" />}
+                    </button>
+                    <div className="h-px bg-gray-100 my-1" />
+                    {priorities?.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => { handlePrioritySelect(p); closeDropdown(); }}
+                        className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${currentPriority === p ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                      >
+                        <span>{p}</span>
+                        {currentPriority === p && <IoCheckmark className="w-4 h-4" />}
+                      </button>
+                    ))}
+                  </SubMenu>
+                )}
+              </MenuItem>
 
-       
+              {/* Project Section (Task only) */}
+              {isTask && (
+                <MenuItem
+                  label="Projects"
+                  icon={<FiLayers className="w-4 h-4" />}
+                  isActive={activeSubMenu === "projects"}
+                  rightContent={
+                    currentProject !== "All" && selectedProjectObj && (
+                      <div className="shrink-0 mr-1 flex items-center">
+                        {SelectedProjectIcon ? (
+                          React.createElement(SelectedProjectIcon, { className: "w-4 h-4 text-blue-600" })
+                        ) : (
+                          <span className="text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded uppercase tracking-tight max-w-[80px] truncate">
+                            {selectedProjectObj.identifier}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  }
+                  onMouseEnter={() => setActiveSubMenu("projects")}
+                  onClick={() => setActiveSubMenu(activeSubMenu === "projects" ? null : "projects")}
+                >
+                  {activeSubMenu === "projects" && (
+                    <SubMenu className="flex flex-col max-h-[350px]">
+                      {/* Search Bar */}
+                      <div className="p-2 border-b border-gray-100 shrink-0">
+                        <div className="relative">
+                          <IoSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                          <input
+                            ref={searchInputRef}
+                            type="text"
+                            placeholder="Search projects..."
+                            value={searchQuery}
+                            onChange={(e) => handleSearch(e.target.value)}
+                            className="w-full pl-8 pr-2 py-1.5 text-xs border border-gray-100 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-gray-50/50"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="overflow-y-auto flex-1 py-1">
+                        <button
+                          onClick={() => { handleProjectSelect("All"); closeDropdown(); }}
+                          className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${currentProject === "All" ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                        >
+                          All Projects
+                          {currentProject === "All" && <IoCheckmark className="w-4 h-4" />}
+                        </button>
+                        <div className="h-px bg-gray-100 my-1" />
+                        
+                        {isFetching && projectItems.length === 0 ? (
+                          <div className="flex items-center justify-center py-8">
+                            <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                          </div>
+                        ) : projectItems.length > 0 ? (
+                          <>
+                            {projectItems.map((project) => (
+                              <ProjectItemNested
+                                key={project.id}
+                                project={project}
+                                isSelected={currentProject === project.id}
+                                onSelect={() => { handleProjectSelect(project.id); closeDropdown(); }}
+                              />
+                            ))}
+
+                            {/* Pagination Observer */}
+                            <div className="py-1 px-3">
+                              {hasMore && observerRef && (
+                                <div ref={observerRef} className="h-1" />
+                              )}
+                              {isFetching && (
+                                <div className="flex items-center justify-center py-2">
+                                  <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                </div>
+                              )}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="px-4 py-8 text-center text-xs text-gray-500">
+                            {searchQuery ? 'No projects found' : 'No projects available'}
+                          </div>
+                        )}
+                      </div>
+                    </SubMenu>
+                  )}
+                </MenuItem>
+              )}
+            </div>
           </div>,
           document.body
         )}
@@ -237,5 +393,5 @@ const ToolbarFilterDropdown = ({
   );
 };
 
-export default ToolbarFilterDropdown;
+export default React.memo(ToolbarFilterDropdown);
 

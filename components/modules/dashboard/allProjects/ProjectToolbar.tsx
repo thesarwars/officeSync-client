@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-"use client";
+import React, { useMemo } from "react";
 import { CiCircleList } from "react-icons/ci";
 import { BsGrid } from "react-icons/bs";
 import { LuChartGantt } from "react-icons/lu";
-import ToolbarFilterDropdown from "@/components/shared/ToolbarFilterDropdown";
+import ToolbarFilterDropdown, { StatusOption } from "@/components/shared/ToolbarFilterDropdown";
 import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
 
 interface ProjectToolbarProps {
@@ -16,7 +15,7 @@ interface ProjectToolbarProps {
   currentPriorityFilter?: string;
   onSortChange?: (sort: string) => void;
   currentSort?: string;
-  statuses?: any[];
+  statuses?: StatusOption[];
   // Gantt-specific props
   onTodayClick?: () => void;
   onMonthlyClick?: () => void;
@@ -37,13 +36,13 @@ const ProjectToolbar = ({
   onMonthlyClick,
   ganttViewMode = "daily",
 }: ProjectToolbarProps) => {
-  const views = [
+  const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
     { id: "grid", icon: BsGrid, label: "Grid" },
     { id: "gantt", icon: LuChartGantt, label: "Gantt" },
-  ];
+  ], []);
 
-  const sortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"];
+  const sortOptions = useMemo(() => ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"], []);
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">

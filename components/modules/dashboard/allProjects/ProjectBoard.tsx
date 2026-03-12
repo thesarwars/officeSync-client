@@ -6,6 +6,10 @@ import {
   DragOverlay,
   DragStartEvent,
   closestCenter,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  KeyboardSensor,
 } from "@dnd-kit/core";
 import ProjectColumn from "./ProjectColumn";
 import ProjectCard from "./ProjectCard";
@@ -69,6 +73,15 @@ const ProjectBoard = memo(({
   const { moveProject, setMovingState, setActiveDragProject } = useProjectActions();
   const [updateProject] = useUpdateProjectMutation();
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor)
+  );
+
   const handleDragStart = useCallback((event: DragStartEvent) => {
     // Write to external store — no component state update means no re-render of ProjectBoard
     setActiveDragProject((event.active.data.current as { project: Project })?.project || null);
@@ -128,6 +141,7 @@ const ProjectBoard = memo(({
 
   return (
     <DndContext
+      sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}

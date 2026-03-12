@@ -6,6 +6,10 @@ import {
   DragOverlay,
   DragStartEvent,
   closestCenter,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  KeyboardSensor,
 } from "@dnd-kit/core";
 import TaskColumn from "./TaskColumn";
 import TaskCard from "./TaskCard";
@@ -55,6 +59,15 @@ const TaskBoard = memo(({
   // TaskColumn shells on every drag start/end. Instead, use the external store.
   const { moveTask, setMovingState, setActiveDragTask } = useTaskActions();
   const [updateTask] = useUpdateTaskMutation();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor)
+  );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     // Write to external store — no component state update means no re-render of TaskBoard
@@ -132,6 +145,7 @@ const TaskBoard = memo(({
 
   return (
     <DndContext
+      sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}

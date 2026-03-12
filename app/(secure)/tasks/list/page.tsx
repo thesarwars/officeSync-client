@@ -12,6 +12,7 @@ const TasksListPage = () => {
     sortBy,
     statuses,
     projectIdFromUrl,
+    projectFilter,
     statusesLoading,
   } = useTask();
 
@@ -40,7 +41,7 @@ const TasksListPage = () => {
         <div className="min-w-[850px] py-4">
           <TaskTable
             statuses={filteredStatuses}
-            projectId={projectIdFromUrl || undefined}
+            projectId={projectFilter !== "All" ? projectFilter : (projectIdFromUrl || undefined)}
             sortBy={apiSort.sortBy}
             sortOrder={apiSort.sortOrder}
             priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}

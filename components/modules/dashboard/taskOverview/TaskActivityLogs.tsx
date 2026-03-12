@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useParams } from "next/navigation";
 import React, { useState } from "react";
 import { ActivityLog } from "../../../../types/ActivityLogs";

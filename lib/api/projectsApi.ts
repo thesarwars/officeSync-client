@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
+import { addProjectToCache, removeProjectFromCache, updateProjectInCache } from "../utils/RtkQueryProjectCacheUpdate";
+import { RootState } from "../store";
+import { projectStore } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
-const projectsApi = baseApi.injectEndpoints({
+export const projectsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Project CRUD
     createProject: builder.mutation({
@@ -10,7 +13,17 @@ const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project"],
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newProject = result.data || result;
+          if (newProject) {
+            addProjectToCache(dispatch, getState() as RootState, newProject);
+          }
+        } catch (err) {
+          console.error("createProject cache update failed", err);
+        }
+      },
     }),
 
     getAllProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
@@ -37,28 +50,26 @@ const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id, data }, { dispatch, getState, queryFulfilled }) {
         const patchResultById = dispatch(
           projectsApi.util.updateQueryData("getProjectById", id.toString(), (draft) => {
             Object.assign(draft, data);
           })
         );
         
-        // Note: updating infinite query cache is complex (requires knowing all args). 
-        // We will rely on invalidation for list updates for now, as requested.
-
         try {
-          await queryFulfilled;
-        } catch {
+          const { data: result } = await queryFulfilled;
+          const updatedProject = result.data || result;
+          if (updatedProject) {
+            updateProjectInCache(dispatch, getState() as RootState, updatedProject);
+          }
+        } catch (err) {
+          console.error("updateProject cache update failed", err);
           patchResultById.undo();
         }
       },
-      invalidatesTags: ["Project"],
     }),
-// ... (rest of the file content until exports)
-// I cannot replace the whole file easily. I will replace the getAllProjects block and the export block separately if needed.
-// But wait, the replaces needs to be contiguous? No, replace_file_content replaces a block.
-// I will target the getAllProjects block first.
+
 
 
     deleteProject: builder.mutation({
@@ -66,7 +77,16 @@ const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const state = getState() as any;
+        const projectToRemove = projectStore.getState().allProjects.get(id.toString());
+        try {
+          await queryFulfilled;
+          removeProjectFromCache(dispatch, state, id.toString(), projectToRemove);
+        } catch (err) {
+          console.error("deleteProject cache update failed", err);
+        }
+      },
     }),
 
     // Email Linking

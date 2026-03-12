@@ -35,8 +35,8 @@ const CreateProjectDrawer = ({
   const [projectSummary, setProjectSummary] = useState("");
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
   const [selectedIconName, setSelectedIconName] = useState<string | null>(null);
+  const { addProject } = useProjectData();
 
-  const { addProject, triggerRefresh } = useProjectData();
 
   // Custom hook for options
   const { options, isLoadingData } = useProjectFormOptions({ skip: !isOpen });
@@ -121,10 +121,9 @@ const CreateProjectDrawer = ({
 
       const result = await createProject(payload).unwrap();
       
-      // If the API returns the created project, add it to our context immediately
-      if (result && (result?.data || result)) {
-        addProject(result?.data || result);
-        triggerRefresh();
+      const newProject = result?.data || result;
+      if (newProject) {
+        addProject(newProject);
       }
 
       toast.success("Project created successfully");

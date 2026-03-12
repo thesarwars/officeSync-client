@@ -10,9 +10,6 @@ import { useGetLibraryIcon } from "@/hooks/useIcon";
 import AtRiskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/AtRisk";
 import OnTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OnTrack";
 import OffTrackSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/OffTrack";
-import { AiOutlineDash } from "react-icons/ai";
-import { Eye } from "lucide-react";
-import Link from "next/link";
 
 const iconOptions = [
   { value: "on-track", component: OnTrackSVGComponent, label: "On Track" },
@@ -69,31 +66,21 @@ const ProjectCardContent = memo(({
       <div className="space-y-4">
         {/* First Row: Project Info and Tasks */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 flex items-center justify-center">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6 h-6 flex items-center justify-center shrink-0">
               {ProjectIcon ? (
                 React.createElement(ProjectIcon, { className: "w-6 h-6 text-blue-600" })
               ) : (
                 <div className="w-6 h-6 bg-gray-100 rounded-lg" />
               )}
             </div>
-            <span className="font-medium text-gray-900 truncate max-w-[120px]" title={project?.name}>
+            <span className="font-medium text-gray-900 truncate line-clamp-1" title={project?.name}>
               {project?.name}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <TasksSVGComponent />
-              <span className="text-sm text-gray-600">{tasksCount}</span>
-            </div>
-            <Link
-              href={`/project/${project?.id}`}
-              className="p-1 hover:bg-blue-50 rounded-md transition-colors text-gray-400 hover:text-blue-600"
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              <Eye size={16} />
-            </Link>
+          <div className="flex items-center gap-1">
+            <TasksSVGComponent />
+            <span className="text-sm text-gray-600">{tasksCount}</span>
           </div>
         </div>
 
@@ -113,21 +100,18 @@ const ProjectCardContent = memo(({
         {/* Third Row: Icons and Avatar */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="relative group">
-              <AiOutlineDash className="w-5 h-5" color="#2563eb" />
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 capitalize">
-                {project?.priority}
-              </div>
+            <div className="px-1.5 py-0.5 rounded bg-gray-900 text-white text-[10px] whitespace-nowrap capitalize font-medium">
+              {project?.priority}
             </div>
 
             {/* Label Icon with Tooltip */}
             {LabelIcon && (
-              <div className="relative group">
+              <div className="relative group/label">
                 {React.createElement(LabelIcon, {
-                  className: "w-4 h-4 cursor-help",
+                  className: "w-4 h-4",
                   style: { color: firstLabel?.color || "#2563eb" }
                 })}
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/label:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                   {firstLabel?.name}
                 </div>
               </div>
@@ -135,9 +119,9 @@ const ProjectCardContent = memo(({
 
             {/* Status Update Icon with Tooltip */}
             {StatusIcon && (
-              <div className="relative group">
-                {React.createElement(StatusIcon, { className: "w-4 h-4 cursor-help" })}
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+              <div className="relative group/status">
+                {React.createElement(StatusIcon, { className: "w-4 h-4" })}
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/status:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                   {latestUpdate?.updateType?.name}
                 </div>
               </div>
@@ -147,7 +131,7 @@ const ProjectCardContent = memo(({
           <div className="flex -space-x-3">
             {/* Lead Avatar */}
             {project?.lead && (
-              <div className="relative group">
+              <div className="relative group/lead">
                 <div className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
                   {project?.lead?.avatarUrl ? (
                     <Image
@@ -161,7 +145,7 @@ const ProjectCardContent = memo(({
                     <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
                   )}
                 </div>
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/lead:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                   {project?.lead?.displayName} (Lead)
                 </div>
               </div>
@@ -169,7 +153,7 @@ const ProjectCardContent = memo(({
 
             {/* Members Avatars (up to 2) */}
             {project?.assignees?.slice(0, 2).map((member, idx) => (
-              <div key={member?.id || `member-${idx}`} className="relative group">
+              <div key={member?.id || `member-${idx}`} className="relative group/member">
                 <div className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
                   {member?.avatarUrl ? (
                     <Image
@@ -183,7 +167,7 @@ const ProjectCardContent = memo(({
                     <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
                   )}
                 </div>
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                   {member?.displayName}
                 </div>
               </div>

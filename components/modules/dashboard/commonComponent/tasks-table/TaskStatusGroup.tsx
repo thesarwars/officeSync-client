@@ -83,8 +83,18 @@ const TaskStatusGroup = memo(({
                         className="w-3 h-3 rounded-full"
                         style={getStatusDotColor(status?.color)}
                     ></span>
-                    <span className="text-sm font-medium text-gray-900">
-                        {status?.name} {tasks?.length}
+                    <span className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                        {status?.name}
+                        <span 
+                            className="text-[10px] text-gray-500 bg-gray-100 rounded-full w-4 h-4 flex items-center justify-center border border-gray-200"
+                            style={{ 
+                                backgroundColor: `${status?.color}20`, 
+                                borderColor: `${status?.color}40`, 
+                                color: status?.color 
+                            }}
+                        >
+                            {tasks?.length || 0}
+                        </span>
                     </span>
                 </div>
             </div>
@@ -121,14 +131,14 @@ const TaskStatusGroup = memo(({
                             </div>
                         )}
 
-                        {isLoading && tasks?.length === 0 && (
+                        {(isLoading || isFetching) && tasks?.length === 0 && (
                             <div className="flex items-center justify-center py-6">
                                 <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                                 <span className="ml-2 text-xs text-gray-500">Loading tasks...</span>
                             </div>
                         )}
 
-                        {!isLoading && tasks?.length === 0 && (
+                        {!isLoading && !isFetching && tasks?.length === 0 && (
                             <div className="flex items-center justify-center py-6 text-xs text-gray-400 italic">
                                 No tasks found in this category
                             </div>

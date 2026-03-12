@@ -54,7 +54,7 @@ const TaskCard = memo(({
       style={style}
       {...(isMoving ? {} : listeners)}
       {...(isMoving ? {} : attributes)}
-      className="group"
+      className={`group cursor-grab ${isDraggingSource ? "cursor-grabbing" : ""}`}
     >
       <Link href={`/task/${task.id}`} className="block">
         <TaskCardContent

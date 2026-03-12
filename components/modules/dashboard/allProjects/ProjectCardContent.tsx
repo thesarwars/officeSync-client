@@ -56,12 +56,12 @@ const ProjectCardContent = memo(({
   return (
     <div
       className={`w-full border border-gray-200 p-3 rounded-lg bg-white transition-all duration-200 ${
-        isDraggingSource ? "opacity-40 border-dashed border-blue-400" : ""
+        isDraggingSource ? "opacity-40 border-dashed border-blue-400 cursor-grabbing" : ""
       } ${
         isMoving
           ? "opacity-60 cursor-not-allowed animate-pulse shadow-inner border-blue-300 ring-1 ring-blue-100"
-          : "cursor-grab active:cursor-grabbing hover:shadow-md"
-      } ${isDragging ? "opacity-100 shadow-xl ring-2 ring-blue-500 z-50 scale-[1.02]" : ""}`}
+          : "cursor-grab hover:shadow-md"
+      } ${isDragging ? "opacity-100 shadow-xl ring-2 ring-blue-500 z-50 scale-[1.02] cursor-grabbing" : ""}`}
     >
       <div className="space-y-4">
         {/* First Row: Project Info and Tasks */}

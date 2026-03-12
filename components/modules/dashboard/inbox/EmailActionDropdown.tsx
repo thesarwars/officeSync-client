@@ -14,11 +14,12 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface EmailActionDropdownProps {
   messageId: string;
+  conversationId: string;
   subject: string;
   onCreateTask: () => void;
 }
 
-const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDropdownProps) => {
+const EmailActionDropdown = ({ messageId, conversationId, subject, onCreateTask }: EmailActionDropdownProps) => {
   const [showMainDropdown, setShowMainDropdown] = useState(false);
   const [showReminderDropdown, setShowReminderDropdown] = useState(false);
   const [showLinkDropdown, setShowLinkDropdown] = useState(false);
@@ -111,6 +112,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
       // console.log("data",days,messageId);
      await setReminder({
         id: messageId,
+        conversationId,
         data: { dueDateString: days },
       }).unwrap();
       // console.log("Follow-up reminder set for",res);

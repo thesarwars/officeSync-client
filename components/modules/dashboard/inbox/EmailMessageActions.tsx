@@ -6,6 +6,7 @@ import EmailActionDropdown from "./EmailActionDropdown";
 
 interface EmailMessageActionsProps {
   messageId: string;
+  conversationId: string;
   subject: string;
   onReply: () => void;
   onReplyAll: () => void;
@@ -15,6 +16,7 @@ interface EmailMessageActionsProps {
 
 const EmailMessageActions = ({
   messageId,
+  conversationId,
   subject,
   onReply,
   onReplyAll,
@@ -49,6 +51,7 @@ const EmailMessageActions = ({
 
       <EmailActionDropdown 
         messageId={messageId} 
+        conversationId={conversationId}
         subject={subject} 
         onCreateTask={onCreateTask}
       />

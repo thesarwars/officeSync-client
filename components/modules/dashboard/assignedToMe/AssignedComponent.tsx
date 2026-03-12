@@ -21,6 +21,7 @@ const AssignedComponent = () => {
     // Filter and Sort State
     const [statusFilter, setStatusFilter] = useState<string>("All");
     const [priorityFilter, setPriorityFilter] = useState<string>("All");
+    const [projectFilter, setProjectFilter] = useState<string>("All");
     const [sortBy, setSortBy] = useState<string>("New to Old");
 
 
@@ -36,6 +37,7 @@ const AssignedComponent = () => {
         setActiveView(view);
         setStatusFilter("All");
         setPriorityFilter("All");
+        setProjectFilter("All");
         setSortBy("New to Old");
     };
 
@@ -89,6 +91,8 @@ const AssignedComponent = () => {
                 onSortChange={setSortBy}
                 currentSort={sortBy}
                 statuses={activeView === "projects" ? projectStatuses : taskStatuses}
+                currentProject={projectFilter}
+                onProjectChange={setProjectFilter}
             />
 
             <div className="space-y-4">
@@ -117,6 +121,7 @@ const AssignedComponent = () => {
                                 sortBy={apiSort.sortBy}
                                 sortOrder={apiSort.sortOrder}
                                 priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
+                                projectId={projectFilter !== "All" ? projectFilter : undefined}
                                 isLoading={isFetchingStatuses && filteredStatuses?.length === 0}
                             />
                         </div>

@@ -30,7 +30,8 @@ export const useTaskStatusData = ({
   const { setTasks } = useTaskActions();
 
   // ── Per-column selector: only THIS column re-renders on its data change ───
-  const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${projectId ? `-${projectId}` : ""}`;
+  const apiProjectId = projectId && projectId !== "All" ? projectId : undefined;
+  const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${apiProjectId ? `-${apiProjectId}` : ""}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
   // Subscribe to the external store ONLY for this column's slice.
@@ -42,7 +43,7 @@ export const useTaskStatusData = ({
   const refreshSignal = useRefreshSignalExternal();
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}|${projectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${refreshSignal}`;
+  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${refreshSignal}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -71,7 +72,7 @@ export const useTaskStatusData = ({
   const allTasksQuery = useGetAllTasksQuery(
     {
       statusId: apiStatusId,
-      projectId,
+      projectId: projectId && projectId !== "All" ? projectId : undefined,
       limit,
       sortBy,
       sortOrder,
@@ -85,7 +86,7 @@ export const useTaskStatusData = ({
   const myTasksQuery = useGetMyTasksQuery(
     {
       statusId: apiStatusId,
-      projectId,
+      projectId: projectId && projectId !== "All" ? projectId : undefined,
       limit,
       sortBy,
       sortOrder,

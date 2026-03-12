@@ -25,10 +25,10 @@ const EmailTopbar = ({
 
   // Automatically trigger search when debounced value changes
   useEffect(() => {
-    if (debouncedSearchQuery !== searchQuery) {
+    if (debouncedSearchQuery !== searchQuery && debouncedSearchQuery === localSearchQuery) {
       onSearchChange(debouncedSearchQuery);
     }
-  }, [debouncedSearchQuery, onSearchChange, searchQuery]);
+  }, [debouncedSearchQuery, onSearchChange, searchQuery, localSearchQuery]);
 
   const handleSearch = () => {
     // Force immediate search (e.g. for icon click)

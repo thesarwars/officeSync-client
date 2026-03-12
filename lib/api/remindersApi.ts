@@ -54,7 +54,10 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}/cancel`,
         method: "POST",
       }),
-      invalidatesTags: ["Reminder", "Email"],
+      invalidatesTags: (result) => [
+        "Reminder",
+        { type: "Conversation" as const, id: result?.conversationId },
+      ],
     }),
 
     completeReminder: builder.mutation<IReminder, { id: string; data?: { note?: string } }>({
@@ -63,7 +66,11 @@ export const remindersApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: (result, error, { id }) => ["Reminder", { type: "Reminder" as const, id }],
+      invalidatesTags: (result) => [
+        "Reminder",
+        { type: "Reminder" as const, id: result?.id },
+        { type: "Conversation" as const, id: result?.conversationId },
+      ],
     }),
 
     skipReminder: builder.mutation<IReminder, string>({
@@ -71,7 +78,11 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}/skip`,
         method: "POST",
       }),
-      invalidatesTags: (result, error, id) => ["Reminder", { type: "Reminder" as const, id }],
+      invalidatesTags: (result) => [
+        "Reminder",
+        { type: "Reminder" as const, id: result?.id },
+        { type: "Conversation" as const, id: result?.conversationId },
+      ],
     }),
   }),
 });

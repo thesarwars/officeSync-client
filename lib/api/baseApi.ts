@@ -16,6 +16,9 @@ export const baseApi = createApi({
     "ChatMessages",
     "UnreadCount",
     "Timeline",
+    "emailList",
+    "emailMessage",
+    "Conversation",
   ],
 
 

@@ -10,16 +10,18 @@ import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 
 export const useProjectFormOptions = (options?: { skip?: boolean }) => {
   const skip = options?.skip || false;
-  const { data: statusesData, isLoading: isStatusesLoading } = useGetProjectStatusesQuery({}, { skip });
-  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({}, { skip });
-  const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({}, { skip });
-  const { data: labelsData, isLoading: isLabelsLoading } = useGetProjectLabelsQuery({}, { skip });
+  const { data: statusesData, isLoading: isStatusesLoading } = useGetProjectStatusesQuery(undefined, { skip });
+  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery(undefined, { skip });
+  const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery(undefined, { skip });
+  const { data: labelsData, isLoading: isLabelsLoading } = useGetProjectLabelsQuery(undefined, { skip });
 
   const statusOptions = (statusesData?.data || []).map((status: any) => ({
     value: status.id,
     label: status.name,
     color: status.color,
   }));
+
+  // console.log("statusOptions from useProjectFormOptions", statusOptions);
 
   const teamOptions = (teamsData?.data || []).map((team: any) => ({
     value: team.id,

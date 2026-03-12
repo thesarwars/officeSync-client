@@ -11,7 +11,6 @@ import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useSendEmailMutation } from "@/lib/api/emailApi";
 import { useUploadFileMutation } from "@/lib/api/fileApi";
 import { useGetProfileSettingsQuery } from "@/lib/api/settingsApi";
-import { useTaskActions } from "../../allTasks/TaskDataContext";
 import { toast } from "sonner";
 import useDebounce from "@/hooks/useDebounce";
 
@@ -34,7 +33,6 @@ const NewEmailModal = ({
   initialProject,
   initialTask
 }: NewEmailModalProps) => {
-  const { triggerRefresh } = useTaskActions();
   const [formData, setFormData] = useState({
     project: (entityType === "project" ? entityId : (projectId || "")) || (initialProject?.id?.toString() || ""),
     task: (entityType === "task" ? entityId : "") || (initialTask?.id?.toString() || ""),
@@ -279,7 +277,6 @@ const NewEmailModal = ({
       await sendEmail(payload).unwrap();
   //  console.log("res", res);
       toast.success("Email sent successfully");
-      triggerRefresh();
       
       // Reset form data and editor
       setFormData({

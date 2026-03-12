@@ -5,8 +5,6 @@ import { X } from "lucide-react";
 import NoteEditor from "./NoteEditor";
 import { useCreateProjectNoteMutation, useUpdateProjectNoteMutation } from "@/lib/api/projectsApi";
 import { useCreateTaskNoteMutation, useUpdateTaskNoteMutation } from "@/lib/api/tasksApi";
-import { useTaskActions } from "../../allTasks/TaskDataContext";
-import { useProjectActions } from "../../allProjects/ProjectDataContext";
 import { toast } from "sonner";
 
 interface AddNoteModalProps {
@@ -31,8 +29,6 @@ const AddNoteModal = ({
   onSuccess,
 }: AddNoteModalProps) => {
   const [noteContent, setNoteContent] = useState(initialContent);
-  const { triggerRefresh: triggerTaskRefresh } = useTaskActions();
-  const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
 
 
   const [prevInitialContent, setPrevInitialContent] = useState(initialContent);
@@ -107,16 +103,10 @@ const AddNoteModal = ({
         return;
       }
 
-      if (res.success) {
+        if (res.success) {
         toast.success(isEditing ? "Note updated successfully" : "Note added successfully");
         setNoteContent(""); // Clear content for next time
         
-        // Trigger refreshes
-        if (noteType === "project") {
-          triggerProjectRefresh();
-        } else {
-          triggerTaskRefresh();
-        }
         if (onSuccess) onSuccess();
         onClose();
       } else {

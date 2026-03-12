@@ -23,11 +23,16 @@ export function useTaskSubscription(taskId: string | null) {
       if (update.taskId === taskId) {
         // console.log('Task updated:', update);
         
-        // Invalidate RTK Query cache
+        // Invalidate RTK Query cache for the task itself
         dispatch(baseApi.util.invalidateTags([
           { type: 'Task', id: taskId },
           'Task'
         ]));
+
+        // Invalidate Project Activity Log to get rich server-side text
+        if (update.projectId) {
+          dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: update.projectId }]));
+        }
       }
     });
 
@@ -47,25 +52,25 @@ export function useTaskSubscription(taskId: string | null) {
     // Listen for task assignments
     socket.on('task:assigned', (update: TaskAssignment) => {
       if (update.taskId === taskId) {
-        // console.log('Task assigned:', update);
-        
-        // Invalidate RTK Query cache
-        dispatch(baseApi.util.invalidateTags([
-          { type: 'Task', id: taskId },
-          'Task'
-        ]));
+        // Invalidate Project Activity Log
+        if (update.projectId) {
+          dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: update.projectId }]));
+        }
       }
     });
 
     socket.on('task:unassigned', (update: TaskAssignment) => {
       if (update.taskId === taskId) {
-        //console.log('Task unassigned:', update);
-        
         // Invalidate RTK Query cache
         dispatch(baseApi.util.invalidateTags([
           { type: 'Task', id: taskId },
           'Task'
         ]));
+
+        // Invalidate Project Activity Log
+        if (update.projectId) {
+          dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: update.projectId }]));
+        }
       }
     });
 

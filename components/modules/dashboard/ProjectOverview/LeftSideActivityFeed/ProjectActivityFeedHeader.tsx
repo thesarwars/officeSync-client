@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { useGetProjectLabelsQuery as useGetSystemLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetProjectLabelsQuery  } from "@/lib/api/settingsApi";
 import { 
   useGetActiveProjectLabelsQuery, 
   useToggleProjectLabelMutation 
@@ -22,6 +22,7 @@ interface ActiveLabel {
 }
 
 const ProjectActivityFeedHeader = ({ projectId }: ActivityFeedHeaderProps) => {
+  // console.log("ProjectActivityFeedHeader rendered")
   const [togglingLabelId, setTogglingLabelId] = useState<string | null>(null);
 
   // Fetch all available project labels from settings
@@ -30,8 +31,9 @@ const ProjectActivityFeedHeader = ({ projectId }: ActivityFeedHeaderProps) => {
     isLoading: isLoadingSystem, 
     isError: isErrorSystem,
     refetch: refetchSystem
-  } = useGetSystemLabelsQuery({});
+  } = useGetProjectLabelsQuery(undefined);
 
+  // console.log("label response from Project activity header", systemLabelsResponse);
   // Fetch active labels specifically for this project
   const { 
     data: activeLabelsResponse, 

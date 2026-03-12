@@ -10,14 +10,45 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Timeline"],
-      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+      async onQueryStarted(data, { dispatch, getState, queryFulfilled }) {
         try {
           const { data: result } = await queryFulfilled;
           const newTask = result?.data || result;
           if (newTask) {
             const { addTaskToCache } = await import("../utils/RtkQueryTaskCacheUpdate");
             addTaskToCache(dispatch, getState() as any, newTask);
+
+            // If task belongs to a project, inject into project timeline and activity log
+            const projectId = newTask.projectId || newTask.project?.id || data.projectId;
+            if (projectId) {
+              const { addTimelineEventToCache, addActivityLogToCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+              const projectIdStr = projectId.toString();
+              const state = getState() as any;
+
+              addTimelineEventToCache(dispatch, state, projectIdStr, {
+                id: `task-${newTask.id}`,
+                eventType: "project.task.created",
+                timestamp: newTask.createdAt,
+                task: newTask
+              });
+
+              addActivityLogToCache(dispatch, state, projectIdStr, {
+                id: `task-activity-${newTask.id}`,
+                action: "task_created",
+                entityType: "project",
+                entityId: projectIdStr,
+                payload: {
+                  task: {
+                    id: newTask.id,
+                    name: newTask.name,
+                    taskIdentifier: newTask.taskIdentifier
+                  }
+                },
+                actor: newTask.createdBy || newTask.owner,
+                createdAt: newTask.createdAt,
+                task: newTask
+              });
+            }
           }
         } catch (error) {
           console.error("Create task cache sync failed:", error);
@@ -49,7 +80,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
       async onQueryStarted({ id, data }, { dispatch, getState, queryFulfilled }) {
         const taskId = id.toString();
         
@@ -79,7 +110,7 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
       async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
         const taskId = id.toString();
         // Retrieve task from local store state before deletion
@@ -212,24 +243,24 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: ["TaskFiles"],
     }),
 
-    uploadTaskFile: builder.mutation({
-      query: ({ id, data }: { id: string | number; data: any }) => ({
-        url: `/tasks/${id}/files`,
-        method: "POST",
-        data,
-      }),
-      invalidatesTags: ["Task"],
-    }),
+    // uploadTaskFile: builder.mutation({
+    //   query: ({ id, data }: { id: string | number; data: any }) => ({
+    //     url: `/tasks/${id}/files`,
+    //     method: "POST",
+    //     data,
+    //   }),
+    //   invalidatesTags: ["Task"],
+    // }),
 
     deleteTaskFile: builder.mutation({
       query: ({ id, fileId }: { id: string | number; fileId: string | number }) => ({
         url: `/tasks/${id}/files/${fileId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskFiles"],
     }),
 
     // Task Labels
@@ -247,10 +278,10 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${taskId}/labels/${labelId}/toggle`,
         method: "POST",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskActiveLabels"],
     }),
 
-    getTaskActivities: builder.query({
+    getTaskActivitiesLogs: builder.query({
       query: ({
         id,
         page = 1,
@@ -273,7 +304,7 @@ export const tasksApi = baseApi.injectEndpoints({
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: ["TaskActivityLog"],
     }),
 
 
@@ -357,11 +388,11 @@ export const {
   useUpdateTaskNoteMutation,
   useDeleteTaskNoteMutation,
   useGetTaskFilesQuery,
-  useUploadTaskFileMutation,
+  // useUploadTaskFileMutation,
   useDeleteTaskFileMutation,
   useGetActiveTaskLabelsQuery,
   useToggleTaskLabelMutation,
-  useGetTaskActivitiesQuery,
+  useGetTaskActivitiesLogsQuery,
   useGetTaskGanttChartDataQuery,
   useUpdateTaskDurationInGanttMutation,
   useUpdateTaskLabelEventMutation,

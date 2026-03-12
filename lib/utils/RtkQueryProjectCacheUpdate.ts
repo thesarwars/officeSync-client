@@ -160,3 +160,439 @@ export const updateProjectInCache = (
     }
   });
 };
+
+/**
+ * Manually updates a single project in the getProjectById cache entry.
+ */
+export const updateSingleProjectInCache = (
+  dispatch: AppDispatch,
+  projectId: string,
+  updatedData: any
+) => {
+  // console.log('Attempting manual update for SingleProject ID:', projectId);
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectById", projectId.toString(), (draft) => {
+      if (draft) {
+        // console.log('Draft found for getProjectById. Current data:', JSON.parse(JSON.stringify(draft)));
+        // console.log('Applying updates:', updatedData);
+        Object.assign(draft, updatedData);
+        // console.log('Updated draft:', JSON.parse(JSON.stringify(draft)));
+      } else {
+        // console.log('NO DRAFT FOUND for getProjectById for ID:', projectId);
+        console.log('This means the project is not in the RTK Query cache for this specific key.');
+      }
+    })
+  );
+};
+
+/**
+ * Manually adds a member to a project's assignees in the cache.
+ */
+export const addMemberToProjectInCache = (
+  dispatch: AppDispatch,
+  projectId: string,
+  userId: string
+) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectById", projectId.toString(), (draft) => {
+      if (draft) {
+        if (!draft.assignees) draft.assignees = [];
+        const isAlreadyAdded = draft.assignees.some((a: any) => (a?.id || a) === userId);
+        if (!isAlreadyAdded) {
+          draft.assignees.push(userId as any);
+        }
+      }
+    })
+  );
+};
+
+/**
+ * Manually removes a member from a project's assignees in the cache.
+ */
+export const removeMemberFromProjectInCache = (
+  dispatch: AppDispatch,
+  projectId: string,
+  userId: string
+) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectById", projectId.toString(), (draft) => {
+      if (draft && draft.assignees) {
+        draft.assignees = draft.assignees.filter((a: any) => (a.id || a) !== userId);
+      }
+    })
+  );
+};
+
+/**
+ * Manually adds a timeline event to the project timeline cache.
+ */
+export const addTimelineEventToCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  event: any
+) => {
+  const endpointName = "getProjectTimeline";
+  const queries = state.baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === String(projectId)) {
+        dispatch(
+          projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+            if (!draft || !draft.events) return;
+            const events = draft.events;
+
+            // Robust check for existing event
+            const exists = events.some((e: any) => 
+               e.id === event.id || 
+               (e.eventType === event.eventType && e.note?.id && e.note?.id === event.note?.id) ||
+               (e.eventType === event.eventType && e.update?.id && e.update?.id === event.update?.id)
+            );
+
+            if (!exists) {
+              draft.events.unshift(event);
+              if (draft.meta && typeof draft.meta.totalCount === "number") {
+                draft.meta.totalCount += 1;
+              }
+            }
+          })
+        );
+      }
+    }
+  });
+};
+
+/**
+ * Manually updates a timeline event in the project timeline cache.
+ */
+export const updateTimelineEventInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  entityId: string, // Can be prefixed ID or raw UUID
+  updatedData: any
+) => {
+  const endpointName = "getProjectTimeline";
+  const queries = state.baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === String(projectId)) {
+        dispatch(
+          projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+            if (!draft || !draft.events) return;
+            const index = draft.events.findIndex((e: any) => {
+                // Robust matching for both prefixed and non-prefixed IDs
+                const matchesId = e.id === entityId;
+                const matchesNote = e.note?.id && (e.note?.id === entityId || `note-${e.note?.id}` === entityId);
+                const matchesUpdate = e.update?.id && (e.update?.id === entityId || `update-${e.update?.id}` === entityId);
+                return matchesId || matchesNote || matchesUpdate;
+            });
+            if (index !== -1) {
+              // Merge updated data (e.g., the note object or update object inside the event)
+              Object.assign(draft.events[index], updatedData);
+            }
+          })
+        );
+      }
+    }
+  });
+};
+
+/**
+ * Manually removes a timeline event from the project timeline cache.
+ */
+export const removeTimelineEventFromCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  eventId: string
+) => {
+  const endpointName = "getProjectTimeline";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === String(projectId)) {
+        dispatch(
+          projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+            if (!draft || !draft.events) return;
+            const index = draft.events.findIndex((e: any) => e.id === eventId);
+            if (index !== -1) {
+              draft.events.splice(index, 1);
+              if (draft.meta && typeof draft.meta.totalCount === "number") {
+                draft.meta.totalCount = Math.max(0, draft.meta.totalCount - 1);
+              }
+            }
+          })
+        );
+      }
+    }
+  });
+};
+
+/**
+ * Project Notes Management
+ */
+export const addProjectNoteToCache = (dispatch: AppDispatch, projectId: string, note: any) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectNotes", projectId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = notes.some((n: any) => n.id === note.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.unshift(note);
+        } else if (draft?.data) {
+          draft.data.unshift(note);
+        }
+      }
+    })
+  );
+};
+
+export const updateProjectNoteInCache = (dispatch: AppDispatch, projectId: string, note: any) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectNotes", projectId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = notes.findIndex((n: any) => n.id === note.id);
+      if (index !== -1) {
+        Object.assign(notes[index], note);
+      }
+    })
+  );
+};
+
+export const removeProjectNoteFromCache = (dispatch: AppDispatch, projectId: string, noteId: string) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectNotes", projectId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = notes.findIndex((n: any) => n.id === noteId);
+      if (index !== -1) {
+        notes.splice(index, 1);
+      }
+    })
+  );
+};
+
+/**
+ * Project Updates Management
+ */
+export const addProjectUpdateToCache = (dispatch: AppDispatch, projectId: string, update: any) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectUpdates", projectId.toString(), (draft: any) => {
+      const updates = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = updates.some((u: any) => u.id === update.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.unshift(update);
+        } else if (draft?.data) {
+          draft.data.unshift(update);
+        }
+      }
+    })
+  );
+};
+
+export const updateProjectUpdateToCache = (dispatch: AppDispatch, projectId: string, update: any) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectUpdates", projectId.toString(), (draft: any) => {
+      const updates = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = updates.findIndex((u: any) => u.id === update.id);
+      if (index !== -1) {
+        Object.assign(updates[index], update);
+      }
+    })
+  );
+};
+
+export const removeProjectUpdateFromCache = (dispatch: AppDispatch, projectId: string, updateId: string) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectUpdates", projectId.toString(), (draft: any) => {
+      const updates = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = updates.findIndex((u: any) => u.id === updateId);
+      if (index !== -1) {
+        updates.splice(index, 1);
+      }
+    })
+  );
+};
+
+/**
+ * Manually adds an uploaded file to a project update in the cache.
+ */
+export const addFileToProjectUpdateInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  updateId: string,
+  file: any
+) => {
+  const projectIdStr = projectId.toString();
+
+  // 1. Update getProjectUpdates Cache
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectUpdates", projectIdStr, (draft: any) => {
+      const updates = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = updates.findIndex((u: any) => u.id === updateId);
+      if (index !== -1) {
+        if (!updates[index].files) updates[index].files = [];
+        const exists = updates[index].files.some((f: any) => f.id === file.id);
+        if (!exists) {
+          updates[index].files.push(file);
+        }
+      }
+    })
+  );
+
+  // 2. Update getProjectTimeline Cache
+  const timelineEndpoint = "getProjectTimeline";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${timelineEndpoint}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === projectIdStr) {
+        dispatch(
+          projectsApi.util.updateQueryData(timelineEndpoint, originalArgs, (draft: any) => {
+            if (!draft || !draft.events) return;
+            const index = draft.events.findIndex((e: any) => 
+               e.eventType === "project.update" && e.update?.id === updateId
+            );
+            if (index !== -1) {
+              if (!draft.events[index].update.files) draft.events[index].update.files = [];
+              const exists = draft.events[index].update.files.some((f: any) => f.id === file.id);
+              if (!exists) {
+                draft.events[index].update.files.push(file);
+              }
+            }
+          })
+        );
+      }
+    }
+  });
+};
+
+/**
+ * Manually removes a file from a project update in the cache.
+ */
+export const removeFileFromProjectUpdateInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  updateId: string,
+  fileId: string
+) => {
+  const projectIdStr = projectId.toString();
+
+  // 1. Update getProjectUpdates Cache
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectUpdates", projectIdStr, (draft: any) => {
+      const updates = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = updates.findIndex((u: any) => u.id === updateId);
+      if (index !== -1 && updates[index].files) {
+        updates[index].files = updates[index].files.filter((f: any) => f.id !== fileId);
+      }
+    })
+  );
+
+  // 2. Update getProjectTimeline Cache
+  const timelineEndpoint = "getProjectTimeline";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${timelineEndpoint}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === projectIdStr) {
+        dispatch(
+          projectsApi.util.updateQueryData(timelineEndpoint, originalArgs, (draft: any) => {
+            if (!draft || !draft.events) return;
+            const index = draft.events.findIndex((e: any) => 
+               e.eventType === "project.update" && e.update?.id === updateId
+            );
+            if (index !== -1 && draft.events[index].update.files) {
+              draft.events[index].update.files = draft.events[index].update.files.filter(
+                (f: any) => f.id !== fileId
+              );
+            }
+          })
+        );
+      }
+    }
+  });
+};
+
+/**
+ * Project Labels Management
+ */
+export const updateToggleProjectLabelInCache = (dispatch: AppDispatch, projectId: string, labelId: string) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getActiveProjectLabels", projectId.toString(), (draft: any) => {
+      const labels = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = labels.findIndex((l: any) => l.id === labelId);
+      if (index !== -1) {
+        // Since it's a toggle, if it was already in the cache, we might need more info from the server 
+        // to "re-add" it. But usually, getActiveProjectLabels returns only active ones.
+        // So toggle likely removes it from this active list.
+        labels.splice(index, 1);
+      }
+      // If it's not in the list, we can't easily add it without the full label object.
+      // However, mutations for toggle often return the new state or we refetch.
+    })
+  );
+};
+
+/**
+ * Manually adds an activity log entry to the project activities logs cache.
+ */
+export const addActivityLogToCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  activity: any
+) => {
+  const endpointName = "getProjectActivitiesLogs";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === String(projectId)) {
+        dispatch(
+          projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+            const activities = Array.isArray(draft) ? draft : draft?.data || [];
+            if (!activities) return;
+            
+            const exists = activities.some((a: any) => a.id === activity.id);
+            if (!exists) {
+              if (Array.isArray(draft)) {
+                draft.unshift(activity);
+              } else if (draft?.data) {
+                draft.data.unshift(activity);
+              }
+
+              if (draft.meta && typeof draft.meta.total === "number") {
+                draft.meta.total += 1;
+              }
+            }
+          })
+        );
+      }
+    }
+  });
+};

@@ -25,8 +25,8 @@ const AssignedComponent = () => {
     const [sortBy, setSortBy] = useState<string>("New to Old");
 
 
-    const { data: projectStatusesData, isFetching: isFetchingProjectStatuses } = useGetProjectStatusesQuery({});
-    const { data: taskStatusesData, isFetching: isFetchingTaskStatuses } = useGetTaskStatusesQuery({});
+    const { data: projectStatusesData, isFetching: isFetchingProjectStatuses } = useGetProjectStatusesQuery(undefined);
+    const { data: taskStatusesData, isFetching: isFetchingTaskStatuses } = useGetTaskStatusesQuery(undefined);
 
     const isFetchingStatuses = activeView === "projects" ? isFetchingProjectStatuses : isFetchingTaskStatuses;
 

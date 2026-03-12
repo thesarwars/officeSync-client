@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { 
   FaRegCircleCheck, 
@@ -42,32 +43,42 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
   let icon: React.ReactNode = <FaRegCircleCheck />;
 
   const getEntityName = () => (entityType === "project" ? "project" : "task");
+  
+  // Helper to resolve display name from various payload structures
+  const getValueName = (val: any) => {
+    if (!val) return "None";
+    if (typeof val === 'string') return val;
+    return val.name || val.displayName || "None";
+  };
 
   switch (action) {
     case "status_changed":
       text = (
         <>
           {actorName} changed {getEntityName()} status from{" "}
-          <span className="font-medium text-gray-800">{payload?.oldValue?.name || "None"}</span> to{" "}
-          <span className="font-medium text-gray-800">{payload?.newValue?.name}</span>
+          <span className="font-medium text-gray-800">{getValueName(payload?.oldValue)}</span> to{" "}
+          <span className="font-medium text-gray-800">{getValueName(payload?.newValue)}</span>
         </>
       );
       icon = <FaRegCircleCheck className="text-blue-500" />;
       break;
 
     case "assignee_added":
+    case "label_added": // reusing key resolution for member/user/label
+      const addedMember = payload?.assignee || payload?.user || payload?.member;
       text = (
         <>
-          {actorName} added <span className="font-medium text-gray-800">{payload?.assignee?.displayName}</span> as assignee
+          {actorName} added <span className="font-medium text-gray-800">{getValueName(addedMember)}</span> as assignee
         </>
       );
       icon = <FaUserPlus className="text-green-500" />;
       break;
 
     case "assignee_removed":
+      const removedMember = payload?.assignee || payload?.user || payload?.member;
       text = (
         <>
-          {actorName} removed <span className="font-medium text-gray-800">{payload?.assignee?.displayName}</span> from assignees
+          {actorName} removed <span className="font-medium text-gray-800">{getValueName(removedMember)}</span> from assignees
         </>
       );
       icon = <FaUserMinus className="text-red-500" />;
@@ -77,7 +88,7 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       text = (
         <>
           {actorName} changed {getEntityName()} lead to{" "}
-          <span className="font-medium text-gray-800">{payload?.lead?.displayName}</span>
+          <span className="font-medium text-gray-800">{getValueName(payload?.lead || payload?.newValue)}</span>
         </>
       );
       icon = <FaUserGear className="text-purple-500" />;
@@ -87,8 +98,8 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
      text = (
         <>
           {actorName} moved {getEntityName()} from{" "}
-          <span className="font-medium text-gray-800">{payload?.oldValue?.name || "None"}</span> to{" "}
-          <span className="font-medium text-gray-800">{payload?.newValue?.name}</span> team
+          <span className="font-medium text-gray-800">{getValueName(payload?.oldValue)}</span> to{" "}
+          <span className="font-medium text-gray-800">{getValueName(payload?.newValue)}</span> team
         </>
       );
       icon = <FaUsers className="text-indigo-500" />;
@@ -98,8 +109,8 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       text = (
         <>
           {actorName} changed priority from{" "}
-          <span className="font-medium text-gray-800">{payload?.oldValue || "None"}</span> to{" "}
-          <span className="font-medium text-gray-800">{payload?.newValue}</span>
+          <span className="font-medium text-gray-800">{getValueName(payload?.oldValue)}</span> to{" "}
+          <span className="font-medium text-gray-800">{getValueName(payload?.newValue)}</span>
         </>
       );
       icon = <FaArrowUpWideShort className="text-orange-500" />;
@@ -108,7 +119,7 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
     case "label_added":
       text = (
         <>
-          {actorName} added label <span className="font-medium text-gray-800">{payload?.label?.name}</span>
+          {actorName} added label <span className="font-medium text-gray-800">{getValueName(payload?.label || payload?.newValue)}</span>
         </>
       );
       icon = <FaTag className="text-blue-400" />;
@@ -117,7 +128,7 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
     case "label_removed":
       text = (
         <>
-          {actorName} removed label <span className="font-medium text-gray-800">{payload?.label?.name}</span>
+          {actorName} removed label <span className="font-medium text-gray-800">{getValueName(payload?.label || payload?.newValue)}</span>
         </>
       );
       icon = <FaTag className="text-gray-400" />;
@@ -364,9 +375,11 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
 
     case "updated":
       const changes = payload?.changes;
-      const changedFields = changes ? Object.keys(changes).filter(key => changes[key] !== null && changes[key] !== false) : [];
+      const changedFields = Array.isArray(changes) 
+        ? changes 
+        : (changes ? Object.keys(changes).filter(key => changes[key] !== null && changes[key] !== false) : []);
       
-      if (changedFields.length === 1 && changes?.name) {
+      if (changedFields.length === 1 && changes?.name && !Array.isArray(changes)) {
         text = (
           <>
             {actorName} renamed {getEntityName()} from{" "}
@@ -396,8 +409,8 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       icon = <FaTrash className="text-red-500" />;
       break;
 
-   default:
-      text = <>{actorName} performed {(action as string).replace(/_/g, " ")}</>;
+    default:
+      text = <>{actorName} performed {(action as string || "").replace(/_/g, " ")}</>;
       icon = <FaRegCircleCheck className="text-gray-400" />;
   }
 

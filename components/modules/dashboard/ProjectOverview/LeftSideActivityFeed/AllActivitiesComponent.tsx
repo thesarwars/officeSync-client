@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef, useCallback, useMemo } from "react";
+import { useDispatch, useStore } from "react-redux";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { 
@@ -20,37 +21,30 @@ import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
 import NoNewTasksCard, { Task } from "./components/NoNewTasksCard";
 import ActivityFeedList from "./components/ActivityFeedList";
 import ActivityUpdateInput from "./components/ActivityUpdateInput";
-import { ProjectUpdate, TimelineEvent, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
+import { ProjectUpdate, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { useProjectRefreshSignal, useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
+import { RootState } from "@/lib/store";
 
 
 
 const AllActivitiesComponent = () => {
   const params = useParams();
   const projectId = params?.id as string;
-  const refreshSignal = useProjectRefreshSignal();
-  const { triggerRefresh } = useProjectActions();
-
-  const handleGlobalRefresh = useCallback(() => {
-    triggerRefresh();
-  }, [triggerRefresh]);
 
   return (
     <AllActivitiesContent 
-      key={`${projectId}-${refreshSignal}`}
       projectId={projectId}
-      onGlobalRefresh={handleGlobalRefresh}
     />
   );
 };
 
 interface ContentProps {
   projectId: string;
-  onGlobalRefresh: () => void;
 }
 
-const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
+const AllActivitiesContent = ({ projectId }: ContentProps) => {
+  const dispatch = useDispatch();
+  const store = useStore();
   // Form State
   const [initialText, setInitialText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -81,10 +75,6 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
 
   // Infinite Scroll State
   const [page, setPage] = useState(1);
-  const [allEvents, setAllEvents] = useState<TimelineEvent[]>([]);
-  const [hasMore, setHasMore] = useState(true);
-  const [prevTimelineData, setPrevTimelineData] = useState<any>(null);
-  const [isResetting, setIsResetting] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
@@ -124,33 +114,12 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
   
 
 
-  // Synchronize timeline events with state during render to avoid cascading renders
-  if (timelineData && timelineData !== prevTimelineData) {
-    setPrevTimelineData(timelineData);
-    const newEvents = (timelineData as any)?.events || [];
-    const meta = (timelineData as any)?.meta;
-    
-    if (page === 1) {
-      // First page: replace all events
-      setAllEvents(newEvents);
-      setIsResetting(false);
-    } else {
-      // Subsequent pages: append new events with deduplication
-      setAllEvents(prev => {
-        const existingIds = new Set(prev.map(e => e.id));
-        const uniqueNewEvents = newEvents.filter((e: TimelineEvent) => !existingIds.has(e.id));
-        return [...prev, ...uniqueNewEvents];
-      });
-    }
-    
-    // Update hasMore based on meta info
-    if (meta) {
-      setHasMore(meta.hasNextPage || meta.page < meta.totalPages);
-    } else {
-      // Fallback: if no meta info, check if we got fewer events than limit
-      setHasMore(newEvents.length >= 10);
-    }
-  }
+  const timelineEvents = useMemo(() => (timelineData as any)?.events || [], [timelineData]);
+  const meta = (timelineData as any)?.meta;
+  const hasMore = useMemo(() => {
+    if (!meta) return false;
+    return meta.hasNextPage || meta.page < meta.totalPages;
+  }, [meta]);
 
   // Set default update type once loaded
   if (updateTypes.length > 0 && !selectedUpdateType) {
@@ -158,10 +127,6 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
     setSelectedUpdateType(atRiskType.id);
   }
 
-  const handleGlobalRefresh = useCallback(() => {
-    // With the key pattern, we just need to notify the parent to update the refreshSignal
-    onGlobalRefresh();
-  }, [onGlobalRefresh]);
 
   const resetForm = useCallback(() => {
     setInitialText("");
@@ -200,12 +165,21 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
 
             // Handle file deletions in parallel
             if (filesToDelete.length > 0) {
+                // Optimization: Import utility and capture state ONCE before starting the loop
+                const { removeFileFromProjectUpdateInCache } = await import("@/lib/utils/RtkQueryProjectCacheUpdate");
+                const currentState = store.getState() as RootState;
+
                 await Promise.allSettled(
-                    filesToDelete.map(fileId => 
-                        deleteFile(fileId).unwrap().catch(err => 
-                            console.error(`Failed to delete file ${fileId}:`, err)
-                        )
-                    )
+                    filesToDelete.map(async (fileId) => {
+                        try {
+                            await deleteFile(fileId).unwrap();
+                            if (projectUpdateId) {
+                                removeFileFromProjectUpdateInCache(dispatch, currentState, projectId, projectUpdateId, fileId);
+                            }
+                        } catch (err) {
+                            console.error(`Failed to delete file ${fileId}:`, err);
+                        }
+                    })
                 );
             }
         } else {
@@ -222,6 +196,10 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
 
         // Handle new file uploads in parallel
         if (attachedFiles.length > 0 && projectUpdateId) {
+            // Optimization: Import utility and capture state ONCE before starting the loop
+            const { addFileToProjectUpdateInCache } = await import("@/lib/utils/RtkQueryProjectCacheUpdate");
+            const currentState = store.getState() as RootState;
+
             const uploadPromises = attachedFiles.map(async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
@@ -230,7 +208,12 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
                 formData.append("projectUpdateId", projectUpdateId!);
                 
                 try {
-                    await uploadFile(formData).unwrap();
+                    const uploadResponse = await uploadFile(formData).unwrap();
+                    const uploadedFile = uploadResponse.data || uploadResponse;
+                    
+                    if (uploadedFile && projectUpdateId) {
+                        addFileToProjectUpdateInCache(dispatch, currentState, projectId, projectUpdateId, uploadedFile);
+                    }
                 } catch (uploadErr) {
                     console.error(`Failed to upload file ${file?.name}:`, uploadErr);
                     toast.error(`Failed to upload ${file?.name}`);
@@ -242,29 +225,29 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
 
         toast.success(isEditing ? "Project update updated successfully!" : "Project update posted successfully!");
         
-        resetForm();
-        handleGlobalRefresh();
-        return true;
-    } catch (error: any) {
-        const errorMessage = error?.data?.message || "Failed to process update.";
-        toast.error(errorMessage);
-        console.error("Update Error:", error);
-        return false;
-    }
-  }, [
-    selectedUpdateType, 
-    editingUpdateId, 
-    isEditing, 
-    projectId, 
-    filesToDelete, 
-    attachedFiles, 
-    updateProjectUpdate, 
-    createProjectUpdate, 
-    deleteFile, 
-    uploadFile, 
-    resetForm, 
-    handleGlobalRefresh
-  ]);
+    resetForm();
+    return true;
+  } catch (error: any) {
+    const errorMessage = error?.data?.message || "Failed to process update.";
+    toast.error(errorMessage);
+    console.error("Update Error:", error);
+    return false;
+  }
+}, [
+  selectedUpdateType, 
+  editingUpdateId, 
+  isEditing, 
+  projectId, 
+  filesToDelete, 
+  attachedFiles, 
+  updateProjectUpdate, 
+  createProjectUpdate, 
+  deleteFile, 
+  uploadFile, 
+  dispatch,
+  store,
+  resetForm, 
+]);
 
   const handleFileUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -293,14 +276,13 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
         } else if (deleteConfig.type === "task") {
             await deleteTask(deleteConfig.id).unwrap();
         }
-        toast.success(`${deleteConfig.type} deleted successfully`);
-        setDeleteConfig({ isOpen: false, type: null, id: null });
-        handleGlobalRefresh();
-    } catch (err) {
-        toast.error(`Failed to delete ${deleteConfig.type}`);
-        console.error(err);
-    }
-  }, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask, handleGlobalRefresh]);
+    toast.success(`${deleteConfig.type} deleted successfully`);
+    setDeleteConfig({ isOpen: false, type: null, id: null });
+  } catch (err) {
+    toast.error(`Failed to delete ${deleteConfig.type}`);
+    console.error(err);
+  }
+}, [deleteConfig, projectId, deleteProjectUpdate, deleteProjectNote, deleteTask]);
 
   const handleEditUpdate = useCallback((update: ProjectUpdate) => {
     setInitialText(update.body);
@@ -368,10 +350,8 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
   }, []);
 
   const handleLoadMore = useCallback(() => {
-    if (!isResetting) {
-      setPage(prev => prev + 1);
-    }
-  }, [isResetting]);
+    setPage(prev => prev + 1);
+  }, []);
 
   // Infinite scroll hook
   const { observerRef, isLoadingMore } = useInfiniteScroll({
@@ -393,8 +373,8 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
           />
 
           <ActivityFeedList
-            events={allEvents}
-            isLoading={(isLoadingTimeline && page === 1) || isResetting}
+            events={timelineEvents}
+            isLoading={(isLoadingTimeline && page === 1)}
             error={timelineError as any}
             onRetry={refetchTimeline}
             onEditUpdate={handleEditUpdate}

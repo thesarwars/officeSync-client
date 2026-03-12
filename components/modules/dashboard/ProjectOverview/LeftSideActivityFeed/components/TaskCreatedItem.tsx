@@ -11,7 +11,7 @@ import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
-import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
+// import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
 import { useDetailsState } from "@/hooks/useDetailsState";
 import { TaskCreatedItemProps } from "@/types/Timeline/TimelineType";
 import TimelineActionDropdown from "./TimelineActionDropdown";
@@ -50,20 +50,20 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   // Dropdown States
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [isPriorityOpen, setIsPriorityOpen] = useState(false);
-  const [isMembersOpen, setIsMembersOpen] = useState(false);
+  // const [isMembersOpen, setIsMembersOpen] = useState(false);
 
   // Refs for dropdowns
   const statusBtnRef = useRef<HTMLButtonElement>(null);
   const priorityBtnRef = useRef<HTMLButtonElement>(null);
-  const membersBtnRef = useRef<HTMLButtonElement>(null);
+  // const membersBtnRef = useRef<HTMLButtonElement>(null);
 
   const [updateTask] = useUpdateTaskMutation();
   
   const {
     displayData,
     handleFieldUpdate,
-    localAssignees,
-    setLocalAssignees
+    // localAssignees,
+    // setLocalAssignees
   } = useDetailsState<any>({
     entity: task,
     updateMutation: updateTask,
@@ -187,7 +187,7 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
           />
         </div>
 
-        <div className="relative">
+        {/* <div className="relative">
           <button
             ref={membersBtnRef}
             onClick={() => canManage && setIsMembersOpen(!isMembersOpen)}
@@ -218,7 +218,7 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
             onSelectMembers={(memberIds: string[]) => setLocalAssignees(memberIds)}
             buttonRef={membersBtnRef}
           />
-        </div>
+        </div> */}
       </div>
 
       <div className="mt-4 flex items-center justify-between text-xs text-gray-400">

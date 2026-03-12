@@ -12,7 +12,6 @@ import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePick
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import AssignMemberSVGComponent from "@/public/assets/dashboard-svg/AssignMember";
-import { useTaskData } from "@/components/modules/dashboard/allTasks/TaskDataContext";
 import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown";
 import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import AssigneeDropdown from "@/components/shared/Dropdown/AssigneeDropdown";
@@ -84,7 +83,6 @@ const CreateNewTaskModalWithFewFields = ({
         }
     });
 
-    const { addTask } = useTaskData();
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
 
     const editor = useTipTapEditor({
@@ -121,13 +119,10 @@ const CreateNewTaskModalWithFewFields = ({
             };
             // console.log("formData", formData);
 
-            const result = await createTask(formData).unwrap();
-            const newTask = result?.data || result;
+            await createTask(formData).unwrap();
             
             // Immediately add to local context for instant UI update
-            if (newTask) {
-                addTask(newTask);
-            }
+            // Removed addTask(newTask) as it's now handled by RTK Query manual cache update in onQueryStarted
 
             toast.success("Task created successfully!");
             if (onSuccess) onSuccess();
@@ -137,7 +132,7 @@ const CreateNewTaskModalWithFewFields = ({
             const errorData = (error as { data?: { message?: string } })?.data;
             toast.error(errorData?.message || "Failed to create task. Please try again.");
         }
-    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, addTask, onSuccess]);
+    }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, onSuccess]);
 
     // Stabilize API data references
     const { data: statusesData } = useGetTaskStatusesQuery({}, { skip: !isOpen });

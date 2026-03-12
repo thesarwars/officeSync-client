@@ -90,7 +90,8 @@ export interface PresenceData {
 // Project Events
 export interface ProjectUpdate {
   projectId: string;
-  changes: Record<string, any>;
+  changes: any; // Can be array of strings or Record<string, any>
+  changeDetails?: Record<string, { from: any; to: any }>;
   updatedBy: string;
   timestamp: string;
 }

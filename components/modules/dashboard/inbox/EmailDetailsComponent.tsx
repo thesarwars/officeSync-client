@@ -297,6 +297,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                   <div className="flex items-center justify-between">
                     <EmailMessageActions
                       messageId={message?.id}
+                      conversationId={conversationId}
                       subject={subject}
                       onReply={() => {
                         setReplyToMessageId(message?.id);

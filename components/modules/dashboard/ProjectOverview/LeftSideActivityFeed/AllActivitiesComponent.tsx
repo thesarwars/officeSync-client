@@ -94,7 +94,7 @@ const AllActivitiesContent = ({ projectId, onGlobalRefresh }: ContentProps) => {
   const { data: timelineData, isLoading: isLoadingTimeline, error: timelineError, refetch: refetchTimeline } = useGetProjectTimelineQuery({ 
     id: projectId, 
     page, 
-    limit: 20 
+    limit: 10 
   }, {
     refetchOnMountOrArgChange: true,
   });

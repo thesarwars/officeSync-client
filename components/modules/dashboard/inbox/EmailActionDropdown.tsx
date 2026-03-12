@@ -14,11 +14,12 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface EmailActionDropdownProps {
   messageId: string;
+  conversationId: string;
   subject: string;
   onCreateTask: () => void;
 }
 
-const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDropdownProps) => {
+const EmailActionDropdown = ({ messageId, conversationId, subject, onCreateTask }: EmailActionDropdownProps) => {
   const [showMainDropdown, setShowMainDropdown] = useState(false);
   const [showReminderDropdown, setShowReminderDropdown] = useState(false);
   const [showLinkDropdown, setShowLinkDropdown] = useState(false);
@@ -41,7 +42,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
     isFetching: isFetchingTasks,
   } = useGetAllTasksQuery({
     search: debouncedSearch,
-    limit: 10,
+    limit: 20,
     page
   }, {
     skip: !showLinkDropdown
@@ -61,7 +62,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
   if (tasksResponse && tasksResponse !== lastResponse) {
     setLastResponse(tasksResponse);
     const newItems = Array.isArray(tasksResponse.data) ? tasksResponse.data : (Array.isArray(tasksResponse) ? tasksResponse : []);
-    const hasMoreItems = newItems.length >= 10; // limit is 10
+    const hasMoreItems = newItems.length >= 20; // limit is 20
 
     setTaskData(prev => {
       if (page === 1) {
@@ -111,6 +112,7 @@ const EmailActionDropdown = ({ messageId, subject, onCreateTask }: EmailActionDr
       // console.log("data",days,messageId);
      await setReminder({
         id: messageId,
+        conversationId,
         data: { dueDateString: days },
       }).unwrap();
       // console.log("Follow-up reminder set for",res);

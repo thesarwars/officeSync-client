@@ -82,7 +82,7 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
   } = useGetAllProjectsQuery({
     search: debouncedSearch,
     page,
-    limit: 10
+    limit: 20
   }, {
     skip: !showLinkDropdown
   });
@@ -101,7 +101,7 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
   if (projectsResponse && projectsResponse !== lastResponse) {
     setLastResponse(projectsResponse);
     const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
-    const hasMoreItems = newItems.length >= 10; // limit is 10
+    const hasMoreItems = newItems.length >= 20; // limit is 20
 
     setProjectsData(prev => {
       if (page === 1) {

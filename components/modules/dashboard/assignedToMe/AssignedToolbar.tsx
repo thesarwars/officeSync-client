@@ -1,10 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 import TasksSVGComponent from "@/public/assets/dashboard-svg/Tasks";
 import ToolbarFilterDropdown from "@/components/shared/ToolbarFilterDropdown";
 import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
+import useDebounce from "@/hooks/useDebounce";
+import { useGetAllProjectsQuery, useGetProjectByIdQuery } from "@/lib/api/projectsApi";
+import { Project } from "@/types/projects/Projects";
 
 interface AssignedToolbarProps {
     activeView: "projects" | "tasks";
@@ -16,6 +19,8 @@ interface AssignedToolbarProps {
     onSortChange: (sort: string) => void;
     currentSort: string;
     statuses: any[];
+    currentProject?: string;
+    onProjectChange?: (projectId: string) => void;
 }
 
 const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
@@ -28,8 +33,82 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
     onSortChange,
     currentSort,
     statuses,
+    currentProject = "All",
+    onProjectChange,
 }) => {
     const sortOptions = ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"];
+
+    // Projects pagination and search state
+    const [projectSearch, setProjectSearch] = useState("");
+    const [projectPage, setProjectPage] = useState(1);
+    const debouncedProjectSearch = useDebounce(projectSearch, 600);
+
+    const { data: projectsResponse, isFetching: isProjectsFetching } = useGetAllProjectsQuery({
+        search: debouncedProjectSearch,
+        page: projectPage,
+        limit: 20
+    }, {
+        skip: activeView !== "tasks"
+    });
+
+    const [accumulatedProjects, setAccumulatedProjects] = useState<Project[]>([]);
+    const [hasMoreProjects, setHasMoreProjects] = useState(true);
+
+    // --- Previous State Trackers for render-phase sync ---
+    const [prevProjectsResponse, setPrevProjectsResponse] = useState<Project[] | { data: Project[] } | null>(null);
+    const [prevProjectPage, setPrevProjectPage] = useState(1);
+
+    if (projectsResponse !== prevProjectsResponse || projectPage !== prevProjectPage) {
+        setPrevProjectsResponse(projectsResponse);
+        setPrevProjectPage(projectPage);
+
+        if (projectsResponse) {
+            const newItems = Array.isArray(projectsResponse.data) ? projectsResponse.data :
+                (Array.isArray(projectsResponse) ? projectsResponse : []);
+
+            setHasMoreProjects(newItems.length >= 20);
+            setAccumulatedProjects(prev => {
+                if (projectPage === 1) return newItems;
+                const existingIds = new Set(prev.map(p => p.id));
+                const filteredNew = newItems.filter((p: Project) => !existingIds.has(p.id));
+                return [...prev, ...filteredNew];
+            });
+        }
+    }
+
+    const handleProjectSearch = useCallback((query: string) => {
+        setProjectSearch((prevQuery) => {
+            if (prevQuery !== query) {
+                setProjectPage(1);
+                setAccumulatedProjects([]);
+            }
+            return query;
+        });
+    }, []);
+
+    const handleLoadMoreProjects = useCallback(() => {
+        if (hasMoreProjects && !isProjectsFetching) {
+            setProjectPage(prev => prev + 1);
+        }
+    }, [hasMoreProjects, isProjectsFetching]);
+
+    // Fetch selected project details if it's not in the current list
+    const { data: selectedProjectDetails } = useGetProjectByIdQuery(
+        currentProject && currentProject !== "All" ? currentProject : "",
+        { skip: !currentProject || currentProject === "All" || activeView !== "tasks" }
+    );
+
+    const isWaitingForDebounce = projectSearch !== debouncedProjectSearch;
+
+    const projectsMetadata = useMemo(() => ({
+        items: accumulatedProjects,
+        hasMore: hasMoreProjects,
+        isFetching: isProjectsFetching || isWaitingForDebounce,
+        handleSearch: handleProjectSearch,
+        handleLoadMore: handleLoadMoreProjects,
+        searchQuery: projectSearch,
+        selectedProject: selectedProjectDetails?.data || selectedProjectDetails
+    }), [accumulatedProjects, hasMoreProjects, isProjectsFetching, isWaitingForDebounce, handleProjectSearch, handleLoadMoreProjects, projectSearch, selectedProjectDetails]);
 
     return (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
@@ -70,6 +149,10 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
                     onPriorityChange={onPriorityFilterChange}
                     statuses={statuses}
                     label="Filter"
+                    isTask={activeView === "tasks"}
+                    currentProject={currentProject}
+                    onProjectChange={onProjectChange}
+                    projects={projectsMetadata}
                 />
 
                 <ToolbarSortDropdown

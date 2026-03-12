@@ -51,7 +51,7 @@ const ProjectCard = memo(({
       style={style}
       {...(isMoving ? {} : listeners)}
       {...(isMoving ? {} : attributes)}
-      className="group"
+      className={`group cursor-grab ${isDraggingSource ? "cursor-grabbing" : ""}`}
     >
       <Link href={`/project/${project.id}`} className="block">
         <ProjectCardContent

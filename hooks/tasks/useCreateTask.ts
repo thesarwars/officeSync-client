@@ -52,7 +52,7 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
     } = useGetAllProjectsQuery({
         search: debouncedProjectSearch,
         page: projectPage,
-        limit: 10
+        limit: 20
     }, { skip: !isOpen });
 
     // Fetch the pre-selected project by ID so it can always be displayed in the dropdown,
@@ -82,8 +82,8 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
         setLastResponse(projectsResponse);
         const newItems = Array.isArray(projectsResponse?.data) ? projectsResponse?.data : (Array.isArray(projectsResponse) ? projectsResponse : []);
         
-        // Simple hasMore check based on page size (limit is 10)
-        setHasMoreProjects(newItems?.length >= 10);
+        // Simple hasMore check based on page size (limit is 20)
+        setHasMoreProjects(newItems?.length >= 20);
         
         if (projectPage === 1) {
             setAccumulatedProjects(newItems);

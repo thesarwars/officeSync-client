@@ -8,6 +8,7 @@ interface TaskTableListProps {
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
+  isLoading?: boolean;
 }
 
 const TaskTable = ({ 
@@ -15,7 +16,8 @@ const TaskTable = ({
   projectId, 
   sortBy, 
   sortOrder, 
-  priorityFilter 
+  priorityFilter,
+  isLoading
 }:TaskTableListProps) => {
   return (
     <TasksTableLists 
@@ -24,6 +26,7 @@ const TaskTable = ({
       sortBy={sortBy}
       sortOrder={sortOrder}
       priorityFilter={priorityFilter}
+      isLoading={isLoading}
     />
   );
 };

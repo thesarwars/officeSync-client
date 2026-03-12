@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetMyTasksQuery } from "@/lib/api/myApi";
 import { useTaskSlice, useTaskActions, useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
@@ -42,16 +42,30 @@ export const useTaskStatusData = ({
   const refreshSignal = useRefreshSignalExternal();
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}-${projectId ?? ""}-${limit}-${sortBy ?? ""}-${sortOrder ?? ""}-${priority ?? ""}-${search ?? ""}-${refreshSignal}`;
+  const filterKey = `${apiStatusId ?? ""}|${projectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${refreshSignal}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
-  // Render-phase atomic reset when filters change
-  if (pagination.filterKey !== filterKey) {
+  const { clearTasks } = useTaskActions();
+
+  // 1. React 19 Recommended Pattern: Adjust state during render if it's based on props.
+  const propsFilterChanged = pagination.filterKey !== filterKey;
+  if (propsFilterChanged) {
     setPagination({ filterKey, page: 1 });
   }
 
+  // 2. Sync external store: Clear data if the store's key doesn't match our current pagination key.
+  useEffect(() => {
+    if (slice.filterKey !== pagination.filterKey) {
+      clearTasks(contextKey, pagination.filterKey);
+    }
+  }, [pagination.filterKey, slice.filterKey, contextKey, clearTasks]);
+
   const page = pagination.page;
+
+  // 3. Status Check: Is the data in the store actually for our current filters?
+  const isCorrectDataInStore = !propsFilterChanged && slice.filterKey === pagination.filterKey;
+  const tasks = isCorrectDataInStore ? (slice?.data || []) : [];
 
   // ── RTK Query ─────────────────────────────────────────────────────────────
   const allTasksQuery = useGetAllTasksQuery(
@@ -85,34 +99,41 @@ export const useTaskStatusData = ({
   const { data, isFetching, isLoading, error } = isMyView ? myTasksQuery : allTasksQuery;
 
   // ── Sync API response into the external store ─────────────────────────────
-  const lastSyncedData = useRef<unknown>(null);
-
   useEffect(() => {
-    if (!data || data === lastSyncedData.current) return;
-    lastSyncedData.current = data;
+    if (data && !isFetching && !isLoading) {
+      const newItems: Task[] = Array.isArray(data) ? data : (data?.data || []);
+      const hasMoreVal = newItems?.length >= limit;
+      const isAppend = page > 1;
 
-    const newItems: Task[] = Array.isArray(data) ? data : (data?.data || []);
-    const hasMoreVal = newItems?.length >= limit;
-    const isAppend = page > 1;
-
-    setTasks(contextKey, newItems, { hasMore: hasMoreVal, totalItems: 0, page }, isAppend);
-  }, [data, contextKey, setTasks, page, limit]);
+      setTasks(
+        contextKey, 
+        newItems, 
+        { 
+            hasMore: hasMoreVal, 
+            totalItems: 0, 
+            page, 
+            filterKey: pagination.filterKey 
+        }, 
+        isAppend
+      );
+    }
+  }, [data, isFetching, isLoading, contextKey, setTasks, page, limit, pagination.filterKey]);
 
   // ── Fetch next page ───────────────────────────────────────────────────────
   const fetchNextPage = useCallback(() => {
-    if (!isFetching && !isLoading && slice.hasMore) {
+    if (!isFetching && !isLoading && !propsFilterChanged && slice.hasMore) {
       setPagination(prev => ({ ...prev, page: prev.page + 1 }));
     }
-  }, [isFetching, isLoading, slice.hasMore]);
+  }, [isFetching, isLoading, propsFilterChanged, slice.hasMore]);
 
   return {
-    tasks: slice.data,
+    tasks,
     hasMore: slice.hasMore,
-    isFetching,
-    isLoading,
+    isFetching: isFetching || propsFilterChanged || !isCorrectDataInStore,
+    isLoading: isLoading || isFetching || propsFilterChanged || !isCorrectDataInStore,
     error,
     totalItems: slice.totalItems,
     fetchNextPage,
-    isFetchingNextPage: isFetching && page > 1,
+    isFetchingNextPage: (isFetching || propsFilterChanged || !isCorrectDataInStore) && page > 1,
   };
 };

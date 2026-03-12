@@ -182,7 +182,7 @@ const CreateSubtaskForm = ({
   const handleEndDateChange = (date: string | null) => setValue("endDate", date);
 
   const formContent = (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-sm p-2 sm:p-4">
       <div
         className="bg-white border border-gray-200 rounded-lg w-full max-w-[95vw] sm:max-w-[600px] md:max-w-[720px] lg:max-w-[800px] max-h-[95vh] shadow-2xl flex flex-col overflow-hidden"
       >

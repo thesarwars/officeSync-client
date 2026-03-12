@@ -102,8 +102,8 @@ const CollapsedSidebar = ({
               IconComponent={TasksSVGComponent}
               label="Tasks"
               hasPlus
-              href="/tasks"
-              isActive={pathname === "/tasks"}
+              href="/tasks/list"
+              isActive={pathname === "/tasks/list"}
               isCollapsed={true}
             />
             <MenuItem
@@ -137,8 +137,8 @@ const CollapsedSidebar = ({
             <MenuItem
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
-              href="/projects"
-              isActive={pathname === "/projects"}
+              href="/projects/list"
+              isActive={pathname === "/projects/list"}
               isCollapsed={true}
             />
 

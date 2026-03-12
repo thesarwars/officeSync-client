@@ -57,11 +57,10 @@ const ProjectGroup = memo(({
         isFetchingNextPage
     } = useProjectStatusData({
         statusId: status.id,
-        limit: 12,
+        limit: 20,
         sortBy,
         sortOrder,
         priority: priorityFilter,
-        skip: !isExpanded,
         isMyView,
     });
 
@@ -105,7 +104,15 @@ const ProjectGroup = memo(({
                     className={`w-3 h-3 rounded-full ${!isHex ? status?.color : ""}`}
                     style={isHex ? { backgroundColor: status?.color } : {}}
                 />
-                <span className="text-sm font-medium text-gray-950">{status?.name}</span>
+                <span className="text-sm font-medium text-gray-950 flex items-center gap-2">
+                    {status?.name}
+                    <span 
+                        className="text-[10px] text-gray-500 bg-gray-100 rounded-full w-4 h-4 flex items-center justify-center border border-gray-200"
+                        style={isHex ? { backgroundColor: `${status?.color}20`, borderColor: `${status?.color}40`, color: status?.color } : {}}
+                    >
+                        {projects?.length || 0}
+                    </span>
+                </span>
             </button>
 
             {/* Project Rows */}
@@ -146,14 +153,14 @@ const ProjectGroup = memo(({
                             </div>
                         )}
 
-                        {isLoading && projects?.length === 0 && (
+                        {(isLoading || isFetching) && projects?.length === 0 && (
                             <div className="flex items-center justify-center py-8">
                                 <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                                 <span className="ml-2 text-sm text-gray-500">Loading initial projects...</span>
                             </div>
                         )}
 
-                        {!isLoading && projects?.length === 0 && (
+                        {!(isLoading || isFetching) && projects?.length === 0 && (
                             <div className="flex items-center justify-center py-8 text-sm text-gray-500 italic">
                                 No projects found in this category
                             </div>

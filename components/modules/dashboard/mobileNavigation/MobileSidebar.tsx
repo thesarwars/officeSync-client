@@ -168,8 +168,8 @@ const MobileSidebar = ({
                                             onOpenCreateTask();
                                             onClose();
                                         }}
-                                        href="/tasks"
-                                        isActive={pathname === "/tasks"}
+                                        href="/tasks/list"
+                                        isActive={pathname === "/tasks/list"}
                                         isCollapsed={false}
                                         onClick={onClose}
                                     />
@@ -216,8 +216,8 @@ const MobileSidebar = ({
                                 <MenuItem
                                     IconComponent={AllProjectSVGComponent}
                                     label="All Projects"
-                                    href="/projects"
-                                    isActive={pathname === "/projects"}
+                                    href="/projects/list"
+                                    isActive={pathname === "/projects/list"}
                                     isCollapsed={false}
                                     onClick={onClose}
                                 />

@@ -10,6 +10,7 @@ interface StatusTasks {
   hasMore: boolean;
   totalItems: number;
   lastPage: number;
+  filterKey?: string;
 }
 
 type TasksByStatus = Record<string, StatusTasks>;
@@ -60,6 +61,37 @@ const EMPTY_SLICE: StatusTasks = { data: [], hasMore: true, totalItems: 0, lastP
 const EMPTY_SET = new Set<string>();
 const EMPTY_OBJECT = {};
 
+/** Helper to parse filter key for task matching logic */
+const matchesFilterKey = (task: Task, filterKey?: string) => {
+  if (!filterKey) return true;
+  // Format: statusId|projectId|limit|sortBy|sortOrder|priority|search|refreshSignal
+  const parts = filterKey.split("|");
+  if (parts.length < 5) return true; // Fallback for old simple statusId keys
+
+  const [sId, pId, , , , priority, search] = parts;
+
+  // 1. Status Check
+  if (sId && sId !== "all" && task.status?.id !== sId) return false;
+
+  // 2. Project Check
+  if (pId && pId !== "" && task.project?.id !== pId) return false;
+
+  // 3. Priority Check
+  if (priority && priority !== "All") {
+    if (task.priority?.toLowerCase() !== priority.toLowerCase()) return false;
+  }
+
+  // 4. Search Check
+  if (search && search.trim() !== "") {
+    const term = search.toLowerCase();
+    const name = (task.name || "").toLowerCase();
+    const desc = (task.description || "").toLowerCase();
+    if (!name.includes(term) && !desc.includes(term)) return false;
+  }
+
+  return true;
+};
+
 // ─── Utility: Optimized Sorting ───────────────────────────────────────────────
 
 const sortTasks = (tasks: Task[], sortBy?: string, sortOrder: string = "asc"): Task[] => {
@@ -89,15 +121,17 @@ const getRefreshSignalSnapshot = () => taskStore.getState().refreshSignal;
 // ─── Context type definitions ─────────────────────────────────────────────────
 
 interface TaskActionsContextType {
-  setTasks: (statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend?: boolean) => void;
+  setTasks: (statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number; filterKey?: string }, isAppend?: boolean) => void;
   syncGlobalTasks: (tasks: Task[]) => void;
   moveTask: (taskId: string, fromStatusId: string, toStatusId: string, toStatusName: string, toStatusColor: string, sortParams?: { sortBy?: string; sortOrder?: string; priority?: string }) => void;
-  removeTask: (taskId: string, statusId: string) => void;
+  removeTask: (taskId: string) => void;
+  clearTasks: (statusId: string, filterKey: string) => void;
   addTask: (task: Task) => void;
   triggerRefresh: () => void;
   setMovingState: (taskId: string, isMoving: boolean) => void;
   setActiveDragTask: (task: Task | null) => void;
-  getTasksByStatus: () => TasksByStatus; // Access state without subscribing
+  getTasksByStatus: () => TasksByStatus;
+  updateTask: (task: Task) => void;
 }
 
 const TaskActionsContext = createContext<TaskActionsContextType | undefined>(undefined);
@@ -119,9 +153,12 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     taskStore.setState(prev => ({ ...prev, refreshSignal: prev.refreshSignal + 1 }));
   }, []);
 
-  const setTasks = useCallback((statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number }, isAppend = false) => {
+  const setTasks = useCallback((statusId: string, tasks: Task[], pagination: { hasMore: boolean; totalItems: number; page: number; filterKey?: string }, isAppend = false) => {
     taskStore.setState(prev => {
       const current = prev.tasksByStatus[statusId] || EMPTY_SLICE;
+      
+      // If we're setting Page 1 and the filterKey changed, we should probably clear or handle it.
+      // But clearing is usually handled by the hook calling clearProjects (or similar).
       
       // O(N) deduplication using Set
       const currentIds = new Set(current.data.map(t => t.id));
@@ -133,8 +170,6 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       
       tasks.forEach(task => {
         newAllTasks.set(task.id, task);
-        // We only map primary status buckets (excluding composite filter keys if possible, but for simplicity we map all)
-        // If it's a specific status bucket (not 'all-'), update lookup
         if (!statusId.startsWith('all-')) {
           const baseStatusId = statusId.split('-')[0];
           newTaskIdToStatusId.set(task.id, baseStatusId);
@@ -150,6 +185,7 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             hasMore: pagination.hasMore,
             totalItems: pagination.totalItems,
             lastPage: pagination.page,
+            filterKey: pagination.filterKey || current.filterKey,
           },
         },
         taskIdToStatusId: newTaskIdToStatusId,
@@ -181,7 +217,12 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       relevantKeys.forEach(key => {
         const bucketIds = bucketSets.get(key)!;
         if (bucketIds.has(task.id)) return; // O(1) ✓
+
         const current = newMap[key];
+        // ─── Filter Awareness ───
+        // Only add if it matches the bucket's filter criteria
+        if (current.filterKey && !matchesFilterKey(task, current.filterKey)) return;
+
         newMap[key] = { ...current, data: [task, ...current.data], totalItems: (current.totalItems || 0) + 1 };
         updated = true;
       });
@@ -246,22 +287,35 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
-  const removeTask = useCallback((taskId: string, statusId: string) => {
+  const removeTask = useCallback((taskId: string) => {
     taskStore.setState(prev => {
-      const current = prev.tasksByStatus[statusId];
-      if (!current || !current.data.some(t => t.id === taskId)) return prev;
-      
-      // If removed from everywhere (which usually removeTask implies for that specific column),
-      // we could clean up maps, but since one task can be in multiple columns, we only cleanup if needed or just leave maps as cache.
-      // For safety, let's keep maps as long as task exists in ANY bucket.
-      
-      return {
-        ...prev,
-        tasksByStatus: {
-          ...prev.tasksByStatus,
-          [statusId]: { ...current, data: current.data.filter(t => t.id !== taskId) },
-        },
-      };
+      const taskToRemove = prev.allTasks.get(taskId);
+      const newMap = { ...prev.tasksByStatus };
+      let changed = false;
+
+      Object.keys(newMap).forEach(key => {
+        const bucket = newMap[key];
+        const index = bucket.data.findIndex(t => t.id === taskId);
+        
+        // ─── Filter Awareness (Global Decrement) ───
+        // Even if not on current page, if it matches filters, we must decrement totalItems
+        const matches = taskToRemove && matchesFilterKey(taskToRemove, bucket.filterKey);
+
+        if (index !== -1 || matches) {
+          const newData = index !== -1 ? bucket.data.filter(t => t.id !== taskId) : bucket.data;
+          const newTotal = matches ? Math.max(0, (bucket.totalItems || 0) - 1) : (bucket.totalItems || 0);
+
+          newMap[key] = {
+            ...bucket,
+            data: newData,
+            totalItems: newTotal,
+          };
+          changed = true;
+        }
+      });
+
+      if (!changed) return prev;
+      return { ...prev, tasksByStatus: newMap };
     });
   }, []);
 
@@ -312,6 +366,9 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             totalItems: Math.max(0, (currentBucket.totalItems || 0) - 1),
           };
         } else if (isTargetBucket) {
+          // ─── Filter Awareness ───
+          if (currentBucket.filterKey && !matchesFilterKey(updatedTask, currentBucket.filterKey)) return;
+
           if (currentBucket.data.some(t => t.id === taskId)) {
             // Task already in target — just update its metadata
             newMap[key] = { ...currentBucket, data: currentBucket.data.map(t => t.id === taskId ? updatedTask : t) };
@@ -339,12 +396,58 @@ export const TaskDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
+  const clearTasks = useCallback((statusId: string, filterKey: string) => {
+    taskStore.setState(prev => {
+      const newMap = { ...prev.tasksByStatus };
+      newMap[statusId] = { ...EMPTY_SLICE, filterKey };
+      return { ...prev, tasksByStatus: newMap };
+    });
+  }, []);
+
+  const updateTask = useCallback((updatedTask: Task) => {
+    taskStore.setState(prev => {
+      const taskId = updatedTask.id;
+      const newMap = { ...prev.tasksByStatus };
+      const newAllTasks = new Map(prev.allTasks);
+      newAllTasks.set(taskId, updatedTask);
+
+      Object.keys(newMap).forEach(key => {
+        const bucket = newMap[key];
+        const index = bucket.data.findIndex(t => t.id === taskId);
+        const stillMatches = matchesFilterKey(updatedTask, bucket.filterKey);
+
+        if (index !== -1) {
+          if (stillMatches) {
+            const newData = [...bucket.data];
+            newData[index] = updatedTask;
+            newMap[key] = { ...bucket, data: newData };
+          } else {
+            newMap[key] = {
+              ...bucket,
+              data: bucket.data.filter(t => t.id !== taskId),
+              totalItems: Math.max(0, (bucket.totalItems || 0) - 1),
+            };
+          }
+        } else if (stillMatches && bucket.lastPage === 1) {
+             // If it's page 1 and matches, prepend it
+             newMap[key] = {
+               ...bucket,
+               data: [updatedTask, ...bucket.data],
+               totalItems: (bucket.totalItems || 0) + 1,
+             };
+        }
+      });
+
+      return { ...prev, tasksByStatus: newMap, allTasks: newAllTasks };
+    });
+  }, []);
+
   const getTasksByStatus = useCallback(() => taskStore.getState().tasksByStatus, []);
 
   const actionsValue = useMemo<TaskActionsContextType>(() => ({
-    setTasks, syncGlobalTasks, moveTask, removeTask, addTask,
+    setTasks, syncGlobalTasks, moveTask, removeTask, clearTasks, addTask, updateTask,
     triggerRefresh, setMovingState, setActiveDragTask, getTasksByStatus,
-  }), [setTasks, syncGlobalTasks, moveTask, removeTask, addTask,
+  }), [setTasks, syncGlobalTasks, moveTask, removeTask, clearTasks, addTask, updateTask,
       triggerRefresh, setMovingState, setActiveDragTask, getTasksByStatus]);
 
   return (
@@ -363,13 +466,15 @@ export const useTaskActions = () => {
     return {
       setTasks: () => {},
       syncGlobalTasks: () => {},
-      moveTask: () => {},
       removeTask: () => {},
+      clearTasks: () => {},
+      moveTask: () => {},
       addTask: () => {},
       triggerRefresh: () => {},
       setMovingState: () => {},
       setActiveDragTask: () => {},
       getTasksByStatus: () => ({}),
+      updateTask: () => {},
     } as TaskActionsContextType;
   }
   return context;

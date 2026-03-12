@@ -69,7 +69,14 @@ const ChatInput = ({
         const el = textareaRef.current;
         if (el) {
             el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+            el.style.height = `${el.scrollHeight}px`;
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
         }
     };
 
@@ -122,8 +129,8 @@ const ChatInput = ({
             <FilePreview files={selectedFiles} onRemove={removeFile} />
 
             <div className="p-2.5 sm:p-3 border-t border-gray-200 bg-white relative">
-                <div className="flex items-center gap-2 mb-2">
-                    <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-full focus-within:ring-1 focus-within:ring-blue-100 transition-shadow">
+                <div className="flex items-end gap-2 mb-2">
+                    <div className="flex-1 flex items-end gap-2 px-3 py-2 bg-gray-100 rounded-[20px] focus-within:ring-1 focus-within:ring-blue-100 transition-shadow min-h-[40px]">
                         <textarea
                             ref={textareaRef}
                             placeholder="Write your messages"
@@ -134,8 +141,9 @@ const ChatInput = ({
                                 onTyping?.();
                                 autoResize();
                             }}
+                            onKeyDown={handleKeyDown}
                             onBlur={() => onStopTyping?.()}
-                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500 resize-none max-h-32 leading-5"
+                            className="flex-1 bg-transparent outline-none text-sm text-gray-900 placeholder-gray-500 resize-none max-h-32 leading-5 py-1 min-w-0 wrap-break-word"
                             style={{ height: "auto" }}
                         />
                         <button

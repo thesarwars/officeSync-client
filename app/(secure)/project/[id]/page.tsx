@@ -59,7 +59,7 @@ const ProjectOverviewPage = () => {
             <p>Overview</p>
           </div>
           {/* Tasks div */}
-          <Link href={`/tasks?projectId=${project?.id}`} className="flex text-gray-950 border rounded-lg border-gray-200 px-1.5 sm:px-2 py-0.5 sm:py-1 items-center gap-1 whitespace-nowrap text-xs sm:text-sm md:text-base hover:bg-gray-50 transition-colors">
+          <Link href={`/tasks/list?projectId=${project?.id}`} className="flex text-gray-950 border rounded-lg border-gray-200 px-1.5 sm:px-2 py-0.5 sm:py-1 items-center gap-1 whitespace-nowrap text-xs sm:text-sm md:text-base hover:bg-gray-50 transition-colors">
             <TaskSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
             <p>Tasks</p>
           </Link>

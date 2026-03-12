@@ -118,14 +118,14 @@ const TaskColumnBody = memo(({
                 </div>
             )}
 
-            {isLoading && tasks?.length === 0 && (
+            {(isLoading || isFetching) && tasks?.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                     <span className="text-xs text-gray-500 font-medium italic">Preparing column...</span>
                 </div>
             )}
 
-            {!isLoading && tasks?.length === 0 && (
+            {!isLoading && !isFetching && tasks?.length === 0 && (
                 <div className="flex items-center justify-center py-10 text-xs text-gray-400 italic font-medium">
                     Pull tasks here
                 </div>

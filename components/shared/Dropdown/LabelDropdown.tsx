@@ -212,7 +212,7 @@ const LabelDropdown = ({
                                     <span className="text-sm text-gray-900">{label?.name}</span>
                                 </div>
                                 {isSelected && (
-                                    <IoCheckmark className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                                    <IoCheckmark className="w-4 h-4 text-blue-600 shrink-0" />
                                 )}
                             </button>
                         );

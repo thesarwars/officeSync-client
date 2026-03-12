@@ -1,26 +1,38 @@
 import React from "react";
 import TimezoneSelect from "react-timezone-select";
 import ArrowSVGComponent from "@/public/assets/settings/ArrowDown";
-import { UseFormRegister, FieldErrors, UseFormSetValue } from "react-hook-form";
+import { UseFormRegister, FieldErrors, UseFormSetValue, Control, useWatch } from "react-hook-form";
 import { ProfileUpdateValues } from "@/schemas/profileUpdateSchema";
 
 interface ProfileFormFieldsProps {
   register: UseFormRegister<ProfileUpdateValues>;
   errors: FieldErrors<ProfileUpdateValues>;
   setValue: UseFormSetValue<ProfileUpdateValues>;
-  selectedTimezone: { value: string; label: string };
-  setSelectedTimezone: (tz: { value: string; label: string }) => void;
+  control: Control<ProfileUpdateValues>;
   disabled?: boolean;
+}
+
+interface ITimezone {
+  value: string;
+  label: string;
 }
 
 export const ProfileFormFields = ({
   register,
   errors,
   setValue,
-  selectedTimezone,
-  setSelectedTimezone,
+  control,
   disabled = false,
 }: ProfileFormFieldsProps) => {
+  const timezoneValue = useWatch({
+    control,
+    name: "timezone",
+  });
+
+  const selectedTimezone = {
+    value: timezoneValue || "Asia/Dhaka",
+    label: timezoneValue || "Asia/Dhaka",
+  };
   return (
     <>
       {/* Full Name Field */}
@@ -64,10 +76,10 @@ export const ProfileFormFields = ({
         <div className="relative w-full lg:w-[560px] xl:w-[600px]">
           <TimezoneSelect
             value={selectedTimezone}
-            onChange={(tz) => {
-              setSelectedTimezone(tz);
+            onChange={(tz: ITimezone) => {
               setValue("timezone", tz.value, { shouldValidate: true });
             }}
+            isDisabled={disabled}
             styles={{
               control: (base) => ({
                 ...base,

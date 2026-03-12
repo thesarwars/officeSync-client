@@ -1,6 +1,7 @@
 "use client";
 import React, { memo, useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
+import Link from "next/link";
 import { Project } from "@/types/projects/Projects";
 import { useIsProjectMoving } from "./ProjectDataContext";
 import ProjectCardContent from "./ProjectCardContent";
@@ -50,13 +51,16 @@ const ProjectCard = memo(({
       style={style}
       {...(isMoving ? {} : listeners)}
       {...(isMoving ? {} : attributes)}
+      className="group"
     >
-      <ProjectCardContent
-        project={project}
-        isDragging={isDragging}
-        isDraggingSource={isDraggingSource}
-        isMoving={isMoving}
-      />
+      <Link href={`/project/${project.id}`} className="block">
+        <ProjectCardContent
+          project={project}
+          isDragging={isDragging}
+          isDraggingSource={isDraggingSource}
+          isMoving={isMoving}
+        />
+      </Link>
     </div>
   );
 });

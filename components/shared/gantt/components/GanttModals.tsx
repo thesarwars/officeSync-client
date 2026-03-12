@@ -57,7 +57,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>(({
       {/* Label Event Detail Modal */}
       {selectedEvent && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200"
+          className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200"
           onClick={() => setSelectedEvent(null)}
         >
           <div 
@@ -148,7 +148,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>(({
       {/* Task Detail Modal (Read-Only) */}
       {selectedTask && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200"
+          className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200"
           onClick={() => setSelectedTask(null)}
         >
           <div 

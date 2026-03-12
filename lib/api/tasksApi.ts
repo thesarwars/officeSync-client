@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
 
-const tasksApi = baseApi.injectEndpoints({
+export const tasksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Task CRUD
     createTask: builder.mutation({
@@ -10,7 +10,19 @@ const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task", "Timeline"],
+      invalidatesTags: ["Timeline"],
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newTask = result?.data || result;
+          if (newTask) {
+            const { addTaskToCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            addTaskToCache(dispatch, getState() as any, newTask);
+          }
+        } catch (error) {
+          console.error("Create task cache sync failed:", error);
+        }
+      },
     }),
 
     getAllTasks: builder.query<any, { projectId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
@@ -37,35 +49,29 @@ const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      async onQueryStarted({ id, data }, { dispatch, queryFulfilled }) {
+      invalidatesTags: ["Timeline"],
+      async onQueryStarted({ id, data }, { dispatch, getState, queryFulfilled }) {
+        const taskId = id.toString();
+        
+        // Optimistic update for getTaskById
         const patchResultById = dispatch(
-          tasksApi.util.updateQueryData("getTaskById", id.toString(), (draft) => {
+          tasksApi.util.updateQueryData("getTaskById", taskId, (draft) => {
             Object.assign(draft, data);
           })
         );
-        const patchResultAll = dispatch(
-          tasksApi.util.updateQueryData("getAllTasks" as any, {} as any, (draft: any) => {
-            if (draft?.pages) {
-              for (const page of draft.pages) {
-                const tasks = Array.isArray(page) ? page : (page as any).data;
-                if (tasks) {
-                  const task = tasks.find((t: any) => t.id === id);
-                  if (task) {
-                    Object.assign(task, data);
-                  }
-                }
-              }
-            }
-          })
-        );
+
         try {
-          await queryFulfilled;
+          const { data: result } = await queryFulfilled;
+          const updatedTask = result?.data || result;
+          
+          if (updatedTask) {
+            const { updateTaskInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            updateTaskInCache(dispatch, getState() as any, updatedTask);
+          }
         } catch {
           patchResultById.undo();
-          patchResultAll.undo();
         }
       },
-      invalidatesTags: ["Task", "Timeline"],
     }),
 
     deleteTask: builder.mutation({
@@ -73,7 +79,21 @@ const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task", "Timeline"],
+      invalidatesTags: ["Timeline"],
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const taskId = id.toString();
+        // Retrieve task from local store state before deletion
+        const { taskStore } = await import("../../components/modules/dashboard/allTasks/TaskDataContext");
+        const taskObj = taskStore.getState().allTasks.get(taskId);
+
+        try {
+          await queryFulfilled;
+          const { removeTaskFromCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          removeTaskFromCache(dispatch, getState() as any, taskId, taskObj);
+        } catch (error) {
+          console.error("Delete task cache sync failed:", error);
+        }
+      },
     }),
 
     // Sub-tasks

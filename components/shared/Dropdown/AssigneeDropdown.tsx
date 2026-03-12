@@ -195,7 +195,7 @@ const AssigneeDropdown = ({
         <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[280px] lg:w-[220px] md:w-[240px] w-64 max-h-60 overflow-y-auto"
+            className="bg-white rounded-lg shadow-xl border border-gray-200 xl:w-[280px] lg:w-[220px] md:w-[240px] w-64"
         >
             {/* Search Bar */}
             <div className="p-3 border-b border-gray-200">
@@ -256,7 +256,7 @@ const AssigneeDropdown = ({
                                     </div>
                                 </div>
                                 {isSelected && (
-                                    <IoCheckmark className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                                    <IoCheckmark className="w-4 h-4 text-blue-600 shrink-0" />
                                 )}
                             </button>
                         );

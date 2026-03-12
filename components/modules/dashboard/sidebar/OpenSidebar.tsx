@@ -120,8 +120,8 @@ const OpenSidebar = ({
                 label="Tasks"
                 hasPlus
                 onPlusClick={onOpenCreateTask}
-                href="/tasks"
-                isActive={pathname === "/tasks"}
+                href="/tasks/list"
+                isActive={pathname === "/tasks/list"}
                 isCollapsed={false}
               />
               <MenuItem
@@ -158,8 +158,8 @@ const OpenSidebar = ({
             <MenuItem
               IconComponent={AllProjectSVGComponent}
               label="All Projects"
-              href="/projects"
-              isActive={pathname === "/projects"}
+              href="/projects/list"
+              isActive={pathname === "/projects/list"}
               isCollapsed={false}
             />
             

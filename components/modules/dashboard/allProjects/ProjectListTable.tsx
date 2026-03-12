@@ -19,7 +19,9 @@ const ProjectListTable = ({
   priorityFilter,
   isLoading,
 }: ProjectListTableProps) => {
+    //console.log("ProjectListTable rendering")
   return (
+  
     <ProjectsTable 
       statuses={statuses} 
       sortBy={sortBy}

@@ -60,6 +60,7 @@ export function ChatListener() {
     const markAsDelivered = (chatId: string, messageId: string) => {
       if (!socket || !isConnected || !chatId || !messageId) return;
       socket.emit('chat:delivered', { chatId, messageId });
+      //console.log('RT Sync: Delivered sent via chat-listener', { chatId, messageId });
     };
 
     const handleNewMessage = (message: MessageResponse) => {
@@ -85,13 +86,9 @@ export function ChatListener() {
           }
 
           markAsDelivered(chatId, message.id);
-          playNotificationSound();
+          // playNotificationSound();
           // toast.info(`${message.sender?.displayName || 'New Message'}: ${message.body || 'New message'}`);
-      } else if (isActive && !isFromMe) {
-          // If active, it will be handled by useChatSocket but for safety 
-          // we can also mark as delivered here if needed, 
-          // though useChatSocket is preferred for active windows.
-      }
+      } 
     };
 
     const handleNewNotification = (notification: any) => {
@@ -142,7 +139,7 @@ export function ChatListener() {
     };
 
     const handleDelivered = (data: any) => {
-      // console.log('RT Sync: Delivered listen from server in chat-listener', data);
+     // console.log('RT Sync: Delivered listen from server in chat-listener', data);
       const chatId = data.chatId || data.payload?.chatId;
       const messageId = data.messageId || data.payload?.messageId;
       const userId = data.userId || data.payload?.userId;
@@ -157,7 +154,7 @@ export function ChatListener() {
     };
 
     const handleReadReceipt = (data: any) => {
-      // console.log('RT Sync: Read receipt received via chat-listener', data);
+      //console.log('RT Sync: Read receipt received via chat-listener', data);
       const chatId = data.chatId || data.payload?.chatId;
       const messageId = data.messageId || data.payload?.messageId;
       const userId = data.userId || data.payload?.userId;

@@ -28,10 +28,6 @@ import { ProfileActionButtons } from "./ProfileActionButtons";
 const ProfileComponent = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [selectedTimezone, setSelectedTimezone] = useState({
-    value: "Asia/Dhaka",
-    label: "(GMT+6:00) Astana, Dhaka",
-  });
 
   // Fetch initial profile settings
   const { data: profileData, isLoading: isFetching } = useGetProfileSettingsQuery(undefined);
@@ -68,51 +64,32 @@ const ProfileComponent = () => {
     register,
     handleSubmit: handleFormSubmit,
     setValue,
+    control,
     formState: { errors },
-    reset,
   } = useForm<ProfileUpdateValues>({
     resolver: zodResolver(profileUpdateSchema),
-    defaultValues: {
-      displayName: "",
-      email: "",
-      timezone: "",
-      signature: "",
+    values: {
+      displayName: profileData?.data?.displayName || "",
+      email: profileData?.data?.email || "",
+      timezone: profileData?.data?.timezone || "Asia/Dhaka",
+      signature: profileData?.data?.signature || "",
     },
   });
 
-  // Populate form with fetched data
+  // Handle Initial Image and Signature Setup
   useEffect(() => {
     if (profileData?.data) {
-      const { displayName, email, timezone, signature, avatarUrl } = profileData.data;
-      
-      reset({
-        displayName: displayName || "",
-        email: email || "",
-        timezone: timezone || "Asia/Dhaka",
-        signature: signature || "",
-      });
+      const { signature, avatarUrl } = profileData.data;
 
       if (avatarUrl) {
         setProfileImage(avatarUrl);
       }
 
-      if (timezone) {
-        setSelectedTimezone({
-          value: timezone,
-          label: timezone,
-        });
-      }
-
-      if (signature && editor && !editor.isDestroyed) {
+      if (signature && editor && !editor.isDestroyed && editor.isEmpty) {
         editor.commands.setContent(signature);
       }
     }
-  }, [profileData, reset, editor]);
-
-  // Synchronize timezone state with form value
-  useEffect(() => {
-    setValue("timezone", selectedTimezone.value, { shouldValidate: true });
-  }, [setValue, selectedTimezone.value]);
+  }, [profileData?.data, editor]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
@@ -170,8 +147,7 @@ const ProfileComponent = () => {
           register={register}
           errors={errors}
           setValue={setValue}
-          selectedTimezone={selectedTimezone}
-          setSelectedTimezone={setSelectedTimezone}
+          control={control}
           disabled={true}
         />
 

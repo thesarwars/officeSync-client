@@ -42,9 +42,9 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
     const debouncedProjectSearch = useDebounce(projectSearch, 600);
 
     // API Queries
-    const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery({}, { skip: !isOpen });
-    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({}, { skip: !isOpen });
-    const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery({}, { skip: !isOpen });
+    const { data: statusesData, isLoading: isStatusesLoading } = useGetTaskStatusesQuery(undefined, { skip: !isOpen });
+    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery(undefined, { skip: !isOpen });
+    const { data: membersData, isLoading: isMembersLoading } = useGetMembersQuery(undefined, { skip: !isOpen });
     const { 
         data: projectsResponse, 
         isLoading: isProjectsLoading,
@@ -96,7 +96,7 @@ export const useCreateTask = ({ onClose, isOpen = true, initialStatusId, initial
         }
     }
 
-    const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery({}, { skip: !isOpen });
+    const { data: labelsData, isLoading: isLabelsLoading } = useGetTaskLabelsQuery(undefined, { skip: !isOpen });
     
     // Mutation
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();

@@ -6,6 +6,7 @@ import RightSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Projec
 import LeadSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/Lead";
 import OfficeBagSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/OfficeBag";
 import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
+import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 
 // Components
 import ProjectHeader from "./ProjectDetails/components/ProjectHeader";
@@ -18,13 +19,14 @@ import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
 import LeadDropdown from "@/components/shared/Dropdown/LeadDropdown";
 import TeamDropdown from "@/components/shared/Dropdown/TeamDropDown";
 import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
+import LabelDropdown from "@/components/shared/Dropdown/LabelDropdown";
 import SafeHtml from "@/components/shared/SafeHtml";
 
 // Constants & Utilities
 import { priorityOptions } from "./constants";
 import { teamOptions } from "@/components/shared/Teams/constants";
 import { useUpdateProjectMutation } from "@/lib/api/projectsApi";
-import { Project } from "@/types/projects/Projects";
+import { Project, ActiveLabel } from "@/types/projects/Projects";
 import { getTeamIcon } from "@/components/shared/Teams/teamIcons";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
 
@@ -46,6 +48,7 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
   const [isLeadDropdownOpen, setIsLeadDropdownOpen] = useState(false);
   const [isMembersDropdownOpen, setIsMembersDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
+  const [isLabelDropdownOpen, setIsLabelDropdownOpen] = useState(false);
 
   // Button refs
   const statusButtonRef = useRef<HTMLButtonElement>(null);
@@ -53,6 +56,7 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
   const leadButtonRef = useRef<HTMLButtonElement>(null);
   const membersButtonRef = useRef<HTMLButtonElement>(null);
   const teamButtonRef = useRef<HTMLButtonElement>(null);
+  const labelButtonRef = useRef<HTMLButtonElement>(null);
 
   const {
     displayData: displayProject,
@@ -273,6 +277,42 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
             selectedTeam={displayProject.team?.id || ""}
             onSelectTeam={(team) => handleFieldUpdate("team", team)}
             buttonRef={teamButtonRef}
+          />
+        </DetailRow>
+
+        {/* Label */}
+        <DetailRow label="Label">
+          <button
+            ref={labelButtonRef}
+            onClick={() => setIsLabelDropdownOpen(!isLabelDropdownOpen)}
+            className="flex flex-wrap items-center gap-2 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
+          >
+              <div className="flex flex-wrap items-center gap-2">
+                {(displayProject?.activeLabels && displayProject?.activeLabels?.length > 0) ? (
+                  displayProject?.activeLabels?.map((label: ActiveLabel) => (
+                    <div key={label?.id} className="flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                      <LabelSVGComponent color={label?.color || "#2563eb"} className="w-4 h-4" />
+                      <span className="text-gray-900">{label?.name}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <LabelSVGComponent color="#D1D5DB" />
+                    <span className="text-gray-500">Add Label</span>
+                  </div>
+                )}
+              </div>
+          </button>
+          <LabelDropdown
+            isOpen={isLabelDropdownOpen}
+            onClose={() => setIsLabelDropdownOpen(false)}
+            selectedLabels={displayProject?.activeLabels?.map((l: ActiveLabel) => l.id) || []}
+            onSelectLabels={(values: string[]) => {
+              handleFieldUpdate("labels", values);
+            }}
+            buttonRef={labelButtonRef}
+            isPending={pendingFields.has('labels')}
+            type="project"
           />
         </DetailRow>
 

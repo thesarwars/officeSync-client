@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useSelector } from "react-redux";
-import type { RootState } from "@/lib/store";
-
 import { 
     useGetNotificationsQuery, 
     useMarkAllAsReadMutation,
@@ -22,16 +19,18 @@ const NotificationPageComponent = () => {
     const [allNotifications, setAllNotifications] = useState<INotification[]>([]);
     const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
     const [lastAllData, setLastAllData] = useState<unknown>(null);
+    const [lastPageOneData, setLastPageOneData] = useState<unknown>(null);
     const limit = 10;
-
-    // Watch for new notifications pushed via socket (from notification-listener.tsx)
-    // When the version bumps, reset to page 1 so the new notification is fetched and shown.
-    const notificationVersion = useSelector((state: RootState) => state.notificationVersion.version);
-    const [prevNotificationVersion, setPrevNotificationVersion] = useState(notificationVersion);
 
     // Queries
     const { data: allData, isLoading: allLoading, isFetching: allFetching, isError: allError } = 
         useGetNotificationsQuery({ page, limit }, { skip: activeTab !== "all" });
+
+    // Always watch Page 1 to catch notifications prepended by the socket listener
+    const { data: pageOneData } = useGetNotificationsQuery(
+        { page: 1, limit }, 
+        { skip: activeTab !== "all" || page === 1 } // Skip if already watching page 1 as the main query
+    );
     
     const { data: newData, isLoading: newLoading, isError: newError } = 
         useGetNewNotificationsQuery(undefined, { skip: activeTab !== "new" });
@@ -48,38 +47,40 @@ const NotificationPageComponent = () => {
             setAllNotifications([]);
             setPage(1);
             setLastAllData(null);
+            setLastPageOneData(null);
         }
     }
 
-    // Reset to page 1 during render when a new notification arrives via socket
-    // This ensures the new item (newest-first on page 1) is always fetched.
-    if (notificationVersion !== prevNotificationVersion) {
-        setPrevNotificationVersion(notificationVersion);
-        if (activeTab === "all") {
-            setPage(1);
-            setAllNotifications([]);
-            setLastAllData(null);
-        }
-    }
-
-    // Handle "All" tab data accumulation during render
+    // Handle "All" tab data accumulation (current page)
     if (activeTab === "all" && allData && allData !== lastAllData) {
         setLastAllData(allData);
         const newItems = allData.items || [];
         
-        if (page === 1) {
-            setAllNotifications(newItems);
-        } else {
-            setAllNotifications(prev => {
-                const itemMap = new Map(prev.map(item => [item.id, item]));
-                newItems.forEach(item => {
-                    itemMap.set(item.id, item); // This will update if exists, appending if not
-                });
-                return Array.from(itemMap.values()).sort((a, b) => 
-                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                );
+        setAllNotifications(prev => {
+            const itemMap = new Map(prev.map(item => [item.id, item]));
+            newItems.forEach(item => {
+                itemMap.set(item.id, item);
             });
-        }
+            return Array.from(itemMap.values()).sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+        });
+    }
+
+    // Handle "All" tab data accumulation (Page 1 updates)
+    if (activeTab === "all" && pageOneData && pageOneData !== lastPageOneData) {
+        setLastPageOneData(pageOneData);
+        const newItems = pageOneData.items || [];
+        
+        setAllNotifications(prev => {
+            const itemMap = new Map(prev.map(item => [item.id, item]));
+            newItems.forEach(item => {
+                itemMap.set(item.id, item);
+            });
+            return Array.from(itemMap.values()).sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+        });
     }
 
     // Determine current state based on tab

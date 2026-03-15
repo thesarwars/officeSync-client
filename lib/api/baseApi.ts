@@ -28,7 +28,8 @@ export const baseApi = createApi({
     "SingleProject",
     "ProjectActivityLog",
     // "ProjectLabels",
-    "ProjectActiveLabels"
+    "ProjectActiveLabels",
+    "ProjectUpdates"
   ],
 
 

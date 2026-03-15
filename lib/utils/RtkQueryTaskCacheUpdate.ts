@@ -185,3 +185,108 @@ export const updateTaskInCache = (
     }
   });
 };
+
+/**
+ * Manually adds an uploaded file to the task files cache.
+ */
+export const addFileToTaskFilesCache = (
+  dispatch: AppDispatch,
+  taskId: string,
+  file: any
+) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskFiles", taskId.toString(), (draft: any) => {
+      const files = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = files.some((f: any) => f.id === file.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.unshift(file);
+        } else if (draft?.data) {
+          draft.data.unshift(file);
+        }
+      }
+    })
+  );
+};
+
+/**
+ * Manually removes a file from all active getTaskFiles cache entries.
+ */
+export const removeFileFromTaskFilesCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  fileId: string
+) => {
+  const queries = (state as any).baseApi.queries;
+  const endpointName = "getTaskFiles";
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      dispatch(
+        tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          const files = Array.isArray(draft) ? draft : draft?.data || [];
+          const index = files.findIndex((f: any) => f.id === fileId);
+          if (index !== -1) {
+            if (Array.isArray(draft)) {
+              draft.splice(index, 1);
+            } else if (draft?.data) {
+              draft.data.splice(index, 1);
+            }
+          }
+        })
+      );
+    }
+  });
+};
+
+/**
+ * Manually removes a task note from the cache.
+ */
+export const removeTaskNoteFromCache = (dispatch: AppDispatch, taskId: string, noteId: string) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskNotes", taskId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = notes.findIndex((n: any) => n.id === noteId);
+      if (index !== -1) {
+        notes.splice(index, 1);
+      }
+    })
+  );
+};
+
+/**
+ * Manually adds a task note to the cache.
+ */
+export const addTaskNoteToCache = (dispatch: AppDispatch, taskId: string, note: any) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskNotes", taskId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = notes.some((n: any) => n.id === note.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.unshift(note);
+        } else if (draft?.data) {
+          draft.data.unshift(note);
+        }
+      }
+    })
+  );
+};
+
+/**
+ * Manually updates a task note in the cache.
+ */
+export const updateTaskNoteInCache = (dispatch: AppDispatch, taskId: string, note: any) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskNotes", taskId.toString(), (draft: any) => {
+      const notes = Array.isArray(draft) ? draft : draft?.data || [];
+      const index = notes.findIndex((n: any) => n.id === note.id);
+      if (index !== -1) {
+        Object.assign(notes[index], note);
+      }
+    })
+  );
+};

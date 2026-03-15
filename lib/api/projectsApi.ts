@@ -53,8 +53,9 @@ export const projectsApi = baseApi.injectEndpoints({
         data,
       }),
       async onQueryStarted({ id, data }, { dispatch, getState, queryFulfilled }) {
+        const idStr = id.toString();
         const patchResultById = dispatch(
-          projectsApi.util.updateQueryData("getProjectById", id.toString(), (draft) => {
+          projectsApi.util.updateQueryData("getProjectById", idStr, (draft) => {
             Object.assign(draft, data);
           })
         );
@@ -64,6 +65,31 @@ export const projectsApi = baseApi.injectEndpoints({
           const updatedProject = result.data || result;
           if (updatedProject) {
             updateProjectInCache(dispatch, getState() as RootState, updatedProject);
+            
+            // Also update SingleProject cache to replace optimistic ISO strings with canonical server dates
+            const { updateSingleProjectInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+            updateSingleProjectInCache(dispatch, idStr, updatedProject);
+
+            // ─── SYNC LABEL CACHE ───
+            // If the project update included labels, we MUST sync getActiveProjectLabels
+            if (updatedProject.activeLabels) {
+              dispatch(
+                (baseApi as any).util.updateQueryData("getActiveProjectLabels", idStr, () => {
+                  // The header expects an array of assignments: { id, label: ProjectLabel, isActive: boolean, ... }
+                  // The project object just has activeLabels: ProjectLabel[].
+                  // So we map the project's labels to the assignment format.
+                  const newActiveLabels = updatedProject.activeLabels.map((l: any) => ({
+                    id: `sync-${l.id}`, // Synthetic ID since we don't have the assignment ID here
+                    projectId: idStr,
+                    label: l,
+                    isActive: true,
+                  }));
+                  
+                  // Replace the entire cache with the new set of active labels
+                  return newActiveLabels;
+                })
+              );
+            }
           }
         } catch (err) {
           console.error("updateProject cache update failed", err);
@@ -269,7 +295,7 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: (result, error, id) => [{ type: "ProjectUpdates" as const, id: id.toString() }],
     }),
 
     createProjectUpdate: builder.mutation({
@@ -477,13 +503,123 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "POST",
       }),
       invalidatesTags: ["ProjectActivityLog"],
-      async onQueryStarted({ projectId, labelId }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ projectId, labelId }, { dispatch, getState, queryFulfilled }) {
+        const projectIdStr = projectId.toString();
+        const labelIdStr = labelId.toString();
+
+        // Check current cache to know if label is currently active
+        const currentCache = (getState() as any)?.api?.queries?.[`getActiveProjectLabels(${projectIdStr})`]?.data as any[];
+        const isCurrentlyActive = Array.isArray(currentCache)
+          ? currentCache.some((l: any) => (l.label?.id || l.id) === labelIdStr)
+          : false;
+
+        // Optimistically update the cache before server responds
+        const patchResult = dispatch(
+          (baseApi as any).util.updateQueryData("getActiveProjectLabels", projectIdStr, (draft: any[]) => {
+            const index = draft.findIndex((l: any) => (l.label?.id || l.id) === labelIdStr);
+            if (isCurrentlyActive) {
+              // Toggle OFF: remove from active list
+              if (index !== -1) draft.splice(index, 1);
+            } else {
+              // Toggle ON: add a placeholder until real data arrives
+              if (index === -1) {
+                draft.push({
+                  id: `optimistic-${labelIdStr}`,
+                  projectId: projectIdStr,
+                  label: { id: labelIdStr },
+                  isActive: true,
+                });
+              }
+            }
+          })
+        );
+
         try {
-          await queryFulfilled;
-          const { updateToggleProjectLabelInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
-          updateToggleProjectLabelInCache(dispatch, projectId.toString(), labelId.toString());
-        } catch (err) {
-          console.error("toggleProjectLabel cache update failed", err);
+          const { data: result } = await queryFulfilled;
+          const updatedAssignment = result.data || result;
+
+          if (updatedAssignment) {
+            // 1. Sync getActiveProjectLabels
+            dispatch(
+              (baseApi as any).util.updateQueryData("getActiveProjectLabels", projectIdStr, (draft: any[]) => {
+                const serverLabelId = updatedAssignment.label?.id;
+                const index = draft.findIndex((l: any) => (l.label?.id || l.id) === serverLabelId);
+                if (updatedAssignment.isActive) {
+                  if (index === -1) {
+                    draft.push(updatedAssignment);
+                  } else {
+                    draft[index] = updatedAssignment;
+                  }
+                } else {
+                  if (index !== -1) draft.splice(index, 1);
+                }
+              })
+            );
+
+            // 2. Sync getProjectById (activeLabels array)
+            dispatch(
+                (baseApi as any).util.updateQueryData("getProjectById", projectIdStr, (draft: any) => {
+                  if (draft) {
+                    if (!draft.activeLabels) draft.activeLabels = [];
+                    const labelToToggle = updatedAssignment.label;
+                    const index = draft.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+                    
+                    if (updatedAssignment.isActive) {
+                      if (index === -1) {
+                        draft.activeLabels.push({
+                            ...labelToToggle,
+                            activeFrom: updatedAssignment.activeFrom
+                        });
+                      }
+                    } else {
+                      if (index !== -1) {
+                        draft.activeLabels.splice(index, 1);
+                      }
+                    }
+                  }
+                })
+              );
+
+              // 3. Sync getAllProjects (List View)
+              const state = getState() as any;
+              const queries = state.baseApi.queries;
+              const endpointName = "getAllProjects";
+
+              Object.keys(queries).forEach((key) => {
+                if (key.startsWith(`${endpointName}(`)) {
+                  const queryItem = queries[key];
+                  const originalArgs = queryItem?.originalArgs as any;
+
+                  dispatch(
+                    (baseApi as any).util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+                      if (!draft || !draft.data) return;
+                      const project = draft.data.find((p: any) => p.id === projectIdStr);
+                      if (project) {
+                        if (!project.activeLabels) project.activeLabels = [];
+                        const labelToToggle = updatedAssignment.label;
+                        const index = project.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+                        
+                        if (updatedAssignment.isActive) {
+                          if (index === -1) {
+                            project.activeLabels.push({
+                                ...labelToToggle,
+                                activeFrom: updatedAssignment.activeFrom
+                            });
+                          }
+                        } else {
+                          if (index !== -1) {
+                            project.activeLabels.splice(index, 1);
+                          }
+                        }
+                      }
+                    })
+                  );
+                }
+              });
+          }
+        } catch {
+          // Revert optimistic change on failure
+          patchResult.undo();
         }
       },
     }),

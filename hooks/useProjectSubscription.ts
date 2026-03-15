@@ -7,7 +7,7 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { ProjectUpdate,  ProjectMemberChanged } from '@/types/socket-types';
 import { useDispatch } from 'react-redux';
 import { baseApi } from '@/lib/api/baseApi';
-import { updateProjectInCache, updateSingleProjectInCache, addMemberToProjectInCache, removeMemberFromProjectInCache, addTimelineEventToCache } from '@/lib/utils/RtkQueryProjectCacheUpdate';
+import { updateProjectInCache, updateSingleProjectInCache, addMemberToProjectInCache, removeMemberFromProjectInCache, syncProjectLabelsInCache } from '@/lib/utils/RtkQueryProjectCacheUpdate';
 import { store } from '@/lib/store';
 
 export function useProjectSubscription(projectId: string | null) {
@@ -53,45 +53,27 @@ export function useProjectSubscription(projectId: string | null) {
               }
 
               changesToApply[field] = newValue;
+
+              // SPECIAL CASE: If field is 'labels', we also want to update 'activeLabels' (UI expected property)
+              // and the dedicated 'getActiveProjectLabels' query cache.
+              if (field === 'labels' && Array.isArray(newValue)) {
+                changesToApply['activeLabels'] = newValue.map((labelId: string) => ({ id: labelId }));
+                syncProjectLabelsInCache(dispatch, state, projectId!, newValue);
+              }
             }
           });
         } else if (typeof update.changes === 'object' && update.changes !== null) {
           changesToApply = update.changes;
         }
 
-        const fields = Array.isArray(update.changes) ? update.changes : Object.keys(update.changes || {});
         const hasAppliedChanges = Object.keys(changesToApply).length > 0;
         if (hasAppliedChanges) {
           updateSingleProjectInCache(dispatch, projectId!, changesToApply);
           updateProjectInCache(dispatch, state, { id: projectId, ...changesToApply });
         }
 
-        // Try to resolve a better actor name from state if it's the current user
-        let actorToUse = typeof update.updatedBy === 'object' ? update.updatedBy : { id: update.updatedBy, displayName: 'Member' };
-        if (typeof update.updatedBy === 'string') {
-          const authUser = (state as any).user?.user;
-          if (authUser && String(authUser.id) === String(update.updatedBy)) {
-            actorToUse = authUser;
-          }
-        }
-
         // Invalidate Activity Log to get rich server-side text
         dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: projectId! }]));
-
-        // Update Timeline
-        addTimelineEventToCache(dispatch, state as any, projectId!, {
-          id: `socket-timeline-${update.timestamp}-${Math.random()}`,
-          eventType: "project.update",
-          timestamp: update.timestamp,
-          update: {
-            id: `socket-update-${update.timestamp}-${Math.random()}`,
-            projectId: projectId!,
-            body: `Updated ${fields.join(', ')}`,
-            author: actorToUse,
-            createdAt: update.timestamp,
-            updateType: { id: 'update', name: 'Update', icon: 'update', color: '#3b82f6' }
-          }
-        });
 
         // --- FALLBACK STRATEGY ---
         // If we have skipped fields or no changes were applied manually to the project object, 

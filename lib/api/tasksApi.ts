@@ -120,7 +120,12 @@ export const tasksApi = baseApi.injectEndpoints({
         try {
           await queryFulfilled;
           const { removeTaskFromCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          const { removeTimelineEventFromCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+
           removeTaskFromCache(dispatch, getState() as any, taskId, taskObj);
+          
+          // Also remove from project timeline/activity feed
+          removeTimelineEventFromCache(dispatch, getState() as any, null, taskId);
         } catch (error) {
           console.error("Delete task cache sync failed:", error);
         }
@@ -216,7 +221,18 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task", "Timeline"],
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newNote = result.data || result;
+          if (newNote) {
+            const { addTaskNoteToCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            addTaskNoteToCache(dispatch, id.toString(), newNote);
+          }
+        } catch (error) {
+          console.error("createTaskNote cache update failed", error);
+        }
+      },
     }),
 
     updateTaskNote: builder.mutation({
@@ -225,7 +241,18 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Task", "Timeline"],
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedNote = result.data || result;
+          if (updatedNote) {
+            const { updateTaskNoteInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            updateTaskNoteInCache(dispatch, id.toString(), updatedNote);
+          }
+        } catch (error) {
+          console.error("updateTaskNote cache update failed", error);
+        }
+      },
     }),
 
     deleteTaskNote: builder.mutation({
@@ -233,7 +260,15 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/notes/${noteId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task", "Timeline"],
+      async onQueryStarted({ id, noteId }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeTaskNoteFromCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          removeTaskNoteFromCache(dispatch, id.toString(), noteId.toString());
+        } catch (error) {
+          console.error("deleteTaskNote cache update failed", error);
+        }
+      },
     }),
 
     // Task Files

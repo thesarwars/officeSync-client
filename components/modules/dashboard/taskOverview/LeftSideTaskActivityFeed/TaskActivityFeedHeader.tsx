@@ -22,7 +22,7 @@ const TaskActivityFeedHeader = ({ taskId }: TaskActivityFeedHeaderProps) => {
     isLoading: isLoadingSystem, 
     isError: isErrorSystem,
     refetch: refetchSystem
-  } = useGetTaskLabelsQuery({});
+  } = useGetTaskLabelsQuery(undefined);
 
   // Fetch active labels specifically for this task
   const { 

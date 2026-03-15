@@ -135,9 +135,11 @@ const CreateNewTaskModalWithFewFields = ({
     }, [taskStatus, assignees, labelIds, startDate, endDate, editor, projectId, messageId, subjectSnapshot, createTask, handleClose, onSuccess]);
 
     // Stabilize API data references
-    const { data: statusesData } = useGetTaskStatusesQuery({}, { skip: !isOpen });
-    const { data: membersData } = useGetMembersQuery({}, { skip: !isOpen });
-    const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: !isOpen });
+    const { data: statusesData, isLoading: isLoadingStatuses } = useGetTaskStatusesQuery(undefined, { skip: !isOpen });
+    const { data: membersData, isLoading: isLoadingMembers } = useGetMembersQuery(undefined, { skip: !isOpen });
+    const { data: labelsData, isLoading: isLoadingLabels } = useGetTaskLabelsQuery(undefined, { skip: !isOpen });
+
+    const isLoadingData = isLoadingStatuses || isLoadingMembers || isLoadingLabels;
 
     const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
     const members = useMemo(() => membersData?.data || [], [membersData]);
@@ -193,7 +195,13 @@ const CreateNewTaskModalWithFewFields = ({
                 </div>
 
                 {/* Form Content */}
-                <form onSubmit={handleSubmit(onSubmit)} className="px-4 md:px-6 py-4 md:py-6">
+                <div className="px-4 md:px-6 py-4 md:py-6 relative">
+                    {isLoadingData && (
+                        <div className="absolute inset-0 bg-white/50 z-10 flex items-center justify-center">
+                            <LoadingSpinner />
+                        </div>
+                    )}
+                    <form onSubmit={handleSubmit(onSubmit)}>
                     {/* Task Name */}
                     <div className="mb-4">
                         <input
@@ -362,6 +370,7 @@ const CreateNewTaskModalWithFewFields = ({
                 </form>
             </div>
         </div>
+    </div>
     );
 };
 

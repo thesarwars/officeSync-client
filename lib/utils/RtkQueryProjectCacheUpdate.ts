@@ -149,8 +149,8 @@ export const updateProjectInCache = (
                 draft.meta.totalCount = Math.max(0, draft.meta.totalCount - 1);
               }
             }
-          } else if (stillMatches && originalArgs.page === 1) {
-            // New match, add to Page 1
+          } else if (stillMatches && originalArgs.page === 1 && updatedProject.name) {
+            // New match, add to Page 1 - ONLY if it has a name (essential field)
             draft.data.unshift(updatedProject);
             if (typeof draft.totalItems === 'number') draft.totalItems += 1;
             if (draft.meta && typeof draft.meta.totalCount === 'number') draft.meta.totalCount += 1;
@@ -312,8 +312,8 @@ export const updateTimelineEventInCache = (
 export const removeTimelineEventFromCache = (
   dispatch: AppDispatch,
   state: RootState,
-  projectId: string,
-  eventId: string
+  projectId: string | null, // If null, search all timelines
+  eventIdOrEntityId: string
 ) => {
   const endpointName = "getProjectTimeline";
   const queries = (state as any).baseApi.queries;
@@ -323,11 +323,21 @@ export const removeTimelineEventFromCache = (
       const queryItem = queries[key];
       const originalArgs = queryItem?.originalArgs as any;
 
-      if (String(originalArgs?.id) === String(projectId)) {
+      // If projectId is provided, only search that project's timelines
+      if (!projectId || String(originalArgs?.id) === String(projectId)) {
         dispatch(
           projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
             if (!draft || !draft.events) return;
-            const index = draft.events.findIndex((e: any) => e.id === eventId);
+            const index = draft.events.findIndex((e: any) => {
+                // Robust matching: raw ID, or entity-specific ID (note-, update-, task-)
+                const matchesId = e.id === eventIdOrEntityId;
+                const matchesNote = e.note?.id && (e.note?.id === eventIdOrEntityId || `note-${e.note?.id}` === eventIdOrEntityId);
+                const matchesUpdate = e.update?.id && (e.update?.id === eventIdOrEntityId || `update-${e.update?.id}` === eventIdOrEntityId);
+                const matchesTask = e.task?.id && (e.task?.id === eventIdOrEntityId || `task-${e.task?.id}` === eventIdOrEntityId);
+                
+                return matchesId || matchesNote || matchesUpdate || matchesTask;
+            });
+
             if (index !== -1) {
               draft.events.splice(index, 1);
               if (draft.meta && typeof draft.meta.totalCount === "number") {
@@ -538,21 +548,99 @@ export const removeFileFromProjectUpdateInCache = (
 /**
  * Project Labels Management
  */
-export const updateToggleProjectLabelInCache = (dispatch: AppDispatch, projectId: string, labelId: string) => {
+export const updateToggleProjectLabelInCache = (dispatch: AppDispatch, state: RootState, projectId: string, updatedAssignment: any) => {
+  const projectIdStr = projectId.toString();
+
+  // 1. Update getActiveProjectLabels Query Cache
   dispatch(
-    projectsApi.util.updateQueryData("getActiveProjectLabels", projectId.toString(), (draft: any) => {
+    projectsApi.util.updateQueryData("getActiveProjectLabels", projectIdStr, (draft: any) => {
       const labels = Array.isArray(draft) ? draft : draft?.data || [];
-      const index = labels.findIndex((l: any) => l.id === labelId);
-      if (index !== -1) {
-        // Since it's a toggle, if it was already in the cache, we might need more info from the server 
-        // to "re-add" it. But usually, getActiveProjectLabels returns only active ones.
-        // So toggle likely removes it from this active list.
-        labels.splice(index, 1);
+      
+      const labelId = updatedAssignment.label?.id;
+      const index = labels.findIndex((l: any) => (l.label?.id || l.id) === labelId);
+
+      if (updatedAssignment.isActive) {
+        // Toggle ON: Add to active list if not already there
+        if (index === -1) {
+          if (Array.isArray(draft)) {
+            draft.push(updatedAssignment);
+          } else if (draft?.data) {
+            draft.data.push(updatedAssignment);
+          }
+        } else {
+            // Update existing assignment (e.g., if actor changed)
+            labels[index] = updatedAssignment;
+        }
+      } else {
+        // Toggle OFF: Remove from active list
+        if (index !== -1) {
+            labels.splice(index, 1);
+        }
       }
-      // If it's not in the list, we can't easily add it without the full label object.
-      // However, mutations for toggle often return the new state or we refetch.
     })
   );
+
+  // 2. Update activeLabels on the Project Object itself (UI consistency)
+  const labelToToggle = updatedAssignment.label;
+  if (!labelToToggle) return;
+
+  // Sync getProjectById
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectById", projectIdStr, (draft: any) => {
+      if (draft) {
+        if (!draft.activeLabels) draft.activeLabels = [];
+        const index = draft.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+        
+        if (updatedAssignment.isActive) {
+          if (index === -1) {
+            draft.activeLabels.push({
+                ...labelToToggle,
+                activeFrom: updatedAssignment.activeFrom
+            });
+          }
+        } else {
+          if (index !== -1) {
+            draft.activeLabels.splice(index, 1);
+          }
+        }
+      }
+    })
+  );
+
+  // Sync getAllProjects (List View)
+  const endpointName = "getAllProjects";
+  const queries = state.baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      dispatch(
+        projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          if (!draft || !draft.data) return;
+          const project = draft.data.find((p: any) => p.id === projectIdStr);
+          if (project) {
+            if (!project.activeLabels) project.activeLabels = [];
+            const index = project.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+            
+            if (updatedAssignment.isActive) {
+              if (index === -1) {
+                project.activeLabels.push({
+                    ...labelToToggle,
+                    activeFrom: updatedAssignment.activeFrom
+                });
+              }
+            } else {
+              if (index !== -1) {
+                project.activeLabels.splice(index, 1);
+              }
+            }
+          }
+        })
+      );
+    }
+  });
 };
 
 /**
@@ -593,6 +681,117 @@ export const addActivityLogToCache = (
           })
         );
       }
+    }
+  });
+};
+
+/**
+ * Manually adds an uploaded file to the project files cache.
+ */
+export const addFileToProjectFilesCache = (
+  dispatch: AppDispatch,
+  projectId: string,
+  file: any
+) => {
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectFiles", projectId.toString(), (draft: any) => {
+      const files = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = files.some((f: any) => f.id === file.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.unshift(file);
+        } else if (draft?.data) {
+          draft.data.unshift(file);
+        }
+      }
+    })
+  );
+};
+
+/**
+ * Manually removes a file from all active getProjectFiles cache entries.
+ */
+export const removeFileFromProjectFilesCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  fileId: string
+) => {
+  const queries = (state as any).baseApi.queries;
+  const endpointName = "getProjectFiles";
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      dispatch(
+        projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          const files = Array.isArray(draft) ? draft : draft?.data || [];
+          const index = files.findIndex((f: any) => f.id === fileId);
+          if (index !== -1) {
+            if (Array.isArray(draft)) {
+              draft.splice(index, 1);
+            } else if (draft?.data) {
+              draft.data.splice(index, 1);
+            }
+          }
+        })
+      );
+    }
+  });
+};
+
+/**
+ * Synchronizes project labels in cache from a list of label IDs (e.g., from socket).
+ */
+export const syncProjectLabelsInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  labelIds: string[]
+) => {
+  const projectIdStr = projectId.toString();
+
+  // 1. Update getActiveProjectLabels Query Cache
+  dispatch(
+    projectsApi.util.updateQueryData("getActiveProjectLabels", projectIdStr, () => {
+      // Create synthetic assignments from IDs
+      return labelIds.map((id) => ({
+        id: `socket-sync-${id}`,
+        projectId: projectIdStr,
+        label: { id },
+        isActive: true,
+      }));
+    })
+  );
+
+  // 2. Update activeLabels on getProjectById
+  dispatch(
+    projectsApi.util.updateQueryData("getProjectById", projectIdStr, (draft: any) => {
+      if (draft) {
+        draft.activeLabels = labelIds.map((id) => ({ id }));
+      }
+    })
+  );
+
+  // 3. Update activeLabels on getAllProjects
+  const endpointName = "getAllProjects";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      dispatch(
+        projectsApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          if (!draft || !draft.data) return;
+          const project = draft.data.find((p: any) => p.id === projectIdStr);
+          if (project) {
+            project.activeLabels = labelIds.map((id) => ({ id }));
+          }
+        })
+      );
     }
   });
 };

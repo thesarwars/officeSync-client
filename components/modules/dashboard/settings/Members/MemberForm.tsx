@@ -42,7 +42,7 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isTeamDropdownOpen, setIsTeamDropdownOpen] = useState(false);
 
-  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
+  const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery(undefined);
   const [createInvite, { isLoading: isCreating }] = useCreateInviteMutation();
   const [updateMember, { isLoading: isUpdating }] = useUpdateMemberMutation();
 

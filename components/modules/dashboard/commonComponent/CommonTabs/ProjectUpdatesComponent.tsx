@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useRef, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import {
   useCreateProjectUpdateMutation,
@@ -21,7 +21,6 @@ import ProjectUpdateItem from "../../ProjectOverview/LeftSideActivityFeed/compon
 import ActivityUpdateInput from "../../ProjectOverview/LeftSideActivityFeed/components/ActivityUpdateInput";
 import { ProjectUpdate, UpdateFile, UpdateType } from "@/types/Timeline/TimelineType";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { useRefreshSignalExternal } from "../../allTasks/TaskDataContext";
 
 interface ProjectUpdatesComponentProps {
   entityId: string;
@@ -62,15 +61,7 @@ const ProjectUpdatesComponent = ({
   const {
     data: updatesData,
     isLoading: isLoadingUpdates,
-    refetch: refetchUpdates,
   } = useGetProjectUpdatesQuery(entityId);
-
-  const refreshSignal = useRefreshSignalExternal();
- useEffect(() => {
-    if (refreshSignal > 0) {
-      refetchUpdates();
-    }
-  }, [refreshSignal, refetchUpdates]);
 
   // Mutations
   const [createProjectUpdate, { isLoading: isCreating }] =
@@ -192,7 +183,6 @@ const ProjectUpdatesComponent = ({
       );
 
       resetForm();
-      refetchUpdates();
       return true;
     } catch (error: any) {
       const errorMessage = error?.data?.message || "Failed to process update.";
@@ -211,7 +201,6 @@ const ProjectUpdatesComponent = ({
     createProjectUpdate,
     deleteFile,
     uploadFile,
-    refetchUpdates,
     resetForm,
   ]);
 
@@ -246,7 +235,6 @@ const ProjectUpdatesComponent = ({
       }
       toast.success("Update deleted successfully");
       setDeleteConfig({ isOpen: false, type: null, id: null });
-      refetchUpdates();
     } catch (err) {
       toast.error("Failed to delete update");
       console.error(err);

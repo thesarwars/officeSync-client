@@ -245,6 +245,9 @@ const NewEmailModal = ({
         const uploadPromises = formData.attachments.map(async (file) => {
           const fileFormData = new FormData();
           fileFormData.append("file", file);
+          if (formData.project) fileFormData.append("projectId", formData.project);
+          if (formData.task) fileFormData.append("taskId", formData.task);
+          
           const response = await uploadFile(fileFormData).unwrap();
           return response?.data?.id || response?.id;
         });

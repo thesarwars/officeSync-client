@@ -46,7 +46,7 @@ const ProjectStatusDropdown = ({
     }
 
     // Fetch project statuses from API
-    const { data: statusesData, isLoading, error } = useGetProjectStatusesQuery(undefined);
+    const { data: statusesData, isLoading, error } = useGetProjectStatusesQuery(undefined, { skip: !isOpen });
     const statuses = statusesData?.data || [];
     // console.log("statusesData from project status dropdown", statusesData);
     // Calculate dropdown position - using useCallback for reuse in resize handler

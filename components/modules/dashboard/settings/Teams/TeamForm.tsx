@@ -53,9 +53,11 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSuccess, isMobile = false }
       if (team) {
         await updateTeam({
           id: team.id,
-          name: data.teamName,
-          identifier: data.teamIdentifier,
-          icon: selectedIcon,
+          data: {
+            name: data.teamName,
+            identifier: data.teamIdentifier,
+            icon: selectedIcon,
+          }
         }).unwrap();
         toast.success("Team updated successfully!");
       } else {

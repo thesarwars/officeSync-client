@@ -44,7 +44,7 @@ const ReusableLabelComponent = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [labelToDelete, setLabelToDelete] = useState<string | null>(null);
 
-  const { data: labelsData, isLoading, isError } = useGetLabelsQuery();
+  const { data: labelsData, isLoading, isError } = useGetLabelsQuery(undefined);
   const [createLabel, { isLoading: isCreating }] = useCreateLabelMutation();
   const [updateLabel, { isLoading: isUpdating }] = useUpdateLabelMutation();
   const [deleteLabel, { isLoading: isDeleting }] = useDeleteLabelMutation();

@@ -43,6 +43,13 @@ const SimpleDatePicker = ({
     });
   };
 
+  const formatForInput = (dateString: string | null) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "";
+    return date.toISOString().split("T")[0];
+  };
+
   useEffect(() => {
     if (isOpen) {
       // Trigger native browser picker reactive to state change
@@ -75,7 +82,7 @@ const SimpleDatePicker = ({
       <input
         ref={dateInputRef}
         type="date"
-        value={value || ""}
+        value={formatForInput(value)}
         onChange={handleDateChange}
         className="absolute opacity-0 pointer-events-none"
         tabIndex={-1}

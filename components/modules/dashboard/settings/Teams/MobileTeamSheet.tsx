@@ -10,7 +10,7 @@ interface MobileTeamSheetProps {
   isAnimating: boolean;
 }
 
-const MobileTeamSheet: React.FC<MobileTeamSheetProps> = ({ onClose, team, isAnimating }) => {
+const MobileTeamSheet = ({ onClose, team, isAnimating }: MobileTeamSheetProps) => {
   return (
     <div
       className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl border-t border-gray-200 shadow-[0px_-4px_20px_0px_rgba(0,0,0,0.1)] max-h-[90vh] overflow-y-auto transition-transform duration-300 ease-out ${

@@ -65,7 +65,7 @@ const LeadDropdown = ({
     const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
     // Fetch members from API
-    const { data: membersData, isLoading, error } = useGetMembersQuery(undefined);
+    const { data: membersData, isLoading, error } = useGetMembersQuery(undefined, { skip: !isOpen });
     
     // Memoize members array to prevent useMemo dependency issues
     const members = useMemo(() => membersData?.data || [], [membersData]);

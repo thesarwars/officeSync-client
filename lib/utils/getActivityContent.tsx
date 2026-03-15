@@ -64,7 +64,6 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       break;
 
     case "assignee_added":
-    case "label_added": // reusing key resolution for member/user/label
       const addedMember = payload?.assignee || payload?.user || payload?.member;
       text = (
         <>
@@ -255,6 +254,14 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       text = (
         <>
           {actorName} deleted a note
+          {payload?.preview && (
+            <>
+              :{" "}
+              <span className="italic text-gray-500 line-through text-xs">
+                <SafeHtml html={payload.preview} />
+              </span>
+            </>
+          )}
         </>
       );
       icon = <FaTrash className="text-red-400" />;
@@ -302,6 +309,12 @@ export const getActivityContent = (activity: ActivityLog): ActivityContent => {
       text = (
         <>
           {actorName} removed a project update
+          {payload?.preview && (
+            <>
+              :{" "}
+              <span className="italic text-gray-500 line-through text-xs">&quot;{payload.preview}&quot;</span>
+            </>
+          )}
         </>
       );
       icon = <FaTrash className="text-red-500" />;

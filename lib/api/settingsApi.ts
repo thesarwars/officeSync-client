@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
 
-const settingsApi = baseApi.injectEndpoints({
+export const settingsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Profile Settings
     getProfileSettings: builder.query({
@@ -57,7 +58,7 @@ const settingsApi = baseApi.injectEndpoints({
     }),
 
     // Task Labels
-    getTaskLabels: builder.query({
+    getTaskLabels: builder.query<any, void>({
       query: () => ({
         url: "/settings/tasks/labels",
         method: "GET",
@@ -71,7 +72,18 @@ const settingsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newLabel = result.data || result;
+          if (newLabel) {
+            const { addLabelToCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+            addLabelToCache(dispatch, "task", newLabel);
+          }
+        } catch (err) {
+          console.error("createTaskLabel cache update failed", err);
+        }
+      },
     }),
 
     updateTaskLabel: builder.mutation({
@@ -80,7 +92,18 @@ const settingsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedLabel = result.data || result;
+          if (updatedLabel) {
+            const { updateLabelInCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+            updateLabelInCache(dispatch, "task", updatedLabel);
+          }
+        } catch (err) {
+          console.error("updateTaskLabel cache update failed", err);
+        }
+      },
     }),
 
     deleteTaskLabel: builder.mutation({
@@ -88,7 +111,15 @@ const settingsApi = baseApi.injectEndpoints({
         url: `/settings/tasks/labels/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeLabelFromCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+          removeLabelFromCache(dispatch, "task", id);
+        } catch (err) {
+          console.error("deleteTaskLabel cache update failed", err);
+        }
+      },
     }),
 
     // Project Update Types
@@ -127,7 +158,7 @@ const settingsApi = baseApi.injectEndpoints({
     }),
 
     // Project Labels
-    getProjectLabels: builder.query({
+    getProjectLabels: builder.query<any, void>({
       query: () => ({
         url: "/settings/projects/labels",
         method: "GET",
@@ -141,7 +172,18 @@ const settingsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newLabel = result.data || result;
+          if (newLabel) {
+            const { addLabelToCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+            addLabelToCache(dispatch, "project", newLabel);
+          }
+        } catch (err) {
+          console.error("createProjectLabel cache update failed", err);
+        }
+      },
     }),
 
     updateProjectLabel: builder.mutation({
@@ -150,7 +192,18 @@ const settingsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedLabel = result.data || result;
+          if (updatedLabel) {
+            const { updateLabelInCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+            updateLabelInCache(dispatch, "project", updatedLabel);
+          }
+        } catch (err) {
+          console.error("updateProjectLabel cache update failed", err);
+        }
+      },
     }),
 
     deleteProjectLabel: builder.mutation({
@@ -158,7 +211,15 @@ const settingsApi = baseApi.injectEndpoints({
         url: `/settings/projects/labels/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Settings"],
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeLabelFromCache } = await import("../utils/RtkQuerySettingsCacheUpdate");
+          removeLabelFromCache(dispatch, "project", id);
+        } catch (err) {
+          console.error("deleteProjectLabel cache update failed", err);
+        }
+      },
     }),
 
     // Project Statuses

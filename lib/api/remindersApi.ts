@@ -29,7 +29,14 @@ export const remindersApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Reminder"],
+      transformResponse: (response: any) => response.data || response,
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: reminder } = await queryFulfilled;
+          const { addReminderToCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          addReminderToCache(dispatch, getState() as any, reminder);
+        } catch {}
+      },
     }),
 
     updateReminder: builder.mutation<IReminder, { id: string; data: IReminderRequest }>({
@@ -38,7 +45,14 @@ export const remindersApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: (result, error, { id }) => ["Reminder", { type: "Reminder" as const, id }],
+      transformResponse: (response: any) => response.data || response,
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: reminder } = await queryFulfilled;
+          const { updateReminderInCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          updateReminderInCache(dispatch, getState() as any, id, reminder);
+        } catch {}
+      },
     }),
 
     deleteReminder: builder.mutation<{ success: boolean }, string>({
@@ -46,7 +60,13 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Reminder"],
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeReminderFromCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          removeReminderFromCache(dispatch, getState() as any, id);
+        } catch {}
+      },
     }),
 
     cancelReminder: builder.mutation<IReminder, string>({
@@ -54,10 +74,14 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}/cancel`,
         method: "POST",
       }),
-      invalidatesTags: (result) => [
-        "Reminder",
-        { type: "Conversation" as const, id: result?.conversationId },
-      ],
+      transformResponse: (response: any) => response.data || response,
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: reminder } = await queryFulfilled;
+          const { moveReminderInCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          moveReminderInCache(dispatch, getState() as any, undefined, 'canceled', reminder);
+        } catch {}
+      },
     }),
 
     completeReminder: builder.mutation<IReminder, { id: string; data?: { note?: string } }>({
@@ -66,11 +90,14 @@ export const remindersApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: (result) => [
-        "Reminder",
-        { type: "Reminder" as const, id: result?.id },
-        { type: "Conversation" as const, id: result?.conversationId },
-      ],
+      transformResponse: (response: any) => response.data || response,
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: reminder } = await queryFulfilled;
+          const { moveReminderInCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          moveReminderInCache(dispatch, getState() as any, undefined, 'completed', reminder);
+        } catch {}
+      },
     }),
 
     skipReminder: builder.mutation<IReminder, string>({
@@ -78,11 +105,14 @@ export const remindersApi = baseApi.injectEndpoints({
         url: `/reminders/${id}/skip`,
         method: "POST",
       }),
-      invalidatesTags: (result) => [
-        "Reminder",
-        { type: "Reminder" as const, id: result?.id },
-        { type: "Conversation" as const, id: result?.conversationId },
-      ],
+      transformResponse: (response: any) => response.data || response,
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: reminder } = await queryFulfilled;
+          const { moveReminderInCache } = await import("../utils/RtkQueryReminderCacheUpdate");
+          moveReminderInCache(dispatch, getState() as any, undefined, 'skipped', reminder);
+        } catch {}
+      },
     }),
   }),
 });

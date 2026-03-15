@@ -48,6 +48,7 @@ const MobileSidebar = ({
 }: MobileSidebarProps) => {
     const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
     const truncateName = (name: string, limit: number = 18) => {
+        if (!name) return "Undefined Project";
         return name.length > limit ? name.substring(0, limit) + "..." : name;
     };
     useEffect(() => {
@@ -257,7 +258,7 @@ const MobileSidebar = ({
                                                         )}
                                                     </div>
                                                     <span className="text-base truncate flex-1">
-                                                        {truncateName(project?.name)}
+                                                        {truncateName(project?.name || "")}
                                                     </span>
                                                 <div 
                                                     className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-blue-600 transition-colors z-10"

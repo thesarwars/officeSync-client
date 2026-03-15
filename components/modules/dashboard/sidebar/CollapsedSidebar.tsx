@@ -157,7 +157,7 @@ const CollapsedSidebar = ({
                 return (
                   <Link key={project.id} href={projectPath}>
                     <div
-                      title={project.name}
+                      title={project?.name || "Undefined Project"}
                       className={`w-12 h-12 p-2 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
                         pathname === projectPath
                           ? "bg-blue-600 text-white"

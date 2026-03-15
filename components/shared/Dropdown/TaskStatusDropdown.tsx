@@ -113,7 +113,7 @@ const TaskStatusDropdown = ({
         }
     }, [isOpen, handleClickOutside]);
 
-    const { data: statusesData, isLoading, error } = useGetTaskStatusesQuery({});
+    const { data: statusesData, isLoading, error } = useGetTaskStatusesQuery(undefined, { skip: !isOpen });
     const statuses = statusesData?.data || [];
 
     // Memoize handleSelect to prevent recreating on every render

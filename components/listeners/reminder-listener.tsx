@@ -5,8 +5,9 @@ import { useSocketContext } from '@/providers/socket-provider';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
-import { remindersApi } from '@/lib/api/remindersApi';
-import { ReminderEvent } from '@/types/socket-types';
+import { store } from '@/lib/store';
+import { moveReminderInCache } from '@/lib/utils/RtkQueryReminderCacheUpdate';
+import type { ReminderEvent } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
 
 export function ReminderListener() {
@@ -107,8 +108,10 @@ export function ReminderListener() {
         position: 'top-center',
       });
 
-      // Invalidate reminders cache
-      dispatch(remindersApi.util.invalidateTags(['Reminder']));
+      // SMART MANUAL CACHE UPDATE: Auto-move triggered reminders to "completed"
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const updatedReminder = { ...reminder, status: 'completed' } as any;
+      moveReminderInCache(dispatch, store.getState(), 'scheduled', 'completed', updatedReminder);
     });
 
     return () => {

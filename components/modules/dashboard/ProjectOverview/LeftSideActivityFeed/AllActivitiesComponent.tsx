@@ -13,9 +13,17 @@ import {
 import { useGetAllTasksQuery, useDeleteTaskMutation } from "@/lib/api/tasksApi";
 import { useGetProjectUpdateTypesQuery } from "@/lib/api/settingsApi";
 import { useUploadFileMutation, useLazyDownloadFileQuery, useDeleteFileMutation } from "@/lib/api/fileApi";
-import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
+import dynamic from "next/dynamic";
+// import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import AddNoteModal from "../../commonComponent/AddNoteModal/AddNoteModal";
+
+const CreateNewTaskModalWithFewFields = dynamic(
+  () => import("@/components/shared/TaskModal/CreateNewTaskModalWithFewFields"),
+  {
+    ssr: false,
+  }
+);
 
 // Child Components
 import NoNewTasksCard, { Task } from "./components/NoNewTasksCard";
@@ -415,11 +423,13 @@ const AllActivitiesContent = ({ projectId }: ContentProps) => {
         setShowStatusDropdown={setShowStatusDropdown}
       />
 
-      <CreateNewTaskModalWithFewFields
-        isOpen={isTaskModalOpen}
-        onClose={handleCloseTask}
-        projectId={projectId}
-      />
+      {isTaskModalOpen && (
+        <CreateNewTaskModalWithFewFields
+          isOpen={isTaskModalOpen}
+          onClose={handleCloseTask}
+          projectId={projectId}
+        />
+      )}
 
       <AddNoteModal
         isOpen={noteConfig.isOpen}

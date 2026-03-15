@@ -1,11 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useEffect, useRef } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { toast } from 'sonner';
 import { useDispatch } from 'react-redux';
-import { notificationApi } from '@/lib/api/notificationApi';
-import { bumpNotificationVersion } from '@/lib/slice/notificationVersionSlice';
+import { store } from '@/lib/store';
+import { addNotificationToCache, updateNotificationInCache, markAllNotificationsReadInCache, updateUnreadCountInCache } from '@/lib/utils/RtkQueryNotificationCacheUpdate';
 import type { Notification } from '@/types/socket-types';
 import { playNotificationSound } from '@/lib/utils/soundUtils';
 import { NotificationPermissionModal } from '../modules/dashboard/notifications/NotificationPermissionModal';
@@ -72,27 +73,21 @@ export function NotificationListener() {
         }
       }
 
-      // SMART INVALIDATION: Refresh relevant data based on notification list
-      // (Global UI alerts like toasts/sounds are handled above)
-
-      // Always invalidate notification list AND bump version so
-      // NotificationPageComponent resets to page=1 to show the new notification.
-      dispatch(bumpNotificationVersion());
-      dispatch(notificationApi.util.invalidateTags(['Notification']));
+      // SMART MANUAL CACHE UPDATE: Instead of broad invalidation
+      addNotificationToCache(dispatch, store.getState(), notification as any);
     });
 
     // Listen for notification marked as read
-    socket.on('notification:read', () => {
-      
-      // Invalidate notification cache
-      dispatch(notificationApi.util.invalidateTags(['Notification']));
+    socket.on('notification:read', (data: { id: string | number }) => {
+      if (data?.id) {
+          updateNotificationInCache(dispatch, store.getState(), data.id, { readAt: new Date().toISOString() });
+          updateUnreadCountInCache(dispatch, store.getState(), 'decrement');
+      }
     });
 
     // Listen for all notifications marked as read
     socket.on('notification:all-read', () => {
-      
-      // Invalidate notification cache
-      dispatch(notificationApi.util.invalidateTags(['Notification']));
+      markAllNotificationsReadInCache(dispatch, store.getState());
     });
 
     // Cleanup

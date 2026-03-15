@@ -39,7 +39,7 @@ const TeamComponent = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const { data: teamsData, isLoading, isError, refetch } = useGetTeamsQuery({});
+  const { data: teamsData, isLoading, isError, refetch } = useGetTeamsQuery(undefined);
   const [deleteTeam, { isLoading: isDeleting }] = useDeleteTeamMutation();
 
   const teams = useMemo(() => (teamsData?.data as Team[]) || [], [teamsData]);

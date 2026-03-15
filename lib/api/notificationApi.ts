@@ -47,32 +47,56 @@ export const notificationApi = baseApi.injectEndpoints({
         url: `/notifications/${id}/read`,
         method: "POST",
       }),
-      invalidatesTags: ["Notification"],
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { updateNotificationInCache, updateUnreadCountInCache } = await import("../utils/RtkQueryNotificationCacheUpdate");
+          updateNotificationInCache(dispatch, getState() as any, id, { readAt: new Date().toISOString() });
+          updateUnreadCountInCache(dispatch, getState() as any, 'decrement');
+          await queryFulfilled;
+        } catch {}
+      },
     }),
-
     markMultipleNotificationsAsRead: builder.mutation<void, { ids: (string | number)[] }>({
       query: (data) => ({
         url: "/notifications/mark-read",
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Notification"],
+      async onQueryStarted({ ids }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { updateNotificationInCache, updateUnreadCountInCache } = await import("../utils/RtkQueryNotificationCacheUpdate");
+          ids.forEach(id => {
+            updateNotificationInCache(dispatch, getState() as any, id, { readAt: new Date().toISOString() });
+          });
+          updateUnreadCountInCache(dispatch, getState() as any, (prev: any) => Math.max(0, (prev?.count || 0) - ids.length));
+          await queryFulfilled;
+        } catch {}
+      },
     }),
-
     markAllAsRead: builder.mutation<void, void>({
       query: () => ({
         url: "/notifications/mark-read-all",
         method: "POST",
       }),
-      invalidatesTags: ["Notification"],
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { markAllNotificationsReadInCache } = await import("../utils/RtkQueryNotificationCacheUpdate");
+          markAllNotificationsReadInCache(dispatch, getState() as any);
+          await queryFulfilled;
+        } catch {}
+      },
     }),
-
     deleteNotification: builder.mutation<void, string | number>({
       query: (id) => ({
         url: `/notifications/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Notification"],
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(notificationApi.util.invalidateTags(["Notification"]));
+        } catch {}
+      },
     }),
   }),
 });

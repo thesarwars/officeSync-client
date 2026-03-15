@@ -5,7 +5,7 @@ import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import useDebounce from "@/hooks/useDebounce";
 import { useOptimisticHandover } from "@/hooks/useOptimisticHandover";
-import { useGetTaskStatusesQuery, useGetTaskLabelsQuery, useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
+import { useGetTaskStatusesQuery, useGetTaskLabelsQuery, useGetProjectStatusesQuery, useGetProjectLabelsQuery } from "@/lib/api/settingsApi";
 import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
@@ -16,21 +16,25 @@ interface UseDetailsStateOptions<T> {
   updateMutation: any;
   entityType: "project" | "task";
   onSuccess?: () => void;
+  skipMetadata?: boolean;
 }
 
 export function useDetailsState<T extends Record<string, any>>({
   entity,
   updateMutation,
   entityType,
-  onSuccess
+  onSuccess,
+  skipMetadata = false,
 }: UseDetailsStateOptions<T>) {
   // Metadata fetch
-  const { data: projectStatuses } = useGetProjectStatusesQuery(undefined, { skip: entityType !== "project" });
-  const { data: taskStatuses } = useGetTaskStatusesQuery(undefined, { skip: entityType !== "task" });
-  const { data: teamsData } = useGetTeamsQuery(undefined);
-  const { data: membersData } = useGetMembersQuery(undefined);
-   const { data: labelsData } = useGetTaskLabelsQuery(undefined, { skip: entityType !== "task" });
-  // const { triggerRefresh: triggerTaskRefresh } = useTaskActions();
+  const { data: projectStatuses } = useGetProjectStatusesQuery(undefined, { skip: skipMetadata || entityType !== "project" });
+  const { data: taskStatuses } = useGetTaskStatusesQuery(undefined, { skip: skipMetadata || entityType !== "task" });
+  const { data: teamsData } = useGetTeamsQuery(undefined, { skip: skipMetadata });
+  const { data: membersData } = useGetMembersQuery(undefined, { skip: skipMetadata });
+  const { data: taskLabelsData } = useGetTaskLabelsQuery(undefined, { skip: skipMetadata || entityType !== "task" });
+  const { data: projectLabelsData } = useGetProjectLabelsQuery(undefined, { skip: skipMetadata || entityType !== "project" });
+  
+  const labelsData = entityType === "task" ? taskLabelsData : projectLabelsData;
   // const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
   // console.log("projectStatuses from useDetailsState", projectStatuses);
   // console.log("taskStatuses from useDetailsState", taskStatuses);
@@ -49,7 +53,7 @@ export function useDetailsState<T extends Record<string, any>>({
     search: debouncedProjectSearch,
     page: projectPage,
     limit: 20
-  }, { skip: entityType !== "task" });
+  }, { skip: skipMetadata || entityType !== "task" });
 
   const [accumulatedProjects, setAccumulatedProjects] = useState<any[]>([]);
   const [hasMoreProjects, setHasMoreProjects] = useState(true);
@@ -143,9 +147,10 @@ export function useDetailsState<T extends Record<string, any>>({
     
     if (entityType === "task") {
       if (enriched.project) enriched.project = resolve(enriched.project, projectMap);
-      if (Array.isArray(enriched.activeLabels)) {
-        enriched.activeLabels = enriched.activeLabels.map((l: any) => resolve(l, labelMap));
-      }
+    }
+
+    if (Array.isArray(enriched.activeLabels)) {
+      enriched.activeLabels = enriched.activeLabels.map((l: any) => resolve(l, labelMap));
     }
 
     if (Array.isArray(enriched.assignees)) {
@@ -223,6 +228,7 @@ export function useDetailsState<T extends Record<string, any>>({
       // console.log("apiField", apiField);
       // console.log("apiValue", apiValue);
       const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
+      // console.log("res", res);
       if (!res.success) {
         toast.error(res.message || "Update failed");
         clearOptimistic();

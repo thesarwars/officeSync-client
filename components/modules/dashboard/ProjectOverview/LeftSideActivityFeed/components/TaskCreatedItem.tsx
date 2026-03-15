@@ -4,9 +4,9 @@ import React, { useState, useRef, memo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import moment from "moment";
-import { BsThreeDotsVertical, BsCheck2, BsX, BsChevronDown } from "react-icons/bs";
+import { BsCheck2, BsX, BsChevronDown } from "react-icons/bs";
 import { FiEdit } from "react-icons/fi";
-import { AiOutlineDelete, AiOutlineEye } from "react-icons/ai";
+import { AiOutlineEye } from "react-icons/ai";
 import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 import { useUpdateTaskMutation } from "@/lib/api/tasksApi";
 import PriorityDropdown from "@/components/shared/Dropdown/PriorityDropdown";
@@ -14,35 +14,30 @@ import TaskStatusDropdown from "@/components/shared/Dropdown/TaskStatusDropdown"
 // import MembersDropdown from "@/components/shared/Dropdown/MembersDropdown";
 import { useDetailsState } from "@/hooks/useDetailsState";
 import { TaskCreatedItemProps } from "@/types/Timeline/TimelineType";
-import TimelineActionDropdown from "./TimelineActionDropdown";
+// import TimelineActionDropdown from "./TimelineActionDropdown";
 import { useRole } from "@/hooks/useRole";
 
 const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   task,
-  id,
-  onDelete,
-  isDropdownOpen,
-  setActiveDropdown,
+  // id,
+  // onDelete,
+  // isDropdownOpen,
+  // setActiveDropdown,
 }) => {
   const { user, isAdminOrOwner, isMember } = useRole();
   const canManage = isAdminOrOwner || (isMember && user?.id === task?.creator?.id);
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  // const buttonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
-  const actions = [
-    {
-      label: "View Details",
-      icon: <AiOutlineEye className="w-4 h-4" />,
-      onClick: () => router.push(`/task/${task?.id}`),
-    },
-    ...(canManage ? [{
-      label: "Delete Task",
-      icon: <AiOutlineDelete className="w-4 h-4" />,
-      onClick: () => onDelete(task?.id),
-      variant: "danger" as const,
-    }] : []),
-  ];
+  // const actions = [
+  //   ...(canManage ? [{
+  //     label: "Delete Task",
+  //     icon: <AiOutlineDelete className="w-4 h-4" />,
+  //     onClick: () => onDelete(task?.id),
+  //     variant: "danger" as const,
+  //   }] : []),
+  // ];
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(task?.name);
@@ -67,7 +62,8 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
   } = useDetailsState<any>({
     entity: task,
     updateMutation: updateTask,
-    entityType: "task"
+    entityType: "task",
+    skipMetadata: true
   });
 
 
@@ -84,12 +80,12 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
     <div className="border border-gray-200 bg-white rounded-lg sm:p-5 p-3">
       <div className="flex justify-between items-start mb-4">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+          {/* <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
               {task?.taskIdentifier}
             </span>
             <span className="text-xs text-gray-400">Task Created</span>
-          </div>
+          </div> */}
           
           {isEditingName ? (
             <div className="flex items-center gap-2">
@@ -131,21 +127,33 @@ const TaskCreatedItem = memo<TaskCreatedItemProps>(({
           )}
         </div>
 
-        <div className="relative">
+        <div className="flex items-center gap-1">
           <button
-            ref={buttonRef}
-            onClick={() => setActiveDropdown(isDropdownOpen ? null : id)}
-            className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
+            onClick={() => router.push(`/task/${task?.id}`)}
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors border border-transparent hover:border-blue-100"
           >
-            <BsThreeDotsVertical className="text-sm" />
+            <AiOutlineEye className="w-3.5 h-3.5" />
+            <span>View Details</span>
           </button>
 
-          <TimelineActionDropdown
-            isOpen={isDropdownOpen}
-            onClose={() => setActiveDropdown(null)}
-            actions={actions}
-            buttonRef={buttonRef}
-          />
+          {/* {canManage && (
+            <div className="relative">
+              <button
+                ref={buttonRef}
+                onClick={() => setActiveDropdown(isDropdownOpen ? null : id)}
+                className="p-1 hover:bg-gray-100 rounded transition-colors text-gray-500"
+              >
+                <BsThreeDotsVertical className="text-sm" />
+              </button>
+
+              <TimelineActionDropdown
+                isOpen={isDropdownOpen}
+                onClose={() => setActiveDropdown(null)}
+                actions={actions}
+                buttonRef={buttonRef}
+              />
+            </div>
+          )} */}
         </div>
       </div>
 

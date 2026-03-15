@@ -47,13 +47,13 @@ const CreateSubtaskForm = ({
     },
   });
 
-  const { data: statusesData } = useGetTaskStatusesQuery({});
+  const { data: statusesData } = useGetTaskStatusesQuery(undefined);
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
 
-  const { data: membersData } = useGetMembersQuery({});
+  const { data: membersData } = useGetMembersQuery(undefined);
   const members = useMemo(() => membersData?.data || [], [membersData]);
 
-  const { data: labelsData } = useGetTaskLabelsQuery({});
+  const { data: labelsData } = useGetTaskLabelsQuery(undefined);
   const labels = useMemo(() => labelsData?.data || [], [labelsData]);
 
   // Consolidate watch calls to reduce hook overhead

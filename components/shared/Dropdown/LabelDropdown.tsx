@@ -3,7 +3,7 @@ import React, { useRef, useEffect, useLayoutEffect, useCallback, useMemo, useSta
 import { createPortal } from "react-dom";
 import { IoCheckmark } from "react-icons/io5";
 import { Loader2 } from "lucide-react";
-import { useGetTaskLabelsQuery } from "@/lib/api/settingsApi";
+import { useGetTaskLabelsQuery, useGetProjectLabelsQuery } from "@/lib/api/settingsApi";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 interface Label {
@@ -20,6 +20,7 @@ interface LabelDropdownProps {
     onSelectLabels: (labelIds: string[]) => void;
     buttonRef?: React.RefObject<HTMLButtonElement | null>;
     isPending?: boolean; // Loading state during API call
+    type?: "task" | "project";
 }
 
 // Convert hex color to rgba with reduced opacity
@@ -44,6 +45,7 @@ const LabelDropdown = ({
     onSelectLabels,
     buttonRef,
     isPending = false,
+    type = "task",
 }: LabelDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
@@ -57,8 +59,14 @@ const LabelDropdown = ({
         }
     }
 
-    // Fetch labels from API
-    const { data: labelsData, isLoading, error } = useGetTaskLabelsQuery(undefined);
+    // Fetch labels from API based on type
+    const taskLabelsQuery = useGetTaskLabelsQuery(undefined, { skip: !isOpen || type !== "task" });
+    const projectLabelsQuery = useGetProjectLabelsQuery(undefined, { skip: !isOpen || type !== "project" });
+    
+    const labelsData = type === "task" ? taskLabelsQuery.data : projectLabelsQuery.data;
+    const isLoading = type === "task" ? taskLabelsQuery.isLoading : projectLabelsQuery.isLoading;
+    const error = type === "task" ? taskLabelsQuery.error : projectLabelsQuery.error;
+    
     const labels = labelsData?.data || [];
     // console.log("labelsData from label dropdown", labelsData);
 

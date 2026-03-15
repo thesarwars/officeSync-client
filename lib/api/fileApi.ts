@@ -10,7 +10,38 @@ const fileApi = baseApi.injectEndpoints({
         data: formData,
         contentType: "multipart/form-data",
       }),
-   invalidatesTags: ["ProjectFiles", "TaskFiles"],
+      async onQueryStarted(formData, { dispatch, queryFulfilled, getState }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newFile = result.data || result;
+          
+          if (newFile) {
+            const projectId = formData.get("projectId") as string;
+            const taskId = formData.get("taskId") as string;
+            const projectUpdateId = formData.get("projectUpdateId") as string;
+
+            // 1. Update Project Files Cache
+            if (projectId) {
+              const { addFileToProjectFilesCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+              addFileToProjectFilesCache(dispatch, projectId, newFile);
+            }
+
+            // 2. Update Task Files Cache
+            if (taskId) {
+              const { addFileToTaskFilesCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+              addFileToTaskFilesCache(dispatch, taskId, newFile);
+            }
+
+            // 3. Update Project Update Cache (if applicable)
+            if (projectId && projectUpdateId) {
+              const { addFileToProjectUpdateInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+              addFileToProjectUpdateInCache(dispatch, getState() as any, projectId, projectUpdateId, newFile);
+            }
+          }
+        } catch (error) {
+          console.error("File upload cache sync failed:", error);
+        }
+      },
     }),
 
     listFiles: builder.query({
@@ -56,6 +87,24 @@ const fileApi = baseApi.injectEndpoints({
         url: `/files/${id}`,
         method: "DELETE",
       }),
+      async onQueryStarted(id, { dispatch, queryFulfilled, getState }) {
+        try {
+          await queryFulfilled;
+          const fileId = id.toString();
+          const state = getState() as any;
+
+          // 1. Remove from Project Files Cache
+          const { removeFileFromProjectFilesCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+          removeFileFromProjectFilesCache(dispatch, state, fileId);
+
+          // 2. Remove from Task Files Cache
+          const { removeFileFromTaskFilesCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          removeFileFromTaskFilesCache(dispatch, state, fileId);
+          
+        } catch (error) {
+          console.error("File deletion cache sync failed:", error);
+        }
+      },
     }),
 
     downloadFile: builder.query({

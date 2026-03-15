@@ -78,9 +78,9 @@ const RemainderList = ({
 
     return (
         <div className="space-y-0">
-            {displayedReminders?.map((reminder) => (
+            {displayedReminders?.map((reminder, idx) => (
                 <div
-                    key={reminder?.id}
+                    key={reminder?.id || `rem-${idx}`}
                     className="flex items-center gap-3 p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
                 >
                     {/* Custom Circular Checkbox (Toggleable) */}

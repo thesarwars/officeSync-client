@@ -9,7 +9,7 @@ interface DesktopTeamModalProps {
   team?: any;
 }
 
-const DesktopTeamModal: React.FC<DesktopTeamModalProps> = ({ onClose, team }) => {
+const DesktopTeamModal = ({ onClose, team }: DesktopTeamModalProps) => {
   return (
     <div className="relative w-full max-w-[624px] bg-white rounded-2xl border border-gray-200 p-14 shadow-[0px_4px_250px_0px_rgba(0,0,0,0.1)] max-h-[90vh] overflow-y-auto">
       <button

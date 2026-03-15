@@ -11,12 +11,12 @@ interface NotificationModalProps {
     onClose: () => void;
 }
 
-const NotificationModal: React.FC<NotificationModalProps> = ({
+const NotificationModal= ({
     isOpen,
     onClose,
-}) => {
+}:NotificationModalProps) => {
     const { data, isLoading, isError } = useGetNotificationsQuery(
-        { limit: 5, page: 1 }
+        { limit: 10, page: 1 }
     );
 
     if (!isOpen) return null;
@@ -46,7 +46,7 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
                 {/* Notification List Content */}
                 <div className="flex-1 overflow-y-auto min-h-[100px]">
                     <NotificationList 
-                        notifications={data?.items || []} 
+                        notifications={data?.items?.slice(0, 5) || []} 
                         isLoading={isLoading}
                         isError={isError}
                         hasMore={false}

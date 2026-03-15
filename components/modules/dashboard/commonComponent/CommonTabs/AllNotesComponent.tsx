@@ -15,7 +15,6 @@ import AddNoteModal from "../AddNoteModal/AddNoteModal";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 import { useRole } from "@/hooks/useRole";
 import NoteListCard from "./NoteListCard";
-import { useRefreshSignalExternal } from "../../allTasks/TaskDataContext";
 
 interface Note {
   id: string;
@@ -58,23 +57,14 @@ const AllNotesComponent = ({
     data: projectNotes,
     isLoading: isProjectNotesLoading,
     error: projectNotesError,
-    refetch: refetchProjectNotes,
   } = useGetProjectNotesQuery(entityId, { skip: entityType !== "project" });
  
   const {
     data: taskNotes,
     isLoading: isTaskNotesLoading,
     error: taskNotesError,
-    refetch: refetchTaskNotes,
   } = useGetTaskNotesQuery(entityId, { skip: entityType !== "task" });
 
-  const refreshSignal = useRefreshSignalExternal();
-  React.useEffect(() => {
-    if (refreshSignal > 0) {
-      if (entityType === "project") refetchProjectNotes();
-      else refetchTaskNotes();
-    }
-  }, [refreshSignal, entityType, refetchProjectNotes, refetchTaskNotes]);
 
   // Mutations
   const [deleteProjectNote, { isLoading: isDeletingProjectNote }] =
@@ -93,26 +83,23 @@ const AllNotesComponent = ({
     if (!selectedNote) return;
 
     try {
-      let res;
       if (entityType === "project") {
-        res = await deleteProjectNote({
+        await deleteProjectNote({
           id: entityId,
           noteId: selectedNote.id,
         }).unwrap();
+      
       } else {
-        res = await deleteTaskNote({
+        await deleteTaskNote({
           id: entityId,
           noteId: selectedNote.id,
         }).unwrap();
       }
 
-      if (res.success) {
-        toast.success("Note deleted successfully");
-        setIsDeleteModalOpen(false);
-        setSelectedNote(null);
-      } else {
-        toast.error(res.message || "Failed to delete note");
-      }
+      // Since we use .unwrap(), if it succeeds (even with 204), we can treat it as success
+      toast.success("Note deleted successfully");
+      setIsDeleteModalOpen(false);
+      setSelectedNote(null);
     } catch (err: unknown) {
       console.error("Failed to delete note", err);
       toast.error("An error occurred while deleting the note");

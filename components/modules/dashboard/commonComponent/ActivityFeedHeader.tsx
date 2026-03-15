@@ -117,7 +117,7 @@ const ActivityFeedHeader: React.FC<ActivityHeaderProps> = ({
     );
   }
 
-  if (systemLabels.length === 0) {
+  if (systemLabels?.length === 0) {
     return (
       <div className="flex items-center gap-4 mb-4 flex-wrap">
         <h2 className="text-xl font-semibold">{title}</h2>

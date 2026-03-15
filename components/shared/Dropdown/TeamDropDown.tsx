@@ -51,7 +51,7 @@ const TeamDropDown = ({
         }
     }
 
-    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery({});
+    const { data: teamsData, isLoading: isTeamsLoading } = useGetTeamsQuery(undefined);
 
     // Calculate position when measuring
     const updatePosition = useCallback(() => {

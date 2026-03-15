@@ -41,7 +41,9 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: (result, error, id) => [
+    { type: "SingleProject", id }
+  ],
     }),
 
     updateProject: builder.mutation({
@@ -96,7 +98,7 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["ProjectLinkedEmail"],
     }),
 
     getLinkedEmails: builder.query({
@@ -105,7 +107,7 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["ProjectLinkedEmail"],
     }),
 
     unlinkEmailFromProject: builder.mutation({
@@ -113,7 +115,7 @@ export const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/emails/${conversationId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["ProjectLinkedEmail"],
     }),
 
     // Project Notes
@@ -123,7 +125,7 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["ProjectNotes"],
     }),
 
     createProjectNote: builder.mutation({
@@ -132,7 +134,49 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newNote = result.data || result;
+          if (newNote) {
+            const { 
+              addProjectNoteToCache, 
+              addTimelineEventToCache, 
+              addActivityLogToCache 
+            } = await import("../utils/RtkQueryProjectCacheUpdate");
+            
+            const projectIdStr = id.toString();
+            const state = getState() as RootState;
+
+            addProjectNoteToCache(dispatch, projectIdStr, newNote);
+            
+            // Update Timeline
+            addTimelineEventToCache(dispatch, state, projectIdStr, {
+              id: `note-${newNote.id}`,
+              eventType: "project.note",
+              timestamp: newNote.createdAt,
+              note: newNote
+            });
+
+            // Update Activity Log
+            addActivityLogToCache(dispatch, state, projectIdStr, {
+              id: `note-activity-${newNote.id}`,
+              action: "note_added",
+              entityType: "project",
+              entityId: projectIdStr,
+              payload: {
+                preview: newNote.body,
+                noteId: newNote.id
+              },
+              actor: newNote.author || newNote.createdBy,
+              createdAt: newNote.createdAt,
+              note: newNote
+            });
+          }
+        } catch (err) {
+          console.error("createProjectNote cache update failed", err);
+        }
+      },
     }),
 
     updateProjectNote: builder.mutation({
@@ -141,7 +185,31 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedNote = result.data || result;
+          if (updatedNote) {
+            const { 
+              updateProjectNoteInCache, 
+              updateTimelineEventInCache 
+            } = await import("../utils/RtkQueryProjectCacheUpdate");
+            
+            const projectIdStr = id.toString();
+            const state = getState() as RootState;
+
+            updateProjectNoteInCache(dispatch, projectIdStr, updatedNote);
+            
+            // Update Timeline
+            updateTimelineEventInCache(dispatch, state, projectIdStr, `note-${updatedNote.id}`, {
+              note: updatedNote
+            });
+          }
+        } catch (err) {
+          console.error("updateProjectNote cache update failed", err);
+        }
+      },
     }),
 
     deleteProjectNote: builder.mutation({
@@ -149,7 +217,22 @@ export const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/notes/${noteId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
+      async onQueryStarted({ id, noteId }, { dispatch, getState, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeProjectNoteFromCache, removeTimelineEventFromCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+          const projectIdStr = id.toString();
+          const state = getState() as RootState;
+
+          removeProjectNoteFromCache(dispatch, projectIdStr, noteId.toString());
+          
+          // Remove from Timeline
+          removeTimelineEventFromCache(dispatch, state, projectIdStr, `note-${noteId}`);
+        } catch (err) {
+          console.error("deleteProjectNote cache update failed", err);
+        }
+      },
     }),
 
     // Project Files
@@ -159,24 +242,24 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["ProjectFiles"],
     }),
 
-    uploadProjectFile: builder.mutation({
-      query: ({ id, data }: { id: string | number; data: any }) => ({
-        url: `/projects/${id}/files`,
-        method: "POST",
-        data,
-      }),
-      invalidatesTags: ["Project"],
-    }),
+    // uploadProjectFile: builder.mutation({
+    //   query: ({ id, data }: { id: string | number; data: any }) => ({
+    //     url: `/projects/${id}/files`,
+    //     method: "POST",
+    //     data,
+    //   }),
+    //   invalidatesTags: ["Project"],
+    // }),
 
     deleteProjectFile: builder.mutation({
       query: ({ id, fileId }: { id: string | number; fileId: string | number }) => ({
         url: `/projects/${id}/files/${fileId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["ProjectFiles"],
     }),
 
     // Project Updates
@@ -195,7 +278,49 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const newUpdate = result.data || result;
+          if (newUpdate) {
+            const { 
+              addProjectUpdateToCache, 
+              addTimelineEventToCache, 
+              addActivityLogToCache 
+            } = await import("../utils/RtkQueryProjectCacheUpdate");
+            
+            const projectIdStr = id.toString();
+            const state = getState() as RootState;
+
+            addProjectUpdateToCache(dispatch, projectIdStr, newUpdate);
+            
+            // Update Timeline
+            addTimelineEventToCache(dispatch, state, projectIdStr, {
+              id: `update-${newUpdate.id}`,
+              eventType: "project.update",
+              timestamp: newUpdate.createdAt,
+              update: newUpdate
+            });
+
+            // Update Activity Log
+            addActivityLogToCache(dispatch, state, projectIdStr, {
+              id: `update-activity-${newUpdate.id}`,
+              action: "update_posted",
+              entityType: "project",
+              entityId: projectIdStr,
+              payload: {
+                preview: newUpdate.body,
+                updateId: newUpdate.id
+              },
+              actor: newUpdate.author || newUpdate.createdBy,
+              createdAt: newUpdate.createdAt,
+              update: newUpdate
+            });
+          }
+        } catch (err) {
+          console.error("createProjectUpdate cache update failed", err);
+        }
+      },
     }),
 
     updateProjectUpdate: builder.mutation({
@@ -204,7 +329,31 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedUpdate = result.data || result;
+          if (updatedUpdate) {
+            const { 
+              updateProjectUpdateToCache, 
+              updateTimelineEventInCache 
+            } = await import("../utils/RtkQueryProjectCacheUpdate");
+            
+            const projectIdStr = id.toString();
+            const state = getState() as RootState;
+
+            updateProjectUpdateToCache(dispatch, projectIdStr, updatedUpdate);
+
+            // Update Timeline
+            updateTimelineEventInCache(dispatch, state, projectIdStr, `update-${updatedUpdate.id}`, {
+              update: updatedUpdate
+            });
+          }
+        } catch (err) {
+          console.error("updateProjectUpdate cache update failed", err);
+        }
+      },
     }),
 
     deleteProjectUpdate: builder.mutation({
@@ -212,7 +361,22 @@ export const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/updates/${updateId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project", "Timeline"],
+      invalidatesTags: ["ProjectActivityLog"],
+      async onQueryStarted({ id, updateId }, { dispatch, getState, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeProjectUpdateFromCache, removeTimelineEventFromCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+          const projectIdStr = id.toString();
+          const state = getState() as RootState;
+
+          removeProjectUpdateFromCache(dispatch, projectIdStr, updateId.toString());
+
+          // Remove from Timeline
+          removeTimelineEventFromCache(dispatch, state, projectIdStr, `update-${updateId}`);
+        } catch (err) {
+          console.error("deleteProjectUpdate cache update failed", err);
+        }
+      },
     }),
 
     // Gantt Chart
@@ -245,14 +409,14 @@ export const projectsApi = baseApi.injectEndpoints({
       providesTags: ["Project"],
     }),
 
-    createLabelEvent: builder.mutation({
-      query: ({ id, labelId, data }: { id: string | number; labelId: string | number; data: any }) => ({
-        url: `/projects/${id}/gantt/labels/${labelId}/events`,
-        method: "POST",
-        data,
-      }),
-      invalidatesTags: ["Project"],
-    }),
+    // createLabelEvent: builder.mutation({
+    //   query: ({ id, labelId, data }: { id: string | number; labelId: string | number; data: any }) => ({
+    //     url: `/projects/${id}/gantt/labels/${labelId}/events`,
+    //     method: "POST",
+    //     data,
+    //   }),
+    //   invalidatesTags: ["Project"],
+    // }),
 
     updateProjectLabelEvent: builder.mutation({
       query: ({ id, labelId, eventId, data }: { id: string|number; labelId: string|number; eventId: string|number; data: any }) => ({
@@ -279,7 +443,22 @@ export const projectsApi = baseApi.injectEndpoints({
         params: { page, limit },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Timeline", "Task"],
+      serializeQueryArgs: ({ endpointName, queryArgs }) => {
+        return `${endpointName}(${queryArgs.id})`;
+      },
+      merge: (currentCache, newItems, { arg }) => {
+        if (arg.page === 1) {
+          return newItems;
+        }
+        return {
+          ...newItems,
+          events: [...(currentCache.events || []), ...(newItems.events || [])]
+        };
+      },
+      forceRefetch: ({ currentArg, previousArg }) => {
+        return currentArg?.page !== previousArg?.page || currentArg?.id !== previousArg?.id;
+      },
+      providesTags: (result, error, { id }) => [{ type: "Timeline", id: typeof id === 'object' ? (id as any).id : id.toString() }],
     }),
 
     // Project Labels
@@ -289,7 +468,7 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
+      providesTags: ["ProjectActiveLabels"],
     }),
 
     toggleProjectLabel: builder.mutation({
@@ -297,10 +476,19 @@ export const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${projectId}/labels/${labelId}/toggle`,
         method: "POST",
       }),
-      invalidatesTags: ["Project"],
+      invalidatesTags: ["ProjectActivityLog"],
+      async onQueryStarted({ projectId, labelId }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { updateToggleProjectLabelInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+          updateToggleProjectLabelInCache(dispatch, projectId.toString(), labelId.toString());
+        } catch (err) {
+          console.error("toggleProjectLabel cache update failed", err);
+        }
+      },
     }),
 
-    getProjectActivities: builder.query({
+    getProjectActivitiesLogs: builder.query({
       query: ({
         id,
         page = 1,
@@ -309,7 +497,6 @@ export const projectsApi = baseApi.injectEndpoints({
         actorId,
         fromDate,
         toDate,
-      
       }: {
         id: string | number;
         page?: number;
@@ -318,14 +505,37 @@ export const projectsApi = baseApi.injectEndpoints({
         actorId?: string;
         fromDate?: string;
         toDate?: string;
-        
       }) => ({
         url: `/projects/${id}/activities`,
         method: "GET",
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Timeline"],
+      serializeQueryArgs: ({ endpointName, queryArgs }) => {
+        // Only include filters that should produce a different cache
+        const filters = [
+          queryArgs.actionTypes?.join(','),
+          queryArgs.actorId,
+          queryArgs.fromDate,
+          queryArgs.toDate
+        ].filter(Boolean).join('|');
+        return `${endpointName}(${queryArgs.id}${filters ? `-${filters}` : ''})`;
+      },
+      merge: (currentCache, newItems, { arg }) => {
+        if (arg.page === 1) {
+          return newItems;
+        }
+        return {
+          ...newItems,
+          data: [...(currentCache.data || []), ...(newItems.data || [])]
+        };
+      },
+      forceRefetch: ({ currentArg, previousArg }) => {
+        return currentArg?.page !== previousArg?.page || currentArg?.id !== previousArg?.id;
+      },
+      providesTags: (result, error, { id }) => [
+        { type: "ProjectActivityLog", id: typeof id === 'object' ? (id as any).id : id.toString() }
+      ],
     }),
 
   }),
@@ -346,7 +556,7 @@ export const {
   useUpdateProjectNoteMutation,
   useDeleteProjectNoteMutation,
   useGetProjectFilesQuery,
-  useUploadProjectFileMutation,
+  // useUploadProjectFileMutation,
   useDeleteProjectFileMutation,
   useGetProjectUpdatesQuery,
   useCreateProjectUpdateMutation,
@@ -355,11 +565,11 @@ export const {
   useGetProjectGanttChartDataQuery,
   useUpdateProjectTaskDurationMutation,
   useGetLabelEventsQuery,
-  useCreateLabelEventMutation,
+  // useCreateLabelEventMutation,
   useUpdateProjectLabelEventMutation,
   useDeleteProjectLabelEventMutation,
   useGetProjectTimelineQuery,
   useGetActiveProjectLabelsQuery,
   useToggleProjectLabelMutation,
-  useGetProjectActivitiesQuery,
+  useGetProjectActivitiesLogsQuery,
 } = projectsApi;

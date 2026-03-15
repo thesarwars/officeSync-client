@@ -58,8 +58,9 @@ const LabelDropdown = ({
     }
 
     // Fetch labels from API
-    const { data: labelsData, isLoading, error } = useGetTaskLabelsQuery({});
+    const { data: labelsData, isLoading, error } = useGetTaskLabelsQuery(undefined);
     const labels = labelsData?.data || [];
+    // console.log("labelsData from label dropdown", labelsData);
 
     // Calculate dropdown position - using useCallback for reuse in resize handler
     const updatePosition = useCallback(() => {

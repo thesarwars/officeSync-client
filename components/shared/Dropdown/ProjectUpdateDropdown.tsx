@@ -59,7 +59,7 @@ const ProjectUpdateDropdown = ({
     }
 
     // Fetch project update types from API
-    const { data: updateTypesData, isLoading, error } = useGetProjectUpdateTypesQuery({});
+    const { data: updateTypesData, isLoading, error } = useGetProjectUpdateTypesQuery(undefined);
     const updateTypes = updateTypesData?.data || [];
 
 

@@ -2,7 +2,7 @@
 import { useParams } from "next/navigation";
 import React, { useState } from "react";
 import { ActivityLog } from "../../../../types/ActivityLogs";
-import { useGetTaskActivitiesQuery } from "../../../../lib/api/tasksApi";
+import { useGetTaskActivitiesLogsQuery } from "../../../../lib/api/tasksApi";
 import ActivityLogsSection from "../commonComponent/ActivityLogs/ActivityLogsSection";
 import { useRefreshSignalExternal } from "../allTasks/TaskDataContext";
 
@@ -32,7 +32,7 @@ const TaskActivityLogsContent = ({ taskId }: ContentProps) => {
     const [isResetting, setIsResetting] = useState(true);
     const limit = 20;
 
-    const { data, isLoading, isError, isFetching } = useGetTaskActivitiesQuery({
+    const { data, isLoading, isError, isFetching } = useGetTaskActivitiesLogsQuery({
         id: taskId,
         page,
         limit,

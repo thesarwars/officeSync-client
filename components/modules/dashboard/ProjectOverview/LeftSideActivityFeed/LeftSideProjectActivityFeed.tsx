@@ -12,6 +12,7 @@ import AllExternalComponent from "../../commonComponent/CommonTabs/AllExternalCo
 import ProjectActivityFeedHeader from "./ProjectActivityFeedHeader";
 
 const LeftSideActivityFeed = () => {
+  // console.log("LeftSideActivityFeed rendered")
   const [activeTab, setActiveTab] = useState("all");
   const params = useParams();
   const projectId = params?.id as string;

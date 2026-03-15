@@ -10,8 +10,7 @@ const fileApi = baseApi.injectEndpoints({
         data: formData,
         contentType: "multipart/form-data",
       }),
-      // Generic uploads shouldn't cross-invalidate unrelated lists like Projects/Tasks
-      // Specific refreshes are handled by uploadTaskFile/uploadProjectFile
+   invalidatesTags: ["ProjectFiles", "TaskFiles"],
     }),
 
     listFiles: builder.query({

@@ -10,8 +10,6 @@ import { useGetTeamsQuery } from "@/lib/api/teamsApi";
 import { useGetMembersQuery } from "@/lib/api/membersApi";
 import { useGetAllProjectsQuery } from "@/lib/api/projectsApi";
 import { formatToISOWithCurrentTime } from "@/lib/utils/dateUtils";
-import { useTaskActions } from "@/components/modules/dashboard/allTasks/TaskDataContext";
-import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 interface UseDetailsStateOptions<T> {
   entity: T | undefined;
@@ -27,13 +25,18 @@ export function useDetailsState<T extends Record<string, any>>({
   onSuccess
 }: UseDetailsStateOptions<T>) {
   // Metadata fetch
-  const { data: projectStatuses } = useGetProjectStatusesQuery({}, { skip: entityType !== "project" });
-  const { data: taskStatuses } = useGetTaskStatusesQuery({}, { skip: entityType !== "task" });
-  const { data: teamsData } = useGetTeamsQuery({});
-  const { data: membersData } = useGetMembersQuery({});
-   const { data: labelsData } = useGetTaskLabelsQuery({}, { skip: entityType !== "task" });
-  const { triggerRefresh: triggerTaskRefresh } = useTaskActions();
-  const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
+  const { data: projectStatuses } = useGetProjectStatusesQuery(undefined, { skip: entityType !== "project" });
+  const { data: taskStatuses } = useGetTaskStatusesQuery(undefined, { skip: entityType !== "task" });
+  const { data: teamsData } = useGetTeamsQuery(undefined);
+  const { data: membersData } = useGetMembersQuery(undefined);
+   const { data: labelsData } = useGetTaskLabelsQuery(undefined, { skip: entityType !== "task" });
+  // const { triggerRefresh: triggerTaskRefresh } = useTaskActions();
+  // const { triggerRefresh: triggerProjectRefresh } = useProjectActions();
+  // console.log("projectStatuses from useDetailsState", projectStatuses);
+  // console.log("taskStatuses from useDetailsState", taskStatuses);
+  // console.log("teamsData from useDetailsState", teamsData);
+  // console.log("membersData from useDetailsState", membersData);
+  // console.log("labelsData from useDetailsState", labelsData);
 
     const statusesData = entityType === "project" ? projectStatuses : taskStatuses;
   
@@ -126,8 +129,12 @@ export function useDetailsState<T extends Record<string, any>>({
     const labelMap = new Map<string, any>(labelsData?.data?.map((l: any) => [String(l.id), l]) || []);
 
     const resolve = (item: any, map: Map<string, any>) => {
-      const id = item?.id || item;
-      return id ? map.get(String(id)) || item : item;
+      const id = item?.id || (typeof item === 'string' ? item : null);
+      if (!id) return item;
+      const resolved = map.get(String(id));
+      // If we found an object in metadata, return it.
+      // Otherwise, return the original item (which might be an ID or a partial object).
+      return resolved || item;
     };
 
     if (enriched.status) enriched.status = resolve(enriched.status, statusMap);
@@ -222,12 +229,7 @@ export function useDetailsState<T extends Record<string, any>>({
       } else {
         onSuccess?.();
         
-        // Trigger refreshes based on entity type
-        if (entityType === "project") {
-          triggerProjectRefresh();
-        } else {
-          triggerTaskRefresh();
-        }
+        // Targeted refreshes are now handled by onQueryStarted in APIs
       }
     } catch (error: any) {
       toast.error(error?.data?.message || "Error updating field");
@@ -240,7 +242,7 @@ export function useDetailsState<T extends Record<string, any>>({
         return next;
       });
     }
-  }, [entity, statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType, triggerProjectRefresh, triggerTaskRefresh]);
+  }, [entity, statusesData, membersData, teamsData, accumulatedProjects, labelsData, updateOptimistic, updateMutation, clearOptimistic, onSuccess, entityType]);
 
 
 
@@ -249,13 +251,16 @@ export function useDetailsState<T extends Record<string, any>>({
   // 1. Sync Server -> Local (Adjusting state during render)
   // IMPORTANT: Skip sync if assignees update is in-flight to preserve optimistic update
   if (entity && !pendingFields.has('assignees')) {
-    const currentServerIds = (entity.assignees || []).map((a: any) => String(a.id)).sort().join(",");
+    const currentServerIds = (entity.assignees || [])
+      .map((a: any) => String(a?.id || a))
+      .sort()
+      .join(",");
     
     // Update local state whenever server state changes
     // prevServerIds prevents redundant updates on same data
     if (currentServerIds !== prevServerIds) {
       setPrevServerIds(currentServerIds);
-      setLocalAssignees((entity.assignees || []).map((a: any) => String(a.id)));
+      setLocalAssignees((entity.assignees || []).map((a: any) => String(a?.id || a)));
     }
   }
 

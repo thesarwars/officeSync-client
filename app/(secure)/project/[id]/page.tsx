@@ -43,9 +43,9 @@ const ProjectOverviewPage = () => {
       {/* Breadcrumb Navigation */}
       <div className="flex items-center justify-between pb-5">
         <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
-          <p className="text-gray-500 flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
+          <Link href="/projects/list" className="text-gray-500 hover:text-gray-950 transition-colors flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
             Projects <FaAngleRight className="text-xs sm:text-sm" />
-          </p>
+          </Link>
           <div className="flex text-gray-950 items-center gap-1 font-medium whitespace-nowrap text-xs sm:text-sm md:text-base">
             {ProjectIcon ? (
                 React.createElement(ProjectIcon, { className: "w-3 h-3 sm:w-4 sm:h-4 text-gray-950" })

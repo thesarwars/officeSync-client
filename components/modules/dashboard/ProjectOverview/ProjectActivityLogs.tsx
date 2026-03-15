@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ActivityLog } from "../../../../types/ActivityLogs";
-import { useGetProjectActivitiesQuery } from "../../../../lib/api/projectsApi";
+import { useGetProjectActivitiesLogsQuery } from "../../../../lib/api/projectsApi";
 import ActivityLogsSection from "../commonComponent/ActivityLogs/ActivityLogsSection";
 import { useProjectRefreshSignal } from "../allProjects/ProjectDataContext";
 
@@ -27,12 +26,9 @@ interface ContentProps {
 
 const ProjectActivityLogsContent = ({ projectId }: ContentProps) => {
     const [page, setPage] = useState(1);
-    const [accumulatedActivities, setAccumulatedActivities] = useState<ActivityLog[]>([]);
-    const [lastProcessedData, setLastProcessedData] = useState<any>(null);
-    const [isResetting, setIsResetting] = useState(true);
     const limit = 30;
 
-    const { data, isLoading, isError, isFetching } = useGetProjectActivitiesQuery({
+    const { data, isLoading, isError, isFetching } = useGetProjectActivitiesLogsQuery({
         id: projectId,
         page,
         limit,
@@ -40,41 +36,23 @@ const ProjectActivityLogsContent = ({ projectId }: ContentProps) => {
         refetchOnMountOrArgChange: true,
     });
 
-    // Synchronize activities with state during render
-    if (data && data !== lastProcessedData) {
-        setLastProcessedData(data);
-        
-        if (page === 1) {
-            setIsResetting(false);
-        }
-
-        setAccumulatedActivities((prev) => {
-            const incoming = (data.data || []) as ActivityLog[];
-            
-            // Map-based upsert: ensures real-time consistency without full resets.
-            const activityMap = new Map(prev.map(a => [a.id, a]));
-            incoming.forEach((a: ActivityLog) => activityMap.set(a.id, a));
-            
-            return Array.from(activityMap.values()).sort((a, b) =>
-                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-            );
-        });
-    }
+    const activities = useMemo(() => (data?.data || []) as ActivityLog[], [data]);
+    const totalCount = data?.meta?.total || 0;
+    const hasNext = totalCount > activities.length;
 
 
     const handleLoadMore = () => {
-        const totalFromServer = data?.meta?.total || 0;
-        if (totalFromServer > accumulatedActivities.length && !isFetching) {
+        if (hasNext && !isFetching) {
             setPage((prev) => prev + 1);
         }
     };
 
     return (
         <ActivityLogsSection
-            activities={accumulatedActivities}
-            isLoading={isResetting || (isLoading && accumulatedActivities.length === 0)}
+            activities={activities}
+            isLoading={(isLoading && page === 1)}
             isError={isError}
-            hasNext={data?.meta?.total ? data.meta.total > accumulatedActivities.length : false}
+            hasNext={hasNext}
             onLoadMore={handleLoadMore}
             isLoadingMore={isFetching && page > 1}
         />

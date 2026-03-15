@@ -34,8 +34,9 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
   const [ganttScrollToToday, setGanttScrollToToday] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { data: statusesData, isLoading: isLoadingStatuses } = useGetProjectStatusesQuery({});
+  const { data: statusesData, isLoading: isLoadingStatuses } = useGetProjectStatusesQuery(undefined);
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
+  // console.log("statusesData from project context", statusesData);
 
   useEffect(() => {
     return () => {

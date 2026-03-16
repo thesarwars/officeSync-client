@@ -12,6 +12,7 @@ import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 
 import { useDropdown } from "@/hooks/useDropdown";
 import { useRole } from "@/hooks/useRole";
+import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 
 interface TaskRowProps {
     task: Task;
@@ -163,26 +164,35 @@ const TaskRow = memo(({
                 {/* Member */}
                 <div className="flex -space-x-2">
                     {task?.assignees && task?.assignees?.length > 0 ? (
-                        task?.assignees?.map((assignee) => (
-                            <div key={assignee?.id} className="relative group/member">
-                                {assignee?.avatarUrl ? (
-                                    <Image
-                                        src={assignee?.avatarUrl}
-                                        alt={assignee?.displayName}
-                                        width={32}
-                                        height={32}
-                                        className="rounded-full border-2 border-white w-8 h-8 object-cover"
-                                    />
-                                ) : (
-                                    <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold border-2 border-white">
-                                        {assignee?.displayName?.split(" ").map((n) => n[0]).join("")}
+                        <>
+                            {task?.assignees?.slice(0, 3).map((assignee) => (
+                                <div key={assignee?.id} className="relative group/member">
+                                    {assignee?.avatarUrl ? (
+                                        <Image
+                                            src={assignee?.avatarUrl}
+                                            alt={assignee?.displayName}
+                                            width={32}
+                                            height={32}
+                                            className="rounded-full border-2 border-white w-8 h-8 object-cover"
+                                        />
+                                    ) : (
+                                        <div className="w-8 h-8 rounded-full bg-gray-200  flex items-center justify-center text-xs font-semibold ">
+                                            {/* {assignee?.displayName?.split(" ").map((n) => n[0]).join("")} */}
+                                             <UserIconSVGComponent className="w-6 h-6 text-gray-400" />
+                                        </div>
+                                       
+                                    )}
+                                    <div className="absolute left-0 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity whitespace-nowrap z-50">
+                                        {assignee?.displayName}
                                     </div>
-                                )}
-                                <div className="absolute left-0 -translate-x-1/2 bottom-full mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity whitespace-nowrap z-50">
-                                    {assignee?.displayName}
                                 </div>
-                            </div>
-                        ))
+                            ))}
+                            {task?.assignees?.length > 3 && (
+                                <div className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-semibold text-gray-600">
+                                    +{task?.assignees?.length - 3}
+                                </div>
+                            )}
+                        </>
                     ) : (
                         <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center">
                             <div className="w-4 h-4 bg-gray-200 rounded-full" />

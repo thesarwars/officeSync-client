@@ -46,6 +46,13 @@ export const remindersApi = baseApi.injectEndpoints({
         data,
       }),
       transformResponse: (response: any) => response.data || response,
+      invalidatesTags: (result) => {
+        const tags: any[] = ["Reminder"];
+        if (result?.conversationId) {
+          tags.push({ type: "Conversation", id: result.conversationId });
+        }
+        return tags;
+      },
       async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
         try {
           const { data: reminder } = await queryFulfilled;
@@ -55,12 +62,21 @@ export const remindersApi = baseApi.injectEndpoints({
       },
     }),
 
-    deleteReminder: builder.mutation<{ success: boolean }, string>({
-      query: (id) => ({
+    deleteReminder: builder.mutation<{ success: boolean }, { id: string; conversationId?: string }>({
+      query: ({ id }) => ({
         url: `/reminders/${id}`,
         method: "DELETE",
       }),
-      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+      invalidatesTags: (result, error, { conversationId }) => {
+        const tags: any[] = ["Reminder"];
+        if (conversationId) {
+          tags.push({ type: "Conversation", id: conversationId });
+        } else {
+          tags.push("Conversation");
+        }
+        return tags;
+      },
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
         try {
           await queryFulfilled;
           const { removeReminderFromCache } = await import("../utils/RtkQueryReminderCacheUpdate");
@@ -69,12 +85,20 @@ export const remindersApi = baseApi.injectEndpoints({
       },
     }),
 
-    cancelReminder: builder.mutation<IReminder, string>({
-      query: (id) => ({
+    cancelReminder: builder.mutation<IReminder, { id: string; conversationId?: string }>({
+      query: ({ id }) => ({
         url: `/reminders/${id}/cancel`,
         method: "POST",
       }),
       transformResponse: (response: any) => response.data || response,
+      invalidatesTags: (result, error, { conversationId }) => {
+        const tags: any[] = ["Reminder"];
+        const finalConversationId = conversationId || result?.conversationId;
+        if (finalConversationId) {
+          tags.push({ type: "Conversation", id: finalConversationId });
+        }
+        return tags;
+      },
       async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
         try {
           const { data: reminder } = await queryFulfilled;
@@ -84,13 +108,21 @@ export const remindersApi = baseApi.injectEndpoints({
       },
     }),
 
-    completeReminder: builder.mutation<IReminder, { id: string; data?: { note?: string } }>({
+    completeReminder: builder.mutation<IReminder, { id: string; conversationId?: string; data?: { note?: string } }>({
       query: ({ id, data }) => ({
         url: `/reminders/${id}/complete`,
         method: "POST",
         data,
       }),
       transformResponse: (response: any) => response.data || response,
+      invalidatesTags: (result, error, { conversationId }) => {
+        const tags: any[] = ["Reminder"];
+        const finalConversationId = conversationId || result?.conversationId;
+        if (finalConversationId) {
+          tags.push({ type: "Conversation", id: finalConversationId });
+        }
+        return tags;
+      },
       async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
         try {
           const { data: reminder } = await queryFulfilled;
@@ -100,12 +132,20 @@ export const remindersApi = baseApi.injectEndpoints({
       },
     }),
 
-    skipReminder: builder.mutation<IReminder, string>({
-      query: (id) => ({
+    skipReminder: builder.mutation<IReminder, { id: string; conversationId?: string }>({
+      query: ({ id }) => ({
         url: `/reminders/${id}/skip`,
         method: "POST",
       }),
       transformResponse: (response: any) => response.data || response,
+      invalidatesTags: (result, error, { conversationId }) => {
+        const tags: any[] = ["Reminder"];
+        const finalConversationId = conversationId || result?.conversationId;
+        if (finalConversationId) {
+          tags.push({ type: "Conversation", id: finalConversationId });
+        }
+        return tags;
+      },
       async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
         try {
           const { data: reminder } = await queryFulfilled;

@@ -6,7 +6,7 @@ interface EmailDetailsPageProps {
   params: Promise<{ id: string }>;
 }
 
-const EmailDetailsPage = ({ params }: EmailDetailsPageProps) => {
+const InboxDetailsPage = ({ params }: EmailDetailsPageProps) => {
   const { id: conversationId } = use(params);
   // console.log("Email ID:", conversationId);
   return (
@@ -24,4 +24,4 @@ const EmailDetailsPage = ({ params }: EmailDetailsPageProps) => {
   );
 };
 
-export default EmailDetailsPage;
+export default InboxDetailsPage;

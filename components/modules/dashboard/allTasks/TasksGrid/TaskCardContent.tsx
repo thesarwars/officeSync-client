@@ -10,6 +10,7 @@ import TeamWorkSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/TeamWo
 
 import { Task, TaskStatus } from "@/types/tasks/Tasks";
 import { useGetLibraryIcon, useGetTeamIcon } from "@/hooks/useIcon";
+import UserIconSVGComponent from "@/public/assets/dashboard-svg/UserIcon";
 
 interface TaskCardContentProps {
   task: Task;
@@ -82,48 +83,64 @@ const TaskCardContent = memo(({
 
         {/* Second Row: Type/Parent */}
         <div className="flex items-center justify-between">
-          <div>
-            <p className="text-gray-500 text-[12px] flex items-center gap-1.5 flex-wrap">
-              {task?.parentTaskIdentifier && task?.parentTaskIdentifier !== "None" ? (
-                <>
-                  Sub Task of{" "}
-                  <span className="text-gray-950 truncate max-w-[120px]">
-                    {task?.parentTaskIdentifier}
-                  </span>
-                </>
-              ) : (
-                "Main Task"
-              )}
-            </p>
-          </div>
-          {task?.assignees?.[0] && (
-            task?.assignees?.[0]?.avatarUrl ? (
-              <Image
-                src={task?.assignees?.[0]?.avatarUrl}
-                alt="Assignee"
-                width={20}
-                height={20}
-                className="rounded-full w-5 h-5 shrink-0"
-              />
+          <p className="text-gray-500 text-[12px] flex items-center gap-1.5 flex-wrap">
+            {task?.parentTaskIdentifier && task?.parentTaskIdentifier !== "None" ? (
+              <>
+                Sub Task of{" "}
+                <span className="text-gray-950 truncate max-w-[120px]">
+                  {task?.parentTaskIdentifier}
+                </span>
+              </>
             ) : (
-              <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-600 font-bold shrink-0">
-                {task.assignees?.[0]?.displayName?.[0]}
-              </div>
-            )
-          )}
+              "Main Task"
+            )}
+          </p>
         </div>
 
-        {/* Third Row: Dates */}
-        <div className="flex items-center gap-2">
-          <DateSVGComponent />
-          <span className="text-[11px] text-gray-600">
-            {task?.startDate ? formatDate(task?.startDate) : "---"}
-          </span>
-          <FaArrowRight className="w-2.5 h-2.5 text-gray-400" />
-          <DateSVGComponent color={"#2563eb"} />
-          <span className="text-[11px] text-gray-600">
-            {task?.endDate ? formatDate(task?.endDate) : "---"}
-          </span>
+        {/* Third Row: Dates and Assignees */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <DateSVGComponent />
+            <span className="text-[11px] text-gray-600">
+              {task?.startDate ? formatDate(task?.startDate) : "---"}
+            </span>
+            <FaArrowRight className="w-2.5 h-2.5 text-gray-400" />
+            <DateSVGComponent color={"#2563eb"} />
+            <span className="text-[11px] text-gray-600">
+              {task?.endDate ? formatDate(task?.endDate) : "---"}
+            </span>
+          </div>
+
+          <div className="flex -space-x-2 items-center">
+            {task?.assignees?.slice(0, 2).map((member, idx) => (
+              <div key={member?.id || `member-${idx}`} className="relative group/member">
+                <div className="w-7 h-7 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
+                  {member?.avatarUrl ? (
+                    <Image
+                      src={member?.avatarUrl}
+                      alt={member?.displayName}
+                      width={28}
+                      height={28}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    // <div className="w-full h-full rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-600 font-bold">
+                    //   {member?.displayName?.[0]}
+                    // </div>
+                     <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
+                  )}
+                </div>
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                  {member?.displayName}
+                </div>
+              </div>
+            ))}
+            {task?.assignees && task?.assignees?.length > 3 && (
+              <div className="w-7 h-7 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[9px] font-medium text-gray-600 relative z-10">
+                +{task.assignees.length - 3}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Fourth Row: Project, Label, Priority, Team */}

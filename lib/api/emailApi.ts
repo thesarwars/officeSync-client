@@ -50,13 +50,19 @@ export const emailApi = baseApi.injectEndpoints({
       },
     }),
 
-   sendEmail: builder.mutation({
+    sendEmail: builder.mutation({
       query: (data) => ({
         url: "/email/messages",
         method: "POST",
         data,
       }),
-      invalidatesTags: [{ type: 'emailList', id: 'LIST_sentitems' }, "Project", "Task"],
+      invalidatesTags: (result, error, arg: any) => {
+        const tags: any[] = [{ type: 'emailList', id: 'LIST_sentitems' }, "ProjectLinkedEmail", "TaskLinkedEmail"];
+        if (arg?.followUpReminder) {
+          tags.push("Reminder");
+        }
+        return tags;
+      },
     }),
 
     getSingleMessage: builder.query({
@@ -93,24 +99,30 @@ export const emailApi = baseApi.injectEndpoints({
     }),
 
     replyToEmail: builder.mutation({
-      query: ({ id, data }: { id: string; data: any }) => ({
+      query: ({ id, data }: { id: string; conversationId: string; data: any }) => ({
         url: `/email/messages/${id}/reply`,
         method: "POST",
         data,
       }),
-      invalidatesTags: (result) => [
-        { type: "Conversation", id: result?.conversationId || result?.data?.conversationId }
-      ],
+      invalidatesTags: (result, error, { conversationId, data }) => {
+        const tags: any[] = [
+          { type: "Conversation", id: conversationId }
+        ];
+        if (data?.followUpReminder) {
+          tags.push("Reminder");
+        }
+        return tags;
+      },
     }),
 
     forwardEmail: builder.mutation({
-      query: ({ id, data }: { id: string; data: any }) => ({
+      query: ({ id, data }: { id: string; conversationId: string; data: any }) => ({
         url: `/email/messages/${id}/forward`,
         method: "POST",
         data,
       }),
-      invalidatesTags: (result) => [
-        { type: "Conversation", id: result?.conversationId || result?.data?.conversationId }
+      invalidatesTags: (result, error, { conversationId }) => [
+        { type: "Conversation", id: conversationId }
       ],
     }),
 

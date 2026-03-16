@@ -225,17 +225,12 @@ export function useDetailsState<T extends Record<string, any>>({
     }
 
     try {
-      // console.log("apiField", apiField);
-      // console.log("apiValue", apiValue);
       const res = await updateMutation({ id: entity.id, data: { [apiField]: apiValue } }).unwrap();
-      // console.log("res", res);
       if (!res.success) {
         toast.error(res.message || "Update failed");
         clearOptimistic();
       } else {
         onSuccess?.();
-        
-        // Targeted refreshes are now handled by onQueryStarted in APIs
       }
     } catch (error: any) {
       toast.error(error?.data?.message || "Error updating field");

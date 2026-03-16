@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { Task } from "@/types/tasks/Tasks";
 import { useUpdateTaskMutation, useGetSubTasksQuery, useCreateTaskMutation } from "@/lib/api/tasksApi";
@@ -9,8 +10,13 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { useProjectActions } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 import SubtaskSection from "./SubtaskSection";
-import CreateSubtaskForm from "./CreateSubtaskForm";
 import ActivityTaskHeader from "./ActivityTaskHeader";
+
+// Lazy-load CreateSubtaskForm so its internal API calls don't fire on initial page load
+const CreateSubtaskForm = dynamic(
+  () => import("./CreateSubtaskForm"),
+  { ssr: false }
+);
 
 interface AllTaskActivitiesComponentProps {
   task: Task;

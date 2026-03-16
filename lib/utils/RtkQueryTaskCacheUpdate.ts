@@ -290,3 +290,209 @@ export const updateTaskNoteInCache = (dispatch: AppDispatch, taskId: string, not
     })
   );
 };
+
+/**
+ * Append a new subtask to the getSubTasks(parentTaskId) cache.
+ */
+export const addSubtaskToCache = (
+  dispatch: AppDispatch,
+  parentTaskId: string,
+  subtask: any
+) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getSubTasks", parentTaskId.toString(), (draft: any) => {
+      const items = Array.isArray(draft) ? draft : draft?.data || [];
+      const exists = items.some((t: any) => t.id === subtask.id);
+      if (!exists) {
+        if (Array.isArray(draft)) {
+          draft.push(subtask);
+        } else if (draft?.data) {
+          draft.data.push(subtask);
+        }
+      }
+    })
+  );
+};
+
+/**
+ * Patch getTaskById with the server-canonical response (replacing optimistic ISO strings, etc.)
+ */
+export const updateSingleTaskInCache = (
+  dispatch: AppDispatch,
+  taskId: string,
+  updatedTask: any
+) => {
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskById", taskId.toString(), (draft: any) => {
+      if (draft) {
+        Object.assign(draft, updatedTask);
+      }
+    })
+  );
+};
+
+/**
+ * Optimistic-then-sync label toggle for getActiveTaskLabels + activeLabels on getTaskById and getAllTasks.
+ */
+export const toggleTaskLabelInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  taskId: string,
+  updatedAssignment: any
+) => {
+  const taskIdStr = taskId.toString();
+  const labelToToggle = updatedAssignment.label;
+
+  // 1. Sync getActiveTaskLabels
+  dispatch(
+    tasksApi.util.updateQueryData("getActiveTaskLabels", taskIdStr, (draft: any[]) => {
+      const serverLabelId = updatedAssignment.label?.id;
+      const index = draft.findIndex((l: any) => (l.label?.id || l.id) === serverLabelId);
+      if (updatedAssignment.isActive) {
+        if (index === -1) {
+          draft.push(updatedAssignment);
+        } else {
+          draft[index] = updatedAssignment;
+        }
+      } else {
+        if (index !== -1) draft.splice(index, 1);
+      }
+    })
+  );
+
+  // 2. Sync getTaskById (activeLabels array)
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskById", taskIdStr, (draft: any) => {
+      if (draft) {
+        if (!draft.activeLabels) draft.activeLabels = [];
+        const index = draft.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+        if (updatedAssignment.isActive) {
+          if (index === -1) {
+            draft.activeLabels.push({ ...labelToToggle, activeFrom: updatedAssignment.activeFrom });
+          }
+        } else {
+          if (index !== -1) draft.activeLabels.splice(index, 1);
+        }
+      }
+    })
+  );
+
+  // 3. Sync getAllTasks (list view)
+  const endpointName = "getAllTasks";
+  const queries = (state as any).baseApi.queries;
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+      dispatch(
+        tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          const items = Array.isArray(draft) ? draft : (draft?.data || []);
+          const task = items.find((t: any) => t.id === taskIdStr);
+          if (task) {
+            if (!task.activeLabels) task.activeLabels = [];
+            const index = task.activeLabels.findIndex((l: any) => (l.id || l.label?.id) === labelToToggle.id);
+            if (updatedAssignment.isActive) {
+              if (index === -1) task.activeLabels.push({ ...labelToToggle, activeFrom: updatedAssignment.activeFrom });
+            } else {
+              if (index !== -1) task.activeLabels.splice(index, 1);
+            }
+          }
+        })
+      );
+    }
+  });
+};
+
+/**
+ * Sync task label caches from a list of label IDs (e.g., received via socket event).
+ */
+export const syncTaskLabelsInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  taskId: string,
+  labelIds: string[]
+) => {
+  const taskIdStr = taskId.toString();
+
+  // 1. Update getActiveTaskLabels
+  dispatch(
+    tasksApi.util.updateQueryData("getActiveTaskLabels", taskIdStr, () => {
+      return labelIds.map((id) => ({
+        id: `socket-sync-${id}`,
+        taskId: taskIdStr,
+        label: { id },
+        isActive: true,
+      }));
+    })
+  );
+
+  // 2. Update activeLabels on getTaskById
+  dispatch(
+    tasksApi.util.updateQueryData("getTaskById", taskIdStr, (draft: any) => {
+      if (draft) {
+        draft.activeLabels = labelIds.map((id) => ({ id }));
+      }
+    })
+  );
+
+  // 3. Update activeLabels in getAllTasks
+  const endpointName = "getAllTasks";
+  const queries = (state as any).baseApi.queries;
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+      dispatch(
+        tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          const items = Array.isArray(draft) ? draft : (draft?.data || []);
+          const task = items.find((t: any) => t.id === taskIdStr);
+          if (task) {
+            task.activeLabels = labelIds.map((id) => ({ id }));
+          }
+        })
+      );
+    }
+  });
+};
+
+/**
+ * Manually adds an activity log entry to the task activities logs cache.
+ */
+export const addTaskActivityLogToCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  taskId: string,
+  activity: any
+) => {
+  const endpointName = "getTaskActivitiesLogs";
+  const queries = (state as any).baseApi.queries;
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+
+      if (String(originalArgs?.id) === String(taskId)) {
+        dispatch(
+          tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+            const activities = Array.isArray(draft) ? draft : draft?.data || [];
+            if (!activities) return;
+            
+            const exists = activities.some((a: any) => a.id === activity.id);
+            if (!exists) {
+              if (Array.isArray(draft)) {
+                draft.unshift(activity);
+              } else if (draft?.data) {
+                draft.data.unshift(activity);
+              }
+
+              if (draft.meta && typeof draft.meta.total === "number") {
+                draft.meta.total += 1;
+              }
+            }
+          })
+        );
+      }
+    }
+  });
+};

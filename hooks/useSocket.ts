@@ -83,7 +83,7 @@ export function useSocket() {
         const token = await getAccessTokenFromCookies();
         if (token) {
           // console.log('[useSocket] Triggering initial connection with token');
-        getSocket(token);
+          getSocket(token);
           //       socketInstance.onAny((event: string, data) => {
           // console.log('Socket Event:', event, data);
           // });

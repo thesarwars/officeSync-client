@@ -15,12 +15,14 @@ interface RemainderListProps {
     reminders: IReminder[];
     limit?: number;
     emptyMessage?: string;
+    onClose?: () => void;
 }
 
 const RemainderList = ({
     reminders,
     limit,
     emptyMessage = "No reminders found",
+    onClose,
 }: RemainderListProps) => {
     const [completeReminder] = useCompleteReminderMutation();
     const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
@@ -29,6 +31,7 @@ const RemainderList = ({
     const handleNavigate = (reminder: IReminder) => {
         if (reminder?.type === "email_followup" && reminder?.conversationId) {
             router.push(`/inbox/${reminder?.conversationId}`);
+            onClose?.();
         }
     };
 

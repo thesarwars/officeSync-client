@@ -152,26 +152,35 @@ const ProjectCardContent = memo(({
             )}
 
             {/* Members Avatars (up to 2) */}
-            {project?.assignees?.slice(0, 2).map((member, idx) => (
-              <div key={member?.id || `member-${idx}`} className="relative group/member">
-                <div className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
-                  {member?.avatarUrl ? (
-                    <Image
-                      src={member?.avatarUrl}
-                      alt={member?.displayName}
-                      width={32}
-                      height={32}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
-                  )}
-                </div>
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  {member?.displayName}
-                </div>
+            {project?.assignees && project?.assignees?.length > 0 && (
+              <div className="flex -space-x-3 items-center">
+                {project?.assignees?.slice(0, 2).map((member, idx) => (
+                  <div key={member?.id || `member-${idx}`} className="relative group/member">
+                    <div className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
+                      {member?.avatarUrl ? (
+                        <Image
+                          src={member?.avatarUrl}
+                          alt={member?.displayName}
+                          width={32}
+                          height={32}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <UserIconSVGComponent className="w-5 h-5 text-gray-400" />
+                      )}
+                    </div>
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover/member:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                      {member?.displayName}
+                    </div>
+                  </div>
+                ))}
+                {project?.assignees?.length > 3 && (
+                  <div className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-[10px] font-medium text-gray-600 relative z-10">
+                    +{project?.assignees?.length - 3}
+                  </div>
+                )}
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>

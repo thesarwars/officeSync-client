@@ -15,15 +15,40 @@ export const tasksApi = baseApi.injectEndpoints({
           const { data: result } = await queryFulfilled;
           const newTask = result?.data || result;
           if (newTask) {
-            const { addTaskToCache } = await import("../utils/RtkQueryTaskCacheUpdate");
-            addTaskToCache(dispatch, getState() as any, newTask);
+            const { addTaskToCache, addSubtaskToCache, addTaskActivityLogToCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            const state = getState() as any;
+            addTaskToCache(dispatch, state, newTask);
+
+            // If this is a subtask, inject into the parent's subtask list
+            const parentTaskId = newTask.parentTaskId || data.parentTaskId;
+            if (parentTaskId) {
+              const parentTaskIdStr = parentTaskId.toString();
+              addSubtaskToCache(dispatch, parentTaskIdStr, newTask);
+
+              // Manual activity log update for the parent task
+              addTaskActivityLogToCache(dispatch, state, parentTaskIdStr, {
+                id: `subtask-activity-${newTask.id}`,
+                action: "subtask_created",
+                entityType: "task",
+                entityId: parentTaskIdStr,
+                payload: {
+                  subtask: {
+                    id: newTask.id,
+                    name: newTask.name,
+                    taskIdentifier: newTask.taskIdentifier
+                  }
+                },
+                actor: newTask.createdBy || newTask.owner,
+                createdAt: newTask.createdAt,
+                task: newTask
+              });
+            }
 
             // If task belongs to a project, inject into project timeline and activity log
             const projectId = newTask.projectId || newTask.project?.id || data.projectId;
             if (projectId) {
               const { addTimelineEventToCache, addActivityLogToCache } = await import("../utils/RtkQueryProjectCacheUpdate");
               const projectIdStr = projectId.toString();
-              const state = getState() as any;
 
               addTimelineEventToCache(dispatch, state, projectIdStr, {
                 id: `task-${newTask.id}`,
@@ -54,6 +79,10 @@ export const tasksApi = baseApi.injectEndpoints({
           console.error("Create task cache sync failed:", error);
         }
       },
+      invalidatesTags: (result, error, data) => {
+        const parentTaskId = result?.data?.parentTaskId || result?.parentTaskId || data?.parentTaskId;
+        return parentTaskId ? [{ type: "TaskActivityLog", id: parentTaskId.toString() }] : [];
+      }
     }),
 
     getAllTasks: builder.query<any, { projectId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
@@ -71,7 +100,10 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+    providesTags: (result, error, id) => [
+    { type: "SingleTask", id }
+  ],
+     
     }),
 
     updateTask: builder.mutation({
@@ -80,7 +112,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["ProjectActivityLog"],
+      invalidatesTags: (result, error, { id }) => [{ type: "TaskActivityLog", id: id.toString() }],
       async onQueryStarted({ id, data }, { dispatch, getState, queryFulfilled }) {
         const taskId = id.toString();
         
@@ -96,8 +128,26 @@ export const tasksApi = baseApi.injectEndpoints({
           const updatedTask = result?.data || result;
           
           if (updatedTask) {
-            const { updateTaskInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            const { updateTaskInCache, updateSingleTaskInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            // Patch the single-task view with canonical server data
+            updateSingleTaskInCache(dispatch, taskId, updatedTask);
+            // Update the task list cache
             updateTaskInCache(dispatch, getState() as any, updatedTask);
+
+            // ─── SYNC LABEL CACHING ───
+            // If the task update included labels, sync getActiveTaskLabels
+            if (updatedTask.activeLabels) {
+              dispatch(
+                (tasksApi as any).util.updateQueryData("getActiveTaskLabels", taskId, () => {
+                   return updatedTask.activeLabels.map((l: any) => ({
+                    id: `sync-${l.id}`,
+                    taskId: taskId,
+                    label: l,
+                    isActive: true,
+                  }));
+                })
+              );
+            }
           }
         } catch {
           patchResultById.undo();
@@ -139,7 +189,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: (result, error, id) => [{ type: "SubTask", id: id.toString() }],
     }),
 
     // Email Message Linking
@@ -149,7 +199,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskLinkedEmail"],
     }),
 
     getLinkedMessages: builder.query({
@@ -158,7 +208,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: ["TaskLinkedEmail"],
     }),
 
     unlinkEmailFromTask: builder.mutation({
@@ -166,7 +216,7 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/messages/${messageId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskLinkedEmail"],
     }),
 
     // Task Comments
@@ -176,7 +226,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: ["TaskComment"],
     }),
 
     createTaskComment: builder.mutation({
@@ -185,7 +235,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskComment"],
     }),
 
     updateTaskComment: builder.mutation({
@@ -194,7 +244,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskComment"],
     }),
 
     deleteTaskComment: builder.mutation({
@@ -202,7 +252,7 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/comments/${commentId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      invalidatesTags: ["TaskComment"],
     }),
 
     // Task Notes
@@ -212,7 +262,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: (result, error, id) => [{ type: "TaskNotes", id: id.toString() }],
     }),
 
     createTaskNote: builder.mutation({
@@ -221,6 +271,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "POST",
         data,
       }),
+      invalidatesTags: (result, error, { id }) => [{ type: "TaskActivityLog", id: id.toString() }],
       async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
         try {
           const { data: result } = await queryFulfilled;
@@ -241,6 +292,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
+      invalidatesTags: (result, error, { id }) => [{ type: "TaskActivityLog", id: id.toString() }],
       async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
         try {
           const { data: result } = await queryFulfilled;
@@ -260,6 +312,7 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/notes/${noteId}`,
         method: "DELETE",
       }),
+      invalidatesTags: (result, error, { id }) => [{ type: "TaskActivityLog", id: id.toString() }],
       async onQueryStarted({ id, noteId }, { dispatch, queryFulfilled }) {
         try {
           await queryFulfilled;
@@ -295,7 +348,16 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/files/${fileId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["TaskFiles"],
+      invalidatesTags: (result, error, { id }) => [{ type: "TaskActivityLog", id: id.toString() }],
+      async onQueryStarted({ fileId }, { dispatch, getState, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { removeFileFromTaskFilesCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          removeFileFromTaskFilesCache(dispatch, getState() as any, fileId.toString());
+        } catch (error) {
+          console.error("deleteTaskFile cache sync failed:", error);
+        }
+      },
     }),
 
     // Task Labels
@@ -305,7 +367,7 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["Task"],
+      providesTags: (result, error, id) => [{ type: "TaskActiveLabels", id: id.toString() }],
     }),
 
     toggleTaskLabel: builder.mutation({
@@ -313,7 +375,19 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${taskId}/labels/${labelId}/toggle`,
         method: "POST",
       }),
-      invalidatesTags: ["TaskActiveLabels"],
+      invalidatesTags: (result, error, { taskId }) => [{ type: "TaskActivityLog", id: taskId.toString() }],
+      async onQueryStarted({ taskId }, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const assignment = result?.data || result;
+          if (assignment) {
+            const { toggleTaskLabelInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            toggleTaskLabelInCache(dispatch, getState() as any, taskId.toString(), assignment);
+          }
+        } catch (error) {
+          console.error("toggleTaskLabel cache sync failed:", error);
+        }
+      },
     }),
 
     getTaskActivitiesLogs: builder.query({
@@ -339,7 +413,27 @@ export const tasksApi = baseApi.injectEndpoints({
         params: { page, limit, actionTypes, actorId, fromDate, toDate },
       }),
       transformResponse: (response: any) => response.data || response,
-      providesTags: ["TaskActivityLog"],
+      serializeQueryArgs: ({ endpointName, queryArgs }) => {
+        const filters = [
+          queryArgs.actionTypes?.join(','),
+          queryArgs.actorId,
+          queryArgs.fromDate,
+          queryArgs.toDate
+        ].filter(Boolean).join('|');
+        return `${endpointName}(${queryArgs.id}${filters ? `-${filters}` : ''})`;
+      },
+      merge: (currentCache, newItems, { arg }) => {
+        if (arg.page === 1) return newItems;
+        return {
+          ...newItems,
+          data: [...(currentCache.data || []), ...(newItems.data || [])],
+        };
+      },
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.page !== previousArg?.page || currentArg?.id !== previousArg?.id,
+      providesTags: (result, error, { id }) => [
+        { type: 'TaskActivityLog', id: typeof id === 'object' ? (id as any).id : id.toString() },
+      ],
     }),
 
 

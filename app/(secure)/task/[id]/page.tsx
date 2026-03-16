@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FaAngleRight } from "react-icons/fa6";
 import OverviewSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Overview";
@@ -56,10 +57,13 @@ const TaskOverviewPage = () => {
       {/* Breadcrumb Navigation */}
       <div className="flex items-center justify-between pb-5">
         <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
-          <p className="text-gray-500 flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
-            <TaskSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
-            Tasks <FaAngleRight className="text-xs sm:text-sm" />
-          </p>
+          <div className="text-gray-500 flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
+            <Link href="/tasks/list" className="flex items-center gap-1 sm:gap-2 hover:text-blue-600 transition-colors">
+               <TaskSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
+               Tasks
+            </Link> 
+            <FaAngleRight className="text-xs sm:text-sm" />
+          </div>
           <div className="flex text-gray-950 items-center gap-1 font-medium whitespace-nowrap text-xs sm:text-sm md:text-base">
             <p>{task?.name}</p>
           </div>

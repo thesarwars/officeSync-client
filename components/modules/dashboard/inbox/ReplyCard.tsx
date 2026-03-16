@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 interface ReplyCardProps {
   messageId: string;
+  conversationId: string;
   subject?: string;
   fromEmail?: string;
   toEmail?: string;
@@ -21,6 +22,7 @@ interface ReplyCardProps {
 
 const ReplyCardComponent = ({
   messageId,
+  conversationId,
   subject,
   fromEmail,
   toEmail = "support@officesync.com",
@@ -73,6 +75,7 @@ const ReplyCardComponent = ({
 
       await replyToEmail({
         id: messageId,
+        conversationId,
         data: {
           body: content,
           replyAll,

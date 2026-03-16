@@ -154,7 +154,7 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
           >
             {(displayTask?.assignees && displayTask?.assignees?.length > 0) ? (
                 <div className="flex flex-wrap items-center gap-2">
-                    {displayTask?.assignees?.slice(0, 1).map((member: any) => {
+                    {displayTask?.assignees?.slice(0, 3).map((member: any) => {
                         if (!member) return null;
                         return (
                             <React.Fragment key={member?.id}>
@@ -175,8 +175,8 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
                             </React.Fragment>
                         );
                     })}
-                    {displayTask?.assignees?.length > 1 && (
-                        <span className="text-xs text-gray-500">+{displayTask?.assignees?.length - 1} more</span>
+                    {displayTask?.assignees?.length > 3 && (
+                        <span className="text-xs text-gray-500">+{displayTask?.assignees?.length - 3} more</span>
                     )}
                 </div>
             ) : (

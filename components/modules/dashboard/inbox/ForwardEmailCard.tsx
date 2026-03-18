@@ -12,6 +12,7 @@ import SafeHtml from "@/components/shared/SafeHtml";
 interface ForwardEmailCardProps {
   onClose: () => void;
   fromEmail?: string;
+  conversationId: string;
   originalMessage: {
     id: string; // Changed from number to string to match conversation data
     senderName: string;
@@ -27,6 +28,7 @@ interface ForwardEmailCardProps {
 const ForwardEmailCard = ({
   onClose,
   fromEmail,
+  conversationId,
   originalMessage,
 }: ForwardEmailCardProps) => {
   const [forwardEmail, { isLoading: isForwarding }] = useForwardEmailMutation();
@@ -59,6 +61,7 @@ const ForwardEmailCard = ({
 
       await forwardEmail({
         id: originalMessage.id,
+        conversationId,
         data: {
           toRecipients: emailData.to.map(email => ({ email })),
           comment: content,

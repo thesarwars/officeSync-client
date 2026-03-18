@@ -51,6 +51,7 @@ const NotificationModal= ({
                         isError={isError}
                         hasMore={false}
                         hideFooter={true}
+                        onClose={onClose}
                     />
                 </div>
 

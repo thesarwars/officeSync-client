@@ -177,7 +177,7 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
           >
             {(displayProject?.assignees && displayProject?.assignees?.length > 0) ? (
                 <div className="flex flex-wrap items-center gap-2">
-                    {displayProject?.assignees?.map((member) => {
+                    {displayProject?.assignees?.slice(0, 3).map((member) => {
                         if (!member) return null;
                         return (
                             <div key={member?.id} className="flex items-center gap-1.5">
@@ -200,6 +200,9 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
                             </div>
                         );
                     })}
+                    {displayProject?.assignees?.length > 3 && (
+                        <span className="text-xs text-gray-500">+{displayProject?.assignees?.length - 3} more</span>
+                    )}
                 </div>
             ) : (
                 <MembersSVGComponent color="#2563eb" />

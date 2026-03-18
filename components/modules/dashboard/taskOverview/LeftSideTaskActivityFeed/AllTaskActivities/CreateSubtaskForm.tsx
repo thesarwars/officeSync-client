@@ -8,6 +8,7 @@ import DefaultAssignSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/D
 import LabelSelectSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/LabelSelect";
 
 import SimpleDatePicker from "@/components/shared/DetailsOverview/SimpleDatePicker";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { AiOutlineDash } from "react-icons/ai";
 import {
   CreateSubtaskFormProps,
@@ -47,14 +48,16 @@ const CreateSubtaskForm = ({
     },
   });
 
-  const { data: statusesData } = useGetTaskStatusesQuery(undefined);
+  const { data: statusesData, isLoading: isLoadingStatuses } = useGetTaskStatusesQuery(undefined);
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
 
-  const { data: membersData } = useGetMembersQuery(undefined);
+  const { data: membersData, isLoading: isLoadingMembers } = useGetMembersQuery(undefined);
   const members = useMemo(() => membersData?.data || [], [membersData]);
 
-  const { data: labelsData } = useGetTaskLabelsQuery(undefined);
+  const { data: labelsData, isLoading: isLoadingLabels } = useGetTaskLabelsQuery(undefined);
   const labels = useMemo(() => labelsData?.data || [], [labelsData]);
+
+  const isLoadingData = isLoadingStatuses || isLoadingMembers || isLoadingLabels;
 
   // Consolidate watch calls to reduce hook overhead
   const [
@@ -208,27 +211,28 @@ const CreateSubtaskForm = ({
             buttonRef={statusButtonRef}
           />
 
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
-          {TeamIcon ? (
-                       React.createElement(TeamIcon, { className: "w-6 h-6 text-gray-700" })
-                    ):(
-                        <div className="w-6 h-6 bg-gray-200 rounded" />
-                    )}
-            <span>{task?.team?.name}</span>
-          </div>
+          {task?.team && (
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
+              {TeamIcon && React.createElement(TeamIcon, { className: "w-6 h-6 text-gray-700" })}
+              <span>{task.team.name}</span>
+            </div>
+          )}
 
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
-          {ProjectIcon ? (
-                       React.createElement(ProjectIcon, { className: "w-6 h-6 text-gray-700" })
-                    ):(
-                        <div className="w-6 h-6 bg-gray-200 rounded" />
-                    )}
-            <span>{task?.project?.name}</span>
-          </div>
+          {task?.project && (
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-700 bg-gray-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg whitespace-nowrap shrink-0">
+              {ProjectIcon && React.createElement(ProjectIcon, { className: "w-6 h-6 text-gray-700" })}
+              <span>{task.project.name}</span>
+            </div>
+          )}
         </div>
 
         {/* Body Content */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 relative">
+          {isLoadingData && (
+            <div className="absolute inset-0 bg-white/60 z-10 flex items-center justify-center rounded-lg">
+              <LoadingSpinner />
+            </div>
+          )}
           <input
             type="text"
             placeholder="Enter task title"

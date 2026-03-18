@@ -117,8 +117,15 @@ export interface ProjectMemberChanged {
 export interface TaskUpdate {
   taskId: string;
   projectId: string;
-  changes: Record<string, any>;
-  updatedBy: string;
+  changes: string[]; // Array of field names that changed
+  changeDetails?: Record<string, { from: any; to: any }>; // keyed by field name
+  actor?: {
+    id: string;
+    displayName: string;
+    email: string;
+    avatarUrl: string | null;
+  };
+  updatedBy?: string;
   timestamp: string;
 }
 

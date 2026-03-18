@@ -111,9 +111,9 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
     setIsTaskModalOpen(true);
   };
 
-  const handleCancelReminder = async (reminderId: string) => {
+  const handleCancelReminder = async (reminderId: string, conversationId: string) => {
     try {
-      await cancelReminder(reminderId).unwrap();
+      await cancelReminder({ id: reminderId, conversationId }).unwrap();
       toast.success("Reminder cancelled successfully");
     } catch (error: unknown) {
       const err = error as { data?: { message?: string } };
@@ -206,6 +206,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
             <ForwardEmailCard
               onClose={handleForwardClose}
               fromEmail={userEmail}
+              conversationId={conversationId}
               originalMessage={{
                 id: messageToForward?.id,
                 senderName: messageToForward?.from?.name || "Unknown",
@@ -230,7 +231,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
         conversationId={conversationId} 
         hideActions={hideActions} 
         onBack={onBack} 
-        // hasReminder={!!data?.reminder || messages.some((m: ConversationMessage) => m.reminder)}
+        hasReminder={!!data?.reminder || messages.some((m: ConversationMessage) => m.reminder)}
       />
 
       {/* Scrollable Messages with thin scrollbar */}
@@ -243,6 +244,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                 <div className="bg-white border border-gray-200 rounded-lg mb-3">
                   <ReplyCard
                     messageId={message?.id}
+                    conversationId={conversationId}
                     subject={subject}
                     fromEmail={userEmail}
                     toEmail={getReplyRecipients(message, replyType).to}
@@ -319,7 +321,23 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                 {/* Reminder Display */}
              
                 {(() => {
-                   const messageReminder = message?.reminder || (data?.reminder?.note === message?.subject ? data?.reminder : null);
+                   // Check for message-specific reminder or conversation-level reminder
+                   const conversationReminder = data?.reminder;
+                   
+                   let messageReminder = message?.reminder;
+                   
+                   // If no message-specific reminder, try to match conversation reminder
+                   if (!messageReminder && conversationReminder && conversationReminder.status === "scheduled") {
+                     // Match if note equals subject, or title contains subject, or it's the first message and it's a general thread reminder
+                     const subject = message?.subject || "";
+                     const matchesSubject = conversationReminder.note === subject || 
+                                          conversationReminder.title?.includes(subject);
+                     
+                     if (matchesSubject) {
+                       messageReminder = conversationReminder;
+                     }
+                   }
+
                    if (!messageReminder || messageReminder.status !== "scheduled") return null;
 
                    return (
@@ -333,7 +351,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                         </div>
                       </div>
                       <button
-                        onClick={() => handleCancelReminder(messageReminder?.id)}
+                        onClick={() => handleCancelReminder(messageReminder?.id, conversationId)}
                         disabled={isCanceling}
                         className="shrink-0 px-2 py-0.5 text-[10px] font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors disabled:opacity-50"
                       >

@@ -103,6 +103,7 @@ const RemainderModal = ({
                             reminders={reminders} 
                             limit={5} 
                             emptyMessage="No reminders in this category"
+                            onClose={onClose}
                         />
                     )}
                 </div>

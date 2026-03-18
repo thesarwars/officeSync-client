@@ -18,6 +18,7 @@ interface NotificationListProps {
     hasMore?: boolean;
     hideFooter?: boolean;
     onUpdateNotification?: (notification: INotification) => void;
+    onClose?: () => void;
 }
 
 const NotificationList = memo(({
@@ -27,6 +28,7 @@ const NotificationList = memo(({
     hasMore,
     hideFooter = false,
     onUpdateNotification,
+    onClose,
 }: NotificationListProps) => {
     const [markAsRead] = useMarkNotificationAsReadMutation();
     const [readingIds, setReadingIds] = React.useState<Set<string | number>>(new Set());
@@ -74,8 +76,10 @@ const NotificationList = memo(({
             if (id) {
                 if (isMobile) {
                     router.push(`/chat/${id}`);
+                    onClose?.();
                 } else {
                     openChat(id);
+                    onClose?.();
                 }
             }
             return;
@@ -83,8 +87,10 @@ const NotificationList = memo(({
 
         if (taskId) {
             router.push(`/task/${taskId}`);
+            onClose?.();
         } else if (projectId) {
             router.push(`/project/${projectId}`);
+            onClose?.();
         }
     };
 

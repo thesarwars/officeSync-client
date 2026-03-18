@@ -20,7 +20,7 @@ interface EmailDetailsHeaderProps {
   conversationId: string;
   hideActions?: boolean; // Hide the dropdown menu when viewing from linked emails
   onBack?: () => void; // Callback to go back to previous state
-  // hasReminder?: boolean;
+  hasReminder?: boolean;
 }
 
 const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id: string) => void, isLinking: boolean }) => {
@@ -61,7 +61,7 @@ const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id
   );
 };
 
-const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBack, }: EmailDetailsHeaderProps) => {
+const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBack }: EmailDetailsHeaderProps) => {
   const router = useRouter();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showLinkDropdown, setShowLinkDropdown] = useState(false);

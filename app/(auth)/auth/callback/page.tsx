@@ -107,7 +107,7 @@ const AuthCallbackPage = () => {
 
         try {
           await setTokenInCookies(accessToken, refreshToken);
-          if(!needsOnboarding)
+          if(needsOnboarding != true)
           {
              Cookies.set("onboarding_finished", "true", { expires: 30, path: "/" });
           }

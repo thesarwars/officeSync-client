@@ -85,9 +85,13 @@ const InviteMembersPage = ({
         return;
       }
 
-      if (!response || response.success === false) {
-        // console.log("Invite response:", response);
-        toast.error(response?.message || "Failed to invite members.");
+      if (!response || response.success === false || response.statusCode === 409) {
+        if (response?.statusCode === 409) {
+          const errorMessage = response?.message || "This user is already a member of your organization or belongs to another organization.";
+          toast.error(errorMessage);
+        } else {
+          toast.error(response?.message || "Failed to invite members.");
+        }
         return;
       }
       

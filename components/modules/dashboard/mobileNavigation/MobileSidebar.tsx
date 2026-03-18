@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "../sidebar/MenuItem";
 import { IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
+import { RootState } from "@/lib/store";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -18,6 +20,7 @@ import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { useEmailUnreadCountQuery } from "@/lib/api/emailApi";
 
 interface MobileSidebarProps {
     isOpen: boolean;
@@ -47,6 +50,10 @@ const MobileSidebar = ({
     onOpenQuickTask,
 }: MobileSidebarProps) => {
     const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
+    const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
+    const { data: unreadCountData } = useEmailUnreadCountQuery(undefined);
+    const totalUnreadCount = unreadCountData?.unreadCount  || 0;
+
     const truncateName = (name: string, limit: number = 18) => {
         if (!name) return "Undefined Project";
         return name.length > limit ? name.substring(0, limit) + "..." : name;
@@ -125,6 +132,7 @@ const MobileSidebar = ({
                                 isActive={pathname === "/inbox"}
                                 isCollapsed={false}
                                 onClick={onClose}
+                                badgeCount={isConnected ? totalUnreadCount : undefined}
                             />
                             <MenuItem
                                 IconComponent={IoSendOutline}

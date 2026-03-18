@@ -18,6 +18,7 @@ export const baseApi = createApi({
     "Timeline",
     "emailList",
     "emailMessage",
+    "EmailUnreadCount",
     "Conversation",
     "ProjectLinkedEmail",
     "ProjectFiles",

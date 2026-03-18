@@ -78,10 +78,10 @@ const TaskRow = memo(({
                 ></span>
                 <div className="flex items-center gap-2 text-sm text-gray-900">
                     <span className="font-medium">{task?.name}</span>
-                    {task?.parentTaskIdentifier && (
+                    {task?.parentTask && (
                         <>
                             <span className="text-gray-400">›</span>
-                            <span className="text-gray-600">{task?.parentTaskIdentifier}</span>
+                            <span className="text-gray-600">{task?.parentTask?.name}</span>
                         </>
                     )}
                 </div>

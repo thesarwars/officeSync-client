@@ -4,7 +4,7 @@ import { GoArrowDown } from "react-icons/go";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { UnifiedMember } from "./types";
 import { useDeleteMemberMutation } from "@/lib/api/membersApi";
-import { useResendInviteMutation, useCancelInviteMutation } from "@/lib/api/invitesApi";
+import { useResendInviteMutation, useCancelInviteMutation, useDeleteInviteMutation } from "@/lib/api/invitesApi";
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { usePresence } from "@/hooks/usePresence";
@@ -36,6 +36,7 @@ const MembersList = memo(({
   const [deleteMember, { isLoading: isDeleting }] = useDeleteMemberMutation();
   const [resendInvite, { isLoading: isResending }] = useResendInviteMutation();
   const [cancelInvite, { isLoading: isCanceling }] = useCancelInviteMutation();
+  const [deleteInvite, { isLoading: isDeletingInvite }] = useDeleteInviteMutation();
 
   const handleDelete = async () => {
     if (!deleteModalId) return;
@@ -43,9 +44,13 @@ const MembersList = memo(({
       await deleteMember(deleteModalId).unwrap();
       toast.success("Member deleted successfully");
       setDeleteModalId(null);
-    } catch (error) {
-      const err = error as { data?: { message?: string } };
-      toast.error(err?.data?.message || "Failed to delete member");
+    } catch (err: unknown) {
+      const error = err as { status?: number };
+      if (error?.status === 404) {
+        toast.error("Member not found.");
+      } else {
+        toast.error("Failed to delete member");
+      }
     }
   };
 
@@ -54,9 +59,18 @@ const MembersList = memo(({
       await resendInvite(id).unwrap();
       toast.success("Invitation resent successfully");
     } catch (error) {
-      const err = error as { data?: { message?: string } };
-      // console.log(err);
-      toast.error(err?.data?.message || "Failed to resend invitation");
+      const err = error as { status?: number; data?: { message?: string } };
+      if (err?.status === 409) {
+        toast.error(err?.data?.message || "This user is already a member of your organization or belongs to another organization.");
+      } else if (err?.status === 400) {
+        toast.error(err?.data?.message || "Cannot resend invitation (rate limited or wrong status).");
+      } else if (err?.status === 403) {
+        toast.error(err?.data?.message || "You are not authorized to resend this invitation.");
+      } else if (err?.status === 404) {
+        toast.error(err?.data?.message || "Invitation not found.");
+      } else {
+        toast.error(err?.data?.message || "Failed to resend invitation");
+      }
     }
   };
 
@@ -67,8 +81,28 @@ const MembersList = memo(({
       toast.success("Invitation canceled successfully");
       setCancelModalId(null);
     } catch (error) {
-      const err = error as { data?: { message?: string } };
-      toast.error(err?.data?.message || "Failed to cancel invitation");
+      const err = error as { status?: number; data?: { message?: string } };
+      if (err?.status === 400) {
+        toast.error(err?.data?.message || "Cannot cancel non-pending invitation.");
+      } else if (err?.status === 404) {
+        toast.error(err?.data?.message || "Invitation not found.");
+      } else {
+        toast.error(err?.data?.message || "Failed to cancel invitation");
+      }
+    }
+  };
+  
+  const handleDeleteInvite = async (id: string) => {
+    try {
+      await deleteInvite(id).unwrap();
+      toast.success("Invitation deleted successfully");
+    } catch (error) {
+      const err = error as { status?: number; data?: { message?: string } };
+      if (err?.status === 404) {
+        toast.error(err?.data?.message || "Invitation not found.");
+      } else {
+        toast.error(err?.data?.message || "Failed to delete invitation");
+      }
     }
   };
 
@@ -129,9 +163,11 @@ const MembersList = memo(({
                         onDelete={setDeleteModalId}
                         onResend={handleResend}
                         onCancel={setCancelModalId}
+                        onDeleteInvite={handleDeleteInvite}
                         onEdit={onEdit}
                         isResending={isResending}
                         isCanceling={isCanceling}
+                        isDeletingInvite={isDeletingInvite}
                         isOnline={isUserOnline(member?.id)}
                       />
                     ))}

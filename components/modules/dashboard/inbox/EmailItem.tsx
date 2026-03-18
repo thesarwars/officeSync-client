@@ -21,6 +21,7 @@ interface EmailItemProps {
   email: Message;
   isSentItems: boolean;
   isUpdatingStatus: boolean;
+  isActive?: boolean;
   onEmailClick: (email: Message) => void;
   onToggleReadStatus: (e: React.MouseEvent, email: Message) => void;
   formatTime: (dateTime: string) => string;
@@ -32,6 +33,7 @@ const EmailItem = React.forwardRef<HTMLDivElement, EmailItemProps>(
       email,
       isSentItems,
       isUpdatingStatus,
+      isActive,
       onEmailClick,
       onToggleReadStatus,
       formatTime,
@@ -41,8 +43,12 @@ const EmailItem = React.forwardRef<HTMLDivElement, EmailItemProps>(
     return (
       <div
         ref={ref}
-        className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 ${
-          !isSentItems && !email?.isRead ? "bg-blue-50/30" : ""
+        className={`p-3 sm:p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer relative shrink-0 transition-colors ${
+          isActive 
+            ? "bg-blue-50/80 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-blue-600" 
+            : !isSentItems && !email?.isRead 
+              ? "bg-blue-50/30" 
+              : ""
         }`}
         onClick={() => onEmailClick(email)}
       >

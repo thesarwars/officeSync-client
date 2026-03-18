@@ -72,6 +72,11 @@ export const addEmailToCache = (
       }
     }
   });
+
+  // Also update total unread count if applicable
+  if (!newEmail.isRead && (!newEmail.folder || newEmail.folder === 'inbox')) {
+    updateUnreadCountCache(dispatch, 1);
+  }
 };
 
 /**
@@ -135,6 +140,7 @@ export const addReplyToEmailCache = (dispatch: AppDispatch, state: RootState, ne
  */
 export const updateMarkEmailAsReadCache = (dispatch: AppDispatch, state: RootState, emailId: string) => {
   updateEmailInCache(dispatch, state, { id: emailId, isRead: true });
+  updateUnreadCountCache(dispatch, -1);
 };
 
 /**
@@ -142,6 +148,26 @@ export const updateMarkEmailAsReadCache = (dispatch: AppDispatch, state: RootSta
  */
 export const updateMarkEmailAsUnreadCache = (dispatch: AppDispatch, state: RootState, emailId: string) => {
   updateEmailInCache(dispatch, state, { id: emailId, isRead: false });
+  updateUnreadCountCache(dispatch, 1);
+};
+
+/**
+ * Manually updates the total unread count across all relevant cache entries.
+ */
+export const updateUnreadCountCache = (dispatch: AppDispatch, increment: number) => {
+  dispatch(
+    emailApi.util.updateQueryData("emailUnreadCount", undefined, (draft: any) => {
+      if (!draft) return;
+      // API returns { unreadcount: number }
+      if (typeof draft.unreadcount === 'number') {
+        draft.unreadcount = Math.max(0, draft.unreadcount + increment);
+      } else if (typeof draft.unreadCount === 'number') {
+        draft.unreadCount = Math.max(0, draft.unreadCount + increment);
+      } else if (typeof draft.count === 'number') {
+        draft.count = Math.max(0, draft.count + increment);
+      }
+    })
+  );
 };
 
 /**

@@ -199,6 +199,18 @@ export const emailApi = baseApi.injectEndpoints({
         try { await queryFulfilled; } catch { /* rollback if needed */ }
       },
     }),
+
+    emailUnreadCount: builder.query({
+      query: () => ({
+        url: "/email/unread-count",
+        method: "GET",
+      }),
+      transformResponse: (response: any) => {
+        // Extract the nested data object from the API response
+        return response.data || response;
+      },
+      providesTags: ["EmailUnreadCount"],
+    }),
   }),
 });
 
@@ -215,4 +227,5 @@ export const {
   useMarkAsUnreadMutation,
   useMarkMultipleEmailsAsReadMutation,
   useMarkMultipleAsUnreadMutation,
+  useEmailUnreadCountQuery,
 } = emailApi;

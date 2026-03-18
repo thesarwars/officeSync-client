@@ -84,7 +84,7 @@ export function useSocket() {
         if (token) {
           // console.log('[useSocket] Triggering initial connection with token');
           getSocket(token);
-          //       socketInstance.onAny((event: string, data) => {
+          // socketInstance.onAny((event: string, data) => {
           // console.log('Socket Event:', event, data);
           // });
         } else {

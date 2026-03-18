@@ -84,11 +84,11 @@ const TaskCardContent = memo(({
         {/* Second Row: Type/Parent */}
         <div className="flex items-center justify-between">
           <p className="text-gray-500 text-[12px] flex items-center gap-1.5 flex-wrap">
-            {task?.parentTaskIdentifier && task?.parentTaskIdentifier !== "None" ? (
+            {task?.parentTask ? (
               <>
                 Sub Task of{" "}
-                <span className="text-gray-950 truncate max-w-[120px]">
-                  {task?.parentTaskIdentifier}
+                <span className="text-gray-950 truncate max-w-[120px]" title={task?.parentTask?.name}>
+                  {task?.parentTask?.name}
                 </span>
               </>
             ) : (

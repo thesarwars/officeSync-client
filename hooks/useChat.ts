@@ -14,7 +14,8 @@ import { useChatSocket } from './chat/useChatSocket';
 import { useChatOptimistic } from './chat/useChatOptimistic';
 import { 
     updateChatMessagesCache, 
-    updateMessageMetadataInCache 
+    updateMessageMetadataInCache,
+    removeMessageFromCache
 } from '@/lib/utils/RtkQueryChatCacheUpdate';
 
 export function useChat({ chatId, currentUserId, socket, isConnected }: {
@@ -171,6 +172,14 @@ export function useChat({ chatId, currentUserId, socket, isConnected }: {
         return fileRegistry.current.get(pendingId);
     }, []);
 
+    const handleRemoveMessage = useCallback((messageId: string) => {
+        if (!chatId) return;
+        // 1. Update local filter for immediate response
+        removeMessage(messageId);
+        // 2. Permanently remove from RTK cache
+        removeMessageFromCache(dispatch, chatId, messageId);
+    }, [chatId, dispatch, removeMessage]);
+
     return useMemo(() => ({
         messages,
         typingUsers,
@@ -189,7 +198,7 @@ export function useChat({ chatId, currentUserId, socket, isConnected }: {
         stopTyping,
         markAsRead,
         markAsDelivered,
-        removeMessage,
+        removeMessage: handleRemoveMessage,
         allMessagesRef,
         getFileFromRegistry
     }), [
@@ -210,7 +219,7 @@ export function useChat({ chatId, currentUserId, socket, isConnected }: {
         stopTyping,
         markAsRead,
         markAsDelivered,
-        removeMessage,
+        handleRemoveMessage,
         getFileFromRegistry,
         allMessagesRef
     ]);

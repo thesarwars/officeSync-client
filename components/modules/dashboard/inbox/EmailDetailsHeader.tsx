@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { IoArrowBack, IoSearch } from "react-icons/io5";
 import { HiOutlineDotsVertical } from "react-icons/hi";
 import { AiOutlinePlusCircle } from "react-icons/ai";
-import { LuFolderPlus } from "react-icons/lu";
+import { LuFolderPlus, LuAlarmClockCheck } from "react-icons/lu";
 import { useRouter } from "next/navigation";
 import { useGetAllProjectsQuery, useLinkEmailToProjectMutation } from "@/lib/api/projectsApi";
 import { toast } from "sonner";
@@ -61,7 +61,7 @@ const ProjectItem = ({ project, onLink, isLinking }: { project: any, onLink: (id
   );
 };
 
-const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBack }: EmailDetailsHeaderProps) => {
+const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBack, hasReminder }: EmailDetailsHeaderProps) => {
   const router = useRouter();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showLinkDropdown, setShowLinkDropdown] = useState(false);
@@ -191,9 +191,9 @@ const EmailDetailsHeader = ({ subject, conversationId, hideActions = false, onBa
           )}
           <h1 className="text-lg sm:text-xl font-semibold text-gray-900 truncate flex-1 pr-4 flex items-center gap-2">
             {subject}
-            {/* {hasReminder && (
+            {hasReminder && (
               <LuAlarmClockCheck className="w-5 h-5 text-blue-600 shrink-0" title="Has active reminder" />
-            )} */}
+            )}
           </h1>
           
           {!hideActions && (

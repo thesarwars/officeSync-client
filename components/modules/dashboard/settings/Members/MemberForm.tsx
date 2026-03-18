@@ -114,8 +114,14 @@ const MemberForm = ({ memberToEdit, onSuccess, variant }:MemberFormProps) => {
       }
       onSuccess();
     } catch (err) {
-      const error = err as { data?: { message?: string } };
-      toast.error(error?.data?.message || `Failed to ${isUpdateMode ? 'update member' : 'send invitation'}`);
+      const error = err as { status?: number; data?: { message?: string } };
+      
+      if (error?.status === 409) {
+        const errorMessage = error?.data?.message || "This user is already a member of your organization or belongs to another organization.";
+        toast.error(errorMessage);
+      } else {
+        toast.error(error?.data?.message || `Failed to ${isUpdateMode ? 'update member' : 'send invitation'}`);
+      }
     }
   }, [isUpdateMode, memberToEdit, updateMember, createInvite, onSuccess]);
 

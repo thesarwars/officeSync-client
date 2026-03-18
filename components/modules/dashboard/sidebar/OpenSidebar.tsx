@@ -17,6 +17,7 @@ import NewProjectSVGComponent from "@/public/assets/dashboard-svg/NewProject";
 import AllProjectSVGComponent from "@/public/assets/dashboard-svg/AllProjects";
 
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
+import { useEmailUnreadCountQuery } from "@/lib/api/emailApi";
 
 const OpenSidebar = ({
   onToggle,
@@ -44,6 +45,9 @@ const OpenSidebar = ({
   className?: string;
 }) => {
   const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
+  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined);
+  const totalUnreadCount = unreadCountData?.unreadCount  || 0;
+
   const truncateName = (name: string, limit: number = 18) => {
     if (!name) return "Undefined Project";
     return name.length > limit ? name.substring(0, limit) + "..." : name;
@@ -82,6 +86,7 @@ const OpenSidebar = ({
               href="/inbox"
               isActive={pathname === "/inbox"}
               isCollapsed={false}
+              badgeCount={totalUnreadCount}
             />
             <MenuItem
               IconComponent={IoSendOutline}

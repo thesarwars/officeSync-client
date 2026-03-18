@@ -14,9 +14,11 @@ interface MemberRowProps {
   onDelete: (id: string) => void;
   onResend: (id: string) => void;
   onCancel: (id: string) => void;
+  onDeleteInvite: (id: string) => void;
   onEdit: (member: UnifiedMember) => void;
   isResending: boolean;
   isCanceling: boolean;
+  isDeletingInvite: boolean;
   isOnline: boolean;
 }
 
@@ -26,9 +28,11 @@ const MemberRow = memo(({
   onDelete, 
   onResend, 
   onCancel,
+
   onEdit,
   isResending,
   isCanceling,
+
   isOnline
 }:MemberRowProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -68,9 +72,12 @@ const MemberRow = memo(({
         if (canEdit) itemCount++;
         if (canDeleteOrCancel) itemCount++;
       } else {
-        // Invited status: Resend and (optionally) Cancel
+        // Invited status: Resend, Cancel, and Delete
         itemCount++; // Resend
-        if (canDeleteOrCancel) itemCount++; // Cancel
+        if (canDeleteOrCancel) {
+          itemCount++; // Cancel
+          itemCount++; // Delete
+        }
       }
       
       const dropdownHeight = itemCount * 40;
@@ -211,16 +218,28 @@ const MemberRow = memo(({
                         </button>
                       )}
                       {canDeleteOrCancel && (
-                        <button
-                          onClick={() => {
-                            onCancel(member?.id);
-                            setIsMenuOpen(false);
-                          }}
-                          disabled={isCanceling}
-                          className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 border-t border-gray-100"
-                        >
-                          {isCanceling ? "Canceling..." : "Cancel Invitation"}
-                        </button>
+                        <>
+                          <button
+                            onClick={() => {
+                              onCancel(member?.id);
+                              setIsMenuOpen(false);
+                            }}
+                            disabled={isCanceling}
+                            className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 border-t border-gray-100"
+                          >
+                            {isCanceling ? "Canceling..." : "Cancel Invitation"}
+                          </button>
+                          {/* <button
+                            onClick={() => {
+                              onDeleteInvite(member?.id);
+                              setIsMenuOpen(false);
+                            }}
+                            disabled={isDeletingInvite}
+                            className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 border-t border-gray-100"
+                          >
+                            {isDeletingInvite ? "Deleting..." : "Delete Invitation"}
+                          </button> */}
+                        </>
                       )}
                     </>
                   )}

@@ -86,19 +86,24 @@ export const removeMessageFromCache = (
   chatId: string,
   messageId: string
 ) => {
+  // Use simple { id: chatId } to match serializeQueryArgs SSOT
   dispatch(
-    chatApi.util.updateQueryData('getChatMessages', { id: chatId, params: { page: 1, limit: 40 } } as any, (draft: any) => {
+    chatApi.util.updateQueryData('getChatMessages', { id: chatId } as any, (draft: any) => {
       if (!draft) return;
       
-      if (Array.isArray(draft)) {
-        const index = draft.findIndex((m: any) => m.id === messageId);
-        if (index !== -1) draft.splice(index, 1);
-      } else if (draft.messages) {
-        const index = draft.messages.findIndex((m: any) => m.id === messageId);
-        if (index !== -1) draft.messages.splice(index, 1);
-      } else if (draft.data) {
-        const index = draft.data.findIndex((m: any) => m.id === messageId);
-        if (index !== -1) draft.data.splice(index, 1);
+      const messages = Array.isArray(draft) ? draft : (draft.messages || draft.data || []);
+      const index = messages.findIndex((m: any) => 
+        m.id === messageId || (m.clientId && m.clientId === messageId)
+      );
+
+      if (index !== -1) {
+        if (Array.isArray(draft)) {
+          draft.splice(index, 1);
+        } else if (draft.messages) {
+          draft.messages.splice(index, 1);
+        } else if (draft.data) {
+          draft.data.splice(index, 1);
+        }
       }
     })
   );

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import Link from "next/link";
 import { FiPlus, FiX, FiCheck } from "react-icons/fi";
 import { EditorContent } from "@tiptap/react";
 import { useTipTapEditor } from "@/hooks/useTipTapEditor";
@@ -128,14 +129,22 @@ const ActivityTaskHeader = ({
             </p>
           )}
 
-          {task?.parentTaskIdentifier ? (
+          {task?.parentTask ? (
             <p className="text-gray-500 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 flex-wrap mt-1">
-              <span>Created from</span>
-              <span className="inline-block bg-[#a3e634] rounded-full w-2.5 h-2.5"></span>
-              <span className="text-gray-500 font-medium">{task?.parentTaskIdentifier}</span>
+              <span>Sub Task of</span>
+              <span 
+                className="inline-block rounded-full w-2.5 h-2.5" 
+                style={{ backgroundColor: task.parentTask.status?.color || "#a3e634" }}
+              ></span>
+              <Link 
+                href={`/task/${task.parentTask.id}`}
+                className="text-gray-900 font-medium hover:text-blue-600 transition-colors"
+              >
+                {task.parentTask.name}
+              </Link>
             </p>
           ) : (
-            <p className="text-gray-500 text-xs sm:text-sm mt-1">Parent Task</p>
+            <p className="text-gray-500 text-xs sm:text-sm mt-1">Main Task</p>
           )}
         </div>
 

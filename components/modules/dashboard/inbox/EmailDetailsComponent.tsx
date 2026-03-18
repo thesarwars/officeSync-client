@@ -231,11 +231,37 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
         conversationId={conversationId} 
         hideActions={hideActions} 
         onBack={onBack} 
-        hasReminder={!!data?.reminder || messages.some((m: ConversationMessage) => m.reminder)}
+        hasReminder={data?.reminder?.status === "scheduled"}
       />
 
+      {/* Conversation-level Reminder Display */}
+      {data?.reminder?.status === "scheduled" && (
+        <div className="mx-3 sm:mx-6 mt-2 p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-between gap-3 group animate-in fade-in slide-in-from-top-1 duration-300">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+              <LuAlarmClockCheck className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-blue-900 truncate">
+                Follow-up reminder active
+              </p>
+              <p className="text-xs text-blue-700">
+                Triggering on {formatDateTime(data.reminder.triggerAt)}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => handleCancelReminder(data.reminder!.id, conversationId)}
+            disabled={isCanceling}
+            className="shrink-0 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+          >
+            {isCanceling ? "Canceling..." : "Cancel Reminder"}
+          </button>
+        </div>
+      )}
+
       {/* Scrollable Messages with thin scrollbar */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 pb-3 sm:pb-6 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto px-3 sm:pl-6 sm:pr-6 pb-3 sm:pb-6 scrollbar-thin">
         <div className="space-y-3 sm:space-y-4">
           {messages?.map((message: ConversationMessage) => (
             <div key={message?.id}>
@@ -318,48 +344,7 @@ const EmailDetailsComponent = ({ conversationId, hideActions = false, onBack, pr
                   </div>
                 </div>
 
-                {/* Reminder Display */}
-             
-                {(() => {
-                   // Check for message-specific reminder or conversation-level reminder
-                   const conversationReminder = data?.reminder;
-                   
-                   let messageReminder = message?.reminder;
-                   
-                   // If no message-specific reminder, try to match conversation reminder
-                   if (!messageReminder && conversationReminder && conversationReminder.status === "scheduled") {
-                     // Match if note equals subject, or title contains subject, or it's the first message and it's a general thread reminder
-                     const subject = message?.subject || "";
-                     const matchesSubject = conversationReminder.note === subject || 
-                                          conversationReminder.title?.includes(subject);
-                     
-                     if (matchesSubject) {
-                       messageReminder = conversationReminder;
-                     }
-                   }
 
-                   if (!messageReminder || messageReminder.status !== "scheduled") return null;
-
-                   return (
-                    <div className="mx-3 sm:mx-4 mt-2 p-2 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-between gap-3 group animate-in fade-in slide-in-from-top-1 duration-300">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <LuAlarmClockCheck className="w-3.5 h-3.5 text-gray-500 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-[11px] text-gray-700 truncate">
-                            Follow-up reminder for {formatDateTime(messageReminder?.triggerAt)}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleCancelReminder(messageReminder?.id, conversationId)}
-                        disabled={isCanceling}
-                        className="shrink-0 px-2 py-0.5 text-[10px] font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors disabled:opacity-50"
-                      >
-                        {isCanceling ? "..." : "Cancel"}
-                      </button>
-                    </div>
-                   );
-                })()}
                 <div className="p-3 sm:p-4">
                   {(() => {
                     const emailContent = processEmailContent(

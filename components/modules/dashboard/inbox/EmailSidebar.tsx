@@ -5,13 +5,16 @@ import {
 } from "react-icons/md";
 import { IoFilterOutline, IoCheckmark } from "react-icons/io5";
 import { AiOutlineMail } from "react-icons/ai";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useListEmailMessagesQuery, useMarkEmailAsReadMutation, useMarkAsUnreadMutation } from "@/lib/api/emailApi";
+import { useRouter, useSearchParams, usePathname, useParams } from "next/navigation";
+import { useListEmailMessagesQuery, useMarkEmailAsReadMutation, useMarkAsUnreadMutation, useEmailUnreadCountQuery } from "@/lib/api/emailApi";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import EmailItem from "./EmailItem";
 import { useSocketContext } from "@/providers/socket-provider";
 import { EmailNewEvent } from "@/types/socket-types";
+import { updateUnreadCountCache } from "@/lib/utils/RtkQueryEmailCacheUpdate";
+import { useDispatch } from "react-redux";
+import { AppDispatch } from "@/lib/store";
 
 interface Message {
   id: string;
@@ -41,6 +44,9 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const params = useParams();
+  const activeConversationId = params?.id as string;
+  const dispatch = useDispatch<AppDispatch>();
   
   const isSentItems = folder === "sentitems";
   const urlFilter = useMemo(() => searchParams.get("filter") || "All", [searchParams]);
@@ -71,6 +77,12 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
     skip: searchQuery ? undefined : skip,
     unreadOnly: !isSentItems && urlFilter === "Unread" ? true : undefined,
   });
+
+  // Fetch total unread count
+  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, {
+    skip: isSentItems
+  });
+  const totalUnreadCount = unreadCountData?.unreadCount  || 0;
 
   // 2. Identify changes via Sync Key
   const currentSyncKey = useMemo(() => {
@@ -186,6 +198,12 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
 
       setAllMessages((prev) => {
         if (prev.some(m => m.id === newMessage.id)) return prev;
+        
+        // Update global unread count if it's a new unread email
+        if (!newMessage.isRead) {
+          updateUnreadCountCache(dispatch, 1);
+        }
+        
         const updated = [newMessage, ...prev];
         return updated.sort((a, b) => 
           new Date(b.receivedDateTime).getTime() - new Date(a.receivedDateTime).getTime()
@@ -197,7 +215,7 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
     return () => {
       socket.off('email:new', handleNewEmail);
     };
-  }, [socket, isConnected, isSentItems]);
+  }, [socket, isConnected, isSentItems, dispatch]);
 
   // URL Updates
   const updateUrl = useCallback((name: string, value: string) => {
@@ -246,8 +264,13 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
   return (
     <div className="w-full bg-white rounded-lg flex flex-col h-full overflow-hidden">
       <div className="shrink-0 flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 relative">
-        <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+        <h2 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
           {isSentItems ? "Sent Items" : "Inbox"}
+          {!isSentItems && totalUnreadCount > 0 && (
+            <span className="bg-red-600 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center leading-none text-center">
+              {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
+            </span>
+          )}
         </h2>
 
         {!isSentItems && (
@@ -341,6 +364,7 @@ const EmailSidebar = ({ searchQuery = "", folder = "inbox" }: EmailSidebarProps)
                     email={email}
                     isSentItems={isSentItems}
                     isUpdatingStatus={isUpdatingStatus}
+                    isActive={email.conversationId === activeConversationId}
                     onEmailClick={handleEmailClick}
                     onToggleReadStatus={handleToggleReadStatus}
                     formatTime={formatTime}

@@ -30,7 +30,11 @@ const fetchWithAuth = async (endpoint: string, options: RequestInit = {}) => {
     }
   }
 
-  return await res.json();
+  const data = await res.json();
+  if (typeof data === "object" && data !== null) {
+    data.statusCode = res.status;
+  }
+  return data;
 };
 
 export const setupTenant = async (data: any) => {

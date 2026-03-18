@@ -82,10 +82,20 @@ export interface TaskStatus {
   isDefault?: boolean;
 }
 
+export interface ParentTask {
+  id: string;
+  name: string;
+  taskIdentifier: string;
+  priority: string;
+  status: TaskStatus;
+  subTaskCount: number;
+}
+
 export interface Task {
   id: string;
   taskIdentifier: string;
   name: string;
+  parentTask?: ParentTask;
   shortSummary?: string;
   description?: string;
   priority: string;

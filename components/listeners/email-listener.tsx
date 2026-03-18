@@ -25,21 +25,27 @@ export function EmailListener() {
       playNotificationSound();
 
       // Show toast with action button
-      toast.info(`New Email: ${event.subject}`, {
-        description: `From: ${event.from.emailAddress.name || event.from.emailAddress.address}`,
+      toast.info(`New Email: ${event?.subject}`, {
+        description: `From: ${event?.from?.emailAddress?.name || event?.from?.emailAddress?.address}`,
         action: {
           label: 'View',
           onClick: () => {
             // Navigate to the conversation
-            router.push(`/inbox/${event.conversationId}`);
+            router.push(`/inbox/${event?.conversationId}`);
           },
         },
         duration: 8000, // Show for longer than generic notifications
         closeButton: true,
       });
 
-      // Invalidate Email cache to refresh the inbox/folder list
-      dispatch(emailApi.util.invalidateTags(['Email']));
+      // Invalidate tags to refresh UI
+      dispatch(
+        emailApi.util.invalidateTags([
+          'EmailUnreadCount',                                      // Refreshes unread counts
+          { type: 'emailList', id: 'LIST_inbox' },       // Refreshes the inbox list
+          { type: 'Conversation', id: event?.conversationId } // Refreshes the conversation details if open
+        ])
+      );
     });
 
     return () => {

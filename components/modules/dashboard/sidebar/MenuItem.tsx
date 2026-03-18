@@ -12,6 +12,7 @@ interface MenuItemProps {
     isCollapsed?: boolean;
     onClick?: () => void;
     onPlusClick?: () => void;
+    badgeCount?: number;
 }
 
 const MenuItem = ({
@@ -23,6 +24,7 @@ const MenuItem = ({
     isCollapsed = false,
     onClick,
     onPlusClick,
+    badgeCount = 0,
 }: MenuItemProps) => {
     const content = (
         <div
@@ -44,7 +46,16 @@ const MenuItem = ({
                         height={24}
                     />
                 </div>
-                {!isCollapsed && <span className="text-base">{label}</span>}
+                {!isCollapsed && (
+                    <div className="flex items-center gap-2">
+                        <span className="text-base">{label}</span>
+                        {badgeCount > 0 && (
+                            <span className="bg-red-600 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center leading-none text-center">
+                                {badgeCount > 99 ? "99+" : badgeCount}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
             {hasPlus && !isCollapsed && (
                 <div 

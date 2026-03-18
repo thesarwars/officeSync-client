@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "../sidebar/MenuItem";
 import { IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
+import { RootState } from "@/lib/store";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -48,6 +50,7 @@ const MobileSidebar = ({
     onOpenQuickTask,
 }: MobileSidebarProps) => {
     const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
+    const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
     const { data: unreadCountData } = useEmailUnreadCountQuery(undefined);
     const totalUnreadCount = unreadCountData?.unreadCount  || 0;
 
@@ -129,7 +132,7 @@ const MobileSidebar = ({
                                 isActive={pathname === "/inbox"}
                                 isCollapsed={false}
                                 onClick={onClose}
-                                badgeCount={totalUnreadCount}
+                                badgeCount={isConnected ? totalUnreadCount : undefined}
                             />
                             <MenuItem
                                 IconComponent={IoSendOutline}

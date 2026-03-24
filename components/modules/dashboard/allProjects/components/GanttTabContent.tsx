@@ -96,8 +96,7 @@ const GanttTabContent = memo(({
   // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
   const isExpandedDataReady =
     !!expandedProjectId &&
-    ganttApiData?.project?.id === expandedProjectId &&
-    !ganttFetching;
+    ganttApiData?.project?.id === expandedProjectId;
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
     const rows: GanttVisibleRow[] = [];
@@ -105,15 +104,26 @@ const GanttTabContent = memo(({
     for (const project of projects) {
       const color = project?.status?.color || '#3b82f6';
 
+      // If this is the currently expanded project, prefer using dates
+      // from the detailed ganttApiData (if available) to ensure sync.
+      const isExpanded = project.id === expandedProjectId;
+      const displayStart = (isExpanded && isExpandedDataReady)
+        ? (ganttApiData?.project?.startDate || ganttApiData?.project?.startTime)
+        : (project.startDate ?? null);
+      const displayEnd = (isExpanded && isExpandedDataReady)
+        ? (ganttApiData?.project?.endDate || ganttApiData?.project?.endTime)
+        : (project.endDate ?? null);
+
       // Project row
       rows.push({
         type: 'project',
         id: project.id,
         name: project.name,
-        startDate: project.startDate ?? null,
-        endDate: project.endDate ?? null,
+        startDate: displayStart,
+        endDate: displayEnd,
         statusColor: color,
       });
+        // Expanded: inject child task rows
 
       // Expanded: inject child task rows
       if (expandedProjects.has(project.id) && isExpandedDataReady && expandedProjectId === project.id) {

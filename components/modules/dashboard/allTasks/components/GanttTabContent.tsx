@@ -102,7 +102,7 @@ const GanttTabContent = memo(({
   // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
   // RTK Query caches results per arg: when selectedTaskId matches the last fetched ID,
   // ganttApiData is guaranteed to be for that task. No need to match IDs manually.
-  const isExpandedDataReady = !!selectedTaskId && !!ganttApiData && !ganttFetching;
+  const isExpandedDataReady = !!selectedTaskId && !!ganttApiData;
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
     const rows: GanttVisibleRow[] = [];
@@ -110,13 +110,28 @@ const GanttTabContent = memo(({
     for (const task of tasks) {
       const color = task?.status?.color || '#6366f1';
 
+      // 1. If this task is expanded/selected, find its detailed record in ganttApiData.
+      // We check BOTH the 'tasks' array (which handles optimistic updates) AND the 'project' root.
+      const isSelected = task.id === selectedTaskId;
+      const detailedTask = isExpandedDataReady
+        ? ganttApiData.tasks?.find((t: any) => t.taskId === task.id)
+        : null;
+
+      const displayStart = detailedTask?.startTime
+        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.startTime || ganttApiData?.project?.startDate) : null)
+        ?? (task.startDate ?? null);
+
+      const displayEnd = detailedTask?.endTime
+        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.endTime || ganttApiData?.project?.endDate) : null)
+        ?? (task.endDate ?? null);
+
       // Top-level task row (parent variant)
       rows.push({
         type: 'task',
         id: task.id,
         name: task.name,
-        startDate: task.startDate ?? null,
-        endDate: task.endDate ?? null,
+        startDate: displayStart,
+        endDate: displayEnd,
         color,
         variant: 'parent',
       });

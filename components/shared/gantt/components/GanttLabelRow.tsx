@@ -1,68 +1,136 @@
 import React, { useMemo, useEffect, useRef } from "react";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
-import { DraggingTask, GanttLabel, GanttLabelEvent, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
+import { GanttLabel, GanttLabelEvent, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
 import { Loader2 } from "lucide-react";
-import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
+import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
 
 interface GanttLabelRowProps {
-  label: GanttLabel;
-  event: GanttLabelEvent;
-  draggingTask: DraggingTask | null;
-  isUpdating?: boolean;
-  getPosition: (date: string | Date) => number;
+  label:  GanttLabel;
+  event:  GanttLabelEvent;
+  getPosition:     (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "resize-start" | "resize-end" | "move", isLabel: boolean) => void;
-  // Accepts pre-built TooltipTarget so GanttChartBody can pass stable refs without wrapping
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
-  onHoverEnd?: () => void;
-  onClick?: (target: GanttTooltipTarget) => void;
-  optimisticUpdate?: { startTime: Date; endTime: Date };
+  onHoverEnd?:   () => void;
+  onClick?:      (target: GanttTooltipTarget) => void;
 }
 
 const GanttLabelRow = ({
   label,
   event,
-  draggingTask,
-  isUpdating,
   getPosition,
   handleMouseDown,
   onHoverStart,
   onHoverEnd,
   onClick,
-  optimisticUpdate,
 }: GanttLabelRowProps) => {
-  // console.log("GanttLabelRow rendering");
-  const taskId = `${label.labelId}___${event.eventId}`;
-  const barRef = useRef<HTMLDivElement>(null);
-  const rafIdRef = useRef<number | null>(null);
+  // console.log("GanttLabelRow Rendering")
+  const taskId       = `${label.labelId}___${event.eventId}`;
+  const barRef       = useRef<HTMLDivElement>(null);
+  const shimmerRef   = useRef<HTMLDivElement>(null);
+  const loaderRef    = useRef<HTMLDivElement>(null);
+  const iconAreaRef  = useRef<HTMLDivElement>(null);
+  const rafIdRef     = useRef<number | null>(null);
+  const isUpdatingRef = useRef(false);
 
-  const isDragging = draggingTask?.taskId === taskId && !!draggingTask?.isLabel;
-
-  const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(event.activeFrom);
-  const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(event.activeTo);
+  const baseStart = normalizeDate(event.activeFrom);
+  const baseEnd   = normalizeDate(event.activeTo);
 
   const currentStart = useMemo(() => new Date(baseStart || new Date()), [baseStart]);
-  const currentEnd = useMemo(() => new Date(baseEnd || new Date()), [baseEnd]);
+  const currentEnd   = useMemo(() => new Date(baseEnd   || new Date()), [baseEnd]);
 
-  const initialLeft = getPosition(currentStart);
-  const daysDiff = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
+  const initialLeft  = getPosition(currentStart);
+  const daysDiff     = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
   const initialWidth = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
 
-  // ── Live drag updates (DOM mutations via CustomEvent — zero React renders) ────
+  // ── Row status: loading + optimistic position — pure DOM, zero re-renders ──
+  useEffect(() => {
+    const onRowStatus = (e: Event) => {
+      const { detail } = e as CustomEvent<GanttRowStatusDetail>;
+      if (detail.id !== taskId) return;
+      if (!barRef.current) return;
+
+      isUpdatingRef.current = detail.isUpdating;
+
+      if (detail.isUpdating) {
+        // Apply optimistic position
+        if (detail.optimisticUpdate) {
+          const { startTime, endTime } = detail.optimisticUpdate;
+          const optStart = normalizeDate(startTime);
+          const optEnd   = normalizeDate(endTime);
+          if (optStart && optEnd) {
+            const newLeft  = getPosition(optStart);
+            const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / (1000 * 60 * 60 * 24);
+            const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
+            barRef.current.style.left  = `${newLeft}px`;
+            barRef.current.style.width = `${newWidth}px`;
+          }
+        }
+        barRef.current.style.animation     = "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite";
+        barRef.current.style.pointerEvents = "none";
+        barRef.current.style.cursor        = "wait";
+        if (shimmerRef.current)  shimmerRef.current.style.display = "block";
+        if (loaderRef.current)   loaderRef.current.style.display  = "flex";
+        if (iconAreaRef.current) iconAreaRef.current.style.display = "none";
+      } else {
+        barRef.current.style.animation     = "";
+        barRef.current.style.pointerEvents = "";
+        barRef.current.style.cursor        = "";
+        if (shimmerRef.current)  shimmerRef.current.style.display = "none";
+        if (loaderRef.current)   loaderRef.current.style.display  = "none";
+        if (iconAreaRef.current) iconAreaRef.current.style.display = "";
+
+        // Restore position from event props
+        if (detail.optimisticUpdate === null) {
+          const restoreStart = normalizeDate(event.activeFrom);
+          const restoreEnd   = normalizeDate(event.activeTo);
+          if (restoreStart) barRef.current.style.left  = `${getPosition(restoreStart)}px`;
+          if (restoreStart && restoreEnd) {
+            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / (1000 * 60 * 60 * 24);
+            barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;
+          }
+        }
+      }
+    };
+
+    window.addEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
+    return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
+  }, [taskId, event.activeFrom, event.activeTo, getPosition]);
+
+  // ── Live drag/resize updates + visual drag state — all pure DOM, zero re-renders ──
   useEffect(() => {
     const onUpdate = (e: Event) => {
       const { detail } = e as CustomEvent<GanttInteractionUpdate>;
       if (detail.activeId !== taskId || !detail.isLabel) return;
       if (!barRef.current) return;
 
+      if (detail.phase === "dragStart") {
+        barRef.current.style.opacity    = "0.7";
+        barRef.current.style.transform  = "scale(1.02)";
+        barRef.current.style.boxShadow  = "0 10px 15px -3px rgb(0 0 0 / 0.15)";
+        barRef.current.style.zIndex     = "9999";
+        barRef.current.style.willChange = "left, width";
+        barRef.current.style.cursor     = "grabbing";
+        return;
+      }
+
+      if (detail.phase === "dragEnd") {
+        barRef.current.style.opacity    = "";
+        barRef.current.style.transform  = "";
+        barRef.current.style.boxShadow  = "";
+        barRef.current.style.zIndex     = "10";
+        barRef.current.style.willChange = "auto";
+        barRef.current.style.cursor     = "";
+        return;
+      }
+
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
-
       rafIdRef.current = requestAnimationFrame(() => {
-        const offset = detail.offset;
-        const type = detail.type;
+        if (!barRef.current) return;
 
+        const { offset, type } = detail;
         const newStart = new Date(currentStart);
-        const newEnd = new Date(currentEnd);
+        const newEnd   = new Date(currentEnd);
 
         if (type === "move") {
           newStart.setDate(newStart.getDate() + offset);
@@ -75,14 +143,12 @@ const GanttLabelRow = ({
           if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
         }
 
-        const newLeft = getPosition(newStart);
-        const newDaysDiff = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
-        const newWidth = (Math.round(newDaysDiff) + 1) * COLUMN_WIDTH;
+        const newLeft  = getPosition(newStart);
+        const days     = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
 
-        if (barRef.current) {
-          barRef.current.style.left = `${newLeft}px`;
-          barRef.current.style.width = `${newWidth}px`;
-        }
+        barRef.current.style.left  = `${newLeft}px`;
+        barRef.current.style.width = `${newWidth}px`;
         rafIdRef.current = null;
       });
     };
@@ -95,18 +161,12 @@ const GanttLabelRow = ({
   }, [taskId, currentStart, currentEnd, getPosition]);
 
   const containerStyle = useMemo(() => ({
-    left: `${initialLeft}px`,
-    width: `${initialWidth}px`,
-    backgroundColor: isUpdating ? `${label.color}15` : `${label.color}10`,
-    borderColor: isUpdating ? `${label.color}40` : `${label.color}30`,
-    zIndex: isDragging ? 9999 : 10,
-    willChange: isDragging ? "left, width" : "auto",
-    ...(isUpdating ? {
-      pointerEvents: 'none' as const,
-      cursor: 'wait' as const,
-      backdropFilter: 'blur(1px)',
-    } : {})
-  }), [initialLeft, initialWidth, label.color, isDragging, isUpdating]);
+    left:            `${initialLeft}px`,
+    width:           `${initialWidth}px`,
+    backgroundColor: `${label.color}10`,
+    borderColor:     `${label.color}30`,
+    zIndex:          10,
+  }), [initialLeft, initialWidth, label.color]);
 
   const innerCircleStyle = useMemo(() => ({ backgroundColor: label.color }), [label.color]);
 
@@ -115,7 +175,6 @@ const GanttLabelRow = ({
     return getLibraryIcon(label.icon);
   }, [label.icon]);
 
-  // Build tooltip target once — stable within this render
   const tooltipTarget: GanttTooltipTarget = useMemo(
     () => ({ kind: "event", label, event }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,88 +185,81 @@ const GanttLabelRow = ({
     <div className="h-[44px] relative flex items-center">
       <div
         ref={barRef}
-        className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-70 scale-[1.02] shadow-lg" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
+        className={[
+          "absolute h-[36px] rounded-lg border flex items-center px-4 gap-2",
+          "shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab group hover:shadow-md transition-shadow",
+        ].join(" ")}
         style={containerStyle}
-        onMouseDown={(e) => !isUpdating && handleMouseDown(e, taskId, "move", true)}
+        onMouseDown={(e) => !isUpdatingRef.current && handleMouseDown(e, taskId, "move", true)}
         onMouseEnter={() => {
-          if (!isDragging && !isUpdating && barRef.current) {
+          if (!isUpdatingRef.current && barRef.current) {
             onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
           }
         }}
         onMouseLeave={() => onHoverEnd?.()}
         onClick={(e) => {
           e.stopPropagation();
-          if (!isUpdating) onClick?.(tooltipTarget);
+          if (!isUpdatingRef.current) onClick?.(tooltipTarget);
         }}
       >
-        {/* Shimmer Effect */}
-        {isUpdating && (
-          <div className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none">
-            <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
-          </div>
-        )}
+        {/* Shimmer — hidden by default */}
+        <div
+          ref={shimmerRef}
+          className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none"
+          style={{ display: "none" }}
+        >
+          <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
+        </div>
 
-        {isUpdating ? (
-          <div className="w-6 h-6 flex items-center justify-center shrink-0">
-            <Loader2 className="w-4 h-4 animate-spin" style={{ color: label.color }} />
-          </div>
-        ) : (
-          <div
-            className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-            style={innerCircleStyle}
-          >
-            {IconComponent ? (
-              React.createElement(IconComponent, { className: "w-4 h-4", color: "white" })
-            ) : (
-              <div className="w-2 h-2 rounded-full bg-white" />
-            )}
-          </div>
-        )}
-        <span className={`text-[12px] font-medium truncate transition-colors duration-300 ${isUpdating ? "text-gray-500" : "text-gray-700"}`}>
+        {/* Loader — hidden by default */}
+        <div
+          ref={loaderRef}
+          className="w-6 h-6 items-center justify-center shrink-0"
+          style={{ display: "none" }}
+        >
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: label.color }} />
+        </div>
+
+        {/* Icon area — visible by default, hidden during loading */}
+        <div
+          ref={iconAreaRef}
+          className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+          style={innerCircleStyle}
+        >
+          {IconComponent
+            ? React.createElement(IconComponent, { className: "w-4 h-4", color: "white" })
+            : <div className="w-2 h-2 rounded-full bg-white" />
+          }
+        </div>
+
+        <span className="text-[12px] font-medium truncate text-gray-700">
           {label?.name}
         </span>
 
-        {!isUpdating && (
-          <>
-            <div
-              className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start", true)}
-            />
-            <div
-              className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end", true)}
-            />
-          </>
-        )}
+        <div
+          className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"
+          onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start", true)}
+        />
+        <div
+          className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20"
+          onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end", true)}
+        />
       </div>
 
       <style jsx>{`
-        @keyframes shimmer {
-          100% {
-            transform: translateX(100%);
-          }
-        }
+        @keyframes shimmer { 100% { transform: translateX(100%); } }
       `}</style>
     </div>
   );
 };
 
 export default React.memo(GanttLabelRow, (prev, next) => {
-  const taskId = `${next.label.labelId}___${next.event.eventId}`;
-  const nextIsDragging = next.draggingTask?.taskId === taskId && !!next.draggingTask?.isLabel;
-  const prevIsDragging = prev.draggingTask?.taskId === taskId && !!prev.draggingTask?.isLabel;
-
-  if (prevIsDragging     !== nextIsDragging)     return false;
-  if (prev.isUpdating    !== next.isUpdating)    return false;
-  if (prev.optimisticUpdate !== next.optimisticUpdate) return false;
   if (prev.getPosition      !== next.getPosition)      return false;
   if (prev.handleMouseDown  !== next.handleMouseDown)  return false;
   if (prev.onHoverStart     !== next.onHoverStart)     return false;
   if (prev.onHoverEnd       !== next.onHoverEnd)       return false;
   if (prev.onClick          !== next.onClick)          return false;
 
-  // Structural comparison — avoids re-render when new objects are created
-  // inline in GanttChartBody but the actual values haven't changed.
   return (
     prev.label.labelId    === next.label.labelId    &&
     prev.label.name       === next.label.name       &&

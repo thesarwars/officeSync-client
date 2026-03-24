@@ -2,50 +2,42 @@ import React, { useMemo, useEffect, useRef } from "react";
 import { GanttTask, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { Loader2 } from "lucide-react";
-import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
+import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
 
-/** Fallback width when endDate is missing = 10 days */
 const FALLBACK_DAYS = 10;
 
 interface GanttTaskRowProps {
   task: GanttTask;
-  /** 'parent' = top-level task (Tasks page, bolder); 'child' = nested subtask bar */
   variant?: "parent" | "child";
-  isDragging: boolean;
-  isUpdating?: boolean;
-  draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
-  // Accepts pre-built TooltipTarget so GanttChartBody can pass stable refs without wrapping
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
   onClick?: (target: GanttTooltipTarget) => void;
-  optimisticUpdate?: { startTime: Date; endTime: Date };
-  /** Pixel offset of today — used as position fallback when startDate is also missing */
   todayLeft: number;
 }
 
 const GanttTaskRow = ({
   task,
   variant = "child",
-  isDragging,
-  isUpdating,
   getPosition,
   handleMouseDown,
   onHoverStart,
   onHoverEnd,
   onClick,
-  optimisticUpdate,
   todayLeft,
 }: GanttTaskRowProps) => {
-  // console.log("GanttTaskRow rendering");
-  const barRef  = useRef<HTMLDivElement>(null);
-  const rafIdRef = useRef<number | null>(null);
+  // console.log("GanttTaskRow Rendering")
+  const barRef         = useRef<HTMLDivElement>(null);
+  const shimmerRef     = useRef<HTMLDivElement>(null);
+  const loaderRef      = useRef<HTMLDivElement>(null);
+  const dotRef         = useRef<HTMLDivElement>(null);
+  const rafIdRef       = useRef<number | null>(null);
+  const isUpdatingRef  = useRef(false);
 
-  // Resolved dates (prefer optimistic, then task, then null)
-  const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(task.startTime);
-  const baseEnd   = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime)   : normalizeDate(task.endTime);
-
+  // Stable base dates from task props (no optimistic override at render level)
+  const baseStart = normalizeDate(task.startTime);
+  const baseEnd   = normalizeDate(task.endTime);
   const hasBothDates = !!(baseStart && baseEnd);
 
   const initialLeft = useMemo(
@@ -62,21 +54,99 @@ const GanttTaskRow = ({
     return FALLBACK_DAYS * COLUMN_WIDTH;
   }, [baseStart, baseEnd]);
 
-  // ── Live drag updates (DOM mutations via CustomEvent — zero React renders) ────
+  // ── Row status: loading spinner + optimistic position — pure DOM, zero re-renders ──
   useEffect(() => {
-    if (!hasBothDates) return;
+    const onRowStatus = (e: Event) => {
+      const { detail } = e as CustomEvent<GanttRowStatusDetail>;
+      if (detail.id !== task.taskId) return;
+      if (!barRef.current) return;
 
+      isUpdatingRef.current = detail.isUpdating;
+
+      if (detail.isUpdating) {
+        // Apply optimistic position if provided
+        if (detail.optimisticUpdate) {
+          const { startTime, endTime } = detail.optimisticUpdate;
+          const optStart = normalizeDate(startTime);
+          const optEnd   = normalizeDate(endTime);
+          if (optStart && optEnd) {
+            const newLeft  = getPosition(optStart);
+            const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / (1000 * 60 * 60 * 24);
+            const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
+            barRef.current.style.left  = `${newLeft}px`;
+            barRef.current.style.width = `${newWidth}px`;
+          }
+        }
+        // Show shimmer + spinner
+        barRef.current.style.animation    = "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite";
+        barRef.current.style.pointerEvents = "none";
+        barRef.current.style.cursor        = "wait";
+        if (shimmerRef.current)  shimmerRef.current.style.display = "block";
+        if (loaderRef.current)   loaderRef.current.style.display  = "flex";
+        if (dotRef.current)      dotRef.current.style.display     = "none";
+      } else {
+        // Clear loading styles
+        barRef.current.style.animation    = "";
+        barRef.current.style.pointerEvents = "";
+        barRef.current.style.cursor        = "";
+        if (shimmerRef.current)  shimmerRef.current.style.display = "none";
+        if (loaderRef.current)   loaderRef.current.style.display  = "none";
+        if (dotRef.current)      dotRef.current.style.display     = "";
+
+        // Restore position from task props (server has responded; optimistic done)
+        if (detail.optimisticUpdate === null) {
+          const restoreStart = normalizeDate(task.startTime);
+          const restoreEnd   = normalizeDate(task.endTime);
+          if (restoreStart) barRef.current.style.left  = `${getPosition(restoreStart)}px`;
+          if (restoreStart && restoreEnd) {
+            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / (1000 * 60 * 60 * 24);
+            barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;
+          }
+        }
+      }
+    };
+
+    window.addEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
+    return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
+  }, [task.taskId, task.startTime, task.endTime, getPosition]);
+
+  // ── Live drag/resize updates + visual drag state — all pure DOM, zero re-renders ──
+  useEffect(() => {
     const onUpdate = (e: Event) => {
       const { detail } = e as CustomEvent<GanttInteractionUpdate>;
       if (detail.activeId !== task.taskId || detail.isLabel) return;
       if (!barRef.current) return;
 
-      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+      // ── dragStart: apply visual feedback via inline styles ────────────────
+      if (detail.phase === "dragStart") {
+        barRef.current.style.opacity   = "0.7";
+        barRef.current.style.transform = "scale(1.02)";
+        barRef.current.style.boxShadow = "0 10px 15px -3px rgb(0 0 0 / 0.15)";
+        barRef.current.style.zIndex    = "9999";
+        barRef.current.style.willChange = "left, width";
+        barRef.current.style.cursor    = "grabbing";
+        return;
+      }
 
+      // ── dragEnd: remove visual feedback ───────────────────────────────────
+      if (detail.phase === "dragEnd") {
+        barRef.current.style.opacity    = "";
+        barRef.current.style.transform  = "";
+        barRef.current.style.boxShadow  = "";
+        barRef.current.style.zIndex     = "10";
+        barRef.current.style.willChange = "auto";
+        barRef.current.style.cursor     = "";
+        return;
+      }
+
+      // ── position update: move/resize the bar ─────────────────────────────
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = requestAnimationFrame(() => {
+        if (!barRef.current || !baseStart || !baseEnd) return;
+
         const { offset, type } = detail;
-        const newStart = new Date(baseStart!);
-        const newEnd   = new Date(baseEnd!);
+        const newStart = new Date(baseStart);
+        const newEnd   = new Date(baseEnd);
 
         if (type === "move") {
           newStart.setDate(newStart.getDate() + offset);
@@ -90,13 +160,11 @@ const GanttTaskRow = ({
         }
 
         const newLeft  = getPosition(newStart);
-        const newDays  = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
-        const newWidth = (Math.round(newDays) + 1) * COLUMN_WIDTH;
+        const days     = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
 
-        if (barRef.current) {
-          barRef.current.style.left  = `${newLeft}px`;
-          barRef.current.style.width = `${newWidth}px`;
-        }
+        barRef.current.style.left  = `${newLeft}px`;
+        barRef.current.style.width = `${newWidth}px`;
         rafIdRef.current = null;
       });
     };
@@ -110,11 +178,10 @@ const GanttTaskRow = ({
 
   const dotStyle = useMemo(() => ({ backgroundColor: task.color }), [task.color]);
 
-  const bgOpacity    = variant === "parent" ? "18" : "10";
-  const borderOpacity = variant === "parent" ? "40" : "30";
-  const isDraggable   = hasBothDates && !isUpdating;
+  const bgOpacity     = variant === "parent" ? "40" : "15";
+  const borderOpacity = variant === "parent" ? "65" : "35";
+  const isDraggable   = hasBothDates && variant !== "parent";
 
-  // Build the tooltip target once — stable within this render
   const tooltipTarget: GanttTooltipTarget = useMemo(
     () => ({ kind: "task", task }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,57 +194,64 @@ const GanttTaskRow = ({
         ref={barRef}
         className={[
           "absolute h-[36px] rounded-lg border flex items-center px-3 gap-2",
-          "shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-all",
+          "shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-shadow",
           variant === "parent" ? "border-[1.5px]" : "",
-          isDraggable ? "cursor-grab active:cursor-grabbing group hover:shadow-md" : "",
-          isDragging  ? "opacity-70 scale-[1.02] shadow-lg" : "",
-          isUpdating  ? "animate-pulse" : "",
+          isDraggable ? "cursor-grab group hover:shadow-md" : (variant === "parent" ? "cursor-default" : ""),
         ].join(" ")}
         style={{
           left:            `${initialLeft}px`,
           width:           `${initialWidth}px`,
           backgroundColor: `${task.color}${bgOpacity}`,
           borderColor:     `${task.color}${borderOpacity}`,
-          zIndex:          isDragging ? 9999 : 10,
-          willChange:      isDragging ? "left, width" : "auto",
-          ...(isUpdating ? { pointerEvents: "none", cursor: "wait" } : {}),
+          zIndex:          10,
         }}
         onMouseDown={(e) => isDraggable && handleMouseDown(e, task.taskId, "move")}
         onMouseEnter={() => {
-          if (!isDragging && !isUpdating && barRef.current) {
+          if (!isUpdatingRef.current && barRef.current) {
             onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
           }
         }}
         onMouseLeave={() => onHoverEnd?.()}
         onClick={(e) => {
           e.stopPropagation();
-          if (!isUpdating) onClick?.(tooltipTarget);
+          if (!isUpdatingRef.current) onClick?.(tooltipTarget);
         }}
       >
-        {/* Shimmer while updating */}
-        {isUpdating && (
-          <div className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none">
-            <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
-          </div>
-        )}
+        {/* Shimmer — hidden by default, shown via DOM in onRowStatus */}
+        <div
+          ref={shimmerRef}
+          className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none"
+          style={{ display: "none" }}
+        >
+          <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
+        </div>
 
-        {isUpdating ? (
-          <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: task.color }} />
-        ) : (
-          <div className="w-2 h-2 rounded-full shrink-0" style={dotStyle} />
-        )}
+        {/* Loader — hidden by default, shown via DOM in onRowStatus */}
+        <div
+          ref={loaderRef}
+          className="items-center justify-center w-4 h-4 shrink-0"
+          style={{ display: "none" }}
+        >
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: task.color }} />
+        </div>
+
+        {/* Dot — visible by default, hidden during loading */}
+        <div
+          ref={dotRef}
+          className="w-2 h-2 rounded-full shrink-0"
+          style={dotStyle}
+        />
 
         <span
           className={[
-            "text-[12px] truncate transition-colors duration-300",
+            "text-[12px] truncate",
             variant === "parent" ? "font-semibold" : "font-medium",
-            isUpdating ? "text-gray-500" : "text-gray-700",
+            "text-gray-700",
           ].join(" ")}
         >
           {task.name}
         </span>
 
-        {/* Resize handles — only when draggable */}
         {isDraggable && (
           <>
             <div
@@ -193,29 +267,21 @@ const GanttTaskRow = ({
       </div>
 
       <style jsx>{`
-        @keyframes shimmer {
-          100% { transform: translateX(100%); }
-        }
+        @keyframes shimmer { 100% { transform: translateX(100%); } }
       `}</style>
     </div>
   );
 };
 
 export default React.memo(GanttTaskRow, (prev, next) => {
-  // Fast-path: if dragging/updating/variant/todayLeft changed → always re-render
-  if (prev.isDragging    !== next.isDragging)    return false;
-  if (prev.isUpdating    !== next.isUpdating)    return false;
-  if (prev.variant       !== next.variant)       return false;
-  if (prev.todayLeft     !== next.todayLeft)     return false;
-  if (prev.optimisticUpdate !== next.optimisticUpdate) return false;
-  if (prev.getPosition      !== next.getPosition)      return false;
-  if (prev.handleMouseDown  !== next.handleMouseDown)  return false;
-  if (prev.onHoverStart     !== next.onHoverStart)     return false;
-  if (prev.onHoverEnd       !== next.onHoverEnd)       return false;
-  if (prev.onClick          !== next.onClick)          return false;
+  if (prev.variant          !== next.variant)          return false;
+  if (prev.todayLeft        !== next.todayLeft)         return false;
+  if (prev.getPosition      !== next.getPosition)       return false;
+  if (prev.handleMouseDown  !== next.handleMouseDown)   return false;
+  if (prev.onHoverStart     !== next.onHoverStart)      return false;
+  if (prev.onHoverEnd       !== next.onHoverEnd)        return false;
+  if (prev.onClick          !== next.onClick)           return false;
 
-  // Structural comparison for `task` — avoids re-render when a new object is
-  // created inline in GanttChartBody but the actual values haven't changed.
   return (
     prev.task.taskId    === next.task.taskId    &&
     prev.task.name      === next.task.name      &&

@@ -509,11 +509,29 @@ export const updateGanttTaskInCache = (
 ) => {
   return dispatch(
     tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
-      if (!draft || !draft.tasks) return;
-      const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
-      if (task) {
-        task.startTime = data.startTime;
-        task.endTime = data.endTime;
+      if (!draft) return;
+
+      // 1. Update the item in the detailed tasks list (if it exists there)
+      if (draft.tasks) {
+        const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
+        if (task) {
+          task.startTime = data.startTime;
+          task.endTime = data.endTime;
+        }
+      }
+
+      // 2. Update the root project/task object if it matches the interacted ID
+      // This is critical for keeping the "parent" bar in sync during optimistic phase.
+      if (draft.project && draft.project.id === taskId.toString()) {
+        // Support both naming conventions for safety
+        if ("startTime" in draft.project || "endTime" in draft.project) {
+          draft.project.startTime = data.startTime;
+          draft.project.endTime = data.endTime;
+        }
+        if ("startDate" in draft.project || "endDate" in draft.project) {
+          draft.project.startDate = data.startTime;
+          draft.project.endDate = data.endTime;
+        }
       }
     })
   );

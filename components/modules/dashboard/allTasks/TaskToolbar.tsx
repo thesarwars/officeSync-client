@@ -49,7 +49,7 @@ const TaskToolbar = ({
     { id: "gantt", icon: LuChartGantt, label: "Gantt" },
   ], []);
 
-  const sortOptions = useMemo(() => ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)", "Date Created", "End Date"], []);
+  const sortOptions = useMemo(() => ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"], []);
   const filterSortOptions = useMemo(() => ["New to Old", "Old to New", "Name (A-Z)", "Name (Z-A)"], []);
 
   // Projects pagination and search state

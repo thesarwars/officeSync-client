@@ -43,7 +43,7 @@ const GanttView = memo(({
   isLoading,
   error,
 }: GanttViewProps) => {
-  // console.log("Ganview rendering")
+//  console.log("GanttView Rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -150,12 +150,7 @@ const GanttView = memo(({
     } as any;
   }, [activeProjectId]);
 
-  const {
-    draggingTask,
-    handleMouseDown,
-    optimisticUpdates,
-    processingIds,
-  } = useGanttInteractions(
+  const { handleMouseDown } = useGanttInteractions(
     ganttDataStub,
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
@@ -304,9 +299,6 @@ const GanttView = memo(({
           timelineDates={timelineDates}
           getPosition={getPosition}
           handleMouseDown={handleMouseDown as any}
-          draggingTask={draggingTask}
-          processingIds={processingIds}
-          optimisticUpdates={optimisticUpdates}
           onHoverStart={handleHoverStart}
           onHoverEnd={handleHoverEnd}
           onMobileClick={handleMobileClick}

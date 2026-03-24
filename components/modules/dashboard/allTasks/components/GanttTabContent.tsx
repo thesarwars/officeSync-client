@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { memo, useMemo, useState, useCallback } from "react";
+import React, { memo, useMemo, useState, useCallback, useRef, useEffect } from "react";
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttTaskList from "../gantt/GanttTaskList";
@@ -56,6 +56,12 @@ const GanttTabContent = memo(({
     setSelectedTaskId(prev => (prev === taskId ? null : taskId));
   }, []);
 
+  // Keep selectedTaskId in a ref so mutation callbacks don't need it in their deps.
+  // This prevents handleUpdateTaskDuration/LabelEvent from recreating on every select,
+  // which would cause GanttView to re-render even when visibleRows is the same.
+  const selectedTaskIdRef = useRef(selectedTaskId);
+  useEffect(() => { selectedTaskIdRef.current = selectedTaskId; }, [selectedTaskId]);
+
   // ── Gantt API for selected/expanded task ─────────────────────────────────────
   const {
     data: ganttApiData,
@@ -72,18 +78,18 @@ const GanttTabContent = memo(({
 
   const handleUpdateTaskDuration = useCallback(
     (params: any) => {
-      if (!selectedTaskId) return Promise.reject("No task selected");
-      return updateTaskDuration({ ...params, id: selectedTaskId });
+      if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
+      return updateTaskDuration({ ...params, id: selectedTaskIdRef.current });
     },
-    [selectedTaskId, updateTaskDuration]
+    [updateTaskDuration] // selectedTaskId removed — accessed via ref
   );
 
   const handleUpdateLabelEvent = useCallback(
     (params: any) => {
-      if (!selectedTaskId) return Promise.reject("No task selected");
-      return updateLabelEvent({ ...params, id: selectedTaskId });
+      if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
+      return updateLabelEvent({ ...params, id: selectedTaskIdRef.current });
     },
-    [selectedTaskId, updateLabelEvent]
+    [updateLabelEvent] // selectedTaskId removed — accessed via ref
   );
 
   const handleDeleteLabelEvent = useCallback(

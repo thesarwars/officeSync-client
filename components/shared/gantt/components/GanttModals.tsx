@@ -7,15 +7,14 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { IoClose, IoTrashOutline, IoCalendarOutline } from "react-icons/io5";
-import { GanttTask, GanttLabel, GanttLabelEvent, GanttData } from "../types";
+import { GanttTask, GanttLabel, GanttLabelEvent, GanttData, GanttTooltipTarget } from "../types";
 import { getLibraryIcon } from "../../Icons/libraryIcons";
 import { toast } from "sonner";
 
-// ─── Shared target type ───────────────────────────────────────────────────────
-
-type TaskTarget = { kind: "task"; task: GanttTask };
-type EventTarget = { kind: "event"; label: GanttLabel; event: GanttLabelEvent };
-export type TooltipTarget = TaskTarget | EventTarget;
+// Re-export as TooltipTarget for backward compatibility
+export type TooltipTarget = GanttTooltipTarget;
+// Local alias to avoid clash with browser's built-in EventTarget
+type GanttEventTarget = Extract<GanttTooltipTarget, { kind: "event" }>;
 
 // ─── Props / Ref interface ────────────────────────────────────────────────────
 
@@ -92,7 +91,7 @@ const TooltipCard = React.memo(function TooltipCard({
       ? React.createElement(IconFn, { className: "w-5 h-5", color: "white" })
       : <div className="w-2 h-2 rounded-full bg-white" />;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTask, (target as EventTarget).label?.icon]);
+  }, [isTask, (target as GanttEventTarget).label?.icon]);
 
   return (
     <div
@@ -187,8 +186,8 @@ const OverlayModal = React.memo(function OverlayModal({
     try {
       await onDeleteLabelEvent?.({
         id: ganttData.project.id,
-        labelId: (target as EventTarget).label.labelId,
-        eventId: (target as EventTarget).event.eventId,
+        labelId: (target as GanttEventTarget).label.labelId,
+        eventId: (target as GanttEventTarget).event.eventId,
       });
       toast.success("Label event deleted successfully");
       onClose();
@@ -201,14 +200,14 @@ const OverlayModal = React.memo(function OverlayModal({
 
   const IconEl = React.useMemo(() => {
     if (isTask) return null;
-    const IconFn = (target as EventTarget).label.icon
-      ? getLibraryIcon((target as EventTarget).label.icon!)
+    const IconFn = (target as GanttEventTarget).label.icon
+      ? getLibraryIcon((target as GanttEventTarget).label.icon!)
       : null;
     return IconFn
       ? React.createElement(IconFn, { className: "w-7 h-7", color: "white" })
       : <div className="w-3 h-3 rounded-full bg-white" />;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTask, (target as EventTarget).label?.icon]);
+  }, [isTask, (target as GanttEventTarget).label?.icon]);
 
   return (
     <div

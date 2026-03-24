@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useRef } from "react";
-import { GanttTask, GanttInteractionUpdate } from "../types";
+import { GanttTask, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { Loader2 } from "lucide-react";
 import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
@@ -16,9 +16,10 @@ interface GanttTaskRowProps {
   draggingType?: "move" | "resize-start" | "resize-end" | null;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
-  onHoverStart?: (task: GanttTask, rect: DOMRect) => void;
+  // Accepts pre-built TooltipTarget so GanttChartBody can pass stable refs without wrapping
+  onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
-  onClick?: (task: GanttTask) => void;
+  onClick?: (target: GanttTooltipTarget) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
   /** Pixel offset of today — used as position fallback when startDate is also missing */
   todayLeft: number;
@@ -37,7 +38,7 @@ const GanttTaskRow = ({
   optimisticUpdate,
   todayLeft,
 }: GanttTaskRowProps) => {
-  // console.log("GanttTaskRow rendering")
+  // console.log("GanttTaskRow rendering");
   const barRef  = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
 
@@ -47,22 +48,12 @@ const GanttTaskRow = ({
 
   const hasBothDates = !!(baseStart && baseEnd);
 
-  /**
-   * Left position:
-   *   startDate present → getPosition(startDate)
-   *   startDate missing  → today
-   */
   const initialLeft = useMemo(
     () => (baseStart ? getPosition(baseStart) : todayLeft),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [baseStart, todayLeft]
   );
 
-  /**
-   * Width:
-   *   both dates present → exact duration
-   *   otherwise          → 10-day fallback
-   */
   const initialWidth = useMemo(() => {
     if (baseStart && baseEnd) {
       const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / (1000 * 60 * 60 * 24);
@@ -71,7 +62,7 @@ const GanttTaskRow = ({
     return FALLBACK_DAYS * COLUMN_WIDTH;
   }, [baseStart, baseEnd]);
 
-  // ── Live drag updates (only when both dates exist → bar is draggable) ────────
+  // ── Live drag updates (DOM mutations via CustomEvent — zero React renders) ────
   useEffect(() => {
     if (!hasBothDates) return;
 
@@ -119,10 +110,16 @@ const GanttTaskRow = ({
 
   const dotStyle = useMemo(() => ({ backgroundColor: task.color }), [task.color]);
 
-  // Shared styling
   const bgOpacity    = variant === "parent" ? "18" : "10";
   const borderOpacity = variant === "parent" ? "40" : "30";
   const isDraggable   = hasBothDates && !isUpdating;
+
+  // Build the tooltip target once — stable within this render
+  const tooltipTarget: GanttTooltipTarget = useMemo(
+    () => ({ kind: "task", task }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [task.taskId, task.name, task.startTime, task.endTime, task.color]
+  );
 
   return (
     <div className="h-[44px] relative flex items-center">
@@ -148,13 +145,13 @@ const GanttTaskRow = ({
         onMouseDown={(e) => isDraggable && handleMouseDown(e, task.taskId, "move")}
         onMouseEnter={() => {
           if (!isDragging && !isUpdating && barRef.current) {
-            onHoverStart?.(task, barRef.current.getBoundingClientRect());
+            onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
           }
         }}
         onMouseLeave={() => onHoverEnd?.()}
         onClick={(e) => {
           e.stopPropagation();
-          if (!isUpdating) onClick?.(task);
+          if (!isUpdating) onClick?.(tooltipTarget);
         }}
       >
         {/* Shimmer while updating */}
@@ -205,18 +202,25 @@ const GanttTaskRow = ({
 };
 
 export default React.memo(GanttTaskRow, (prev, next) => {
+  // Fast-path: if dragging/updating/variant/todayLeft changed → always re-render
   if (prev.isDragging    !== next.isDragging)    return false;
   if (prev.isUpdating    !== next.isUpdating)    return false;
   if (prev.variant       !== next.variant)       return false;
   if (prev.todayLeft     !== next.todayLeft)     return false;
+  if (prev.optimisticUpdate !== next.optimisticUpdate) return false;
+  if (prev.getPosition      !== next.getPosition)      return false;
+  if (prev.handleMouseDown  !== next.handleMouseDown)  return false;
+  if (prev.onHoverStart     !== next.onHoverStart)     return false;
+  if (prev.onHoverEnd       !== next.onHoverEnd)       return false;
+  if (prev.onClick          !== next.onClick)          return false;
+
+  // Structural comparison for `task` — avoids re-render when a new object is
+  // created inline in GanttChartBody but the actual values haven't changed.
   return (
-    prev.task             === next.task             &&
-    prev.draggingType     === next.draggingType     &&
-    prev.getPosition      === next.getPosition      &&
-    prev.handleMouseDown  === next.handleMouseDown  &&
-    prev.optimisticUpdate === next.optimisticUpdate &&
-    prev.onHoverStart     === next.onHoverStart     &&
-    prev.onHoverEnd       === next.onHoverEnd       &&
-    prev.onClick          === next.onClick
+    prev.task.taskId    === next.task.taskId    &&
+    prev.task.name      === next.task.name      &&
+    prev.task.startTime === next.task.startTime &&
+    prev.task.endTime   === next.task.endTime   &&
+    prev.task.color     === next.task.color
   );
 });

@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect, useRef } from "react";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
-import { DraggingTask, GanttLabel, GanttLabelEvent, GanttInteractionUpdate } from "../types";
+import { DraggingTask, GanttLabel, GanttLabelEvent, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
 import { Loader2 } from "lucide-react";
 import { GANTT_INTERACTION_EVENT } from "../hooks/useGanttInteractions";
 
@@ -12,9 +12,10 @@ interface GanttLabelRowProps {
   isUpdating?: boolean;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "resize-start" | "resize-end" | "move", isLabel: boolean) => void;
-  onHoverStart?: (label: GanttLabel, event: GanttLabelEvent, rect: DOMRect) => void;
+  // Accepts pre-built TooltipTarget so GanttChartBody can pass stable refs without wrapping
+  onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
-  onClick?: (label: GanttLabel, event: GanttLabelEvent) => void;
+  onClick?: (target: GanttTooltipTarget) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
@@ -30,17 +31,16 @@ const GanttLabelRow = ({
   onClick,
   optimisticUpdate,
 }: GanttLabelRowProps) => {
-  // console.log("🎨 [Render] GanttLabelRow");
+  // console.log("GanttLabelRow rendering");
   const taskId = `${label.labelId}___${event.eventId}`;
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
 
   const isDragging = draggingTask?.taskId === taskId && !!draggingTask?.isLabel;
-  
-  // Use normalized dates to prevent timezone rollovers
+
   const baseStart = optimisticUpdate ? normalizeDate(optimisticUpdate.startTime) : normalizeDate(event.activeFrom);
   const baseEnd = optimisticUpdate ? normalizeDate(optimisticUpdate.endTime) : normalizeDate(event.activeTo);
-  
+
   const currentStart = useMemo(() => new Date(baseStart || new Date()), [baseStart]);
   const currentEnd = useMemo(() => new Date(baseEnd || new Date()), [baseEnd]);
 
@@ -48,6 +48,7 @@ const GanttLabelRow = ({
   const daysDiff = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
   const initialWidth = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
 
+  // ── Live drag updates (DOM mutations via CustomEvent — zero React renders) ────
   useEffect(() => {
     const onUpdate = (e: Event) => {
       const { detail } = e as CustomEvent<GanttInteractionUpdate>;
@@ -59,7 +60,7 @@ const GanttLabelRow = ({
       rafIdRef.current = requestAnimationFrame(() => {
         const offset = detail.offset;
         const type = detail.type;
-        
+
         const newStart = new Date(currentStart);
         const newEnd = new Date(currentEnd);
 
@@ -93,18 +94,17 @@ const GanttLabelRow = ({
     };
   }, [taskId, currentStart, currentEnd, getPosition]);
 
-  // Memoize style object to prevent unnecessary re-renders of children
-  const containerStyle = useMemo(() => ({ 
+  const containerStyle = useMemo(() => ({
     left: `${initialLeft}px`,
     width: `${initialWidth}px`,
     backgroundColor: isUpdating ? `${label.color}15` : `${label.color}10`,
     borderColor: isUpdating ? `${label.color}40` : `${label.color}30`,
     zIndex: isDragging ? 9999 : 10,
     willChange: isDragging ? "left, width" : "auto",
-    ...(isUpdating ? { 
-        pointerEvents: 'none' as const,
-        cursor: 'wait' as const,
-        backdropFilter: 'blur(1px)',
+    ...(isUpdating ? {
+      pointerEvents: 'none' as const,
+      cursor: 'wait' as const,
+      backdropFilter: 'blur(1px)',
     } : {})
   }), [initialLeft, initialWidth, label.color, isDragging, isUpdating]);
 
@@ -115,22 +115,29 @@ const GanttLabelRow = ({
     return getLibraryIcon(label.icon);
   }, [label.icon]);
 
+  // Build tooltip target once — stable within this render
+  const tooltipTarget: GanttTooltipTarget = useMemo(
+    () => ({ kind: "event", label, event }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [label.labelId, label.name, label.color, label.icon, event.eventId, event.activeFrom, event.activeTo]
+  );
+
   return (
     <div className="h-[44px] relative flex items-center">
-      <div 
+      <div
         ref={barRef}
         className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-70 scale-[1.02] shadow-lg" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
         style={containerStyle}
         onMouseDown={(e) => !isUpdating && handleMouseDown(e, taskId, "move", true)}
         onMouseEnter={() => {
           if (!isDragging && !isUpdating && barRef.current) {
-            onHoverStart?.(label, event, barRef.current.getBoundingClientRect());
+            onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
           }
         }}
         onMouseLeave={() => onHoverEnd?.()}
         onClick={(e) => {
           e.stopPropagation();
-          if (!isUpdating) onClick?.(label, event);
+          if (!isUpdating) onClick?.(tooltipTarget);
         }}
       >
         {/* Shimmer Effect */}
@@ -145,7 +152,7 @@ const GanttLabelRow = ({
             <Loader2 className="w-4 h-4 animate-spin" style={{ color: label.color }} />
           </div>
         ) : (
-          <div 
+          <div
             className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
             style={innerCircleStyle}
           >
@@ -162,11 +169,11 @@ const GanttLabelRow = ({
 
         {!isUpdating && (
           <>
-            <div 
+            <div
               className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"
               onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start", true)}
             />
-            <div 
+            <div
               className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20"
               onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end", true)}
             />
@@ -190,17 +197,24 @@ export default React.memo(GanttLabelRow, (prev, next) => {
   const nextIsDragging = next.draggingTask?.taskId === taskId && !!next.draggingTask?.isLabel;
   const prevIsDragging = prev.draggingTask?.taskId === taskId && !!prev.draggingTask?.isLabel;
 
-  if (prevIsDragging !== nextIsDragging) return false;
-  if (prev.isUpdating !== next.isUpdating) return false;
-  
+  if (prevIsDragging     !== nextIsDragging)     return false;
+  if (prev.isUpdating    !== next.isUpdating)    return false;
+  if (prev.optimisticUpdate !== next.optimisticUpdate) return false;
+  if (prev.getPosition      !== next.getPosition)      return false;
+  if (prev.handleMouseDown  !== next.handleMouseDown)  return false;
+  if (prev.onHoverStart     !== next.onHoverStart)     return false;
+  if (prev.onHoverEnd       !== next.onHoverEnd)       return false;
+  if (prev.onClick          !== next.onClick)          return false;
+
+  // Structural comparison — avoids re-render when new objects are created
+  // inline in GanttChartBody but the actual values haven't changed.
   return (
-    prev.label === next.label &&
-    prev.event === next.event &&
-    prev.getPosition === next.getPosition &&
-    prev.handleMouseDown === next.handleMouseDown &&
-    prev.onHoverStart === next.onHoverStart &&
-    prev.onHoverEnd === next.onHoverEnd &&
-    prev.onClick === next.onClick &&
-    prev.optimisticUpdate === next.optimisticUpdate
+    prev.label.labelId    === next.label.labelId    &&
+    prev.label.name       === next.label.name       &&
+    prev.label.color      === next.label.color      &&
+    prev.label.icon       === next.label.icon       &&
+    prev.event.eventId    === next.event.eventId    &&
+    prev.event.activeFrom === next.event.activeFrom &&
+    prev.event.activeTo   === next.event.activeTo
   );
 });

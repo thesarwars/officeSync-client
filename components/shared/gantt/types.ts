@@ -42,6 +42,11 @@ export interface GanttLabel {
   events: GanttLabelEvent[];
 }
 
+/** Shared target type for tooltip/modal — used by rows and GanttModals */
+export type GanttTooltipTarget =
+  | { kind: "task"; task: GanttTask }
+  | { kind: "event"; label: GanttLabel; event: GanttLabelEvent };
+
 export interface GanttData {
   project: {
     id: string;

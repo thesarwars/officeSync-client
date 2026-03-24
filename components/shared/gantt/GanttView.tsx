@@ -7,7 +7,8 @@ import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { IoClose } from "react-icons/io5";
 import GanttHeader from "./components/GanttHeader";
 import GanttChartBody from "./components/GanttChartBody";
-import GanttModals, { GanttModalsRef, TooltipTarget } from "./components/GanttModals";
+import GanttModals, { GanttModalsRef } from "./components/GanttModals";
+import { GanttTooltipTarget } from "./types";
 
 const formatFullDate = (date: string | Date | null | undefined) => {
   if (!date) return "Invalid Date";
@@ -42,7 +43,7 @@ const GanttView = memo(({
   isLoading,
   error,
 }: GanttViewProps) => {
-  console.log("Ganview rendering")
+  // console.log("Ganview rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -251,7 +252,7 @@ const GanttView = memo(({
     return { start: startRow, end: endRow };
   }, [scrollTop, viewportHeight]);
 
-  const handleHoverStart = useCallback((target: TooltipTarget, rect: DOMRect) => {
+  const handleHoverStart = useCallback((target: GanttTooltipTarget, rect: DOMRect) => {
     modalsRef.current?.showTooltip(target, rect);
   }, []);
 
@@ -259,7 +260,7 @@ const GanttView = memo(({
     modalsRef.current?.hideTooltip();
   }, []);
 
-  const handleMobileClick = useCallback((target: TooltipTarget) => {
+  const handleMobileClick = useCallback((target: GanttTooltipTarget) => {
     modalsRef.current?.openModal(target);
   }, []);
 

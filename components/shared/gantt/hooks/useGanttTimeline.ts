@@ -1,15 +1,14 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { TimelineRange, TimelineMonth, GanttData } from "../types";
+import { TimelineRange, TimelineMonth, GanttVisibleRow } from "../types";
 
 export const COLUMN_WIDTH = 44;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_TIMELINE_DAYS = 5000;
 const MAX_SAFE_DAYS = 10000;
 
-// --- UPDATE 1: Safe normalizeDate ---
 export const normalizeDate = (date: string | Date | null | undefined): Date | null => {
   if (!date) return null;
-  
+
   let d: Date;
   if (typeof date === 'string') {
     const datePart = date.includes('T') ? date.split('T')[0] : date;
@@ -17,15 +16,42 @@ export const normalizeDate = (date: string | Date | null | undefined): Date | nu
   } else {
     d = new Date(date);
   }
-  
-  
+
   if (isNaN(d.getTime())) return null;
-  
+
   d.setHours(0, 0, 0, 0);
   return d;
 };
 
-export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" | "monthly") => {
+/** Extract valid timestamps from a flat list of GanttVisibleRows */
+const collectTimestamps = (rows: GanttVisibleRow[]): number[] => {
+  const timestamps: number[] = [];
+
+  const add = (d: string | Date | null | undefined) => {
+    const n = normalizeDate(d);
+    if (n) timestamps.push(n.getTime());
+  };
+
+  for (const row of rows) {
+    if (row.type === 'project') {
+      add(row.startDate);
+      add(row.endDate);
+    } else if (row.type === 'task') {
+      add(row.startDate);
+      add(row.endDate);
+    } else if (row.type === 'subtask') {
+      add(row.startDate);
+      add(row.endDate);
+    } else if (row.type === 'labelEvent') {
+      add(row.event.activeFrom);
+      add(row.event.activeTo);
+    }
+  }
+
+  return timestamps;
+};
+
+export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "daily" | "monthly") => {
   const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => {
     const now = new Date();
     return {
@@ -38,80 +64,56 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 
-    if (!ganttData) {
-      setTimelineRange({
-        start: new Date(now.getFullYear(), now.getMonth(), 1),
-        end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
-      });
-      return;
-    }
+    const validTimestamps = collectTimestamps(visibleRows);
 
-    // --- UPDATE 2: Valid Date Collection ---
-    const validTimestamps: number[] = [];
-    const addIfValid = (d: string | Date | undefined | null) => {
-      const normalized = normalizeDate(d);
-      if (normalized) validTimestamps.push(normalized.getTime());
-    };
-
-    if (ganttData.project.startDate) addIfValid(ganttData.project.startDate);
-    if (ganttData.project.endDate) addIfValid(ganttData.project.endDate);
-
-    ganttData.tasks.forEach((t) => {
-      addIfValid(t.startTime);
-      addIfValid(t.endTime);
-    });
-
-    ganttData.labels.forEach((l) => {
-      l.events.forEach((e) => {
-        addIfValid(e.activeFrom);
-        addIfValid(e.activeTo);
-      });
-    });
-
-    // --- UPDATE 3: Infinity Protection & Fallback ---
+    // Fallback: no data — show a small window centered on today
     if (validTimestamps.length === 0) {
-      setTimelineRange({
-        start: new Date(now.getFullYear(), now.getMonth(), 1),
-        end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
-      });
+      const start = new Date(now);
+      const end   = new Date(now);
+      start.setDate(start.getDate() - 5);
+      end.setDate(end.getDate() + 30);
+      setTimelineRange({ start, end });
       return;
     }
 
     let minTime = Infinity;
     let maxTime = -Infinity;
-    
-    for (const time of validTimestamps) {
-      if (time < minTime) minTime = time;
-      if (time > maxTime) maxTime = time;
+    for (const t of validTimestamps) {
+      if (t < minTime) minTime = t;
+      if (t > maxTime) maxTime = t;
     }
-    
+
     const minDate = new Date(minTime);
     const maxDate = new Date(maxTime);
-    const BUFFER_DAYS = 15;
-    
-    if (viewMode === "daily") {
-      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-      const start = new Date(Math.min(minDate.getTime(), currentMonthStart.getTime()));
-      const end = new Date(Math.max(maxDate.getTime(), currentMonthEnd.getTime()));
-      end.setDate(end.getDate() + BUFFER_DAYS);
-      
+    if (viewMode === "daily") {
+      // Anchor start near data (or today, whichever is earlier) with a small lead.
+      // Do NOT force to month start — that causes the blank left-side problem.
+      const LEAD_DAYS   = 5;   // days shown before the first bar
+      const TRAIL_DAYS  = 20;  // days shown after the last bar
+
+      const anchorStart = new Date(Math.min(minDate.getTime(), now.getTime()));
+      const anchorEnd   = new Date(Math.max(maxDate.getTime(), now.getTime()));
+
+      const start = new Date(anchorStart);
+      start.setDate(start.getDate() - LEAD_DAYS);
+
+      const end = new Date(anchorEnd);
+      end.setDate(end.getDate() + TRAIL_DAYS);
+
       start.setHours(0, 0, 0, 0);
       end.setHours(0, 0, 0, 0);
-
       setTimelineRange({ start, end });
     } else {
       const start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
-      const end = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
+      const end   = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
       setTimelineRange({ start, end });
     }
-  }, [ganttData, viewMode]);
+  }, [visibleRows, viewMode]);
 
   const timelineDates = useMemo(() => {
     const dates = [];
     const current = new Date(timelineRange.start);
-    // Safety check for invalid dates in range
     if (isNaN(current.getTime())) return [];
 
     let count = 0;
@@ -142,19 +144,19 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
         currentDays++;
       }
     });
-    
+
     if (label) months.push({ label, daysCount: currentDays });
     return months;
   }, [timelineDates]);
 
   const startTimestamp = useMemo(() => {
     const d = normalizeDate(timelineRange.start);
-    return d ? d.getTime() : new Date().setHours(0,0,0,0);
+    return d ? d.getTime() : new Date().setHours(0, 0, 0, 0);
   }, [timelineRange.start]);
 
   const expandTimelineIfNeeded = useCallback((date: Date) => {
     const d = normalizeDate(date);
-    if (!d) return; // Ignore invalid expansion dates
+    if (!d) return;
 
     const EXPANSION_DAYS = 60;
     const THRESHOLD_DAYS = 2;
@@ -171,7 +173,7 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
         newStart.setDate(newStart.getDate() - EXPANSION_DAYS);
         changed = true;
       }
-      
+
       const endThresholdDate = new Date(prev.end);
       endThresholdDate.setDate(endThresholdDate.getDate() - THRESHOLD_DAYS);
 
@@ -187,7 +189,7 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
   const getPosition = useCallback((date: string | Date) => {
     const d = normalizeDate(date);
     if (!d) return 0;
-    
+
     const timestamp = d.getTime();
     const diffTime = timestamp - startTimestamp;
     const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
@@ -202,7 +204,3 @@ export const useGanttTimeline = (ganttData: GanttData | null, viewMode: "daily" 
     expandTimelineIfNeeded,
   };
 };
-
-
-
-

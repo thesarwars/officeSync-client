@@ -4,20 +4,20 @@
 import React, { useState, useMemo, useCallback } from "react";
 import GanttTabContent from "@/components/modules/dashboard/allProjects/components/GanttTabContent";
 import { useProject } from "../../../../components/modules/dashboard/allProjects/components/ProjectContext";
-import { 
-  useGetProjectGanttChartDataQuery, 
-  useUpdateProjectTaskDurationMutation, 
-  useUpdateProjectLabelEventMutation, 
-  useDeleteProjectLabelEventMutation 
+import {
+  useGetProjectGanttChartDataQuery,
+  useUpdateProjectTaskDurationMutation,
+  useUpdateProjectLabelEventMutation,
+  useDeleteProjectLabelEventMutation,
 } from "@/lib/api/projectsApi";
 
 const ProjectsGanttPage = () => {
-  const { 
-    statusFilter, 
-    statuses, 
-    sortBy, 
-    ganttScrollToToday, 
-    ganttViewMode 
+  const {
+    statusFilter,
+    statuses,
+    sortBy,
+    ganttScrollToToday,
+    ganttViewMode,
   } = useProject();
 
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
@@ -34,25 +34,18 @@ const ProjectsGanttPage = () => {
     return mapping[sortBy] || { sortBy: "createdAt", sortOrder: "desc" };
   }, [sortBy]);
 
-  const { 
-    data: ganttApiData, 
-    isLoading: ganttLoading, 
+  const {
+    data: ganttApiData,
+    isLoading: ganttLoading,
     isFetching: ganttFetching,
-    error: ganttError 
-  } = useGetProjectGanttChartDataQuery(
-    expandedProjectId as string,
-    { skip: !expandedProjectId }
-  );
+    error: ganttError,
+  } = useGetProjectGanttChartDataQuery(expandedProjectId as string, {
+    skip: !expandedProjectId,
+  });
 
   const [updateTaskDuration] = useUpdateProjectTaskDurationMutation();
   const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
   const [deleteLabelEvent] = useDeleteProjectLabelEventMutation();
-
-  const ganttData = useMemo(() => {
-    if (!expandedProjectId) return undefined;
-    const isOurData = ganttApiData?.project?.id === expandedProjectId;
-    return { projectId: expandedProjectId, tasks: isOurData ? (ganttApiData?.tasks || []) : [] };
-  }, [expandedProjectId, ganttApiData]);
 
   const onToggleProject = useCallback((projectId: string) => {
     setExpandedProjects(prev => {
@@ -67,29 +60,35 @@ const ProjectsGanttPage = () => {
     });
   }, []);
 
-  const handleUpdateTaskDuration = useCallback((params: any) => {
-    if (!expandedProjectId) return Promise.reject("No project expanded");
-    return updateTaskDuration({ ...params, id: expandedProjectId });
-  }, [expandedProjectId, updateTaskDuration]);
+  const handleUpdateTaskDuration = useCallback(
+    (params: any) => {
+      if (!expandedProjectId) return Promise.reject("No project expanded");
+      return updateTaskDuration({ ...params, id: expandedProjectId });
+    },
+    [expandedProjectId, updateTaskDuration]
+  );
 
-  const handleUpdateLabelEvent = useCallback((params: any) => {
-    if (!expandedProjectId) return Promise.reject("No project expanded");
-    return updateLabelEvent({ ...params, id: expandedProjectId });
-  }, [expandedProjectId, updateLabelEvent]);
+  const handleUpdateLabelEvent = useCallback(
+    (params: any) => {
+      if (!expandedProjectId) return Promise.reject("No project expanded");
+      return updateLabelEvent({ ...params, id: expandedProjectId });
+    },
+    [expandedProjectId, updateLabelEvent]
+  );
 
-  const handleDeleteLabelEvent = useCallback((params: any) => {
-    return deleteLabelEvent({ ...params });
-  }, [deleteLabelEvent]);
+  const handleDeleteLabelEvent = useCallback(
+    (params: any) => deleteLabelEvent({ ...params }),
+    [deleteLabelEvent]
+  );
 
   return (
     <div className="flex-1 h-full flex flex-col overflow-hidden min-h-0 pb-6 lg:pb-0">
       <GanttTabContent
         statusFilter={statusFilter}
         statuses={statuses}
-        onToggleProject={onToggleProject}
         expandedProjects={expandedProjects}
         expandedProjectId={expandedProjectId}
-        ganttData={ganttData}
+        onToggleProject={onToggleProject}
         ganttApiData={ganttApiData}
         ganttLoading={ganttLoading}
         ganttFetching={ganttFetching}

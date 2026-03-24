@@ -59,8 +59,66 @@ export interface GanttData {
   labels: GanttLabel[];
 }
 
+// ─── Synchronized Row-Based Gantt Types ──────────────────────────────────────
+
+/** A project-level bar row (top level on Projects page) */
+export interface GanttProjectRow {
+  type: 'project';
+  id: string;
+  name: string;
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
+  color?: string;
+  statusColor?: string;
+}
+
+/** A task bar row — either a child under a project, or a top-level "parent task" on the Tasks page */
+export interface GanttTaskBarRow {
+  type: 'task';
+  id: string;
+  name: string;
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
+  color?: string;
+  statusColor?: string;
+  /** 'parent' = top-level task (Tasks page); 'child' = task inside an expanded project */
+  variant: 'parent' | 'child';
+  parentId?: string;
+}
+
+/** A subtask bar row — child under an expanded parent task */
+export interface GanttSubtaskRow {
+  type: 'subtask';
+  id: string;
+  name: string;
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
+  color?: string;
+  parentId: string;
+}
+
+/** A label-event bar row */
+export interface GanttLabelEventRow {
+  type: 'labelEvent';
+  label: GanttLabel;
+  event: GanttLabelEvent;
+  parentId: string;
+}
+
+/** Union of all possible Gantt rows */
+export type GanttVisibleRow =
+  | GanttProjectRow
+  | GanttTaskBarRow
+  | GanttSubtaskRow
+  | GanttLabelEventRow;
+
+// ─── GanttView Props ──────────────────────────────────────────────────────────
+
 export interface GanttViewProps {
-  ganttData: GanttData | null;
+  /** New synchronized rows — drives both sidebar and chart */
+  visibleRows: GanttVisibleRow[];
+  /** Legacy single-project data for drag interactions (mutations still need projectId) */
+  activeProjectId?: string | null;
   viewMode?: "daily" | "monthly";
   scrollToToday?: boolean;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;

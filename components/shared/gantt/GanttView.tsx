@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useEffect, useRef, useMemo, useState, memo, useCallback } from "react";
-import { GanttViewProps, GanttTask, GanttLabel, GanttLabelEvent } from "./types";
+import { GanttViewProps } from "./types";
 import { useGanttTimeline, COLUMN_WIDTH } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { IoClose } from "react-icons/io5";
 import GanttHeader from "./components/GanttHeader";
 import GanttChartBody from "./components/GanttChartBody";
-import GanttModals, { GanttModalsRef } from "./components/GanttModals";
+import GanttModals, { GanttModalsRef, TooltipTarget } from "./components/GanttModals";
 
 const formatFullDate = (date: string | Date | null | undefined) => {
   if (!date) return "Invalid Date";
@@ -26,12 +26,13 @@ const formatFullDate = (date: string | Date | null | undefined) => {
 };
 
 const ROW_HEIGHT = 44;
-const OVERSCAN_ROWS = 20; // Increased from 5 to 20 for larger re-render-free buffer
-const ROW_THRESHOLD = 440; // Only re-render every 10 rows (44 * 10)
-const COL_THRESHOLD = 440; // Only re-render every 10 columns (44 * 10)
+const OVERSCAN_ROWS = 20;
+const ROW_THRESHOLD = 440;
+const COL_THRESHOLD = 440;
 
 const GanttView = memo(({
-  ganttData,
+  visibleRows,
+  activeProjectId,
   viewMode = "daily",
   scrollToToday = false,
   externalScrollRef,
@@ -41,8 +42,7 @@ const GanttView = memo(({
   isLoading,
   error,
 }: GanttViewProps) => {
-  //console.log("🎨 [Render] GanttView");
-  
+  console.log("Ganview rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -50,13 +50,13 @@ const GanttView = memo(({
   const lastUpdatedTaskIdRef = useRef<string | null>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(800);
-  
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const headerScrollRef = useRef<HTMLDivElement>(null);
   const modalsRef = useRef<GanttModalsRef>(null);
   const scrollRafRef = useRef<number | null>(null);
   const lastScrollToToday = useRef(false);
-  
+
   const activeScrollRef = externalScrollRef || scrollContainerRef;
 
   const {
@@ -65,20 +65,16 @@ const GanttView = memo(({
     timelineMonths,
     getPosition,
     expandTimelineIfNeeded,
-  } = useGanttTimeline(ganttData, viewMode);
+  } = useGanttTimeline(visibleRows, viewMode);
 
-  // --- SYNCHRONOUS SCROLL COMPENSATION ---
-  // We use useLayoutEffect to adjust the scroll position BEFORE the browser paints.
-  // This eliminates the visual "jump" when the timeline expands left.
+  // Synchronous scroll compensation when timeline expands left
   React.useLayoutEffect(() => {
     if (prevTimelineStartRef.current && activeScrollRef.current) {
-        const diffMs = prevTimelineStartRef.current.getTime() - timelineRange.start.getTime();
-        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-        
-        if (diffDays > 0) {
-            const addedPixels = diffDays * COLUMN_WIDTH;
-            activeScrollRef.current.scrollLeft += addedPixels;
-        }
+      const diffMs = prevTimelineStartRef.current.getTime() - timelineRange.start.getTime();
+      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays > 0) {
+        activeScrollRef.current.scrollLeft += diffDays * COLUMN_WIDTH;
+      }
     }
     prevTimelineStartRef.current = timelineRange.start;
   }, [timelineRange.start, activeScrollRef]);
@@ -87,56 +83,71 @@ const GanttView = memo(({
     lastUpdatedTaskIdRef.current = taskId;
   }, []);
 
-  // --- POST-UPDATE RECOVERY (Centering) ---
+  // Post-update centering
   useEffect(() => {
-    if (lastUpdatedTaskIdRef.current && ganttData && activeScrollRef.current) {
-        const taskId = lastUpdatedTaskIdRef.current;
-        const task = ganttData.tasks.find(t => t.taskId === taskId);
-        const labelEvent = ganttData.labels
-            .flatMap(l => l.events.map(e => ({ id: `${l.labelId}___${e.eventId}`, event: e })))
-            .find(item => item.id === taskId);
+    if (lastUpdatedTaskIdRef.current && activeScrollRef.current) {
+      const taskId = lastUpdatedTaskIdRef.current;
+      const row = visibleRows.find(r => {
+        if (r.type === 'task' || r.type === 'subtask') return r.id === taskId;
+        if (r.type === 'project') return r.id === taskId;
+        return false;
+      });
 
-        const targetDate = task?.startTime || labelEvent?.event.activeFrom;
-        
-        if (targetDate) {
-            const xPos = getPosition(targetDate);
-            const containerWidth = activeScrollRef.current.offsetWidth;
-            // Center the task in the viewport
-            activeScrollRef.current.scrollTo({
-                left: xPos - containerWidth / 3,
-                behavior: 'smooth'
-            });
-        }
-        lastUpdatedTaskIdRef.current = null;
+      const targetDate = row
+        ? (row as { startDate?: string | Date | null }).startDate ?? null
+        : null;
+
+      if (targetDate) {
+        const xPos = getPosition(targetDate as string | Date);
+        const containerWidth = activeScrollRef.current.offsetWidth;
+        activeScrollRef.current.scrollTo({
+          left: xPos - containerWidth / 3,
+          behavior: 'smooth'
+        });
+      }
+      lastUpdatedTaskIdRef.current = null;
     }
-  }, [ganttData, getPosition, activeScrollRef]);
+  }, [visibleRows, getPosition, activeScrollRef]);
 
-  // Step 6: Data Normalization (O(1) lookups and pre-flattening)
-  const { flattenedRows, taskMap } = useMemo(() => {
-    if (!ganttData) return { flattenedRows: [] as any[], taskMap: new Map<string, any>() };
-    
+  // Build taskMap for drag interactions (O(1) lookups)
+  const taskMap = useMemo(() => {
     const map = new Map<string, any>();
-    const projectRow = { type: 'project' as const, data: ganttData.project };
-    
-    const taskRows = (ganttData.tasks || []).map(t => {
-      map.set(t.taskId, t);
-      return { type: 'task' as const, data: t };
-    });
-    
-    const labelRows = (ganttData.labels || []).flatMap(label => 
-      (label.events || []).map(event => {
-        const uniqueId = `${label.labelId}___${event.eventId}`;
-        const eventItem = { label, event };
-        map.set(uniqueId, eventItem);
-        return { type: 'labelEvent' as const, data: eventItem };
-      })
-    );
-    
+    for (const row of visibleRows) {
+      if (row.type === 'task' || row.type === 'subtask') {
+        const taskStatusColor = 'statusColor' in row ? row.statusColor : undefined;
+        map.set(row.id, {
+          taskId: row.id,
+          name: row.name,
+          startTime: row.startDate,
+          endTime: row.endDate,
+          color: row.color || taskStatusColor || '#3b82f6',
+        });
+      } else if (row.type === 'project') {
+        map.set(row.id, {
+          taskId: row.id,
+          name: row.name,
+          startTime: row.startDate,
+          endTime: row.endDate,
+          color: row.statusColor || row.color || '#3b82f6',
+        });
+      } else if (row.type === 'labelEvent') {
+        const uniqueId = `${row.label.labelId}___${row.event.eventId}`;
+        map.set(uniqueId, { label: row.label, event: row.event });
+      }
+    }
+    return map;
+  }, [visibleRows]);
+
+  // Build a minimal ganttData stub so GanttModals and useGanttInteractions still work.
+  // We only need the projectId for mutations; tasks/labels inside are unused by the hook.
+  const ganttDataStub = useMemo(() => {
+    if (!activeProjectId) return null;
     return {
-      flattenedRows: [projectRow, ...taskRows, ...labelRows],
-      taskMap: map
-    };
-  }, [ganttData]);
+      project: { id: activeProjectId, name: '' },
+      tasks: [],
+      labels: [],
+    } as any;
+  }, [activeProjectId]);
 
   const {
     draggingTask,
@@ -144,7 +155,7 @@ const GanttView = memo(({
     optimisticUpdates,
     processingIds,
   } = useGanttInteractions(
-    ganttData,
+    ganttDataStub,
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
@@ -159,20 +170,16 @@ const GanttView = memo(({
     if (!container) return;
 
     let scrollUpdateTimeout: NodeJS.Timeout | null = null;
-    
-    // Use refs for "Last State Passed to Parent" to avoid re-renders just for tracking
     const lastReportedTop = { current: 0 };
     const lastReportedLeft = { current: 0 };
 
     const handleScroll = () => {
       const currentScrollLeft = container.scrollLeft;
       const currentScrollTop = container.scrollTop;
-      
-      // 1. SILENT SYNC: Header scrolling is handled directly on DOM for 120fps smoothness
+
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
       }
-      
       scrollRafRef.current = requestAnimationFrame(() => {
         if (headerScrollRef.current) {
           headerScrollRef.current.scrollLeft = currentScrollLeft;
@@ -180,37 +187,33 @@ const GanttView = memo(({
         scrollRafRef.current = null;
       });
 
-      // 2. THRESHOLDED VIRTUALIZATION: Only trigger React render if we crossed a row/column
       const topDiff = Math.abs(currentScrollTop - lastReportedTop.current);
       const leftDiff = Math.abs(currentScrollLeft - lastReportedLeft.current);
 
       if (topDiff >= ROW_THRESHOLD || leftDiff >= COL_THRESHOLD) {
         lastReportedTop.current = currentScrollTop;
         lastReportedLeft.current = currentScrollLeft;
-        
-        // Use functional updates to ensure we're using latest state without adding to deps
         setScrollTop(currentScrollTop);
         setScrollLeft(currentScrollLeft);
-        
+
         if (scrollUpdateTimeout) {
           clearTimeout(scrollUpdateTimeout);
           scrollUpdateTimeout = null;
         }
       } else {
-        // 3. FINAL SYNC: Ensure we catch the "stop" position after scrolling ends
-        if (scrollUpdateTimeout) {
-          clearTimeout(scrollUpdateTimeout);
-        }
-        
+        if (scrollUpdateTimeout) clearTimeout(scrollUpdateTimeout);
         scrollUpdateTimeout = setTimeout(() => {
-          if (container.scrollTop !== lastReportedTop.current || container.scrollLeft !== lastReportedLeft.current) {
+          if (
+            container.scrollTop !== lastReportedTop.current ||
+            container.scrollLeft !== lastReportedLeft.current
+          ) {
             lastReportedTop.current = container.scrollTop;
             lastReportedLeft.current = container.scrollLeft;
             setScrollTop(container.scrollTop);
             setScrollLeft(container.scrollLeft);
           }
           scrollUpdateTimeout = null;
-        }, 150); // Debounce final sync
+        }, 150);
       }
     };
 
@@ -221,27 +224,23 @@ const GanttView = memo(({
 
     container.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleResize);
-    
-    // Initial size
+
     setViewportWidth(container.clientWidth);
     setViewportHeight(container.clientHeight);
 
     return () => {
       container.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-      }
-      if (scrollUpdateTimeout) {
-        clearTimeout(scrollUpdateTimeout);
-      }
+      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+      if (scrollUpdateTimeout) clearTimeout(scrollUpdateTimeout);
     };
   }, [activeScrollRef]);
 
+  // ── scrollToToday prop: manual "jump to today" button ─────────────────────
   useEffect(() => {
     if (scrollToToday && !lastScrollToToday.current && activeScrollRef.current) {
       const todayPos = getPosition(new Date());
-      activeScrollRef.current.scrollLeft = todayPos - 100;
+      activeScrollRef.current.scrollLeft = Math.max(0, todayPos - 3 * COLUMN_WIDTH);
     }
     lastScrollToToday.current = scrollToToday;
   }, [scrollToToday, getPosition, activeScrollRef]);
@@ -252,26 +251,16 @@ const GanttView = memo(({
     return { start: startRow, end: endRow };
   }, [scrollTop, viewportHeight]);
 
-  const projectBarStyle = useMemo(() => {
-    const projectColor = ganttData?.project?.status?.color || ganttData?.project?.color || '#3b82f6';
-    return {
-      left: `${getPosition(ganttData?.project?.startTime || ganttData?.project?.startDate || new Date())}px`,
-      width: `${(Math.abs(new Date(ganttData?.project?.endTime || ganttData?.project?.endDate || new Date()).getTime() - new Date(ganttData?.project?.startTime || ganttData?.project?.startDate || new Date()).getTime()) / (1000 * 60 * 60 * 24) + 1) * 44}px`,
-      backgroundColor: `${projectColor}10`,
-      borderColor: `${projectColor}30`
-    };
-  }, [ganttData, getPosition]);
-
-  const projectTitleStyle = useMemo(() => ({ 
-    color: ganttData?.project?.status?.color || ganttData?.project?.color || '#3b82f6'
-  }), [ganttData?.project?.status?.color, ganttData?.project?.color]);
-
-  const handleSetSelectedTaskForDetail = useCallback((task: GanttTask) => {
-    modalsRef.current?.openTaskDetail(task);
+  const handleHoverStart = useCallback((target: TooltipTarget, rect: DOMRect) => {
+    modalsRef.current?.showTooltip(target, rect);
   }, []);
 
-  const handleSetSelectedEventForDetail = useCallback((detail: { label: GanttLabel; event: GanttLabelEvent }) => {
-    modalsRef.current?.openEventDetail(detail.label, detail.event);
+  const handleHoverEnd = useCallback(() => {
+    modalsRef.current?.hideTooltip();
+  }, []);
+
+  const handleMobileClick = useCallback((target: TooltipTarget) => {
+    modalsRef.current?.openModal(target);
   }, []);
 
   if (error) {
@@ -288,7 +277,7 @@ const GanttView = memo(({
 
   return (
     <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">
-      <GanttHeader 
+      <GanttHeader
         timelineDates={timelineDates}
         timelineMonths={timelineMonths}
         headerScrollRef={headerScrollRef}
@@ -296,7 +285,7 @@ const GanttView = memo(({
         viewportWidth={viewportWidth}
       />
 
-      <div 
+      <div
         ref={activeScrollRef}
         className="flex-1 relative overflow-auto scrollbar-thin"
       >
@@ -309,35 +298,26 @@ const GanttView = memo(({
           </div>
         )}
 
-        {ganttData ? (
-          <GanttChartBody 
-            flattenedRows={flattenedRows}
-            timelineDates={timelineDates}
-            getPosition={getPosition}
-            handleMouseDown={handleMouseDown as any}
-            draggingTask={draggingTask}
-            processingIds={processingIds}
-            optimisticUpdates={optimisticUpdates}
-            setSelectedTaskForDetail={handleSetSelectedTaskForDetail}
-            setSelectedEventForDetail={handleSetSelectedEventForDetail}
-            projectBarStyle={projectBarStyle}
-            projectTitleStyle={projectTitleStyle}
-            rowHeight={ROW_HEIGHT}
-            visibleRange={visibleRange}
-            minHeight={viewportHeight}
-          />
-        ) : (
-            <div className="sticky top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
-                <span className="text-gray-400 text-sm bg-white/80 px-4 py-2 rounded-full shadow-sm">
-                    Select an item to view Gantt chart
-                </span>
-            </div>
-        )}
+        <GanttChartBody
+          visibleRows={visibleRows}
+          timelineDates={timelineDates}
+          getPosition={getPosition}
+          handleMouseDown={handleMouseDown as any}
+          draggingTask={draggingTask}
+          processingIds={processingIds}
+          optimisticUpdates={optimisticUpdates}
+          onHoverStart={handleHoverStart}
+          onHoverEnd={handleHoverEnd}
+          onMobileClick={handleMobileClick}
+          rowHeight={ROW_HEIGHT}
+          visibleRange={visibleRange}
+          minHeight={viewportHeight}
+        />
       </div>
- 
-      <GanttModals 
+
+      <GanttModals
         ref={modalsRef}
-        ganttData={ganttData || undefined}
+        ganttData={ganttDataStub || undefined}
         onDeleteLabelEvent={onDeleteLabelEvent}
         formatFullDate={formatFullDate}
       />

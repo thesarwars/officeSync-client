@@ -1,17 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 
+import { memo, useMemo } from "react";
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttProjectsTaskList from "../gantt/GanttProjectsTaskList";
-import { memo, useMemo } from "react";
+import { GanttVisibleRow } from "@/components/shared/gantt/types";
+import { useProjectStatusData } from "../../../../../hooks/projects/useProjectStatusData";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { Project } from "@/types/projects/Projects";
 
 interface GanttTabContentProps {
   statusFilter: string;
   statuses: any[];
-  onToggleProject: (projectId: string) => void;
-  expandedProjects: Set<string>;
-  expandedProjectId: string | null;
-  ganttData: any;
   ganttApiData: any;
   ganttLoading: boolean;
   ganttFetching: boolean;
@@ -22,6 +23,9 @@ interface GanttTabContentProps {
   setIsGanttSidebarOpen: (open: boolean) => void;
   ganttScrollToToday: boolean;
   ganttViewMode: "daily" | "monthly";
+  expandedProjectId: string | null;
+  expandedProjects: Set<string>;
+  onToggleProject: (projectId: string) => void;
   onUpdateTaskDuration: (params: any) => Promise<any>;
   onUpdateLabelEvent: (params: any) => Promise<any>;
   onDeleteLabelEvent: (params: any) => Promise<any>;
@@ -30,10 +34,6 @@ interface GanttTabContentProps {
 const GanttTabContent = memo(({
   statusFilter,
   statuses,
-  onToggleProject,
-  expandedProjects,
-  expandedProjectId,
-  ganttData,
   ganttApiData,
   ganttLoading,
   ganttFetching,
@@ -44,73 +44,158 @@ const GanttTabContent = memo(({
   setIsGanttSidebarOpen,
   ganttScrollToToday,
   ganttViewMode,
+  expandedProjectId,
+  expandedProjects,
+  onToggleProject,
   onUpdateTaskDuration,
   onUpdateLabelEvent,
-  onDeleteLabelEvent
+  onDeleteLabelEvent,
 }: GanttTabContentProps) => {
- // console.log("🎨 [Render] GanttTabContent");
-  const expandedProjectDetails = useMemo(() => {
-    if (!expandedProjectId || !ganttApiData?.project) return null;
-    
-    // The ganttApiData already includes the project details
-    const project = ganttApiData?.project;
-    
-    return {
-      project: { 
-        id: project?.id, 
-        name: project?.name, 
-        startDate: project?.startDate, 
-        endDate: project?.endDate, 
-        status: project?.status 
-      },
-      tasks: ganttApiData?.tasks || [],
-      labels: ganttApiData?.labels || []
-    };
-  }, [expandedProjectId, ganttApiData]);
+  // ── Data: flat project list (hoisted from GanttProjectsTaskList) ─────────────
+  const statusId = useMemo(
+    () => (statusFilter !== "All" ? statuses?.find(s => s.name === statusFilter)?.id : "all"),
+    [statusFilter, statuses]
+  );
+
+  const prioritySort =
+    sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined;
+
+  const { projects: rawProjects, hasMore, isFetching, isLoading, fetchNextPage, isFetchingNextPage } =
+    useProjectStatusData({
+      statusId: statusId as string,
+      limit: 15,
+      sortBy: apiSort.sortBy,
+      sortOrder: apiSort.sortOrder,
+    });
+
+  const projects: Project[] = useMemo(() => {
+    const result = [...rawProjects];
+    if (prioritySort) {
+      const priorityOrder: Record<string, number> = { high: 3, medium: 2, low: 1 };
+      result.sort((a: Project, b: Project) => {
+        const pA = a.priority?.toLowerCase() || "";
+        const pB = b.priority?.toLowerCase() || "";
+        if (prioritySort === "High") return (priorityOrder[pB] || 0) - (priorityOrder[pA] || 0);
+        if (prioritySort === "Low") return (priorityOrder[pA] || 0) - (priorityOrder[pB] || 0);
+        if (prioritySort === "Medium") {
+          const medOrder: Record<string, number> = { medium: 3, high: 2, low: 1 };
+          return (medOrder[pB] || 0) - (medOrder[pA] || 0);
+        }
+        return 0;
+      });
+    }
+    return result;
+  }, [rawProjects, prioritySort]);
+
+  const { observerRef } = useInfiniteScroll({
+    onLoadMore: fetchNextPage,
+    hasMore,
+    isLoading: isFetching,
+  });
+
+  // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
+  const isExpandedDataReady =
+    !!expandedProjectId &&
+    ganttApiData?.project?.id === expandedProjectId &&
+    !ganttFetching;
+
+  const visibleRows = useMemo((): GanttVisibleRow[] => {
+    const rows: GanttVisibleRow[] = [];
+
+    for (const project of projects) {
+      const color = project?.status?.color || '#3b82f6';
+
+      // Project row
+      rows.push({
+        type: 'project',
+        id: project.id,
+        name: project.name,
+        startDate: project.startDate ?? null,
+        endDate: project.endDate ?? null,
+        statusColor: color,
+      });
+
+      // Expanded: inject child task rows
+      if (expandedProjects.has(project.id) && isExpandedDataReady && expandedProjectId === project.id) {
+        const tasks: any[] = ganttApiData?.tasks || [];
+        for (const task of tasks) {
+          rows.push({
+            type: 'task',
+            id: task.taskId,
+            name: task.name,
+            startDate: task.startTime ?? null,
+            endDate: task.endTime ?? null,
+            color: task.color || '#6366f1',
+            variant: 'child',
+            parentId: project.id,
+          });
+        }
+
+        // Label events
+        const labels: any[] = ganttApiData?.labels || [];
+        for (const label of labels) {
+          for (const event of (label.events || [])) {
+            rows.push({
+              type: 'labelEvent',
+              label,
+              event,
+              parentId: project.id,
+            });
+          }
+        }
+      }
+    }
+
+    return rows;
+  }, [projects, expandedProjects, expandedProjectId, isExpandedDataReady, ganttApiData]);
 
   return (
-    <div className="flex-1 overflow-hidden min-h-0 ">
+    <div className="flex-1 overflow-hidden min-h-0">
       <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
+        {/* Mobile sidebar toggle */}
         <div className="shrink-0 border-b border-gray-100 flex items-center px-4 py-2 xl:hidden">
-            <button 
+          <button
             onClick={() => setIsGanttSidebarOpen(!isGanttSidebarOpen)}
             className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg transition-all text-sm font-medium border border-gray-200"
-            >
-              {isGanttSidebarOpen ? <BsLayoutSidebarInset className="w-4 h-4" /> : <BsLayoutSidebar className="w-4 h-4" />}
-              <span>{isGanttSidebarOpen ? 'Hide List' : 'Show List'}</span>
-            </button>
+          >
+            {isGanttSidebarOpen ? <BsLayoutSidebarInset className="w-4 h-4" /> : <BsLayoutSidebar className="w-4 h-4" />}
+            <span>{isGanttSidebarOpen ? 'Hide List' : 'Show List'}</span>
+          </button>
         </div>
-        
+
         <div className="flex-1 flex overflow-hidden min-h-0 relative">
-            <div 
-              className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none transition-all duration-300 ease-in-out border-r border-gray-200 h-full overflow-hidden ${
-                isGanttSidebarOpen ? "translate-x-0 w-[280px] xl:w-[340px]" : "-translate-x-full xl:translate-x-0 xl:w-0"
-              }`}
-            >
-              <GanttProjectsTaskList
-                statusFilter={statusFilter}
-                statuses={statuses}
-                onToggleProject={onToggleProject}
-                expandedProjects={expandedProjects}
-                ganttData={ganttData}
-                isLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
-                error={ganttError}
-                sortBy={apiSort.sortBy}
-                sortOrder={apiSort.sortOrder}
-                prioritySort={sortBy === "High" || sortBy === "Medium" || sortBy === "Low" ? sortBy : undefined}
-              />
-            </div>
-          
+          {/* Sidebar */}
+          <div
+            className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none transition-all duration-300 ease-in-out border-r border-gray-200 h-full overflow-hidden ${
+              isGanttSidebarOpen ? "translate-x-0 w-[280px] xl:w-[340px]" : "-translate-x-full xl:translate-x-0 xl:w-0"
+            }`}
+          >
+            <GanttProjectsTaskList
+              projects={projects}
+              expandedProjects={expandedProjects}
+              onToggleProject={onToggleProject}
+              isLoading={isLoading}
+              isFetchingNextPage={isFetchingNextPage}
+              hasMore={hasMore}
+              observerRef={observerRef}
+              ganttApiData={ganttApiData}
+              ganttLoading={ganttLoading || (ganttFetching && ganttApiData?.project?.id !== expandedProjectId)}
+              ganttError={ganttError}
+            />
+          </div>
+
           {isGanttSidebarOpen && (
-            <div 
+            <div
               className="absolute inset-0 bg-black/20 z-10 xl:hidden animate-in fade-in duration-200"
               onClick={() => setIsGanttSidebarOpen(false)}
             />
           )}
 
+          {/* Chart */}
           <div className="flex-1 h-full overflow-hidden">
             <GanttView
-              ganttData={expandedProjectDetails}
+              visibleRows={visibleRows}
+              activeProjectId={expandedProjectId}
               scrollToToday={ganttScrollToToday}
               viewMode={ganttViewMode}
               onUpdateTaskDuration={onUpdateTaskDuration}

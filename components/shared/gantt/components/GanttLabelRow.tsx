@@ -12,7 +12,9 @@ interface GanttLabelRowProps {
   isUpdating?: boolean;
   getPosition: (date: string | Date) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "resize-start" | "resize-end" | "move", isLabel: boolean) => void;
-  onDetailOpen?: (label: GanttLabel, event: GanttLabelEvent) => void;
+  onHoverStart?: (label: GanttLabel, event: GanttLabelEvent, rect: DOMRect) => void;
+  onHoverEnd?: () => void;
+  onClick?: (label: GanttLabel, event: GanttLabelEvent) => void;
   optimisticUpdate?: { startTime: Date; endTime: Date };
 }
 
@@ -23,10 +25,12 @@ const GanttLabelRow = ({
   isUpdating,
   getPosition,
   handleMouseDown,
-  onDetailOpen,
+  onHoverStart,
+  onHoverEnd,
+  onClick,
   optimisticUpdate,
 }: GanttLabelRowProps) => {
-  //console.log("🎨 [Render] GanttLabelRow");
+  // console.log("🎨 [Render] GanttLabelRow");
   const taskId = `${label.labelId}___${event.eventId}`;
   const barRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -118,10 +122,15 @@ const GanttLabelRow = ({
         className={`absolute h-[36px] rounded-lg border flex items-center px-4 gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing group transition-all duration-300 ${isDragging ? "opacity-70 scale-[1.02] shadow-lg" : "hover:shadow-md"} ${isUpdating ? "animate-pulse" : ""}`}
         style={containerStyle}
         onMouseDown={(e) => !isUpdating && handleMouseDown(e, taskId, "move", true)}
-        onDoubleClick={(e) => {
-          if (isUpdating) return;
+        onMouseEnter={() => {
+          if (!isDragging && !isUpdating && barRef.current) {
+            onHoverStart?.(label, event, barRef.current.getBoundingClientRect());
+          }
+        }}
+        onMouseLeave={() => onHoverEnd?.()}
+        onClick={(e) => {
           e.stopPropagation();
-          onDetailOpen?.(label, event);
+          if (!isUpdating) onClick?.(label, event);
         }}
       >
         {/* Shimmer Effect */}
@@ -189,7 +198,9 @@ export default React.memo(GanttLabelRow, (prev, next) => {
     prev.event === next.event &&
     prev.getPosition === next.getPosition &&
     prev.handleMouseDown === next.handleMouseDown &&
-    prev.onDetailOpen === next.onDetailOpen &&
+    prev.onHoverStart === next.onHoverStart &&
+    prev.onHoverEnd === next.onHoverEnd &&
+    prev.onClick === next.onClick &&
     prev.optimisticUpdate === next.optimisticUpdate
   );
 });

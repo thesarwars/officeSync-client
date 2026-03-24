@@ -496,3 +496,71 @@ export const addTaskActivityLogToCache = (
     }
   });
 };
+
+/**
+ * Updates a subtask's startTime/endTime inside the getTaskGanttChartData cache.
+ * Used by updateTaskDurationInGantt to avoid a full refetch.
+ */
+export const updateGanttTaskInCache = (
+  dispatch: AppDispatch,
+  taskRootId: string,
+  taskId: string,
+  data: { startTime: string; endTime: string }
+) => {
+  return dispatch(
+    tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
+      if (!draft || !draft.tasks) return;
+      const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
+      if (task) {
+        task.startTime = data.startTime;
+        task.endTime = data.endTime;
+      }
+    })
+  );
+};
+
+/**
+ * Updates a label event's activeFrom/activeTo inside the getTaskGanttChartData cache.
+ * Used by updateTaskLabelEvent to avoid a full refetch.
+ */
+export const updateGanttLabelEventInCache = (
+  dispatch: AppDispatch,
+  taskRootId: string,
+  labelId: string,
+  eventId: string,
+  data: { activeFrom: string; activeTo: string }
+) => {
+  return dispatch(
+    tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
+      if (!draft || !draft.labels) return;
+      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
+      if (!label || !label.events) return;
+      const event = label.events.find((e: any) => e.eventId === eventId.toString());
+      if (event) {
+        event.activeFrom = data.activeFrom;
+        event.activeTo = data.activeTo;
+      }
+    })
+  );
+};
+
+/**
+ * Removes a label event from the getTaskGanttChartData cache.
+ * Used by deleteTaskLabelEvent to avoid a full refetch.
+ */
+export const deleteGanttLabelEventFromCache = (
+  dispatch: AppDispatch,
+  taskRootId: string,
+  labelId: string,
+  eventId: string
+) => {
+  return dispatch(
+    tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
+      if (!draft || !draft.labels) return;
+      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
+      if (label && label.events) {
+        label.events = label.events.filter((e: any) => e.eventId !== eventId.toString());
+      }
+    })
+  );
+};

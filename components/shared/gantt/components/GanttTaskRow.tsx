@@ -19,6 +19,7 @@ interface GanttTaskRowProps {
   onHoverEnd?: () => void;
   onClick?: (target: GanttTooltipTarget) => void;
   todayLeft: number;
+  isLoading?: boolean;
 }
 
 const GanttTaskRow = ({
@@ -34,6 +35,7 @@ const GanttTaskRow = ({
   onHoverEnd,
   onClick,
   todayLeft,
+  isLoading = false,
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow Rendering")
   const barRef         = useRef<HTMLDivElement>(null);
@@ -224,6 +226,9 @@ const GanttTaskRow = ({
           borderColor:     `${color}${borderOpacity}`,
           zIndex:          10,
           willChange:      "transform", // optimization for animations
+          animation:       isLoading ? "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite" : "",
+          pointerEvents:   isLoading ? "none" : undefined,
+          cursor:          isLoading ? "wait" : (isDraggable ? "cursor-grab group hover:shadow-md" : (variant === "parent" ? "cursor-default" : "")),
         }}
         onMouseDown={(e) => isDraggable && handleMouseDown(e, taskId, "move", false)}
         onMouseEnter={() => {
@@ -241,16 +246,16 @@ const GanttTaskRow = ({
         <div
           ref={shimmerRef}
           className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none"
-          style={{ display: "none" }}
+          style={{ display: isLoading ? "block" : "none" }}
         >
           <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
         </div>
 
-        {/* Loader — hidden by default, shown via DOM in onRowStatus */}
+        {/* Loader — hidden by default, shown via DOM in onRowStatus OR via prop */}
         <div
           ref={loaderRef}
           className="items-center justify-center w-4 h-4 shrink-0"
-          style={{ display: "none" }}
+          style={{ display: isLoading ? "flex" : "none" }}
         >
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: color }} />
         </div>
@@ -259,7 +264,7 @@ const GanttTaskRow = ({
         <div
           ref={dotRef}
           className="w-2 h-2 rounded-full shrink-0"
-          style={dotStyle}
+          style={{ ...dotStyle, display: isLoading ? "none" : "" }}
         />
 
         <span

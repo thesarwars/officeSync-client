@@ -53,8 +53,6 @@ const GanttTabContent = memo(({
   onUpdateLabelEvent,
   onDeleteLabelEvent,
 }: GanttTabContentProps) => {
-  // console.log("GanttTabContent (All Projects) Rendering")
-  // ── Data: flat project list (hoisted from GanttProjectsTaskList) ─────────────
   const statusId = useMemo(
     () => (statusFilter !== "All" ? statuses?.find(s => s.name === statusFilter)?.id : "all"),
     [statusFilter, statuses]
@@ -97,8 +95,6 @@ const GanttTabContent = memo(({
   });
 
   // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
-  // currentGanttApiData is undefined when expandedProjectId changes/refetches,
-  // preventing stale data flicker.
   const isExpandedDataReady = !!expandedProjectId && !!currentGanttApiData && !ganttLoading;
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
@@ -122,42 +118,34 @@ const GanttTabContent = memo(({
         startDate: displayStart,
         endDate: displayEnd,
         statusColor: color,
+        isLoading: isExpanded && (ganttLoading || ganttFetching || !currentGanttApiData),
       });
 
-      if (expandedProjects.has(project.id) && isExpanded) {
-        if (ganttLoading || ganttFetching || !currentGanttApiData) {
-          // ── Show spinner only for the currently targeted project ──
+      if (expandedProjects.has(project.id) && isExpanded && isExpandedDataReady) {
+        // ── Project Tasks ──────────────────────────────────────────────────
+        const tasks: any[] = currentGanttApiData?.tasks || [];
+        for (const task of tasks) {
           rows.push({
-            type: 'loading',
-            id: `loading-${project.id}`,
+            type: 'task',
+            id: task.taskId,
+            name: task.name,
+            startDate: task.startTime ?? null,
+            endDate: task.endTime ?? null,
+            color: task.color || '#6366f1',
+            variant: 'child',
             parentId: project.id,
           });
-        } else if (isExpandedDataReady) {
-          // ── Project Tasks ──────────────────────────────────────────────────
-          const tasks: any[] = currentGanttApiData?.tasks || [];
-          for (const task of tasks) {
+        }
+
+        const labels: any[] = currentGanttApiData?.labels || [];
+        for (const label of labels) {
+          for (const event of (label.events || [])) {
             rows.push({
-              type: 'task',
-              id: task.taskId,
-              name: task.name,
-              startDate: task.startTime ?? null,
-              endDate: task.endTime ?? null,
-              color: task.color || '#6366f1',
-              variant: 'child',
+              type: 'labelEvent',
+              label,
+              event,
               parentId: project.id,
             });
-          }
-
-          const labels: any[] = currentGanttApiData?.labels || [];
-          for (const label of labels) {
-            for (const event of (label.events || [])) {
-              rows.push({
-                type: 'labelEvent',
-                label,
-                event,
-                parentId: project.id,
-              });
-            }
           }
         }
       }
@@ -204,7 +192,7 @@ const GanttTabContent = memo(({
               isFetchingNextPage={isFetchingNextPage}
               hasMore={hasMore}
               observerRef={observerRef}
-              ganttApiData={ganttApiData}
+              ganttApiData={currentGanttApiData}
               ganttLoading={ganttLoading}
               ganttFetching={ganttFetching}
               expandedProjectId={expandedProjectId}

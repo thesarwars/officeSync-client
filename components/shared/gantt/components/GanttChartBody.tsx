@@ -92,7 +92,11 @@ const GanttChartBody = ({
                   willChange:      "transform",
                 }}
               >
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                {row.isLoading ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                ) : (
+                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                )}
                 <span className="text-sm font-semibold truncate text-gray-700">
                   {row.name}
                 </span>
@@ -118,6 +122,7 @@ const GanttChartBody = ({
               onHoverEnd={onHoverEnd}
               onClick={onMobileClick}
               todayLeft={todayLeft}
+              isLoading={row.isLoading}
             />
           );
         }
@@ -143,27 +148,6 @@ const GanttChartBody = ({
           );
         }
 
-        // ── Loading Placeholder Row ──────────────────────────────────────────
-        if (row.type === "loading") {
-          return (
-            <div
-              key={row.id}
-              className="h-[44px] flex items-center border-b border-gray-100"
-              style={{ width: `${timelineDates.length * COLUMN_WIDTH}px` }}
-            >
-              {/* translateX pins the spinner to the left edge of the visible chart area */}
-              <div
-                className="flex items-center gap-2 px-4 py-1.5 shrink-0"
-                style={{ transform: `translateX(${scrollLeft}px)` }}
-              >
-                <div className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
-                <span className="text-[12px] font-medium text-blue-500/80 italic whitespace-nowrap">
-                  Syncing timeline data...
-                </span>
-              </div>
-            </div>
-          );
-        }
 
         // ── Label Event Row ──────────────────────────────────────────────────
         if (row.type === "labelEvent") {

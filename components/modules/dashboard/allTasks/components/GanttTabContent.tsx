@@ -32,7 +32,6 @@ const GanttTabContent = memo(({
   ganttScrollToToday,
   ganttViewMode,
 }: GanttTabContentProps) => {
-  // console.log("GanttTabContent (All Tasks) Rendering")
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
 
@@ -57,9 +56,6 @@ const GanttTabContent = memo(({
     setSelectedTaskId(prev => (prev === taskId ? null : taskId));
   }, []);
 
-  // Keep selectedTaskId in a ref so mutation callbacks don't need it in their deps.
-  // This prevents handleUpdateTaskDuration/LabelEvent from recreating on every select,
-  // which would cause GanttView to re-render even when visibleRows is the same.
   const selectedTaskIdRef = useRef(selectedTaskId);
   useEffect(() => { selectedTaskIdRef.current = selectedTaskId; }, [selectedTaskId]);
 
@@ -82,7 +78,7 @@ const GanttTabContent = memo(({
       if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
       return updateTaskDuration({ ...params, id: selectedTaskIdRef.current });
     },
-    [updateTaskDuration] // selectedTaskId removed — accessed via ref
+    [updateTaskDuration]
   );
 
   const handleUpdateLabelEvent = useCallback(
@@ -90,7 +86,7 @@ const GanttTabContent = memo(({
       if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
       return updateLabelEvent({ ...params, id: selectedTaskIdRef.current });
     },
-    [updateLabelEvent] // selectedTaskId removed — accessed via ref
+    [updateLabelEvent]
   );
 
   const handleDeleteLabelEvent = useCallback(
@@ -101,8 +97,6 @@ const GanttTabContent = memo(({
   );
 
   // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
-  // currentData is automatically undefined when selectedTaskId changes/refetches,
-  // which prevents stale data flicker.
   const isExpandedDataReady = !!selectedTaskId && !!ganttApiData && !ganttLoading;
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
@@ -131,39 +125,32 @@ const GanttTabContent = memo(({
         endDate: displayEnd,
         color,
         variant: 'parent',
+        isLoading: isSelected && (ganttLoading || ganttFetching || !ganttApiData),
       });
 
-      if (isSelected) {
-        if (isSelected && (ganttLoading || ganttFetching || !ganttApiData)) {
+      if (isSelected && isExpandedDataReady) {
+        const subtasks: any[] = ganttApiData?.tasks || [];
+        for (const sub of subtasks) {
           rows.push({
-            type: 'loading',
-            id: `loading-${task.id}`,
+            type: 'subtask',
+            id: sub.taskId,
+            name: sub.name,
+            startDate: sub.startTime ?? null,
+            endDate: sub.endTime ?? null,
+            color: sub.color || '#6366f1',
             parentId: task.id,
           });
-        } else if (isExpandedDataReady) {
-          const subtasks: any[] = ganttApiData?.tasks || [];
-          for (const sub of subtasks) {
+        }
+
+        const labels: any[] = ganttApiData?.labels || [];
+        for (const label of labels) {
+          for (const event of (label.events || [])) {
             rows.push({
-              type: 'subtask',
-              id: sub.taskId,
-              name: sub.name,
-              startDate: sub.startTime ?? null,
-              endDate: sub.endTime ?? null,
-              color: sub.color || '#6366f1',
+              type: 'labelEvent',
+              label,
+              event,
               parentId: task.id,
             });
-          }
-
-          const labels: any[] = ganttApiData?.labels || [];
-          for (const label of labels) {
-            for (const event of (label.events || [])) {
-              rows.push({
-                type: 'labelEvent',
-                label,
-                event,
-                parentId: task.id,
-              });
-            }
           }
         }
       }
@@ -208,6 +195,7 @@ const GanttTabContent = memo(({
               isFetchingNextPage={isFetchingNextPage}
               hasMore={hasMore}
               observerRef={observerRef}
+              ganttLoading={ganttLoading || ganttFetching}
             />
           </div>
 

@@ -79,6 +79,7 @@ export interface GanttProjectRow {
   endDate?: string | Date | null;
   color?: string;
   statusColor?: string;
+  isLoading?: boolean;
 }
 
 /** A task bar row — either a child under a project, or a top-level "parent task" on the Tasks page */
@@ -93,6 +94,7 @@ export interface GanttTaskBarRow {
   /** 'parent' = top-level task (Tasks page); 'child' = task inside an expanded project */
   variant: 'parent' | 'child';
   parentId?: string;
+  isLoading?: boolean;
 }
 
 /** A subtask bar row — child under an expanded parent task */

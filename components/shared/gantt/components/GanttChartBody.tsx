@@ -1,14 +1,15 @@
-import React, { memo } from "react";
+import React, { memo, useMemo } from "react";
+
 import GanttGrid from "./GanttGrid";
 import GanttTaskRow from "./GanttTaskRow";
 import GanttLabelRow from "./GanttLabelRow";
-import { GanttVisibleRow, GanttTask, GanttTooltipTarget } from "../types";
+import { GanttVisibleRow, GanttTooltipTarget, MS_PER_DAY } from "../types";
 import { normalizeDate, COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 
 interface GanttChartBodyProps {
   visibleRows:     GanttVisibleRow[];
   timelineDates:   Date[];
-  getPosition:     (date: string | Date) => number;
+  getPosition:     (date: string | Date | number) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel?: boolean) => void;
   onHoverStart:    (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd:      () => void;
@@ -16,21 +17,23 @@ interface GanttChartBodyProps {
   rowHeight:       number;
   visibleRange:    { start: number; end: number };
   minHeight?:      number;
+  scrollLeft:      number;
+  viewportWidth:   number;
 }
 
 const FALLBACK_DAYS = 10;
 
 const resolveBarGeometry = (
-  startDate: string | Date | null | undefined,
-  endDate:   string | Date | null | undefined,
-  getPosition: (d: string | Date) => number,
+  startDate: string | Date | number | null | undefined,
+  endDate:   string | Date | number | null | undefined,
+  getPosition: (d: string | Date | number) => number,
   todayLeft:   number
 ): { left: number; width: number } => {
   const start = normalizeDate(startDate);
   const end   = normalizeDate(endDate);
   const left  = start ? getPosition(start) : todayLeft;
   if (start && end) {
-    const days = Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+    const days = Math.abs(end.getTime() - start.getTime()) / MS_PER_DAY;
     return { left, width: (Math.round(days) + 1) * COLUMN_WIDTH };
   }
   return { left, width: FALLBACK_DAYS * COLUMN_WIDTH };
@@ -47,23 +50,29 @@ const GanttChartBody = ({
   rowHeight,
   visibleRange,
   minHeight,
+  scrollLeft,
+  viewportWidth,
 }: GanttChartBodyProps) => {
   // console.log("GanttChartBody Rendering")
-  const slicedRows = visibleRows.slice(visibleRange.start, visibleRange.end);
+  const slicedRows = useMemo(() => visibleRows.slice(visibleRange.start, visibleRange.end), [visibleRows, visibleRange]);
   const paddingTop = visibleRange.start * rowHeight;
-  const todayLeft  = getPosition(new Date());
+  const todayLeft  = useMemo(() => getPosition(new Date()), [getPosition]);
 
   return (
     <div
-      className="relative"
+      className="relative overflow-hidden"
       style={{
-        width:     `${timelineDates.length * 44}px`,
+        width:     `${timelineDates.length * COLUMN_WIDTH}px`,
         height:    `${visibleRows.length * rowHeight}px`,
         minHeight: minHeight ? `${minHeight}px` : "100%",
         paddingTop: `${paddingTop}px`,
       }}
     >
-      <GanttGrid timelineDates={timelineDates} />
+      <GanttGrid 
+        timelineDates={timelineDates} 
+        scrollLeft={scrollLeft}
+        viewportWidth={viewportWidth}
+      />
 
       {slicedRows.map((row) => {
 
@@ -78,12 +87,13 @@ const GanttChartBody = ({
                 style={{
                   left:            `${left}px`,
                   width:           `${width}px`,
-                  backgroundColor: `${color}25`,
-                  borderColor:     `${color}45`,
+                  backgroundColor: `${color}65`,
+                  borderColor:     `${color}85`,
+                  willChange:      "transform",
                 }}
               >
                 <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                <span className="text-sm font-semibold truncate" style={{ color }}>
+                <span className="text-sm font-semibold truncate text-gray-700">
                   {row.name}
                 </span>
               </div>
@@ -93,17 +103,14 @@ const GanttChartBody = ({
 
         // ── Task Row (parent) ────────────────────────────────────────────────
         if (row.type === "task") {
-          const taskForRow: GanttTask = {
-            taskId:    row.id,
-            name:      row.name,
-            startTime: (row.startDate as string | Date) ?? "",
-            endTime:   (row.endDate   as string | Date) ?? "",
-            color:     row.color || row.statusColor || "#3b82f6",
-          };
           return (
             <GanttTaskRow
               key={`task-${row.id}`}
-              task={taskForRow}
+              taskId={row.id}
+              name={row.name}
+              startTime={row.startDate ?? ""}
+              endTime={row.endDate ?? ""}
+              color={row.color || row.statusColor || "#3b82f6"}
               variant={row.variant}
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
@@ -117,17 +124,14 @@ const GanttChartBody = ({
 
         // ── Subtask Row ──────────────────────────────────────────────────────
         if (row.type === "subtask") {
-          const taskForRow: GanttTask = {
-            taskId:    row.id,
-            name:      row.name,
-            startTime: (row.startDate as string | Date) ?? "",
-            endTime:   (row.endDate   as string | Date) ?? "",
-            color:     row.color || "#6366f1",
-          };
           return (
             <GanttTaskRow
               key={`subtask-${row.id}`}
-              task={taskForRow}
+              taskId={row.id}
+              name={row.name}
+              startTime={row.startDate ?? ""}
+              endTime={row.endDate ?? ""}
+              color={row.color || "#6366f1"}
               variant="child"
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
@@ -139,13 +143,40 @@ const GanttChartBody = ({
           );
         }
 
+        // ── Loading Placeholder Row ──────────────────────────────────────────
+        if (row.type === "loading") {
+          return (
+            <div
+              key={row.id}
+              className="h-[44px] flex items-center border-b border-gray-100"
+              style={{ width: `${timelineDates.length * COLUMN_WIDTH}px` }}
+            >
+              {/* translateX pins the spinner to the left edge of the visible chart area */}
+              <div
+                className="flex items-center gap-2 px-4 py-1.5 shrink-0"
+                style={{ transform: `translateX(${scrollLeft}px)` }}
+              >
+                <div className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                <span className="text-[12px] font-medium text-blue-500/80 italic whitespace-nowrap">
+                  Syncing timeline data...
+                </span>
+              </div>
+            </div>
+          );
+        }
+
         // ── Label Event Row ──────────────────────────────────────────────────
         if (row.type === "labelEvent") {
           return (
             <GanttLabelRow
               key={`label-${row.label.labelId}___${row.event.eventId}`}
-              label={row.label}
-              event={row.event}
+              labelId={row.label.labelId}
+              name={row.label.name}
+              color={row.label.color}
+              icon={row.label.icon}
+              eventId={row.event.eventId}
+              activeFrom={row.event.activeFrom}
+              activeTo={row.event.activeTo}
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
               onHoverStart={onHoverStart}

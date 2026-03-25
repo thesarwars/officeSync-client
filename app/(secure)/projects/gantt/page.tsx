@@ -36,6 +36,7 @@ const ProjectsGanttPage = () => {
 
   const {
     data: ganttApiData,
+    currentData: currentGanttApiData,
     isLoading: ganttLoading,
     isFetching: ganttFetching,
     error: ganttError,
@@ -90,6 +91,7 @@ const ProjectsGanttPage = () => {
         expandedProjectId={expandedProjectId}
         onToggleProject={onToggleProject}
         ganttApiData={ganttApiData}
+        currentGanttApiData={currentGanttApiData}
         ganttLoading={ganttLoading}
         ganttFetching={ganttFetching}
         ganttError={ganttError}

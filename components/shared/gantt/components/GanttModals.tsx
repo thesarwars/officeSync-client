@@ -25,7 +25,7 @@ interface GanttModalsProps {
     eventId: string;
   }) => Promise<void>;
   ganttData?: GanttData;
-  formatFullDate: (date: string | Date | null | undefined) => string;
+  formatFullDate: (date: string | number | Date | null | undefined) => string;
 }
 
 export interface GanttModalsRef {
@@ -76,7 +76,7 @@ const TooltipCard = React.memo(function TooltipCard({
 }: {
   target: TooltipTarget;
   pos: TooltipPos;
-  formatFullDate: (d: string | Date | null | undefined) => string;
+  formatFullDate: (d: string | number | Date | null | undefined) => string;
 }) {
   const isTask = target.kind === "task";
   const color = isTask ? target.task.color : target.label.color;
@@ -174,7 +174,7 @@ const OverlayModal = React.memo(function OverlayModal({
   ganttData,
 }: {
   target: TooltipTarget;
-  formatFullDate: (d: string | Date | null | undefined) => string;
+  formatFullDate: (d: string | number | Date | null | undefined) => string;
   onClose: () => void;
   onDeleteLabelEvent?: GanttModalsProps["onDeleteLabelEvent"];
   ganttData?: GanttData;

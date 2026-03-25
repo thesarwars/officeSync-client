@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useEffect, useRef, useMemo, useState, memo, useCallback } from "react";
+import React, { useEffect, useRef, useMemo, useState, memo, useCallback, useLayoutEffect } from "react";
 import { GanttViewProps } from "./types";
 import { useGanttTimeline, COLUMN_WIDTH } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
@@ -10,7 +10,7 @@ import GanttChartBody from "./components/GanttChartBody";
 import GanttModals, { GanttModalsRef } from "./components/GanttModals";
 import { GanttTooltipTarget } from "./types";
 
-const formatFullDate = (date: string | Date | null | undefined) => {
+const formatFullDate = (date: string | number | Date | null | undefined) => {
   if (!date) return "Invalid Date";
   let d: Date;
   if (typeof date === 'string') {
@@ -40,10 +40,9 @@ const GanttView = memo(({
   onUpdateTaskDuration,
   onUpdateLabelEvent,
   onDeleteLabelEvent,
-  isLoading,
   error,
 }: GanttViewProps) => {
-//  console.log("GanttView Rendering")
+  // console.log("GanttView Rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -57,24 +56,40 @@ const GanttView = memo(({
   const modalsRef = useRef<GanttModalsRef>(null);
   const scrollRafRef = useRef<number | null>(null);
   const lastScrollToToday = useRef(false);
+  const hasScrolledRef = useRef(false);
 
   const activeScrollRef = externalScrollRef || scrollContainerRef;
 
   const {
     timelineRange,
     timelineDates,
-    timelineMonths,
     getPosition,
     expandTimelineIfNeeded,
   } = useGanttTimeline(visibleRows, viewMode);
 
-  // Synchronous scroll compensation when timeline expands left
-  React.useLayoutEffect(() => {
+  // ── Synchronous Scroll Compensation ──────────────────────────────────────
+  // When the timeline expands to the left (new older data), we must adjust 
+  // scrollLeft immediately to keep the user's view visually anchored.
+  useLayoutEffect(() => {
     if (prevTimelineStartRef.current && activeScrollRef.current) {
       const diffMs = prevTimelineStartRef.current.getTime() - timelineRange.start.getTime();
-      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-      if (diffDays > 0) {
-        activeScrollRef.current.scrollLeft += diffDays * COLUMN_WIDTH;
+      const diffDays = Math.round(diffMs / 86400000);
+      
+      if (diffDays !== 0) {
+        const addedPixels = diffDays * COLUMN_WIDTH;
+        
+        // 1. Physical scroll update
+        activeScrollRef.current.scrollLeft += addedPixels;
+        
+        // 2. Immediate state update for virtualization (avoids 1-frame "Blank Header")
+        setScrollLeft(prev => prev + addedPixels);
+        
+        // 3. Sync header scroll
+        if (headerScrollRef.current) {
+          headerScrollRef.current.scrollLeft = activeScrollRef.current.scrollLeft;
+        }
+
+        // console.log(`[Scroll Compensation] Shifted by ${diffDays} days (${addedPixels}px)`);
       }
     }
     prevTimelineStartRef.current = timelineRange.start;
@@ -98,7 +113,8 @@ const GanttView = memo(({
         ? (row as { startDate?: string | Date | null }).startDate ?? null
         : null;
 
-      if (targetDate) {
+      // Only center if we haven't manually scrolled much since the data loaded
+      if (targetDate && !hasScrolledRef.current) {
         const xPos = getPosition(targetDate as string | Date);
         const containerWidth = activeScrollRef.current.offsetWidth;
         activeScrollRef.current.scrollTo({
@@ -112,7 +128,7 @@ const GanttView = memo(({
 
   // Build taskMap for drag interactions (O(1) lookups)
   const taskMap = useMemo(() => {
-    const map = new Map<string, any>();
+    const map = new Map<string, any>(); // Keeping any for Map value due to union complexity, but usage is safe
     for (const row of visibleRows) {
       if (row.type === 'task' || row.type === 'subtask') {
         const taskStatusColor = 'statusColor' in row ? row.statusColor : undefined;
@@ -133,25 +149,29 @@ const GanttView = memo(({
         });
       } else if (row.type === 'labelEvent') {
         const uniqueId = `${row.label.labelId}___${row.event.eventId}`;
-        map.set(uniqueId, { label: row.label, event: row.event });
+        map.set(uniqueId, { 
+          label: row.label, 
+          event: row.event,
+          startTime: row.event.activeFrom, // Added for type compatibility in interaction hook
+          endTime: row.event.activeTo     // Added for type compatibility in interaction hook
+        });
       }
     }
     return map;
   }, [visibleRows]);
 
   // Build a minimal ganttData stub so GanttModals and useGanttInteractions still work.
-  // We only need the projectId for mutations; tasks/labels inside are unused by the hook.
   const ganttDataStub = useMemo(() => {
     if (!activeProjectId) return null;
     return {
       project: { id: activeProjectId, name: '' },
       tasks: [],
       labels: [],
-    } as any;
+    };
   }, [activeProjectId]);
 
   const { handleMouseDown } = useGanttInteractions(
-    ganttDataStub,
+    ganttDataStub as any,
     onUpdateTaskDuration as any,
     onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
@@ -172,6 +192,11 @@ const GanttView = memo(({
     const handleScroll = () => {
       const currentScrollLeft = container.scrollLeft;
       const currentScrollTop = container.scrollTop;
+
+      // Mark that the user (or some process) has moved the scrollbar, so we don't force-center anymore
+      if (Math.abs(currentScrollLeft - lastReportedLeft.current) > 10) {
+        hasScrolledRef.current = true;
+      }
 
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
@@ -236,7 +261,11 @@ const GanttView = memo(({
   useEffect(() => {
     if (scrollToToday && !lastScrollToToday.current && activeScrollRef.current) {
       const todayPos = getPosition(new Date());
-      activeScrollRef.current.scrollLeft = Math.max(0, todayPos - 3 * COLUMN_WIDTH);
+      const targetScroll = Math.max(0, todayPos - 3 * COLUMN_WIDTH);
+      
+      // console.log(`[ScrollToToday] Centering timeline to Today (${targetScroll}px)`);
+      activeScrollRef.current.scrollLeft = targetScroll;
+      hasScrolledRef.current = false; // Reset on intentional programmatic scroll
     }
     lastScrollToToday.current = scrollToToday;
   }, [scrollToToday, getPosition, activeScrollRef]);
@@ -275,7 +304,6 @@ const GanttView = memo(({
     <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">
       <GanttHeader
         timelineDates={timelineDates}
-        timelineMonths={timelineMonths}
         headerScrollRef={headerScrollRef}
         scrollLeft={scrollLeft}
         viewportWidth={viewportWidth}
@@ -285,26 +313,21 @@ const GanttView = memo(({
         ref={activeScrollRef}
         className="flex-1 relative overflow-auto scrollbar-thin"
       >
-        {isLoading && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-50 flex items-center justify-center transition-all duration-300">
-            <div className="flex flex-col items-center gap-3 bg-white p-6 rounded-2xl shadow-xl border border-gray-100">
-              <div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" />
-              <span className="text-sm font-bold text-gray-600 animate-pulse">Loading Timeline...</span>
-            </div>
-          </div>
-        )}
+        {/* Global loader removed in favor of targeted row-level loading */}
 
         <GanttChartBody
           visibleRows={visibleRows}
           timelineDates={timelineDates}
           getPosition={getPosition}
-          handleMouseDown={handleMouseDown as any}
+          handleMouseDown={handleMouseDown}
           onHoverStart={handleHoverStart}
           onHoverEnd={handleHoverEnd}
           onMobileClick={handleMobileClick}
           rowHeight={ROW_HEIGHT}
           visibleRange={visibleRange}
           minHeight={viewportHeight}
+          scrollLeft={scrollLeft}
+          viewportWidth={viewportWidth}
         />
       </div>
 

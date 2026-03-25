@@ -1,14 +1,19 @@
 import React, { useMemo, useEffect, useRef } from "react";
 import { getLibraryIcon } from "@/components/shared/Icons/libraryIcons";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
-import { GanttLabel, GanttLabelEvent, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
+import { GanttLabel, GanttLabelEvent, GanttInteractionUpdate, GanttTooltipTarget, MS_PER_DAY } from "../types";
 import { Loader2 } from "lucide-react";
 import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
 
 interface GanttLabelRowProps {
-  label:  GanttLabel;
-  event:  GanttLabelEvent;
-  getPosition:     (date: string | Date) => number;
+  labelId: string;
+  name: string;
+  color: string;
+  icon?: string;
+  eventId: string;
+  activeFrom: string | Date | number;
+  activeTo: string | Date | number;
+  getPosition:     (date: string | Date | number) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "resize-start" | "resize-end" | "move", isLabel: boolean) => void;
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?:   () => void;
@@ -16,8 +21,13 @@ interface GanttLabelRowProps {
 }
 
 const GanttLabelRow = ({
-  label,
-  event,
+  labelId,
+  name,
+  color,
+  icon,
+  eventId,
+  activeFrom,
+  activeTo,
   getPosition,
   handleMouseDown,
   onHoverStart,
@@ -25,7 +35,7 @@ const GanttLabelRow = ({
   onClick,
 }: GanttLabelRowProps) => {
   // console.log("GanttLabelRow Rendering")
-  const taskId       = `${label.labelId}___${event.eventId}`;
+  const taskId       = `${labelId}___${eventId}`;
   const barRef       = useRef<HTMLDivElement>(null);
   const shimmerRef   = useRef<HTMLDivElement>(null);
   const loaderRef    = useRef<HTMLDivElement>(null);
@@ -33,14 +43,11 @@ const GanttLabelRow = ({
   const rafIdRef     = useRef<number | null>(null);
   const isUpdatingRef = useRef(false);
 
-  const baseStart = normalizeDate(event.activeFrom);
-  const baseEnd   = normalizeDate(event.activeTo);
+  const baseStart = normalizeDate(activeFrom);
+  const baseEnd   = normalizeDate(activeTo);
 
-  const currentStart = useMemo(() => new Date(baseStart || new Date()), [baseStart]);
-  const currentEnd   = useMemo(() => new Date(baseEnd   || new Date()), [baseEnd]);
-
-  const initialLeft  = getPosition(currentStart);
-  const daysDiff     = Math.abs(currentEnd.getTime() - currentStart.getTime()) / (1000 * 60 * 60 * 24);
+  const initialLeft  = useMemo(() => baseStart ? getPosition(baseStart) : 0, [baseStart, getPosition]);
+  const daysDiff     = useMemo(() => (baseStart && baseEnd) ? Math.abs(baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY : 0, [baseStart, baseEnd]);
   const initialWidth = (Math.round(daysDiff) + 1) * COLUMN_WIDTH;
 
   // ── Row status: loading + optimistic position — pure DOM, zero re-renders ──
@@ -53,17 +60,26 @@ const GanttLabelRow = ({
       isUpdatingRef.current = detail.isUpdating;
 
       if (detail.isUpdating) {
-        // Apply optimistic position
+        // Apply optimistic position if provided
         if (detail.optimisticUpdate) {
-          const { startTime, endTime } = detail.optimisticUpdate;
-          const optStart = normalizeDate(startTime);
-          const optEnd   = normalizeDate(endTime);
-          if (optStart && optEnd) {
-            const newLeft  = getPosition(optStart);
-            const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / (1000 * 60 * 60 * 24);
-            const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
-            barRef.current.style.left  = `${newLeft}px`;
-            barRef.current.style.width = `${newWidth}px`;
+          const { left, width, optimisticUpdate } = detail;
+          
+          // Use absolute coordinates if provided (bypasses stale getPosition)
+          if (left !== undefined && width !== undefined) {
+            barRef.current.style.left  = `${left}px`;
+            barRef.current.style.width = `${width}px`;
+          } else {
+            // Fallback to local getPosition (less precise if timeline expanded)
+            const { startTime: optS, endTime: optE } = optimisticUpdate!;
+            const optStart = normalizeDate(optS);
+            const optEnd   = normalizeDate(optE);
+            if (optStart && optEnd) {
+              const newLeft  = getPosition(optStart);
+              const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / MS_PER_DAY;
+              const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
+              barRef.current.style.left  = `${newLeft}px`;
+              barRef.current.style.width = `${newWidth}px`;
+            }
           }
         }
         barRef.current.style.animation     = "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite";
@@ -82,11 +98,11 @@ const GanttLabelRow = ({
 
         // Restore position from event props
         if (detail.optimisticUpdate === null) {
-          const restoreStart = normalizeDate(event.activeFrom);
-          const restoreEnd   = normalizeDate(event.activeTo);
+          const restoreStart = normalizeDate(activeFrom);
+          const restoreEnd   = normalizeDate(activeTo);
           if (restoreStart) barRef.current.style.left  = `${getPosition(restoreStart)}px`;
           if (restoreStart && restoreEnd) {
-            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / (1000 * 60 * 60 * 24);
+            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / MS_PER_DAY;
             barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;
           }
         }
@@ -95,7 +111,7 @@ const GanttLabelRow = ({
 
     window.addEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
     return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
-  }, [taskId, event.activeFrom, event.activeTo, getPosition]);
+  }, [taskId, activeFrom, activeTo, getPosition]);
 
   // ── Live drag/resize updates + visual drag state — all pure DOM, zero re-renders ──
   useEffect(() => {
@@ -126,25 +142,25 @@ const GanttLabelRow = ({
 
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = requestAnimationFrame(() => {
-        if (!barRef.current) return;
+        if (!barRef.current || !baseStart || !baseEnd) return;
 
         const { offset, type } = detail;
-        const newStart = new Date(currentStart);
-        const newEnd   = new Date(currentEnd);
+        const newStartTs = baseStart.getTime() + offset * MS_PER_DAY;
+        const newEndTs   = baseEnd.getTime() + offset * MS_PER_DAY;
+        
+        let finalStartTs = newStartTs;
+        let finalEndTs   = newEndTs;
 
-        if (type === "move") {
-          newStart.setDate(newStart.getDate() + offset);
-          newEnd.setDate(newEnd.getDate() + offset);
-        } else if (type === "resize-start") {
-          newStart.setDate(newStart.getDate() + offset);
-          if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
+        if (type === "resize-start") {
+          finalEndTs = baseEnd.getTime();
+          if (finalStartTs >= finalEndTs) finalStartTs = finalEndTs - MS_PER_DAY;
         } else if (type === "resize-end") {
-          newEnd.setDate(newEnd.getDate() + offset);
-          if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
+          finalStartTs = baseStart.getTime();
+          if (finalEndTs <= finalStartTs) finalEndTs = finalStartTs + MS_PER_DAY;
         }
 
-        const newLeft  = getPosition(newStart);
-        const days     = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newLeft  = getPosition(finalStartTs);
+        const days     = Math.abs(finalEndTs - finalStartTs) / MS_PER_DAY;
         const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
 
         barRef.current.style.left  = `${newLeft}px`;
@@ -158,27 +174,26 @@ const GanttLabelRow = ({
       window.removeEventListener(GANTT_INTERACTION_EVENT, onUpdate);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
-  }, [taskId, currentStart, currentEnd, getPosition]);
+  }, [taskId, baseStart, baseEnd, getPosition]);
 
-  const containerStyle = useMemo(() => ({
-    left:            `${initialLeft}px`,
-    width:           `${initialWidth}px`,
-    backgroundColor: `${label.color}10`,
-    borderColor:     `${label.color}30`,
-    zIndex:          10,
-  }), [initialLeft, initialWidth, label.color]);
-
-  const innerCircleStyle = useMemo(() => ({ backgroundColor: label.color }), [label.color]);
+  const innerCircleStyle = useMemo(() => ({ backgroundColor: color }), [color]);
 
   const IconComponent = useMemo(() => {
-    if (!label.icon) return null;
-    return getLibraryIcon(label.icon);
-  }, [label.icon]);
+    if (!icon) return null;
+    return getLibraryIcon(icon);
+  }, [icon]);
+
+  const labelObject: GanttLabel = useMemo(() => ({
+    labelId, name, color, icon, events: []
+  }), [labelId, name, color, icon]);
+
+  const eventObject: GanttLabelEvent = useMemo(() => ({
+    eventId, activeFrom, activeTo
+  }), [eventId, activeFrom, activeTo]);
 
   const tooltipTarget: GanttTooltipTarget = useMemo(
-    () => ({ kind: "event", label, event }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [label.labelId, label.name, label.color, label.icon, event.eventId, event.activeFrom, event.activeTo]
+    () => ({ kind: "event", label: labelObject, event: eventObject }),
+    [labelObject, eventObject]
   );
 
   return (
@@ -189,7 +204,14 @@ const GanttLabelRow = ({
           "absolute h-[36px] rounded-lg border flex items-center px-4 gap-2",
           "shadow-[0_1px_2px_rgba(0,0,0,0.05)] cursor-grab group hover:shadow-md transition-shadow",
         ].join(" ")}
-        style={containerStyle}
+        style={{
+          left:            `${initialLeft}px`,
+          width:           `${initialWidth}px`,
+          backgroundColor: `${color}10`,
+          borderColor:     `${color}30`,
+          zIndex:          10,
+          willChange:      "transform",
+        }}
         onMouseDown={(e) => !isUpdatingRef.current && handleMouseDown(e, taskId, "move", true)}
         onMouseEnter={() => {
           if (!isUpdatingRef.current && barRef.current) {
@@ -217,7 +239,7 @@ const GanttLabelRow = ({
           className="w-6 h-6 items-center justify-center shrink-0"
           style={{ display: "none" }}
         >
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: label.color }} />
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: color }} />
         </div>
 
         {/* Icon area — visible by default, hidden during loading */}
@@ -233,7 +255,7 @@ const GanttLabelRow = ({
         </div>
 
         <span className="text-[12px] font-medium truncate text-gray-700">
-          {label?.name}
+          {name}
         </span>
 
         <div
@@ -254,19 +276,18 @@ const GanttLabelRow = ({
 };
 
 export default React.memo(GanttLabelRow, (prev, next) => {
-  if (prev.getPosition      !== next.getPosition)      return false;
-  if (prev.handleMouseDown  !== next.handleMouseDown)  return false;
-  if (prev.onHoverStart     !== next.onHoverStart)     return false;
-  if (prev.onHoverEnd       !== next.onHoverEnd)       return false;
-  if (prev.onClick          !== next.onClick)          return false;
-
   return (
-    prev.label.labelId    === next.label.labelId    &&
-    prev.label.name       === next.label.name       &&
-    prev.label.color      === next.label.color      &&
-    prev.label.icon       === next.label.icon       &&
-    prev.event.eventId    === next.event.eventId    &&
-    prev.event.activeFrom === next.event.activeFrom &&
-    prev.event.activeTo   === next.event.activeTo
+    prev.labelId === next.labelId &&
+    prev.name === next.name &&
+    prev.color === next.color &&
+    prev.icon === next.icon &&
+    prev.eventId === next.eventId &&
+    prev.activeFrom === next.activeFrom &&
+    prev.activeTo === next.activeTo &&
+    prev.getPosition === next.getPosition &&
+    prev.handleMouseDown === next.handleMouseDown &&
+    prev.onHoverStart === next.onHoverStart &&
+    prev.onHoverEnd === next.onHoverEnd &&
+    prev.onClick === next.onClick
   );
 });

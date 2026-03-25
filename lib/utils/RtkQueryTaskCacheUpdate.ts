@@ -503,15 +503,17 @@ export const addTaskActivityLogToCache = (
  */
 export const updateGanttTaskInCache = (
   dispatch: AppDispatch,
+  state: RootState,
   taskRootId: string,
   taskId: string,
   data: { startTime: string; endTime: string }
 ) => {
-  return dispatch(
+  // 1. Update the Task Gantt cache (detailed view)
+  const ganttPatch = dispatch(
     tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
       if (!draft) return;
 
-      // 1. Update the item in the detailed tasks list (if it exists there)
+      // Update the item in the detailed tasks list (if it exists there)
       if (draft.tasks) {
         const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
         if (task) {
@@ -520,10 +522,9 @@ export const updateGanttTaskInCache = (
         }
       }
 
-      // 2. Update the root project/task object if it matches the interacted ID
+      // Update the root project/task object if it matches the interacted ID
       // This is critical for keeping the "parent" bar in sync during optimistic phase.
       if (draft.project && draft.project.id === taskId.toString()) {
-        // Support both naming conventions for safety
         if ("startTime" in draft.project || "endTime" in draft.project) {
           draft.project.startTime = data.startTime;
           draft.project.endTime = data.endTime;
@@ -535,6 +536,54 @@ export const updateGanttTaskInCache = (
       }
     })
   );
+
+  // 2. Update all getAllTasks queries (global list view)
+  // This prevents the "rollback" effect when selection changes.
+  const endpointName = "getAllTasks";
+  const queries = (state as any).baseApi.queries;
+  const listPatches: any[] = [];
+
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${endpointName}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+      const patch = dispatch(
+        tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+          const items = Array.isArray(draft) ? draft : (draft?.data || []);
+          const task = items.find((t: any) => t.id === taskId.toString());
+          if (task) {
+            // Apply updates to both naming conventions to be safe
+            task.startDate = data.startTime;
+            task.endDate = data.endTime;
+            task.startTime = data.startTime;
+            task.endTime = data.endTime;
+          }
+        })
+      );
+      listPatches.push(patch);
+    }
+  });
+
+  // 3. Update getTaskById query (single task view)
+  const singleTaskPatch = dispatch(
+    tasksApi.util.updateQueryData("getTaskById", taskId.toString(), (draft: any) => {
+      if (draft) {
+        draft.startDate = data.startTime;
+        draft.endDate = data.endTime;
+        draft.startTime = data.startTime;
+        draft.endTime = data.endTime;
+      }
+    })
+  );
+
+  // Return a combined undo function
+  return {
+    undo: () => {
+      ganttPatch.undo();
+      singleTaskPatch.undo();
+      listPatches.forEach(p => p.undo());
+    }
+  };
 };
 
 /**

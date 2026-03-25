@@ -1,39 +1,39 @@
-import React from "react";
+import React, { memo } from "react";
 import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 
 interface GanttGridProps {
   timelineDates: Date[];
+  scrollLeft:    number;
+  viewportWidth: number;
 }
 
-const GanttGrid = ({ timelineDates }: GanttGridProps) => {
-  //console.log("🎨 [Render] GanttGrid");
-  const width = timelineDates.length * COLUMN_WIDTH;
-  
+const GanttGrid = ({ timelineDates, scrollLeft, viewportWidth }: GanttGridProps) => {
+  const width = viewportWidth + (COLUMN_WIDTH * 2);
+  const totalWidth = timelineDates.length * COLUMN_WIDTH;
+  const clampedScrollLeft = Math.min(scrollLeft, Math.max(0, totalWidth - viewportWidth));
+
   return (
     <div 
-      className="absolute inset-0 pointer-events-none"
+      className="absolute inset-y-0 pointer-events-none"
       style={{ 
-        width: `${width}px`,
-        backgroundImage: `
-          repeating-linear-gradient(
-            to right,
-            transparent,
-            transparent ${COLUMN_WIDTH - 1}px,
-            rgba(229, 231, 235, 0.3) ${COLUMN_WIDTH - 1}px,
-            rgba(229, 231, 235, 0.3) ${COLUMN_WIDTH}px
-          ),
-          repeating-linear-gradient(
-            to right,
-            #ffffff 0px,
-            #ffffff ${COLUMN_WIDTH}px,
-            #f9fafb 44px,
-            #f9fafb ${COLUMN_WIDTH * 2}px
-          )
-        `,
-        backgroundSize: `${COLUMN_WIDTH}px 100%, ${COLUMN_WIDTH * 2}px 100%`
+        left:            `${clampedScrollLeft}px`,
+        width:           `${width}px`,
+        willChange:      "transform",
+        backgroundImage: [
+          `linear-gradient(to right, #e5e7eb 1px, transparent 1px)`,
+          `repeating-linear-gradient(to right, #fbfbfb 0px, #fbfbfb ${COLUMN_WIDTH}px, #ffffff ${COLUMN_WIDTH}px, #ffffff ${2 * COLUMN_WIDTH}px)`
+        ].join(","),
+        backgroundSize: [
+          `${COLUMN_WIDTH}px 100%`,
+          `${2 * COLUMN_WIDTH}px 100%`
+        ].join(","),
+        backgroundPositionX: [
+          `-${clampedScrollLeft % COLUMN_WIDTH}px`,
+          `-${clampedScrollLeft % (2 * COLUMN_WIDTH)}px`
+        ].join(",")
       }}
     />
   );
 };
 
-export default React.memo(GanttGrid);
+export default memo(GanttGrid);

@@ -137,6 +137,8 @@ interface GanttProjectsTaskListProps {
   observerRef: React.RefObject<HTMLDivElement> | ((node: HTMLDivElement | null) => void) | null;
   ganttApiData?: any;
   ganttLoading?: boolean;
+  ganttFetching?: boolean;
+  expandedProjectId?: string | null;
   ganttError?: any;
 }
 
@@ -150,6 +152,8 @@ const GanttProjectsTaskList = memo(({
   observerRef,
   ganttApiData,
   ganttLoading,
+  ganttFetching,
+  expandedProjectId,
   ganttError,
 }: GanttProjectsTaskListProps) => {
   const [, forceUpdate] = useState(0); // kept for future internal use
@@ -177,15 +181,13 @@ const GanttProjectsTaskList = memo(({
 
         {projects.map((project) => {
           const isExpanded = expandedProjects.has(project?.id);
-          const hasGanttData = project?.id === ganttApiData?.projectId || project?.id === ganttApiData?.project?.id;
-
           return (
             <div key={project.id}>
               <ProjectRow project={project} isExpanded={isExpanded} toggleProject={onToggleProject} />
 
               {isExpanded && (
                 <div className="bg-gray-50/30">
-                  {ganttLoading ? (
+                  {(ganttLoading || ganttFetching) && project.id === expandedProjectId ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-500 italic border-b border-gray-100">
                       <div className="w-3 h-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
                       Loading tasks...
@@ -194,17 +196,17 @@ const GanttProjectsTaskList = memo(({
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-red-500 italic border-b border-gray-100 font-medium">
                       Error loading tasks
                     </div>
-                  ) : hasGanttData && ganttApiData?.tasks?.length > 0 ? (
+                  ) : ganttApiData?.tasks?.length > 0 && project.id === expandedProjectId ? (
                     <>
                       {ganttApiData.tasks.map((task: any) => (
                         <TaskRow key={task?.taskId} task={task} onCopy={handleCopyTaskUrl} />
                       ))}
                     </>
-                  ) : (
+                  ) : !ganttLoading && !ganttFetching ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-600 italic border-b border-gray-100 font-medium">
-                      No tasks available
+                      No tasks found
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
             </div>

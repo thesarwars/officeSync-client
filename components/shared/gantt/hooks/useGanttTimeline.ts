@@ -1,16 +1,17 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
-import { TimelineRange, TimelineMonth, GanttVisibleRow } from "../types";
+import { useState, useMemo, useCallback } from "react";
+import { TimelineRange, GanttVisibleRow, MS_PER_DAY } from "../types";
 
 export const COLUMN_WIDTH = 44;
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_TIMELINE_DAYS = 5000;
 const MAX_SAFE_DAYS = 10000;
 
-export const normalizeDate = (date: string | Date | null | undefined): Date | null => {
+export const normalizeDate = (date: string | Date | number | null | undefined): Date | null => {
   if (!date) return null;
 
   let d: Date;
-  if (typeof date === 'string') {
+  if (typeof date === 'number') {
+    d = new Date(date);
+  } else if (typeof date === 'string') {
     const datePart = date.includes('T') ? date.split('T')[0] : date;
     d = new Date(datePart + 'T00:00:00');
   } else {
@@ -27,7 +28,7 @@ export const normalizeDate = (date: string | Date | null | undefined): Date | nu
 const collectTimestamps = (rows: GanttVisibleRow[]): number[] => {
   const timestamps: number[] = [];
 
-  const add = (d: string | Date | null | undefined) => {
+  const add = (d: string | Date | number | null | undefined) => {
     const n = normalizeDate(d);
     if (n) timestamps.push(n.getTime());
   };
@@ -60,73 +61,69 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "dail
     };
   });
 
-  useEffect(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+  const validTimestamps = useMemo(() => collectTimestamps(visibleRows), [visibleRows]);
 
-    const validTimestamps = collectTimestamps(visibleRows);
+  // ── Sync State in Render (Standard React Pattern to avoid cascading renders) ──
+  // Use stable keys (min/max/count) to track when the data actually changes.
+  // This prevents infinite loops that occur if `visibleRows` is unstable in the parent.
+  const [lastSyncMeta, setLastSyncMeta] = useState<{ count: number; min: number; max: number; mode: string }>({
+    count: -1,
+    min: 0,
+    max: 0,
+    mode: "",
+  });
 
-    // Fallback: no data — show a small window centered on today
-    if (validTimestamps.length === 0) {
-      const start = new Date(now);
-      const end   = new Date(now);
-      start.setDate(start.getDate() - 5);
-      end.setDate(end.getDate() + 30);
-      setTimelineRange(prev => {
-        // Bail out if timestamps are identical — prevents getPosition from
-        // recreating, which would make ALL rows fail their memo checks.
-        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
-          return prev;
-        }
-        return { start, end };
-      });
-      return;
-    }
-
-    let minTime = Infinity;
-    let maxTime = -Infinity;
+  const currentMinMax = useMemo(() => {
+    if (validTimestamps.length === 0) return { min: 0, max: 0 };
+    let min = Infinity;
+    let max = -Infinity;
     for (const t of validTimestamps) {
-      if (t < minTime) minTime = t;
-      if (t > maxTime) maxTime = t;
+      if (t < min) min = t;
+      if (t > max) max = t;
     }
+    return { min, max };
+  }, [validTimestamps]);
 
-    const minDate = new Date(minTime);
-    const maxDate = new Date(maxTime);
+  const hasChanged = 
+    viewMode !== lastSyncMeta.mode || 
+    validTimestamps.length !== lastSyncMeta.count ||
+    currentMinMax.min !== lastSyncMeta.min ||
+    currentMinMax.max !== lastSyncMeta.max;
 
-    if (viewMode === "daily") {
-      const LEAD_DAYS   = 5;
-      const TRAIL_DAYS  = 20;
+  if (hasChanged) {
+    // Note: React allows calling setState during render if it's conditioned like this.
+    setLastSyncMeta({
+      count: validTimestamps.length,
+      min:   currentMinMax.min,
+      max:   currentMinMax.max,
+      mode:  viewMode,
+    });
 
-      const anchorStart = new Date(Math.min(minDate.getTime(), now.getTime()));
-      const anchorEnd   = new Date(Math.max(maxDate.getTime(), now.getTime()));
+    const nowTs = new Date().setHours(0, 0, 0, 0);
+    let start: Date;
+    let end: Date;
 
-      const start = new Date(anchorStart);
-      start.setDate(start.getDate() - LEAD_DAYS);
-
-      const end = new Date(anchorEnd);
-      end.setDate(end.getDate() + TRAIL_DAYS);
-
-      start.setHours(0, 0, 0, 0);
-      end.setHours(0, 0, 0, 0);
-
-      setTimelineRange(prev => {
-        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
-          return prev; // identical range — skip state update → no re-render cascade
-        }
-        return { start, end };
-      });
+    if (validTimestamps.length === 0) {
+      start = new Date(nowTs - 5 * MS_PER_DAY);
+      end = new Date(nowTs + 30 * MS_PER_DAY);
     } else {
-      const start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
-      const end   = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
-
-      setTimelineRange(prev => {
-        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
-          return prev;
-        }
-        return { start, end };
-      });
+      if (viewMode === "daily") {
+        const anchorStart = Math.min(currentMinMax.min, nowTs);
+        const anchorEnd = Math.max(currentMinMax.max, nowTs);
+        start = new Date(anchorStart - 5 * MS_PER_DAY);
+        end = new Date(anchorEnd + 20 * MS_PER_DAY);
+      } else {
+        const minDate = new Date(currentMinMax.min);
+        const maxDate = new Date(currentMinMax.max);
+        start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
+        end = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
+      }
     }
-  }, [visibleRows, viewMode]);
+
+    if (start.getTime() !== timelineRange.start.getTime() || end.getTime() !== timelineRange.end.getTime()) {
+      setTimelineRange({ start, end });
+    }
+  }
 
   const timelineDates = useMemo(() => {
     const dates = [];
@@ -141,82 +138,50 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "dail
       count++;
     }
     return dates;
-  }, [timelineRange]);
-
-  const timelineMonths = useMemo(() => {
-    const months: TimelineMonth[] = [];
-    let currentMonth = -1;
-    let currentDays = 0;
-    let label = "";
-
-    timelineDates.forEach(date => {
-      if (date.getMonth() !== currentMonth) {
-        if (currentMonth !== -1) {
-          months.push({ label, daysCount: currentDays });
-        }
-        currentMonth = date.getMonth();
-        currentDays = 1;
-        label = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
-      } else {
-        currentDays++;
-      }
-    });
-
-    if (label) months.push({ label, daysCount: currentDays });
-    return months;
-  }, [timelineDates]);
+  }, [timelineRange.start, timelineRange.end]);
 
   const startTimestamp = useMemo(() => {
-    const d = normalizeDate(timelineRange.start);
-    return d ? d.getTime() : new Date().setHours(0, 0, 0, 0);
+    return timelineRange.start.getTime();
   }, [timelineRange.start]);
 
-  const expandTimelineIfNeeded = useCallback((date: Date) => {
-    const d = normalizeDate(date);
-    if (!d) return;
-
-    const EXPANSION_DAYS = 60;
-    const THRESHOLD_DAYS = 2;
-
-    setTimelineRange(prev => {
-      const newStart = new Date(prev.start);
-      const newEnd = new Date(prev.end);
-      let changed = false;
-
-      const startThresholdDate = new Date(prev.start);
-      startThresholdDate.setDate(startThresholdDate.getDate() + THRESHOLD_DAYS);
-
-      if (d < startThresholdDate) {
-        newStart.setDate(newStart.getDate() - EXPANSION_DAYS);
-        changed = true;
-      }
-
-      const endThresholdDate = new Date(prev.end);
-      endThresholdDate.setDate(endThresholdDate.getDate() - THRESHOLD_DAYS);
-
-      if (d > endThresholdDate) {
-        newEnd.setDate(newEnd.getDate() + EXPANSION_DAYS);
-        changed = true;
-      }
-
-      return changed ? { start: newStart, end: newEnd } : prev;
-    });
-  }, []);
-
-  const getPosition = useCallback((date: string | Date) => {
+  const getPosition = useCallback((date: string | Date | number) => {
     const d = normalizeDate(date);
     if (!d) return 0;
-
-    const timestamp = d.getTime();
-    const diffTime = timestamp - startTimestamp;
-    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round((d.getTime() - startTimestamp) / MS_PER_DAY);
     return diffDays * COLUMN_WIDTH;
   }, [startTimestamp]);
+
+  const expandTimelineIfNeeded = useCallback((dates: (Date | number | string)[]) => {
+    setTimelineRange(prev => {
+      let newStart = prev.start.getTime();
+      let newEnd = prev.end.getTime();
+      let changed = false;
+
+      const EXPANSION_MS = 60 * MS_PER_DAY;
+      const THRESHOLD_MS = 2 * MS_PER_DAY;
+
+      for (const d of dates) {
+        const normalized = normalizeDate(d);
+        if (!normalized) continue;
+        const time = normalized.getTime();
+
+        if (time < prev.start.getTime() + THRESHOLD_MS) {
+          newStart = Math.min(newStart, time - EXPANSION_MS);
+          changed = true;
+        }
+        if (time > prev.end.getTime() - THRESHOLD_MS) {
+          newEnd = Math.max(newEnd, time + EXPANSION_MS);
+          changed = true;
+        }
+      }
+
+      return changed ? { start: new Date(newStart), end: new Date(newEnd) } : prev;
+    });
+  }, []);
 
   return {
     timelineRange,
     timelineDates,
-    timelineMonths,
     getPosition,
     expandTimelineIfNeeded,
   };

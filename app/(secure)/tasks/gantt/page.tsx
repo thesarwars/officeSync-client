@@ -8,8 +8,6 @@ const TasksGanttPage = () => {
   const {
     priorityFilter,
     sortBy,
-    ganttScrollToToday,
-    ganttViewMode,
     projectIdFromUrl,
   } = useTask();
 
@@ -32,8 +30,6 @@ const TasksGanttPage = () => {
         sortBy={apiSort.sortBy}
         sortOrder={apiSort.sortOrder}
         priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
-        ganttScrollToToday={ganttScrollToToday}
-        ganttViewMode={ganttViewMode}
       />
     </div>
   );

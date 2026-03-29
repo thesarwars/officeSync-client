@@ -53,7 +53,7 @@ const GanttChartBody = ({
   scrollLeft,
   viewportWidth,
 }: GanttChartBodyProps) => {
-  // console.log("GanttChartBody Rendering")
+  console.log("GanttChartBody Rendering")
   const slicedRows = useMemo(() => visibleRows.slice(visibleRange.start, visibleRange.end), [visibleRows, visibleRange]);
   const paddingTop = visibleRange.start * rowHeight;
   const todayLeft  = useMemo(() => getPosition(new Date()), [getPosition]);
@@ -98,7 +98,7 @@ const GanttChartBody = ({
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                 )}
                 <span className="text-sm font-semibold truncate text-gray-700">
-                  {row.name}
+                  {row?.name}
                 </span>
               </div>
             </div>

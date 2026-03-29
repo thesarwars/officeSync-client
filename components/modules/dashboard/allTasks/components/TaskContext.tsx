@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { createContext, useContext, useState, useMemo, useCallback, useRef, useEffect } from "react";
+import React, { createContext, useContext, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useGetTaskStatusesQuery } from "@/lib/api/settingsApi";
 
@@ -14,12 +14,6 @@ interface TaskContextType {
   setSortBy: (sort: string) => void;
   isDrawerOpen: boolean;
   setIsDrawerOpen: (open: boolean) => void;
-  ganttScrollToToday: boolean;
-  setGanttScrollToToday: (scroll: boolean) => void;
-  ganttViewMode: "daily" | "monthly";
-  setGanttViewMode: React.Dispatch<React.SetStateAction<"daily" | "monthly">>;
-  handleTodayClick: () => void;
-  handleMonthlyClick: () => void;
   projectIdFromUrl: string | null;
   projectFilter: string;
   setProjectFilter: (projectId: string) => void;
@@ -29,7 +23,7 @@ interface TaskContextType {
 
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
 
-export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
+export const TaskProvider = ({ children }: { children: React.RefObject<React.ReactNode> | any }) => {
   const searchParams = useSearchParams();
   const projectIdFromUrl = useMemo(() => searchParams.get("projectId"), [searchParams]);
 
@@ -46,36 +40,9 @@ export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [sortBy, setSortBy] = useState("New to Old");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [ganttScrollToToday, setGanttScrollToToday] = useState(false);
-  const [ganttViewMode, setGanttViewMode] = useState<"daily" | "monthly">("daily");
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data: statusesData, isLoading: statusesLoading } = useGetTaskStatusesQuery({});
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handleTodayClick = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    setGanttViewMode("daily");
-    setGanttScrollToToday(true);
-    timeoutRef.current = setTimeout(() => {
-      setGanttScrollToToday(false);
-      timeoutRef.current = null;
-    }, 100);
-  }, []);
-
-  const handleMonthlyClick = useCallback(() => {
-    setGanttViewMode((prev) => (prev === "daily" ? "monthly" : "daily"));
-  }, []);
 
   const value = useMemo(() => ({
     statusFilter,
@@ -86,12 +53,6 @@ export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
     setSortBy,
     isDrawerOpen,
     setIsDrawerOpen,
-    ganttScrollToToday,
-    setGanttScrollToToday,
-    ganttViewMode,
-    setGanttViewMode,
-    handleTodayClick,
-    handleMonthlyClick,
     projectIdFromUrl,
     projectFilter,
     setProjectFilter,
@@ -103,10 +64,6 @@ export const TaskProvider = ({ children }: { children: React.ReactNode }) => {
     projectFilter,
     sortBy,
     isDrawerOpen,
-    ganttScrollToToday,
-    ganttViewMode,
-    handleTodayClick,
-    handleMonthlyClick,
     projectIdFromUrl,
     statuses,
     statusesLoading,

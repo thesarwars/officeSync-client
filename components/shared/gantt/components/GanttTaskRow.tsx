@@ -37,7 +37,7 @@ const GanttTaskRow = ({
   todayLeft,
   isLoading = false,
 }: GanttTaskRowProps) => {
-  // console.log("GanttTaskRow Rendering")
+  console.log("GanttTaskRow Rendering")
   const barRef         = useRef<HTMLDivElement>(null);
   const shimmerRef     = useRef<HTMLDivElement>(null);
   const loaderRef      = useRef<HTMLDivElement>(null);

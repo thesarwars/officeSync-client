@@ -34,15 +34,13 @@ const COL_THRESHOLD = 440;
 const GanttView = memo(({
   visibleRows,
   activeProjectId,
-  viewMode = "daily",
-  scrollToToday = false,
   externalScrollRef,
   onUpdateTaskDuration,
   onUpdateLabelEvent,
   onDeleteLabelEvent,
   error,
 }: GanttViewProps) => {
-  // console.log("GanttView Rendering")
+  console.log("GanttView Rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -55,7 +53,6 @@ const GanttView = memo(({
   const headerScrollRef = useRef<HTMLDivElement>(null);
   const modalsRef = useRef<GanttModalsRef>(null);
   const scrollRafRef = useRef<number | null>(null);
-  const lastScrollToToday = useRef(false);
   const hasScrolledRef = useRef(false);
 
   const activeScrollRef = externalScrollRef || scrollContainerRef;
@@ -65,7 +62,7 @@ const GanttView = memo(({
     timelineDates,
     getPosition,
     expandTimelineIfNeeded,
-  } = useGanttTimeline(visibleRows, viewMode);
+  } = useGanttTimeline(visibleRows);
 
   // ── Synchronous Scroll Compensation ──────────────────────────────────────
   // When the timeline expands to the left (new older data), we must adjust 
@@ -257,18 +254,7 @@ const GanttView = memo(({
     };
   }, [activeScrollRef]);
 
-  // ── scrollToToday prop: manual "jump to today" button ─────────────────────
-  useEffect(() => {
-    if (scrollToToday && !lastScrollToToday.current && activeScrollRef.current) {
-      const todayPos = getPosition(new Date());
-      const targetScroll = Math.max(0, todayPos - 3 * COLUMN_WIDTH);
-      
-      // console.log(`[ScrollToToday] Centering timeline to Today (${targetScroll}px)`);
-      activeScrollRef.current.scrollLeft = targetScroll;
-      hasScrolledRef.current = false; // Reset on intentional programmatic scroll
-    }
-    lastScrollToToday.current = scrollToToday;
-  }, [scrollToToday, getPosition, activeScrollRef]);
+
 
   const visibleRange = useMemo(() => {
     const startRow = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN_ROWS);

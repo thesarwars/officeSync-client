@@ -16,7 +16,7 @@ const GanttHeader = ({
   scrollLeft,
   viewportWidth,
 }: GanttHeaderProps) => {
-  // console.log("GanttHeader Rendering")
+  console.log("GanttHeader Rendering")
 
   const startIndex = Math.max(0, Math.floor(scrollLeft / COLUMN_WIDTH) - OVERSCAN_COLUMNS);
   const endIndex   = Math.min(timelineDates.length, Math.ceil((scrollLeft + viewportWidth) / COLUMN_WIDTH) + OVERSCAN_COLUMNS);

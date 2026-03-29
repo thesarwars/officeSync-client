@@ -7,7 +7,6 @@ import { useProject } from "../../../../components/modules/dashboard/allProjects
 import {
   useGetProjectGanttChartDataQuery,
   useUpdateProjectTaskDurationMutation,
-  useUpdateProjectLabelEventMutation,
   useDeleteProjectLabelEventMutation,
 } from "@/lib/api/projectsApi";
 
@@ -43,7 +42,6 @@ const ProjectsGanttPage = () => {
   });
 
   const [updateTaskDuration] = useUpdateProjectTaskDurationMutation();
-  const [updateLabelEvent] = useUpdateProjectLabelEventMutation();
   const [deleteLabelEvent] = useDeleteProjectLabelEventMutation();
 
   const onToggleProject = useCallback((projectId: string) => {
@@ -65,14 +63,6 @@ const ProjectsGanttPage = () => {
       return updateTaskDuration({ ...params, id: expandedProjectId });
     },
     [expandedProjectId, updateTaskDuration]
-  );
-
-  const handleUpdateLabelEvent = useCallback(
-    (params: any) => {
-      if (!expandedProjectId) return Promise.reject("No project expanded");
-      return updateLabelEvent({ ...params, id: expandedProjectId });
-    },
-    [expandedProjectId, updateLabelEvent]
   );
 
   const handleDeleteLabelEvent = useCallback(
@@ -98,7 +88,6 @@ const ProjectsGanttPage = () => {
         isGanttSidebarOpen={isGanttSidebarOpen}
         setIsGanttSidebarOpen={setIsGanttSidebarOpen}
         onUpdateTaskDuration={handleUpdateTaskDuration}
-        onUpdateLabelEvent={handleUpdateLabelEvent}
         onDeleteLabelEvent={handleDeleteLabelEvent}
       />
     </div>

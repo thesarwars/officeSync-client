@@ -3,8 +3,10 @@ import { GanttInteractionUpdate, GanttTooltipTarget, GanttTask, MS_PER_DAY } fro
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { Loader2 } from "lucide-react";
 import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
+import { GanttLabelItem } from "../types";
+import GanttLabelGroup from "./GanttLabelGroup";
 
-const FALLBACK_DAYS = 10;
+
 
 interface GanttTaskRowProps {
   taskId: string;
@@ -20,6 +22,11 @@ interface GanttTaskRowProps {
   onClick?: (target: GanttTooltipTarget) => void;
   todayLeft: number;
   isLoading?: boolean;
+  isExpanded?: boolean;
+  labels?: GanttLabelItem[];
+  scrollLeft?: number;
+  viewportWidth?: number;
+  startTimestamp: number;
 }
 
 const GanttTaskRow = ({
@@ -34,10 +41,14 @@ const GanttTaskRow = ({
   onHoverStart,
   onHoverEnd,
   onClick,
-  todayLeft,
   isLoading = false,
+  isExpanded = false,
+  labels = [],
+  scrollLeft = 0,
+  viewportWidth = 0,
+  startTimestamp,
 }: GanttTaskRowProps) => {
-  console.log("GanttTaskRow Rendering")
+  // console.log("GanttTaskRow Rendering")
   const barRef         = useRef<HTMLDivElement>(null);
   const shimmerRef     = useRef<HTMLDivElement>(null);
   const loaderRef      = useRef<HTMLDivElement>(null);
@@ -46,22 +57,19 @@ const GanttTaskRow = ({
   const isUpdatingRef  = useRef(false);
 
   // Stable base dates from task props (no optimistic override at render level)
-  const baseStart = normalizeDate(startTime);
-  const baseEnd   = normalizeDate(endTime);
-  const hasBothDates = !!(baseStart && baseEnd);
+  const baseStart = useMemo(() => normalizeDate(startTime) || new Date(), [startTime]);
+  const baseEnd   = useMemo(() => normalizeDate(endTime) || new Date(baseStart.getTime() + 5 * MS_PER_DAY), [endTime, baseStart]);
 
-  const initialLeft = useMemo(
-    () => (baseStart ? getPosition(baseStart) : todayLeft),
-    [baseStart, todayLeft, getPosition]
-  );
-
+  const initialLeft = useMemo(() => getPosition(baseStart), [baseStart, getPosition]);
+  const isAutoEnd = !normalizeDate(endTime);
   const initialWidth = useMemo(() => {
-    if (baseStart && baseEnd) {
-      const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY;
-      return (Math.round(days) + 1) * COLUMN_WIDTH;
+    if (!normalizeDate(endTime)) {
+      // If no end date, default to 5 days width for visual visibility
+      return 5 * COLUMN_WIDTH;
     }
-    return FALLBACK_DAYS * COLUMN_WIDTH;
-  }, [baseStart, baseEnd]);
+    const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY;
+    return (Math.round(days) + 1) * COLUMN_WIDTH;
+  }, [baseStart, baseEnd, endTime]);
 
   // ── Row status: loading spinner + optimistic position — pure DOM, zero re-renders ──
   useEffect(() => {
@@ -132,7 +140,7 @@ const GanttTaskRow = ({
   useEffect(() => {
     const onUpdate = (e: Event) => {
       const { detail } = e as CustomEvent<GanttInteractionUpdate>;
-      if (detail.activeId !== taskId || detail.isLabel) return;
+      if (detail.activeId !== taskId) return;
       if (!barRef.current) return;
 
       // ── dragStart: apply visual feedback via inline styles ────────────────
@@ -195,10 +203,13 @@ const GanttTaskRow = ({
   }, [taskId, baseStart, baseEnd, getPosition]);
 
   const dotStyle = useMemo(() => ({ backgroundColor: color }), [color]);
+  
+  const bgAlpha     = isExpanded ? "cc" : "20"; // 80% vs 12.5% for parents
+  const borderAlpha = isExpanded ? "ee" : "30";
 
-  const bgOpacity     = variant === "parent" ? "60" : "20";
-  const borderOpacity = variant === "parent" ? "85" : "40";
-  const isDraggable   = hasBothDates && variant !== "parent";
+  const bgOpacity     = variant === "parent" ? bgAlpha     : "20";
+  const borderOpacity = variant === "parent" ? borderAlpha : "40";
+  const isDraggable   = !isLoading;
 
   const taskForTooltip: GanttTask = useMemo(() => ({
     taskId, name, startTime, endTime, color
@@ -210,27 +221,34 @@ const GanttTaskRow = ({
   );
 
   return (
-    <div className="h-[44px] relative flex items-center">
+    <div 
+      className={[
+        "h-[44px] relative flex items-center transition-colors duration-300",
+        isExpanded && variant === "parent" ? "bg-blue-50/60 border-y border-blue-100/30" : ""
+      ].join(" ")}
+    >
       <div
         ref={barRef}
         className={[
-          "absolute h-[36px] rounded-lg border flex items-center px-3 gap-2",
-          "shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-shadow",
-          variant === "parent" ? "border-[1.5px]" : "",
+          "absolute h-[36px] flex items-center px-3 gap-2 transition-all duration-300",
+          isAutoEnd ? "rounded-l-lg border-r-0" : "rounded-lg",
+          isExpanded && variant === "parent" ? "shadow-lg z-20 scale-[1.005]" : "shadow-sm z-10",
           isDraggable ? "cursor-grab group hover:shadow-md" : (variant === "parent" ? "cursor-default" : ""),
         ].join(" ")}
         style={{
+          top:             "4px",
           left:            `${initialLeft}px`,
           width:           `${initialWidth}px`,
-          backgroundColor: `${color}${bgOpacity}`,
+          backgroundColor: isAutoEnd ? "" : `${color}${bgOpacity}`,
+          backgroundImage: isAutoEnd ? `linear-gradient(to right, ${color}${bgOpacity} 60%, transparent 100%)` : "",
           borderColor:     `${color}${borderOpacity}`,
-          zIndex:          10,
-          willChange:      "transform", // optimization for animations
+          borderWidth:     isExpanded && variant === "parent" ? "2px" : "1px",
+          willChange:      "transform, background-color, border-color",
           animation:       isLoading ? "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite" : "",
           pointerEvents:   isLoading ? "none" : undefined,
-          cursor:          isLoading ? "wait" : (isDraggable ? "cursor-grab group hover:shadow-md" : (variant === "parent" ? "cursor-default" : "")),
+          cursor:          isLoading ? "wait" : (isDraggable ? "grab" : (variant === "parent" ? "default" : "")),
         }}
-        onMouseDown={(e) => isDraggable && handleMouseDown(e, taskId, "move", false)}
+        onMouseDown={(e) => isDraggable && handleMouseDown(e, taskId, "move")}
         onMouseEnter={() => {
           if (!isUpdatingRef.current && barRef.current) {
             onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
@@ -263,14 +281,14 @@ const GanttTaskRow = ({
         {/* Dot — visible by default, hidden during loading */}
         <div
           ref={dotRef}
-          className="w-2 h-2 rounded-full shrink-0"
+          className="w-2 h-2 rounded-full shrink-0 border border-gray-200"
           style={{ ...dotStyle, display: isLoading ? "none" : "" }}
         />
 
         <span
           className={[
             " truncate",
-            variant === "parent" ? "font-semibold text-[14px]" : "font-medium text-[12px]",
+            variant === "parent" ? "font-semibold text-md" : "font-medium text-[12px]",
             "text-gray-700",
           ].join(" ")}
         >
@@ -281,15 +299,28 @@ const GanttTaskRow = ({
           <>
             <div
               className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start", false)}
+              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start")}
             />
-            <div
-              className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end", false)}
-            />
+             <div
+               className={[
+                 "absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 z-20",
+                 isAutoEnd ? "bg-white/5" : "rounded-r-lg"
+               ].join(" ")}
+               onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end")}
+             />
           </>
         )}
       </div>
+
+      <GanttLabelGroup
+        labels={labels}
+        startTimestamp={startTimestamp}
+        scrollLeft={scrollLeft}
+        viewportWidth={viewportWidth}
+        onHoverStart={onHoverStart}
+        onHoverEnd={onHoverEnd}
+        onClick={onClick}
+      />
 
       <style jsx>{`
         @keyframes shimmer { 100% { transform: translateX(100%); } }
@@ -311,6 +342,9 @@ export default React.memo(GanttTaskRow, (prev, next) => {
     prev.handleMouseDown === next.handleMouseDown &&
     prev.onHoverStart === next.onHoverStart &&
     prev.onHoverEnd === next.onHoverEnd &&
-    prev.onClick === next.onClick
+    prev.onClick === next.onClick &&
+    prev.labels === next.labels &&
+    prev.scrollLeft === next.scrollLeft &&
+    prev.viewportWidth === next.viewportWidth
   );
 });

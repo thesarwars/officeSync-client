@@ -42,15 +42,12 @@ const dispatchRowStatus = (detail: GanttRowStatusDetail) => {
 export const useGanttInteractions = (
   ganttData: GanttData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: { startTime?: string; endTime?: string } }) => Promise<any>,
-  updateLabelEvent: (args: { id: string | number; labelId: string | number; eventId: string | number; data: { activeFrom?: string; activeTo?: string } }) => Promise<any>,
   expandTimelineIfNeeded: (dates: (Date | number | string)[]) => void,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>,
   timelineRange: TimelineRange,
-  taskMap: Map<string, any>, // Keep any for values for now due to complexity, but fixed signature
+  taskMap: Map<string, any>,
   onInteractionSuccess?: (taskId: string) => void
 ) => {
-  // console.log("useGanttInteractions Called")
-  // ── All "state" is now in refs — zero React state, zero re-renders ────────────
   const optimisticUpdatesRef = useRef<Map<string, OptimisticUpdate>>(new Map());
   const processingIdsRef     = useRef<Set<string>>(new Set());
 
@@ -75,8 +72,6 @@ export const useGanttInteractions = (
   useEffect(() => { ganttDataRef.current = ganttData; }, [ganttData]);
   useEffect(() => { expandTimelineRef.current = expandTimelineIfNeeded; }, [expandTimelineIfNeeded]);
   useEffect(() => { timelineRangeRef.current = timelineRange; }, [timelineRange]);
-  // taskMap changes every time visibleRows changes — keep it in a ref so
-  // handleMouseDown doesn't need it in its dep array and stays stable.
   useEffect(() => { taskMapRef.current = taskMap; }, [taskMap]);
 
   useEffect(() => {
@@ -94,28 +89,22 @@ export const useGanttInteractions = (
   }, [timelineRange.start]);
 
   // ── handleMouseMove ───────────────────────────────────────────────────────────
-  // IMPORTANT: reads everything from refs — no state in the closure.
-  // This makes it safe to attach once and never re-attach.
   const handleMouseMove = useCallback((e: MouseEvent) => {
     const draggingTaskInfo = draggingTaskRef.current;
     if (!draggingTaskInfo || !scrollContainerRef.current) return;
 
     (draggingTaskInfo as any).currentClientX = e.clientX;
 
-    // Threshold check: only cross once per drag.
-    // We dispatch a DOM event for visual feedback — NO setState → zero re-renders.
     const hasCrossedThreshold = !!(draggingTaskInfo as any).__dragStarted;
     if (!hasCrossedThreshold) {
       const dist = Math.abs(e.clientX - draggingTaskInfo.startX);
       if (dist > 5) {
         (draggingTaskInfo as any).__dragStarted = true;
-        // Signal drag start via DOM event — rows apply visual styling themselves
         window.dispatchEvent(new CustomEvent(GANTT_INTERACTION_EVENT, {
           detail: {
             activeId: draggingTaskInfo.taskId,
             offset:   0,
             type:     draggingTaskInfo.type,
-            isLabel:  draggingTaskInfo.isLabel,
             phase:    "dragStart",
           }
         }));
@@ -123,7 +112,6 @@ export const useGanttInteractions = (
       return;
     }
 
-    // Stable coordinate calculation from initial timestamps
     const currentScrollLeft = scrollContainerRef.current.scrollLeft;
     const scrollDelta      = currentScrollLeft - draggingTaskInfo.initialScrollLeft;
     const mouseDeltaX      = e.clientX - draggingTaskInfo.startX;
@@ -143,7 +131,6 @@ export const useGanttInteractions = (
             activeId: draggingTaskInfo.taskId,
             offset,
             type:     draggingTaskInfo.type,
-            isLabel:  draggingTaskInfo.isLabel,
           }
         }));
 
@@ -163,7 +150,6 @@ export const useGanttInteractions = (
           if (newEndMs <= newStartMs) newEndMs = newStartMs + msPerDay;
         }
 
-        // Only trigger React state update if we are actually at the boundary
         const THRESHOLD_MS = 2 * 86400000;
         const isNearStart = newStartMs < timelineRangeRef.current.start.getTime() + THRESHOLD_MS;
         const isNearEnd   = newEndMs   > timelineRangeRef.current.end.getTime()   - THRESHOLD_MS;
@@ -176,7 +162,6 @@ export const useGanttInteractions = (
       });
     }
   }, [scrollContainerRef]);
-  // NOTE: no `draggingTask` state in deps — we read from draggingTaskRef instead.
 
   // ── Auto-scroll loop ──────────────────────────────────────────────────────────
   const startAutoScrollLoop = useCallback(() => {
@@ -194,7 +179,6 @@ export const useGanttInteractions = (
         return;
       }
 
-      // Compensate for timeline left-expansion
       const startShiftDays = Math.round(
         (lastTimelineStartRef.current.getTime() - currentTimelineStartRef.current.getTime()) / (1000 * 60 * 60 * 24)
       );
@@ -205,7 +189,6 @@ export const useGanttInteractions = (
         lastTimelineStartRef.current       = currentTimelineStartRef.current;
       }
 
-      // Proximity auto-scroll
       const containerRect    = container.getBoundingClientRect();
       const scrollThreshold  = 100;
       const baseScrollSpeed  = 25;
@@ -237,7 +220,6 @@ export const useGanttInteractions = (
     const draggingTask = draggingTaskRef.current;
     if (!draggingTask) return;
 
-    // Stop animation frames
     if (interactionRafRef.current !== null) {
       cancelAnimationFrame(interactionRafRef.current);
       interactionRafRef.current = null;
@@ -247,26 +229,22 @@ export const useGanttInteractions = (
       autoScrollRafRef.current = null;
     }
 
-    // Remove global listeners as early as possible
     window.removeEventListener("mousemove", handleMouseMove);
     window.removeEventListener("mouseup",   handleMouseUp);
 
     const wasDragging = !!(draggingTask as any).__dragStarted;
 
-    // Signal drag end via DOM event so bars remove their drag styling
     if (wasDragging) {
       window.dispatchEvent(new CustomEvent(GANTT_INTERACTION_EVENT, {
         detail: {
           activeId: draggingTask.taskId,
           offset:   0,
           type:     draggingTask.type,
-          isLabel:  draggingTask.isLabel,
           phase:    "dragEnd",
         }
       }));
     }
 
-    // Simple click — only clean up refs, never touch React state.
     if (!wasDragging) {
       draggingTaskRef.current            = null;
       daysOffsetRef.current              = 0;
@@ -289,9 +267,11 @@ export const useGanttInteractions = (
       if (newEnd <= newStart) newEnd.setTime(newStart.getTime() + msPerDay);
     }
 
-    const currentDraggingTask = { ...draggingTask };
+    const currentDraggingTask = { 
+      ...draggingTask,
+      rootParentId: taskMapRef.current.get(draggingTask.taskId)?.rootParentId 
+    };
 
-    // ── Notify the SINGLE affected row via DOM event — no React setState ──────
     if (offset !== 0) {
       const getFreshPosition = (d: Date) => {
         const diff = d.getTime() - currentTimelineStartRef.current.getTime();
@@ -300,15 +280,6 @@ export const useGanttInteractions = (
 
       const finalLeft  = getFreshPosition(newStart);
       const finalWidth = (Math.round((newEnd.getTime() - newStart.getTime()) / 86400000) + 1) * COLUMN_WIDTH;
-
-      // console.log(`[MouseUp] ID: ${currentDraggingTask.taskId}`, {
-      //   offset,
-      //   newStart: newStart.toISOString(),
-      //   newEnd:   newEnd.toISOString(),
-      //   finalLeft,
-      //   finalWidth,
-      //   timelineStart: currentTimelineStartRef.current.toISOString()
-      // });
 
       optimisticUpdatesRef.current.set(currentDraggingTask.taskId, { startTime: newStart, endTime: newEnd });
       dispatchRowStatus({
@@ -320,51 +291,35 @@ export const useGanttInteractions = (
       });
     }
 
-    // Reset drag refs
     draggingTaskRef.current            = null;
     daysOffsetRef.current              = 0;
     accumulatedShiftPixelsRef.current  = 0;
     initialTimelineStartRef.current    = null;
 
     try {
-      if (offset !== 0 && ganttDataRef.current) {
+      if (offset !== 0) {
         processingIdsRef.current.add(currentDraggingTask.taskId);
     
-
-        const res = !currentDraggingTask.isLabel
-          ? await updateTaskDuration({
-              id:     ganttDataRef.current?.project?.id ?? "",
-              taskId: currentDraggingTask.taskId,
-              data: {
-                startTime: formatToApiDate(newStart),
-                endTime:   formatToApiDate(newEnd, true),
-              },
-            })
-          : await updateLabelEvent({
-              id:      ganttDataRef.current?.project?.id,
-              labelId: currentDraggingTask.taskId.split("___")[0],
-              eventId: currentDraggingTask.taskId.split("___")[1],
-              data: {
-                activeFrom: formatToApiDate(newStart),
-                activeTo:   formatToApiDate(newEnd, true),
-              },
-            });
+        const res = await updateTaskDuration({
+          id:     currentDraggingTask.rootParentId ?? "",
+          taskId: currentDraggingTask.taskId,
+          data: {
+            startTime: formatToApiDate(newStart),
+            endTime:   formatToApiDate(newEnd, true),
+          },
+        });
 
         if ((res as any)?.error) {
           throw new Error((res as any).error?.data?.message || "Failed to update");
         }
 
-        toast.success(`${currentDraggingTask.isLabel ? "Label event" : "Task"} updated`);
+        toast.success(`Task updated`);
         onInteractionSuccess?.(currentDraggingTask.taskId);
       }
     } catch (error: any) {
       console.error("Interaction failed:", error);
       toast.error(error?.message || "Update failed");
     } finally {
-      // Always clean up — notify the row to stop loading and clear optimistic position.
-      // On success: server data (RTK Query refetch) will update the row's props and it
-      //             will re-render naturally with updated dates.
-      // On error:   clearing optimisticUpdate restores the original bar position.
       if (offset !== 0) {
         optimisticUpdatesRef.current.delete(currentDraggingTask.taskId);
         processingIdsRef.current.delete(currentDraggingTask.taskId);
@@ -375,39 +330,28 @@ export const useGanttInteractions = (
         });
       }
     }
-  }, [updateTaskDuration, updateLabelEvent, onInteractionSuccess, handleMouseMove]);
+  }, [updateTaskDuration, onInteractionSuccess, handleMouseMove]);
 
   // ── handleMouseDown ───────────────────────────────────────────────────────────
   const handleMouseDown = useCallback((
     e: React.MouseEvent,
     taskId: string,
-    type: "move" | "resize-start" | "resize-end",
-    isLabel = false
+    type: "move" | "resize-start" | "resize-end"
   ) => {
     e.stopPropagation();
-    e.preventDefault(); // Prevents browser focus-jumping in large scrollable areas
+    e.preventDefault();
 
-    // Read processingIds from ref — no state dependency, keeps this function stable
     if (draggingTaskRef.current || processingIdsRef.current.has(taskId)) return;
 
     const task = taskMapRef.current.get(taskId);
     if (!task || !scrollContainerRef.current) return;
 
-    const start = normalizeDate(isLabel ? task.event.activeFrom : task.startTime);
-    const end   = normalizeDate(isLabel ? task.event.activeTo   : task.endTime);
-
-    if (!start || !end) {
-      console.error(`Cannot drag task ${taskId}: Invalid date format.`, { start, end });
-      toast.error("Unable to move task", {
-        description: "This task has invalid date values. Please verify the start and end dates.",
-        duration: 4000,
-      });
-      return;
-    }
+    const start = normalizeDate(task.startTime) || new Date();
+    const end   = normalizeDate(task.endTime)   || new Date(start.getTime() + 5 * 86400000);
 
     const initialDraggingState: DraggingTask = {
       taskId,
-      isLabel,
+      rootParentId: task.rootParentId,
       startTimeStamp: start.getTime(),
       endTimeStamp:   end.getTime(),
       type,
@@ -416,8 +360,6 @@ export const useGanttInteractions = (
     };
 
     initialTimelineStartRef.current    = new Date(currentTimelineStartRef.current);
-    
-    // Synchronize these immediately to prevent at most one frame of "old" diff scroll in the loop
     lastTimelineStartRef.current       = timelineRange.start;
     currentTimelineStartRef.current    = timelineRange.start;
 
@@ -434,10 +376,7 @@ export const useGanttInteractions = (
 
     startAutoScrollLoop();
   }, [scrollContainerRef, startAutoScrollLoop, handleMouseMove, handleMouseUp, timelineRange.start]);
-  // NOTE: processingIds intentionally read from ref — keeps handleMouseDown stable.
-  // NOTE: taskMap intentionally read via taskMapRef — keeps this stable across visibleRows changes.
 
-  // ── Cleanup on unmount ────────────────────────────────────────────────────────
   useEffect(() => {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
@@ -447,7 +386,5 @@ export const useGanttInteractions = (
 
   return {
     handleMouseDown,
-    // optimisticUpdates and processingIds intentionally NOT returned.
-    // Rows now self-manage via GANTT_ROW_STATUS_EVENT DOM events.
   };
 };

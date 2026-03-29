@@ -14,6 +14,7 @@ interface UseTaskStatusDataProps {
   priority?: string;
   search?: string;
   isMyView?: boolean;
+  parentOnly?: boolean;
 }
 
 export const useTaskStatusData = ({
@@ -26,6 +27,7 @@ export const useTaskStatusData = ({
   priority,
   search,
   isMyView = false,
+  parentOnly = false,
 }: UseTaskStatusDataProps) => {
   const { setTasks } = useTaskActions();
 
@@ -43,7 +45,7 @@ export const useTaskStatusData = ({
   const refreshSignal = useRefreshSignalExternal();
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${refreshSignal}`;
+  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${refreshSignal}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -79,6 +81,7 @@ export const useTaskStatusData = ({
       priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       search,
       page,
+      parentOnly,
     },
     { skip: skip || isMyView }
   );
@@ -93,6 +96,7 @@ export const useTaskStatusData = ({
       priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       search,
       page,
+      parentOnly,
     },
     { skip: skip || !isMyView }
   );

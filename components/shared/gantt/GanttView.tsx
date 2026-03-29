@@ -23,7 +23,8 @@ const formatFullDate = (date: string | number | Date | null | undefined) => {
     d = new Date(date);
   }
   if (isNaN(d.getTime())) return "Invalid Date";
-  return d.toLocaleString(undefined, { dateStyle: 'long', timeZone: 'UTC' });
+  // Consistency with normalizeDate: Use Local Time, NOT UTC.
+  return d.toLocaleString(undefined, { dateStyle: 'long' });
 };
 
 const ROW_HEIGHT = 44;
@@ -36,11 +37,10 @@ const GanttView = memo(({
   activeProjectId,
   externalScrollRef,
   onUpdateTaskDuration,
-  onUpdateLabelEvent,
   onDeleteLabelEvent,
   error,
 }: GanttViewProps) => {
-  console.log("GanttView Rendering")
+  // console.log("GanttView Rendering")
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
 
@@ -135,6 +135,7 @@ const GanttView = memo(({
           startTime: row.startDate,
           endTime: row.endDate,
           color: row.color || taskStatusColor || '#3b82f6',
+          rootParentId: row.rootParentId,
         });
       } else if (row.type === 'project') {
         map.set(row.id, {
@@ -143,14 +144,7 @@ const GanttView = memo(({
           startTime: row.startDate,
           endTime: row.endDate,
           color: row.statusColor || row.color || '#3b82f6',
-        });
-      } else if (row.type === 'labelEvent') {
-        const uniqueId = `${row.label.labelId}___${row.event.eventId}`;
-        map.set(uniqueId, { 
-          label: row.label, 
-          event: row.event,
-          startTime: row.event.activeFrom, // Added for type compatibility in interaction hook
-          endTime: row.event.activeTo     // Added for type compatibility in interaction hook
+          rootParentId: row.rootParentId,
         });
       }
     }
@@ -170,7 +164,6 @@ const GanttView = memo(({
   const { handleMouseDown } = useGanttInteractions(
     ganttDataStub as any,
     onUpdateTaskDuration as any,
-    onUpdateLabelEvent as any,
     expandTimelineIfNeeded,
     activeScrollRef,
     timelineRange,
@@ -314,6 +307,7 @@ const GanttView = memo(({
           minHeight={viewportHeight}
           scrollLeft={scrollLeft}
           viewportWidth={viewportWidth}
+          startTimestamp={timelineRange.start.getTime()}
         />
       </div>
 

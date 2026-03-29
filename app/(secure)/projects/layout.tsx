@@ -20,9 +20,7 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
     sortBy, 
     setSortBy, 
     statuses, 
-    handleTodayClick, 
-    handleMonthlyClick, 
-    ganttViewMode 
+  
   } = useProject();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -48,9 +46,6 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
           onSortChange={setSortBy}
           currentSort={sortBy}
           statuses={statuses}
-          onTodayClick={handleTodayClick}
-          onMonthlyClick={handleMonthlyClick}
-          ganttViewMode={ganttViewMode}
         />
       </div>
 

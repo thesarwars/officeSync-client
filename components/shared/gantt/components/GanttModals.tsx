@@ -6,15 +6,13 @@ import React, {
   forwardRef,
 } from "react";
 import { createPortal } from "react-dom";
-import { IoClose, IoTrashOutline, IoCalendarOutline } from "react-icons/io5";
-import { GanttTask, GanttLabel, GanttLabelEvent, GanttData, GanttTooltipTarget } from "../types";
+import { IoClose, IoTrashOutline, IoCalendarOutline, IoLayersOutline } from "react-icons/io5";
+import { GanttTask, GanttData, GanttTooltipTarget, GanttLabelItem } from "../types";
 import { getLibraryIcon } from "../../Icons/libraryIcons";
 import { toast } from "sonner";
 
 // Re-export as TooltipTarget for backward compatibility
 export type TooltipTarget = GanttTooltipTarget;
-// Local alias to avoid clash with browser's built-in EventTarget
-type GanttEventTarget = Extract<GanttTooltipTarget, { kind: "event" }>;
 
 // ─── Props / Ref interface ────────────────────────────────────────────────────
 
@@ -37,9 +35,8 @@ export interface GanttModalsRef {
   openModal: (target: TooltipTarget) => void;
   /** Mobile: close overlay modal */
   closeModal: () => void;
-  // Legacy convenience wrappers (kept for backward-compat in GanttView)
+  // Legacy convenience wrappers
   openTaskDetail: (task: GanttTask) => void;
-  openEventDetail: (label: GanttLabel, event: GanttLabelEvent) => void;
 }
 
 // ─── Tooltip position helper ──────────────────────────────────────────────────
@@ -49,9 +46,9 @@ interface TooltipPos {
   y: number;
 }
 
-function calcTooltipPos(rect: DOMRect): TooltipPos {
+function calcTooltipPos(rect: DOMRect, isGroup = false): TooltipPos {
   const TIP_W = 280;
-  const TIP_H = 150; // approximate
+  const TIP_H = isGroup ? 100 : 150; // Group tooltip is shorter
   const OFFSET = 6;
 
   let x = rect.left + rect.width / 2 - TIP_W / 2;
@@ -73,88 +70,128 @@ const TooltipCard = React.memo(function TooltipCard({
   target,
   pos,
   formatFullDate,
+  onMouseEnter,
+  onMouseLeave,
+  onDeleteLabel,
+  deletingIds,
 }: {
   target: TooltipTarget;
   pos: TooltipPos;
   formatFullDate: (d: string | number | Date | null | undefined) => string;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onDeleteLabel: (label: GanttLabelItem) => void;
+  deletingIds: Set<string>;
 }) {
-  const isTask = target.kind === "task";
-  const color = isTask ? target.task.color : target.label.color;
-  const name = isTask ? target.task.name : target.label.name;
+  if (target.kind === "labelGroup") {
+    return (
+      <div
+        className="fixed z-9999 pointer-events-auto"
+        style={{ left: pos.x, top: pos.y, width: 300 }}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
+        <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
+          <div className="h-1 w-full bg-slate-600" />
+          <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+             <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+                  <IoLayersOutline className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Labels on {formatFullDate(target.date)}</p>
+                  <p className="text-xs font-bold text-gray-900 leading-tight">
+                    {target.items.length} Label{target.items.length > 1 ? 's' : ''}
+                  </p>
+                </div>
+             </div>
+          </div>
+          
+          <div className="p-2 space-y-1.5 overflow-y-auto max-h-[240px] scrollbar-thin">
+            {target.items.map((label) => {
+              const IconFn = label.icon ? getLibraryIcon(label.icon) : null;
+              const isDeleting = deletingIds.has(label.eventId);
+              return (
+                <div key={label.eventId} className="flex items-center justify-between p-2 rounded-lg bg-gray-50 border border-transparent hover:border-gray-100 group">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div 
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
+                      style={{ backgroundColor: label.color }}
+                    >
+                      {IconFn ? React.createElement(IconFn, { className: "w-5 h-5", color: "white" }) : (
+                        <span className="text-[10px] font-bold text-white uppercase">{label.name.charAt(0)}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-gray-900 truncate">{label.name}</p>
+                      <p className="text-[9px] text-gray-400 font-semibold">{formatFullDate(label.activeFrom)}</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteLabel(label);
+                    }}
+                    disabled={isDeleting}
+                    className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                  >
+                    {isDeleting ? (
+                      <div className="w-3.5 h-3.5 border-2 border-red-500/30 border-t-red-500 rounded-full animate-spin" />
+                    ) : (
+                      <IoTrashOutline className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  const IconEl = React.useMemo(() => {
-    if (isTask) return null;
-    const IconFn = target.label.icon
-      ? getLibraryIcon(target.label.icon)
-      : null;
-    return IconFn
-      ? React.createElement(IconFn, { className: "w-5 h-5", color: "white" })
-      : <div className="w-2 h-2 rounded-full bg-white" />;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTask, (target as GanttEventTarget).label?.icon]);
+  const { color, name } = target.task;
 
   return (
     <div
       className="fixed z-9999 pointer-events-none"
       style={{ left: pos.x, top: pos.y, width: 280 }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
     >
       <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
-        {/* Header strip */}
-        <div
-          className="h-1 w-full"
-          style={{ backgroundColor: color }}
-        />
+        <div className="h-1 w-full" style={{ backgroundColor: color }} />
         <div className="px-4 pt-3 pb-2 flex items-center gap-3">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
             style={{ backgroundColor: color }}
           >
-            {isTask ? (
-              <div className="w-3 h-3 rounded-full bg-white shadow-sm" />
-            ) : IconEl}
+            <div className="w-3 h-3 rounded-full bg-white shadow-sm" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-              {isTask ? "Task" : "Label Event"}
-            </p>
-            <p className="text-sm font-bold text-gray-900 leading-tight truncate">
-              {name}
-            </p>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Task</p>
+            <p className="text-sm font-bold text-gray-900 leading-tight truncate">{name}</p>
           </div>
         </div>
 
         <div className="px-4 pb-3 space-y-2">
           <div className="bg-gray-50 rounded-lg p-2.5 space-y-1.5">
-            {/* Start */}
             <div className="flex items-center gap-2">
-             <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center">
+              <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center">
                 <IoCalendarOutline className="w-4 h-4 text-blue-600" />
               </div>
               <div>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "Start Date" : "Active From"}
-                </p>
-                <p className="text-xs font-semibold text-gray-700">
-                  {isTask
-                    ? formatFullDate(target.task.startTime)
-                    : formatFullDate(target.event.activeFrom)}
-                </p>
+                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">Start Date</p>
+                <p className="text-xs font-semibold text-gray-700">{formatFullDate(target.task.startTime)}</p>
               </div>
             </div>
-            {/* End */}
             <div className="flex items-center gap-2">
-               <div className="w-6 h-6 rounded-lg bg-orange-100 flex items-center justify-center">
+              <div className="w-6 h-6 rounded-lg bg-orange-100 flex items-center justify-center">
                 <IoCalendarOutline className="w-4 h-4 text-orange-600" />
               </div>
               <div>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "End Date" : "Active To"}
-                </p>
-                <p className="text-xs font-semibold text-gray-700">
-                  {isTask
-                    ? formatFullDate(target.task.endTime)
-                    : formatFullDate(target.event.activeTo)}
-                </p>
+                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">End Date</p>
+                <p className="text-xs font-semibold text-gray-700">{formatFullDate(target.task.endTime)}</p>
               </div>
             </div>
           </div>
@@ -164,7 +201,7 @@ const TooltipCard = React.memo(function TooltipCard({
   );
 });
 
-// ─── Overlay Modal (mobile) ───────────────────────────────────────────────────
+// ─── Overlay Modal (mobile or label list) ──────────────────────────────────────
 
 const OverlayModal = React.memo(function OverlayModal({
   target,
@@ -179,39 +216,34 @@ const OverlayModal = React.memo(function OverlayModal({
   onDeleteLabelEvent?: GanttModalsProps["onDeleteLabelEvent"];
   ganttData?: GanttData;
 }) {
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const isTask = target.kind === "task";
-  const color = isTask ? target.task.color : target.label.color;
-  const name = isTask ? target.task.name : target.label.name;
 
-  const handleDelete = useCallback(async () => {
-    if (!ganttData || isTask || isDeleting) return;
-    setIsDeleting(true);
+  const handleDeleteLabel = async (label: GanttLabelItem) => {
+    if (!ganttData || deletingIds.has(label.eventId)) return;
+    
+    setDeletingIds(prev => new Set(prev).add(label.eventId));
     try {
       await onDeleteLabelEvent?.({
         id: ganttData.project.id,
-        labelId: (target as GanttEventTarget).label.labelId,
-        eventId: (target as GanttEventTarget).event.eventId,
+        labelId: label.id,
+        eventId: label.eventId,
       });
-      toast.success("Label event deleted successfully");
-      onClose();
+      toast.success(`Label "${label.name}" deleted`);
+      
+      // If there were multiple labels and we just deleted one, we stay open 
+      // but the parent will re-render and labels will update.
+      // If it was the last label, the icon will disappear.
     } catch {
-      toast.error("Failed to delete label event");
+      toast.error("Failed to delete label");
     } finally {
-      setIsDeleting(false);
+      setDeletingIds(prev => {
+        const next = new Set(prev);
+        next.delete(label.eventId);
+        return next;
+      });
     }
-  }, [ganttData, isTask, isDeleting, onDeleteLabelEvent, target, onClose]);
-
-  const IconEl = React.useMemo(() => {
-    if (isTask) return null;
-    const IconFn = (target as GanttEventTarget).label.icon
-      ? getLibraryIcon((target as GanttEventTarget).label.icon!)
-      : null;
-    return IconFn
-      ? React.createElement(IconFn, { className: "w-7 h-7", color: "white" })
-      : <div className="w-3 h-3 rounded-full bg-white" />;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTask, (target as GanttEventTarget).label?.icon]);
+  };
 
   return (
     <div
@@ -225,96 +257,96 @@ const OverlayModal = React.memo(function OverlayModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
           <h3 className="text-lg font-bold text-gray-900">
-            {isTask ? "Task Details" : "Event Details"}
+            {isTask ? "Task Details" : `Labels for ${formatFullDate(target.date)}`}
           </h3>
-          <button
-            onClick={onClose}
-            className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500"
-          >
+          <button onClick={onClose} className="p-1.5 hover:bg-gray-200 rounded-full transition-colors text-gray-500">
             <IoClose className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-5">
-          <div className="flex items-center gap-4">
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm"
-              style={{ backgroundColor: color }}
-            >
-              {isTask ? (
-                <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
-              ) : IconEl}
-            </div>
-            <div>
-              <p className="text-sm text-gray-400 font-medium">
-                {isTask ? "Task" : "Label"}
-              </p>
-              <p className="text-lg font-bold text-gray-900 leading-tight">
-                {name}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-gray-50 rounded-xl p-4 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
-                <IoCalendarOutline className="w-4 h-4 text-blue-600" />
+        <div className="p-4 overflow-y-auto max-h-[60vh]">
+          {isTask ? (
+            <div className="space-y-5">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm" style={{ backgroundColor: target.task.color }}>
+                  <div className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-400 font-medium">Task</p>
+                  <p className="text-lg font-bold text-gray-900 leading-tight">{target.task.name}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "Start Date" : "Active From"}
-                </p>
-                <p className="text-sm font-semibold text-gray-700">
-                  {isTask
-                    ? formatFullDate(target.task.startTime)
-                    : formatFullDate(target.event.activeFrom)}
-                </p>
+              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <IoCalendarOutline className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Start Date</p>
+                    <p className="text-sm font-semibold text-gray-700">{formatFullDate(target.task.startTime)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                    <IoCalendarOutline className="w-4 h-4 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">End Date</p>
+                    <p className="text-sm font-semibold text-gray-700">{formatFullDate(target.task.endTime)}</p>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
-                <IoCalendarOutline className="w-4 h-4 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "End Date" : "Active To"}
-                </p>
-                <p className="text-sm font-semibold text-gray-700">
-                  {isTask
-                    ? formatFullDate(target.task.endTime)
-                    : formatFullDate(target.event.activeTo)}
-                </p>
-              </div>
+          ) : (
+            <div className="space-y-3">
+              {target.items.map((label) => {
+                const IconFn = label.icon ? getLibraryIcon(label.icon) : null;
+                const isDeleting = deletingIds.has(label.eventId);
+                
+                return (
+                  <div key={label.eventId} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100 group">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div 
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
+                        style={{ backgroundColor: label.color }}
+                      >
+                        {IconFn ? React.createElement(IconFn, { className: "w-6 h-6", color: "white" }) : (
+                          <span className="text-sm font-bold text-white uppercase">{label.name.charAt(0)}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{label.name}</p>
+                        <p className="text-[10px] text-gray-400 font-semibold">{formatFullDate(label.activeFrom)}</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => handleDeleteLabel(label)}
+                      disabled={isDeleting}
+                      className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                      title="Delete label"
+                    >
+                      {isDeleting ? (
+                        <div className="w-4 h-4 border-2 border-red-500/30 border-t-red-500 rounded-full animate-spin" />
+                      ) : (
+                        <IoTrashOutline className="w-5 h-5" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex gap-3">
-          <button
-            disabled={isDeleting}
+        <div className="px-6 py-4 bg-gray-50/80 border-t border-gray-100">
+           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all shadow-sm disabled:opacity-50"
+            className="w-full px-4 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-all shadow-sm"
           >
-            {isTask ? "Close" : "Cancel"}
+            Close
           </button>
-          {!isTask && (
-            <button
-              disabled={isDeleting}
-              onClick={handleDelete}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-md shadow-red-200 disabled:opacity-70"
-            >
-              {isDeleting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  <IoTrashOutline className="w-4 h-4" />
-                  <span>Delete</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
       </div>
     </div>
@@ -331,9 +363,9 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
     target: TooltipTarget;
     pos: TooltipPos;
   } | null>(null);
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [modalTarget, setModalTarget] = useState<TooltipTarget | null>(null);
 
-  /** Debounce timer — prevents flicker when cursor crosses resize handles */
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearHideTimer = useCallback(() => {
@@ -343,10 +375,32 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
     }
   }, []);
 
+  const handleDeleteLabel = useCallback(async (label: GanttLabelItem) => {
+    if (!ganttData || deletingIds.has(label.eventId)) return;
+    
+    setDeletingIds(prev => new Set(prev).add(label.eventId));
+    try {
+      await onDeleteLabelEvent?.({
+        id: ganttData.project.id,
+        labelId: label.id,
+        eventId: label.eventId,
+      });
+      toast.success(`Label "${label.name}" deleted`);
+    } catch {
+      toast.error("Failed to delete label");
+    } finally {
+      setDeletingIds(prev => {
+        const next = new Set(prev);
+        next.delete(label.eventId);
+        return next;
+      });
+    }
+  }, [ganttData, onDeleteLabelEvent, deletingIds]);
+
   useImperativeHandle(ref, () => ({
     showTooltip(target, rect) {
       clearHideTimer();
-      const pos = calcTooltipPos(rect);
+      const pos = calcTooltipPos(rect, target.kind === 'labelGroup');
       setTooltipState({ target, pos });
     },
     hideTooltip() {
@@ -359,18 +413,13 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
     closeModal() {
       setModalTarget(null);
     },
-    // Legacy convenience wrappers
     openTaskDetail(task) {
       setModalTarget({ kind: "task", task });
-    },
-    openEventDetail(label, event) {
-      setModalTarget({ kind: "event", label, event });
     },
   }), [clearHideTimer]);
 
   return (
     <>
-      {/* Hover tooltip — portal-rendered, desktop only */}
       {tooltipState &&
         typeof document !== "undefined" &&
         createPortal(
@@ -378,11 +427,16 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
             target={tooltipState.target}
             pos={tooltipState.pos}
             formatFullDate={formatFullDate}
+            onMouseEnter={clearHideTimer}
+            onMouseLeave={() => {
+              hideTimerRef.current = setTimeout(() => setTooltipState(null), 200);
+            }}
+            onDeleteLabel={handleDeleteLabel}
+            deletingIds={deletingIds}
           />,
           document.body,
         )}
 
-      {/* Overlay modal — mobile click or legacy */}
       {modalTarget && (
         <OverlayModal
           target={modalTarget}

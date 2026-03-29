@@ -8,17 +8,20 @@ export const normalizeDate = (date: string | Date | number | null | undefined): 
   if (!date) return null;
 
   let d: Date;
-  if (typeof date === 'number') {
-    d = new Date(date);
-  } else if (typeof date === 'string') {
+  if (typeof date === 'string') {
+    // Force Local Midnight by stripping time AND timezone (Z)
     const datePart = date.includes('T') ? date.split('T')[0] : date;
-    d = new Date(datePart + 'T00:00:00');
+    const parts = datePart.split('-');
+    if (parts.length === 3) {
+      d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 0, 0, 0, 0);
+    } else {
+      d = new Date(datePart + 'T00:00:00');
+    }
   } else {
     d = new Date(date);
   }
 
   if (isNaN(d.getTime())) return null;
-
   d.setHours(0, 0, 0, 0);
   return d;
 };
@@ -36,9 +39,13 @@ const collectTimestamps = (rows: GanttVisibleRow[]): number[] => {
     if (row.type === 'project' || row.type === 'task' || row.type === 'subtask') {
       add(row.startDate);
       add(row.endDate);
-    } else if (row.type === 'labelEvent') {
-      add(row.event.activeFrom);
-      add(row.event.activeTo);
+
+      // Also collect timestamps from inline labels to ensure the timeline expands for them
+      if (row.labels) {
+        for (const label of row.labels) {
+          add(label.activeFrom);
+        }
+      }
     }
   }
 

@@ -1,37 +1,165 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { memo, useMemo, useState, useCallback, useRef, useEffect } from "react";
+/**
+ * GanttTabContent (Tasks module)
+ * 
+ * ARCHITECTURE (Recursive & Optimized)
+ * ─────────────────────────────────────
+ * • expandedNodes: Set of task IDs that are expanded.
+ * • Subscriber pattern: Each expanded ID gets a <TaskGanttQuerySubscriber />.
+ * • ganttDataMap: Maps task ID -> { data, isLoading, error, tasks, labels }.
+ * • visibleRows: Recursively built by walking the tasks and their expansions.
+ */
+
+import React, { memo, useMemo, useState, useCallback } from "react";
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttTaskList from "../gantt/GanttTaskList";
-import { GanttVisibleRow } from "@/components/shared/gantt/types";
+import TaskGanttQuerySubscriber from "@/components/shared/gantt/components/TaskGanttQuerySubscriber";
+import { GanttVisibleRow, GanttLabelItem } from "@/components/shared/gantt/types";
 import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import {
-  useGetTaskGanttChartDataQuery,
   useUpdateTaskDurationInGanttMutation,
-  useUpdateTaskLabelEventMutation,
   useDeleteTaskLabelEventMutation,
 } from "@/lib/api/tasksApi";
 
-interface GanttTabContentProps {
-  projectId?: string;
-  sortBy?: string;
-  sortOrder?: string;
-  priorityFilter?: string;
+// ─── Helper: recursive renderer ──────────────────────────────────────────────
+
+function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
+  const items: GanttLabelItem[] = [];
+  for (const lbl of labels) {
+    // Nested format (Gantt API contains an events array)
+    if (lbl.events && Array.isArray(lbl.events)) {
+      for (const ev of lbl.events) {
+        items.push({
+          id: lbl.labelId || lbl.id,
+          eventId: ev.eventId || ev.id,
+          name: lbl.name,
+          color: lbl.color,
+          icon: lbl.icon,
+          activeFrom: ev.activeFrom || ev.startDate || ev.startTime
+        });
+      }
+    } 
+    // Flat format (activeLabels or internal task labels list)
+    else if (lbl.activeFrom || lbl.startDate || lbl.startTime) {
+      items.push({
+        id: lbl.id || lbl.labelId,
+        eventId: lbl.eventId || lbl.id,
+        name: lbl.name,
+        color: lbl.color,
+        icon: lbl.icon,
+        activeFrom: lbl.activeFrom || lbl.startDate || lbl.startTime
+      });
+    }
+  }
+  return items;
 }
+
+function insertSubtaskRows(
+  targetId: string,
+  dataMap: Record<string, any>,
+  expandedNodes: Set<string>,
+  seenIds: Set<string>,
+  rows: GanttVisibleRow[],
+  rootParentId: string
+) {
+  if (seenIds.has(targetId)) return;
+  seenIds.add(targetId);
+
+  const nodeData = dataMap[targetId];
+  if (!nodeData) return;
+
+  // Filter tasks: Only show actual subtasks, and exclude the parent itself 
+  // if it's returned in the tasks list.
+  const subtasks = (nodeData.tasks || []).filter((sub: any) => {
+    const subId = sub.taskId || sub.id;
+    return subId !== targetId && (sub.isSubTask === true || sub.parentId === targetId);
+  });
+  
+
+  // 1. Subtasks
+  for (const sub of subtasks) {
+    const subId = sub.taskId || sub.id;
+    rows.push({
+      type: 'subtask',
+      id: subId,
+      name: sub.name,
+      startDate: sub.startTime || null,
+      endDate: sub.endTime || null,
+      color: sub.color || '#6366f1',
+      parentId: targetId,
+      rootParentId,
+      isLoading: expandedNodes.has(subId) && dataMap[subId]?.isLoading,
+      labels: mapToGanttLabelItems(sub.labels || dataMap[subId]?.labels || []),
+    });
+
+    if (expandedNodes.has(subId)) {
+      insertSubtaskRows(subId, dataMap, expandedNodes, seenIds, rows, subId);
+    }
+  }
+
+}
+
+// ─── Main Component ──────────────────────────────────────────────────────────
 
 const GanttTabContent = memo(({
   projectId,
   sortBy,
   sortOrder,
   priorityFilter,
-}: GanttTabContentProps) => {
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+}: any) => {
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [ganttDataMap, setGanttDataMap] = useState<Record<string, any>>({});
+  const [prevProjectId, setPrevProjectId] = useState(projectId);
 
-  // ── Data: flat task list (hoisted from GanttTaskList) ────────────────────────
+  // Reset state during render when project changes to avoid cascading renders
+  if (projectId !== prevProjectId) {
+    setPrevProjectId(projectId);
+    setExpandedNodes(new Set());
+    setGanttDataMap({});
+  }
+
+  // Stable callback for subscribers
+  const handleDataReceived = useCallback((taskId: string, data: any, isLoading: boolean, error: any) => {
+    setGanttDataMap(prev => {
+      const current = prev[taskId];
+      // Skip update if parameters are identical to prevent a render storm
+      if (
+        current?.data === data && 
+        current?.isLoading === isLoading && 
+        current?.error === error
+      ) return prev;
+
+      return {
+        ...prev,
+        [taskId]: { 
+          data, 
+          isLoading, 
+          error, 
+          tasks: data?.tasks || [], 
+          labels: data?.labels || [] 
+        }
+      };
+    });
+  }, []);
+
+  const onToggleNode = useCallback((taskId: string) => {
+    setExpandedNodes(prev => {
+      const next = new Set(prev);
+      if (next.has(taskId)) {
+        next.delete(taskId);
+      } else {
+        next.add(taskId);
+      }
+      return next;
+    });
+  }, []);
+
+  // Root task list
   const { tasks, hasMore, isFetching, isLoading, fetchNextPage, isFetchingNextPage } =
     useTaskStatusData({
       statusId: "all",
@@ -40,6 +168,7 @@ const GanttTabContent = memo(({
       sortBy,
       sortOrder,
       priority: priorityFilter,
+      parentOnly: true,
     });
 
   const { observerRef } = useInfiniteScroll({
@@ -48,70 +177,31 @@ const GanttTabContent = memo(({
     isLoading: isFetching || isLoading,
   });
 
-  const onTaskSelect = useCallback((taskId: string) => {
-    setSelectedTaskId(prev => (prev === taskId ? null : taskId));
-  }, []);
-
-  const selectedTaskIdRef = useRef(selectedTaskId);
-  useEffect(() => { selectedTaskIdRef.current = selectedTaskId; }, [selectedTaskId]);
-
-  // ── Gantt API for selected/expanded task ─────────────────────────────────────
-  const {
-    currentData: ganttApiData,
-    isLoading: ganttLoading,
-    isFetching: ganttFetching,
-    error: ganttError,
-  } = useGetTaskGanttChartDataQuery(selectedTaskId as string, {
-    skip: !selectedTaskId,
-  });
-
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
-  const [updateLabelEvent] = useUpdateTaskLabelEventMutation();
   const [deleteLabelEvent] = useDeleteTaskLabelEventMutation();
 
-  const handleUpdateTaskDuration = useCallback(
-    (params: any) => {
-      if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
-      return updateTaskDuration({ ...params, id: selectedTaskIdRef.current });
-    },
-    [updateTaskDuration]
-  );
-
-  const handleUpdateLabelEvent = useCallback(
-    (params: any) => {
-      if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
-      return updateLabelEvent({ ...params, id: selectedTaskIdRef.current });
-    },
-    [updateLabelEvent]
-  );
-
-  const handleDeleteLabelEvent = useCallback(
-    async (params: any) => {
-      await deleteLabelEvent({ ...params }).unwrap();
-    },
-    [deleteLabelEvent]
-  );
-
-  // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
-  const isExpandedDataReady = !!selectedTaskId && !!ganttApiData && !ganttLoading;
+  // ── visibleRows Logic ──────────────────────────────────────────────────────
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
     const rows: GanttVisibleRow[] = [];
+    const seenIds = new Set<string>();
 
     for (const task of tasks) {
-      const color = task?.status?.color || '#6366f1';
-      const isSelected = task.id === selectedTaskId;
-      const detailedTask = isExpandedDataReady
-        ? ganttApiData.tasks?.find((t: any) => t.taskId === task.id)
-        : null;
+      const isExpanded = expandedNodes.has(task.id);
+      const nodeInfo = ganttDataMap[task.id];
 
-      const displayStart = detailedTask?.startTime
-        ?? (task.startDate ?? null)
-        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.startTime || ganttApiData?.project?.startDate) : null);
-
-      const displayEnd = detailedTask?.endTime
-        ?? (task.endDate ?? null)
-        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.endTime || ganttApiData?.project?.endDate) : null);
+      // Prioritize task startTime/startDate from the detailed response, 
+      // then parent project dates from the same response, then main list dates.
+      const detailedData = nodeInfo?.data;
+      const displayStart = 
+        detailedData?.startTime || detailedData?.startDate || 
+        task.startDate || (task as any).startTime || 
+        new Date();
+      
+      const displayEnd = 
+        detailedData?.endTime || detailedData?.endDate || 
+        task.endDate || (task as any).endTime || 
+        null;
 
       rows.push({
         type: 'task',
@@ -119,53 +209,37 @@ const GanttTabContent = memo(({
         name: task.name,
         startDate: displayStart,
         endDate: displayEnd,
-        color,
+        color: task?.status?.color || '#6366f1',
         variant: 'parent',
-        isLoading: isSelected && (ganttLoading || ganttFetching || !ganttApiData),
+        rootParentId: task.id,
+        isLoading: isExpanded && nodeInfo?.isLoading,
+        isExpanded: isExpanded,
+        labels: isExpanded ? mapToGanttLabelItems(nodeInfo?.labels || []) : [],
       });
 
-      if (isSelected && isExpandedDataReady) {
-        const subtasks: any[] = ganttApiData?.tasks || [];
-        for (const sub of subtasks) {
-          rows.push({
-            type: 'subtask',
-            id: sub.taskId,
-            name: sub.name,
-            startDate: sub.startTime ?? null,
-            endDate: sub.endTime ?? null,
-            color: sub.color || '#6366f1',
-            parentId: task.id,
-          });
-        }
-
-        const labels: any[] = ganttApiData?.labels || [];
-        for (const label of labels) {
-          for (const event of (label.events || [])) {
-            rows.push({
-              type: 'labelEvent',
-              label,
-              event,
-              parentId: task.id,
-            });
-          }
-        }
+      if (isExpanded) {
+        insertSubtaskRows(task.id, ganttDataMap, expandedNodes, seenIds, rows, task.id);
       }
     }
 
     return rows;
-  }, [
-    tasks,
-    selectedTaskId,
-    isExpandedDataReady,
-    ganttApiData,
-    ganttLoading,
-    ganttFetching,
-  ]);
+  }, [tasks, expandedNodes, ganttDataMap]);
 
   return (
     <div className="flex-1 overflow-hidden min-h-0">
+      {/* Dynamic Subscribers Wrapper */}
+      <div className="hidden">
+        {Array.from(expandedNodes).map(id => (
+          <TaskGanttQuerySubscriber 
+            key={id} 
+            taskId={id} 
+            onDataReceived={handleDataReceived} 
+          />
+        ))}
+      </div>
+
       <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
-        {/* Mobile sidebar toggle */}
+        {/* Mobile Header */}
         <div className="shrink-0 border-b border-gray-100 flex items-center px-4 py-2 xl:hidden">
           <button
             onClick={() => setIsGanttSidebarOpen(!isGanttSidebarOpen)}
@@ -177,7 +251,6 @@ const GanttTabContent = memo(({
         </div>
 
         <div className="flex-1 flex overflow-hidden min-h-0 relative">
-          {/* Sidebar */}
           <div
             className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none transition-all duration-300 ease-in-out border-r border-gray-200 h-full overflow-hidden ${
               isGanttSidebarOpen ? "translate-x-0 w-[240px] xl:w-[280px]" : "-translate-x-full xl:translate-x-0 xl:w-0"
@@ -185,13 +258,13 @@ const GanttTabContent = memo(({
           >
             <GanttTaskList
               tasks={tasks}
-              selectedTaskId={selectedTaskId}
-              onTaskSelect={onTaskSelect}
+              onToggleNode={onToggleNode}
+              expandedNodes={expandedNodes}
+              ganttDataMap={ganttDataMap}
               isLoading={isLoading}
               isFetchingNextPage={isFetchingNextPage}
               hasMore={hasMore}
               observerRef={observerRef}
-              ganttLoading={ganttLoading || ganttFetching}
             />
           </div>
 
@@ -202,15 +275,11 @@ const GanttTabContent = memo(({
             />
           )}
 
-          {/* Chart */}
           <div className="flex-1 h-full overflow-hidden">
             <GanttView
               visibleRows={visibleRows}
-              activeProjectId={selectedTaskId}
-              onUpdateTaskDuration={handleUpdateTaskDuration}
-              onUpdateLabelEvent={handleUpdateLabelEvent}
-              onDeleteLabelEvent={handleDeleteLabelEvent}
-              error={ganttError}
+              onUpdateTaskDuration={(params) => updateTaskDuration(params)}
+              onDeleteLabelEvent={async (params) => { await deleteLabelEvent(params).unwrap(); }}
             />
           </div>
         </div>

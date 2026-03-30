@@ -33,7 +33,8 @@ export const useGanttInteractions = (
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   
   // Refs for tracking data across renders and in event listeners
-  const lastSeenData = useRef<GanttData | null>(null);
+  // ganttDataRef keeps handleMouseUp from closing over a stale ganttData value
+  const ganttDataRef = useRef(ganttData);
   const lastTimelineStartRef = useRef<Date>(timelineRange.start);
   const currentTimelineStartRef = useRef<Date>(timelineRange.start);
   const isMounted = useRef(true);
@@ -45,8 +46,9 @@ export const useGanttInteractions = (
   // Animation Frame Refs for proper cancellation
   const autoScrollRafRef = useRef<number | null>(null);
   const interactionRafRef = useRef<number | null>(null);
-  const ganttDataRef = useRef(ganttData);
 
+  // Keep the ref in sync with the latest ganttData on every render
+  // (used inside the async handleMouseUp callback to avoid stale closure)
   useEffect(() => {
     ganttDataRef.current = ganttData;
   }, [ganttData]);
@@ -194,100 +196,7 @@ export const useGanttInteractions = (
     }
   }, [handleMouseMove, scrollContainerRef]);
 
-  const isMatch = useCallback((serverStart: string | Date, serverEnd: string | Date, optimistic: OptimisticUpdate) => {
-    const sStart = new Date(serverStart).getTime();
-    const sEnd = new Date(serverEnd).getTime();
-    const oStart = optimistic.startTime.getTime();
-    const oEnd = optimistic.endTime.getTime();
-    return Math.abs(sStart - oStart) < 1000 && Math.abs(sEnd - oEnd) < 1000;
-  }, []);
 
-  
-
-  useEffect(() => {
-    if (!ganttData || optimisticUpdates.size === 0) {
-      lastSeenData.current = ganttData;
-      return;
-    }
-
-    setOptimisticUpdates(prev => {
-      const newMap = new Map(prev);
-      let changed = false;
-
-      // Create O(1) lookup maps for tasks
-      const taskMap = new Map(ganttData.tasks.map(t => [t.taskId, t]));
-      const lastTaskMap = new Map(lastSeenData.current?.tasks.map(t => [t.taskId, t]) || []);
-      
-      // Create O(1) lookup maps for label events
-      const labelEventMap = new Map(
-        ganttData.labels.flatMap(l => 
-          l.events.map(e => [`${l.labelId}___${e.eventId}`, { label: l, event: e }])
-        )
-      );
-      const lastLabelEventMap = new Map(
-        (lastSeenData.current?.labels || []).flatMap(l => 
-          l.events.map(e => [`${l.labelId}___${e.eventId}`, { label: l, event: e }])
-        )
-      );
-
-      for (const [taskId, optimistic] of newMap.entries()) {
-        const isLabel = taskId.includes("___");
-        
-        let currentServerStart: string | Date | undefined;
-        let currentServerEnd: string | Date | undefined;
-        let lastServerStart: string | Date | undefined;
-        let lastServerEnd: string | Date | undefined;
-
-        if (!isLabel) {
-          // O(1) lookup instead of O(N)
-          const task = taskMap.get(taskId);
-          const lastTask = lastTaskMap.get(taskId);
-          if (task) {
-            currentServerStart = task.startTime;
-            currentServerEnd = task.endTime;
-          }
-          if (lastTask) {
-            lastServerStart = lastTask.startTime;
-            lastServerEnd = lastTask.endTime;
-          }
-        } else {
-          // O(1) lookup instead of O(N × M)
-          const eventData = labelEventMap.get(taskId);
-          const lastEventData = lastLabelEventMap.get(taskId);
-          
-          if (eventData) {
-            currentServerStart = eventData.event.activeFrom;
-            currentServerEnd = eventData.event.activeTo;
-          }
-          if (lastEventData) {
-            lastServerStart = lastEventData.event.activeFrom;
-            lastServerEnd = lastEventData.event.activeTo;
-          }
-        }
-
-        if (currentServerStart && currentServerEnd) {
-          if (isMatch(currentServerStart, currentServerEnd, optimistic)) {
-            newMap.delete(taskId);
-            changed = true;
-            continue;
-          }
-
-          if (lastServerStart && lastServerEnd) {
-            if (!isMatch(currentServerStart, currentServerEnd, { startTime: new Date(lastServerStart), endTime: new Date(lastServerEnd) })) {
-              newMap.delete(taskId);
-              changed = true;
-            }
-          }
-        }
-      }
-
-      return changed ? newMap : prev;
-    });
-
-    lastSeenData.current = ganttData;
-  }, [ganttData, optimisticUpdates, isMatch]);
-
- 
   const handleMouseDown = useCallback((e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel = false) => {
   e.stopPropagation();
   

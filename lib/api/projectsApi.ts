@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
-import { addProjectToCache, removeProjectFromCache, updateProjectInCache } from "../utils/RtkQueryProjectCacheUpdate";
+import { addProjectToCache, removeProjectFromCache, updateProjectInCache, updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
 import { RootState } from "../store";
 import { projectStore } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
@@ -421,19 +421,26 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project","Task"],
-     
+      async onQueryStarted({ id, taskId, data }, { dispatch, queryFulfilled }) {
+        // Optimistic: patch the Gantt cache immediately via helper
+        const patch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
 
     // Label Events
-    getLabelEvents: builder.query({
-      query: ({ id, labelId }: { id: string | number; labelId: string | number }) => ({
-        url: `/projects/${id}/gantt/labels/${labelId}/events`,
-        method: "GET",
-      }),
-      transformResponse: (response: any) => response.data || response,
-      providesTags: ["Project"],
-    }),
+    // getLabelEvents: builder.query({
+    //   query: ({ id, labelId }: { id: string | number; labelId: string | number }) => ({
+    //     url: `/projects/${id}/gantt/labels/${labelId}/events`,
+    //     method: "GET",
+    //   }),
+    //   transformResponse: (response: any) => response.data || response,
+    //   providesTags: ["Project"],
+    // }),
 
     // createLabelEvent: builder.mutation({
     //   query: ({ id, labelId, data }: { id: string | number; labelId: string | number; data: any }) => ({
@@ -450,8 +457,14 @@ export const projectsApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Project"],
-  
+      async onQueryStarted({ id, labelId, eventId, data }, { dispatch, queryFulfilled }) {
+        const patch = updateGanttLabelEventInCache(dispatch, id.toString(), labelId.toString(), eventId.toString(), data);
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
 
     deleteProjectLabelEvent: builder.mutation({
@@ -459,7 +472,14 @@ export const projectsApi = baseApi.injectEndpoints({
         url: `/projects/${id}/gantt/labels/${labelId}/events/${eventId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Project"],
+      async onQueryStarted({ id, labelId, eventId }, { dispatch, queryFulfilled }) {
+        const patch = deleteGanttLabelEventFromCache(dispatch, id.toString(), labelId.toString(), eventId.toString());
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
 
     getProjectTimeline: builder.query({
@@ -700,7 +720,7 @@ export const {
   useDeleteProjectUpdateMutation,
   useGetProjectGanttChartDataQuery,
   useUpdateProjectTaskDurationMutation,
-  useGetLabelEventsQuery,
+  // useGetLabelEventsQuery,
   // useCreateLabelEventMutation,
   useUpdateProjectLabelEventMutation,
   useDeleteProjectLabelEventMutation,

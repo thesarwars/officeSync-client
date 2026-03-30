@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
+import { updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryTaskCacheUpdate";
 
 export const tasksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -455,8 +456,15 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-       invalidatesTags: ["Task","Project"],
-     
+      async onQueryStarted({ id, taskId, data }, { dispatch, queryFulfilled }) {
+        // Optimistic: patch the Task Gantt cache via helper
+        const patch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
 
     // Label Events
@@ -476,8 +484,14 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Task"],
-     
+      async onQueryStarted({ id, labelId, eventId, data }, { dispatch, queryFulfilled }) {
+        const patch = updateGanttLabelEventInCache(dispatch, id.toString(), labelId.toString(), eventId.toString(), data);
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
 
     deleteTaskLabelEvent: builder.mutation({
@@ -493,7 +507,14 @@ export const tasksApi = baseApi.injectEndpoints({
         url: `/tasks/${id}/gantt/labels/${labelId}/events/${eventId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Task"],
+      async onQueryStarted({ id, labelId, eventId }, { dispatch, queryFulfilled }) {
+        const patch = deleteGanttLabelEventFromCache(dispatch, id.toString(), labelId.toString(), eventId.toString());
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
     }),
   }),
 });

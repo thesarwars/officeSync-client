@@ -18,6 +18,8 @@ export interface GanttInteractionUpdate {
   offset: number;
   type: "move" | "resize-start" | "resize-end";
   isLabel?: boolean;
+  /** dragStart/dragEnd = toggle visual feedback via DOM; absent = position update */
+  phase?: "dragStart" | "dragEnd";
 }
 
 export interface GanttTask {

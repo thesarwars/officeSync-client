@@ -72,7 +72,14 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "dail
       const end   = new Date(now);
       start.setDate(start.getDate() - 5);
       end.setDate(end.getDate() + 30);
-      setTimelineRange({ start, end });
+      setTimelineRange(prev => {
+        // Bail out if timestamps are identical — prevents getPosition from
+        // recreating, which would make ALL rows fail their memo checks.
+        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
+          return prev;
+        }
+        return { start, end };
+      });
       return;
     }
 
@@ -87,10 +94,8 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "dail
     const maxDate = new Date(maxTime);
 
     if (viewMode === "daily") {
-      // Anchor start near data (or today, whichever is earlier) with a small lead.
-      // Do NOT force to month start — that causes the blank left-side problem.
-      const LEAD_DAYS   = 5;   // days shown before the first bar
-      const TRAIL_DAYS  = 20;  // days shown after the last bar
+      const LEAD_DAYS   = 5;
+      const TRAIL_DAYS  = 20;
 
       const anchorStart = new Date(Math.min(minDate.getTime(), now.getTime()));
       const anchorEnd   = new Date(Math.max(maxDate.getTime(), now.getTime()));
@@ -103,11 +108,23 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[], viewMode: "dail
 
       start.setHours(0, 0, 0, 0);
       end.setHours(0, 0, 0, 0);
-      setTimelineRange({ start, end });
+
+      setTimelineRange(prev => {
+        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
+          return prev; // identical range — skip state update → no re-render cascade
+        }
+        return { start, end };
+      });
     } else {
       const start = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
       const end   = new Date(maxDate.getFullYear(), maxDate.getMonth() + 2, 0);
-      setTimelineRange({ start, end });
+
+      setTimelineRange(prev => {
+        if (prev.start.getTime() === start.getTime() && prev.end.getTime() === end.getTime()) {
+          return prev;
+        }
+        return { start, end };
+      });
     }
   }, [visibleRows, viewMode]);
 

@@ -127,10 +127,12 @@ const TooltipCard = React.memo(function TooltipCard({
           <div className="bg-gray-50 rounded-lg p-2.5 space-y-1.5">
             {/* Start */}
             <div className="flex items-center gap-2">
-              <IoCalendarOutline className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+             <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center">
+                <IoCalendarOutline className="w-4 h-4 text-blue-600" />
+              </div>
               <div>
                 <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "Start" : "Active From"}
+                  {isTask ? "Start Date" : "Active From"}
                 </p>
                 <p className="text-xs font-semibold text-gray-700">
                   {isTask
@@ -141,10 +143,12 @@ const TooltipCard = React.memo(function TooltipCard({
             </div>
             {/* End */}
             <div className="flex items-center gap-2">
-              <IoCalendarOutline className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+               <div className="w-6 h-6 rounded-lg bg-orange-100 flex items-center justify-center">
+                <IoCalendarOutline className="w-4 h-4 text-orange-600" />
+              </div>
               <div>
                 <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
-                  {isTask ? "End" : "Active To"}
+                  {isTask ? "End Date" : "Active To"}
                 </p>
                 <p className="text-xs font-semibold text-gray-700">
                   {isTask

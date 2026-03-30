@@ -23,8 +23,8 @@ const TasksListPage = () => {
       "Old to New": { sortBy: "createdAt", sortOrder: "asc" },
       "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
       "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
-      "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
-      "End Date": { sortBy: "endDate", sortOrder: "desc" },
+      // "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
+      // "End Date": { sortBy: "endDate", sortOrder: "desc" },
     };
     return mapping[sortBy] || { sortBy: undefined, sortOrder: undefined };
   }, [sortBy]);

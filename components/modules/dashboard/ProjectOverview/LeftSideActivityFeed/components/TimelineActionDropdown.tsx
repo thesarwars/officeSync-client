@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useEffect, useState, useLayoutEffect, useCallback, useMemo, memo } from "react";
+import React, { useRef, useEffect, useCallback, memo, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
 interface Action {
@@ -16,11 +16,7 @@ interface TimelineActionDropdownProps {
   buttonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-interface DropdownPosition {
-  top: string;
-  left: string | number;
-  transform: string;
-}
+
 
 const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
   isOpen,
@@ -29,10 +25,9 @@ const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
   buttonRef,
 }) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition | null>(null);
 
   useLayoutEffect(() => {
-    if (isOpen && buttonRef?.current) {
+    if (isOpen && buttonRef?.current && dropdownRef.current) {
       const buttonRect = buttonRef.current.getBoundingClientRect();
       const dropdownWidth = 144; // w-36 = 144px
       const dropdownHeight = actions.length * 40; // Approx height
@@ -42,7 +37,7 @@ const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
 
       const shouldOpenAbove = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
 
-      let leftPosition: string | number;
+      let leftPosition: string;
       let transformValue: string;
 
       if (viewportWidth < 640) {
@@ -58,24 +53,13 @@ const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
         transformValue = shouldOpenAbove ? 'translateY(-100%)' : 'none';
       }
 
-      const newPosition = {
-        top: shouldOpenAbove ? `${buttonRect.top - 4}px` : `${buttonRect.bottom + 4}px`,
-        left: leftPosition,
-        transform: transformValue,
-      };
-
-      // Only update if position actually changed to avoid cascading renders
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDropdownPosition(prev => {
-        if (prev?.top === newPosition.top && 
-            prev?.left === newPosition.left && 
-            prev?.transform === newPosition.transform) {
-          return prev;
-        }
-        return newPosition;
-      });
-    } else if (!isOpen) {
-      setDropdownPosition(null);
+      const top = shouldOpenAbove ? `${buttonRect.top - 4}px` : `${buttonRect.bottom + 4}px`;
+      
+      const el = dropdownRef.current;
+      el.style.top = top;
+      el.style.left = leftPosition;
+      el.style.transform = transformValue;
+      el.style.opacity = "1";
     }
   }, [isOpen, buttonRef, actions.length]);
 
@@ -99,23 +83,18 @@ const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
     };
   }, [isOpen, handleClickOutside]);
 
-  const dropdownStyle: React.CSSProperties = useMemo(() => {
-    if (!dropdownPosition) return {};
-    return {
-      position: "fixed",
-      top: dropdownPosition.top,
-      left: dropdownPosition.left,
-      transform: dropdownPosition.transform,
-      zIndex: 9999,
-    };
-  }, [dropdownPosition]);
+  // No style useMemo needed anymore
 
-  if (!isOpen || !dropdownPosition) return null;
+  if (!isOpen) return null;
 
   return createPortal(
     <div
       ref={dropdownRef}
-      style={dropdownStyle}
+      style={{
+        position: "fixed",
+        zIndex: 9999,
+        opacity: 0, // Starts invisible, positioned in useLayoutEffect
+      }}
       className="bg-white rounded-lg shadow-xl border border-gray-200 w-36 py-1 overflow-hidden"
     >
       {actions.map((action, index) => (
@@ -131,8 +110,8 @@ const TimelineActionDropdown: React.FC<TimelineActionDropdownProps> = memo(({
               : "text-gray-700 hover:bg-gray-50"
           }`}
         >
-          <span className="shrink-0">{action.icon}</span>
-          <span>{action.label}</span>
+          <span className="shrink-0">{action?.icon}</span>
+          <span>{action?.label}</span>
         </button>
       ))}
     </div>,

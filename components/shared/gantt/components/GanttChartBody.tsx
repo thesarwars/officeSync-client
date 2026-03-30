@@ -2,9 +2,8 @@ import React, { memo, useMemo } from "react";
 
 import GanttGrid from "./GanttGrid";
 import GanttTaskRow from "./GanttTaskRow";
-import GanttLabelRow from "./GanttLabelRow";
-import { GanttVisibleRow, GanttTooltipTarget, MS_PER_DAY } from "../types";
-import { normalizeDate, COLUMN_WIDTH } from "../hooks/useGanttTimeline";
+import GanttProjectRow from "./GanttProjectRow";
+import { GanttVisibleRow, GanttTooltipTarget } from "../types";
 
 interface GanttChartBodyProps {
   visibleRows:     GanttVisibleRow[];
@@ -17,27 +16,10 @@ interface GanttChartBodyProps {
   rowHeight:       number;
   visibleRange:    { start: number; end: number };
   minHeight?:      number;
-  scrollLeft:      number;
-  viewportWidth:   number;
+  startTimestamp:  number;
 }
 
-const FALLBACK_DAYS = 10;
-
-const resolveBarGeometry = (
-  startDate: string | Date | number | null | undefined,
-  endDate:   string | Date | number | null | undefined,
-  getPosition: (d: string | Date | number) => number,
-  todayLeft:   number
-): { left: number; width: number } => {
-  const start = normalizeDate(startDate);
-  const end   = normalizeDate(endDate);
-  const left  = start ? getPosition(start) : todayLeft;
-  if (start && end) {
-    const days = Math.abs(end.getTime() - start.getTime()) / MS_PER_DAY;
-    return { left, width: (Math.round(days) + 1) * COLUMN_WIDTH };
-  }
-  return { left, width: FALLBACK_DAYS * COLUMN_WIDTH };
-};
+const COLUMN_WIDTH = 44;
 
 const GanttChartBody = ({
   visibleRows,
@@ -50,13 +32,16 @@ const GanttChartBody = ({
   rowHeight,
   visibleRange,
   minHeight,
-  scrollLeft,
-  viewportWidth,
+  startTimestamp,
 }: GanttChartBodyProps) => {
-  console.log("GanttChartBody Rendering")
+  // console.log("GanttChartBody Rendering")
   const slicedRows = useMemo(() => visibleRows.slice(visibleRange.start, visibleRange.end), [visibleRows, visibleRange]);
   const paddingTop = visibleRange.start * rowHeight;
-  const todayLeft  = useMemo(() => getPosition(new Date()), [getPosition]);
+  const todayLeft  = useMemo(() => {
+    const d = new Date();
+    const utcToday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    return getPosition(utcToday);
+  }, [getPosition]);
 
   return (
     <div
@@ -68,44 +53,27 @@ const GanttChartBody = ({
         paddingTop: `${paddingTop}px`,
       }}
     >
-      <GanttGrid 
-        timelineDates={timelineDates} 
-        scrollLeft={scrollLeft}
-        viewportWidth={viewportWidth}
-      />
+      {/* GanttGrid subscribes to scroll context internally — no scroll props */}
+      <GanttGrid timelineDates={timelineDates} />
 
       {slicedRows.map((row) => {
-
-        // ── Project Row ──────────────────────────────────────────────────────
+        // ── FIX 5c: GanttProjectRow is now a proper memoized component ─────
+        // It bails out of re-renders when its own data hasn't changed.
+        // No scrollLeft/viewportWidth — labels subscribe to context directly.
         if (row.type === "project") {
-          const color = row.statusColor || row.color || "#3b82f6";
-          const { left, width } = resolveBarGeometry(row.startDate, row.endDate, getPosition, todayLeft);
           return (
-            <div key={`project-${row.id}`} className="h-[44px] relative flex items-center">
-              <div
-                className="absolute h-[36px] rounded-lg border flex items-center px-3 gap-2 shadow-sm transition-all"
-                style={{
-                  left:            `${left}px`,
-                  width:           `${width}px`,
-                  backgroundColor: `${color}65`,
-                  borderColor:     `${color}85`,
-                  willChange:      "transform",
-                }}
-              >
-                {row.isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
-                ) : (
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                )}
-                <span className="text-sm font-semibold truncate text-gray-700">
-                  {row?.name}
-                </span>
-              </div>
-            </div>
+            <GanttProjectRow
+              key={`project-${row.id}`}
+              row={row as GanttVisibleRow & { type: "project" }}
+              startTimestamp={startTimestamp}
+              onHoverStart={onHoverStart}
+              onHoverEnd={onHoverEnd}
+              onMobileClick={onMobileClick}
+            />
           );
         }
 
-        // ── Task Row (parent) ────────────────────────────────────────────────
+        // ── Task Row ─────────────────────────────────────────────────────
         if (row.type === "task") {
           return (
             <GanttTaskRow
@@ -123,11 +91,15 @@ const GanttChartBody = ({
               onClick={onMobileClick}
               todayLeft={todayLeft}
               isLoading={row.isLoading}
+              isExpanded={row.isExpanded}
+              labels={row.labels}
+              startTimestamp={startTimestamp}
+              rootParentId={row.rootParentId}
             />
           );
         }
 
-        // ── Subtask Row ──────────────────────────────────────────────────────
+        // ── Subtask Row ──────────────────────────────────────────────────
         if (row.type === "subtask") {
           return (
             <GanttTaskRow
@@ -144,29 +116,39 @@ const GanttChartBody = ({
               onHoverEnd={onHoverEnd}
               onClick={onMobileClick}
               todayLeft={todayLeft}
+              isLoading={row.isLoading}
+              labels={row.labels}
+              startTimestamp={startTimestamp}
+              rootParentId={row.rootParentId}
             />
           );
         }
 
-
-        // ── Label Event Row ──────────────────────────────────────────────────
-        if (row.type === "labelEvent") {
+        // ── Loading Skeleton Row ────────────────────────────────────────
+        // Shown while a subtask node's API data is in-flight.
+        // Replaces the blank gap that would otherwise appear.
+        if (row.type === "loading") {
           return (
-            <GanttLabelRow
-              key={`label-${row.label.labelId}___${row.event.eventId}`}
-              labelId={row.label.labelId}
-              name={row.label.name}
-              color={row.label.color}
-              icon={row.label.icon}
-              eventId={row.event.eventId}
-              activeFrom={row.event.activeFrom}
-              activeTo={row.event.activeTo}
-              getPosition={getPosition}
-              handleMouseDown={handleMouseDown}
-              onHoverStart={onHoverStart}
-              onHoverEnd={onHoverEnd}
-              onClick={onMobileClick}
-            />
+            <div
+              key={row.id}
+              className="h-[44px] relative flex items-center"
+            >
+              <div className="absolute left-4 flex items-center gap-2 px-3 h-[28px] rounded-lg overflow-hidden"
+                style={{ width: "180px", backgroundColor: "#e5e7eb" }}
+              >
+                {/* Shimmer sweep */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%)",
+                    animation: "shimmer 1.4s infinite",
+                    backgroundSize: "200% 100%",
+                  }}
+                />
+                <div className="w-3 h-3 rounded-full border-2 border-gray-300 border-t-transparent animate-spin shrink-0" />
+                <span className="text-xs text-gray-400 font-medium">Loading...</span>
+              </div>
+            </div>
           );
         }
 

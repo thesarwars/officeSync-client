@@ -442,10 +442,15 @@ export const tasksApi = baseApi.injectEndpoints({
 
     // Gantt Chart
     getTaskGanttChartData: builder.query({
-      query: (id: string | number) => ({
-        url: `/tasks/${id}/gantt`,
-        method: "GET",
-      }),
+      query: (args: string | number | { id: string | number; isSubTask?: boolean }) => {
+        const id = typeof args === 'object' ? args.id : args;
+        const isSubTask = typeof args === 'object' ? args.isSubTask : false;
+        return {
+          url: `/tasks/${id}/gantt`,
+          method: "GET",
+          params: isSubTask ? { isSubTask: true } : undefined,
+        };
+      },
       transformResponse: (response: any) => response.data || response,
       providesTags: ["Task","Project"],
     }),

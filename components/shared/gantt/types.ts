@@ -7,7 +7,7 @@ export interface TimelineRange {
 
 export interface DraggingTask {
   taskId: string;
-  isLabel?: boolean;
+  rootParentId?: string;
   startTimeStamp: number;
   endTimeStamp: number;
   type: "move" | "resize-start" | "resize-end";
@@ -19,7 +19,6 @@ export interface GanttInteractionUpdate {
   activeId: string;
   offset: number;
   type: "move" | "resize-start" | "resize-end";
-  isLabel?: boolean;
   /** dragStart/dragEnd = toggle visual feedback via DOM; absent = position update */
   phase?: "dragStart" | "dragEnd";
 }
@@ -45,11 +44,20 @@ export interface GanttLabel {
   icon?: string;
   events: GanttLabelEvent[];
 }
+/** Individual label icon shown inline on the timeline */
+export interface GanttLabelItem {
+  id: string; // labelId
+  eventId: string; // for deletion
+  name: string;
+  color: string;
+  icon?: string;
+  activeFrom: string | Date | number;
+}
 
 /** Shared target type for tooltip/modal — used by rows and GanttModals */
 export type GanttTooltipTarget =
   | { kind: "task"; task: GanttTask }
-  | { kind: "event"; label: GanttLabel; event: GanttLabelEvent };
+  | { kind: "labelGroup"; items: GanttLabelItem[]; date: string | number; rootParentId: string };
 
 export interface GanttData {
   project: {
@@ -79,7 +87,11 @@ export interface GanttProjectRow {
   endDate?: string | Date | null;
   color?: string;
   statusColor?: string;
+  /** Always set to its own id for root projects */
+  rootParentId: string;
   isLoading?: boolean;
+  isExpanded?: boolean;
+  labels?: GanttLabelItem[];
 }
 
 /** A task bar row — either a child under a project, or a top-level "parent task" on the Tasks page */
@@ -94,7 +106,11 @@ export interface GanttTaskBarRow {
   /** 'parent' = top-level task (Tasks page); 'child' = task inside an expanded project */
   variant: 'parent' | 'child';
   parentId?: string;
+  /** Root ID (Project ID or Root Task ID) for mutation routing */
+  rootParentId: string;
   isLoading?: boolean;
+  isExpanded?: boolean;
+  labels?: GanttLabelItem[];
 }
 
 /** A subtask bar row — child under an expanded parent task */
@@ -106,15 +122,12 @@ export interface GanttSubtaskRow {
   endDate?: string | Date | null;
   color?: string;
   parentId: string;
+  /** Root ID (Project ID or Root Task ID) for mutation routing */
+  rootParentId: string;
+  isLoading?: boolean;
+  labels?: GanttLabelItem[];
 }
 
-/** A label-event bar row */
-export interface GanttLabelEventRow {
-  type: 'labelEvent';
-  label: GanttLabel;
-  event: GanttLabelEvent;
-  parentId: string;
-}
 
 /** A placeholder row shown during selection loading */
 export interface GanttLoadingRow {
@@ -123,12 +136,10 @@ export interface GanttLoadingRow {
   parentId?: string;
 }
 
-/** Union of all possible Gantt rows */
 export type GanttVisibleRow =
   | GanttProjectRow
   | GanttTaskBarRow
   | GanttSubtaskRow
-  | GanttLabelEventRow
   | GanttLoadingRow;
 
 // ─── GanttView Props ──────────────────────────────────────────────────────────
@@ -140,7 +151,6 @@ export interface GanttViewProps {
   activeProjectId?: string | null;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
   onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
-  onUpdateLabelEvent?: (params: { id: string; labelId: string; eventId: string; data: { activeFrom: string; activeTo: string } }) => Promise<unknown>;
   onDeleteLabelEvent?: (params: { id: string; labelId: string; eventId: string }) => Promise<void>;
   isLoading?: boolean;
   error?: unknown;

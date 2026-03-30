@@ -56,15 +56,12 @@ const GanttTabContent = memo(({
     setSelectedTaskId(prev => (prev === taskId ? null : taskId));
   }, []);
 
-  // Keep selectedTaskId in a ref so mutation callbacks don't need it in their deps.
-  // This prevents handleUpdateTaskDuration/LabelEvent from recreating on every select,
-  // which would cause GanttView to re-render even when visibleRows is the same.
   const selectedTaskIdRef = useRef(selectedTaskId);
   useEffect(() => { selectedTaskIdRef.current = selectedTaskId; }, [selectedTaskId]);
 
   // ── Gantt API for selected/expanded task ─────────────────────────────────────
   const {
-    data: ganttApiData,
+    currentData: ganttApiData,
     isLoading: ganttLoading,
     isFetching: ganttFetching,
     error: ganttError,
@@ -81,7 +78,7 @@ const GanttTabContent = memo(({
       if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
       return updateTaskDuration({ ...params, id: selectedTaskIdRef.current });
     },
-    [updateTaskDuration] // selectedTaskId removed — accessed via ref
+    [updateTaskDuration]
   );
 
   const handleUpdateLabelEvent = useCallback(
@@ -89,7 +86,7 @@ const GanttTabContent = memo(({
       if (!selectedTaskIdRef.current) return Promise.reject("No task selected");
       return updateLabelEvent({ ...params, id: selectedTaskIdRef.current });
     },
-    [updateLabelEvent] // selectedTaskId removed — accessed via ref
+    [updateLabelEvent]
   );
 
   const handleDeleteLabelEvent = useCallback(
@@ -100,32 +97,26 @@ const GanttTabContent = memo(({
   );
 
   // ── Build visibleRows: single source of truth for sidebar + chart ─────────────
-  // RTK Query caches results per arg: when selectedTaskId matches the last fetched ID,
-  // ganttApiData is guaranteed to be for that task. No need to match IDs manually.
-  const isExpandedDataReady = !!selectedTaskId && !!ganttApiData;
+  const isExpandedDataReady = !!selectedTaskId && !!ganttApiData && !ganttLoading;
 
   const visibleRows = useMemo((): GanttVisibleRow[] => {
     const rows: GanttVisibleRow[] = [];
 
     for (const task of tasks) {
       const color = task?.status?.color || '#6366f1';
-
-      // 1. If this task is expanded/selected, find its detailed record in ganttApiData.
-      // We check BOTH the 'tasks' array (which handles optimistic updates) AND the 'project' root.
       const isSelected = task.id === selectedTaskId;
       const detailedTask = isExpandedDataReady
         ? ganttApiData.tasks?.find((t: any) => t.taskId === task.id)
         : null;
 
       const displayStart = detailedTask?.startTime
-        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.startTime || ganttApiData?.project?.startDate) : null)
-        ?? (task.startDate ?? null);
+        ?? (task.startDate ?? null)
+        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.startTime || ganttApiData?.project?.startDate) : null);
 
       const displayEnd = detailedTask?.endTime
-        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.endTime || ganttApiData?.project?.endDate) : null)
-        ?? (task.endDate ?? null);
+        ?? (task.endDate ?? null)
+        ?? (isSelected && isExpandedDataReady ? (ganttApiData?.project?.endTime || ganttApiData?.project?.endDate) : null);
 
-      // Top-level task row (parent variant)
       rows.push({
         type: 'task',
         id: task.id,
@@ -134,10 +125,10 @@ const GanttTabContent = memo(({
         endDate: displayEnd,
         color,
         variant: 'parent',
+        isLoading: isSelected && (ganttLoading || ganttFetching || !ganttApiData),
       });
 
-      // Expanded: inject subtask rows + label events
-      if (task.id === selectedTaskId && isExpandedDataReady) {
+      if (isSelected && isExpandedDataReady) {
         const subtasks: any[] = ganttApiData?.tasks || [];
         for (const sub of subtasks) {
           rows.push({
@@ -166,7 +157,14 @@ const GanttTabContent = memo(({
     }
 
     return rows;
-  }, [tasks, selectedTaskId, isExpandedDataReady, ganttApiData]);
+  }, [
+    tasks,
+    selectedTaskId,
+    isExpandedDataReady,
+    ganttApiData,
+    ganttLoading,
+    ganttFetching,
+  ]);
 
   return (
     <div className="flex-1 overflow-hidden min-h-0">
@@ -197,6 +195,7 @@ const GanttTabContent = memo(({
               isFetchingNextPage={isFetchingNextPage}
               hasMore={hasMore}
               observerRef={observerRef}
+              ganttLoading={ganttLoading || ganttFetching}
             />
           </div>
 
@@ -217,7 +216,6 @@ const GanttTabContent = memo(({
               onUpdateTaskDuration={handleUpdateTaskDuration}
               onUpdateLabelEvent={handleUpdateLabelEvent}
               onDeleteLabelEvent={handleDeleteLabelEvent}
-              isLoading={ganttLoading || (ganttFetching && !isExpandedDataReady)}
               error={ganttError}
             />
           </div>

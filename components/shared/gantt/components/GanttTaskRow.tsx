@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useRef } from "react";
-import { GanttTask, GanttInteractionUpdate, GanttTooltipTarget } from "../types";
+import { GanttInteractionUpdate, GanttTooltipTarget, GanttTask, MS_PER_DAY } from "../types";
 import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
 import { Loader2 } from "lucide-react";
 import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
@@ -7,18 +7,27 @@ import { GANTT_INTERACTION_EVENT, GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail }
 const FALLBACK_DAYS = 10;
 
 interface GanttTaskRowProps {
-  task: GanttTask;
+  taskId: string;
+  name: string;
+  startTime: string | Date | number;
+  endTime: string | Date | number;
+  color: string;
   variant?: "parent" | "child";
-  getPosition: (date: string | Date) => number;
-  handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end") => void;
+  getPosition: (date: string | Date | number) => number;
+  handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel?: boolean) => void;
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
   onClick?: (target: GanttTooltipTarget) => void;
   todayLeft: number;
+  isLoading?: boolean;
 }
 
 const GanttTaskRow = ({
-  task,
+  taskId,
+  name,
+  startTime,
+  endTime,
+  color,
   variant = "child",
   getPosition,
   handleMouseDown,
@@ -26,6 +35,7 @@ const GanttTaskRow = ({
   onHoverEnd,
   onClick,
   todayLeft,
+  isLoading = false,
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow Rendering")
   const barRef         = useRef<HTMLDivElement>(null);
@@ -36,19 +46,18 @@ const GanttTaskRow = ({
   const isUpdatingRef  = useRef(false);
 
   // Stable base dates from task props (no optimistic override at render level)
-  const baseStart = normalizeDate(task.startTime);
-  const baseEnd   = normalizeDate(task.endTime);
+  const baseStart = normalizeDate(startTime);
+  const baseEnd   = normalizeDate(endTime);
   const hasBothDates = !!(baseStart && baseEnd);
 
   const initialLeft = useMemo(
     () => (baseStart ? getPosition(baseStart) : todayLeft),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [baseStart, todayLeft]
+    [baseStart, todayLeft, getPosition]
   );
 
   const initialWidth = useMemo(() => {
     if (baseStart && baseEnd) {
-      const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / (1000 * 60 * 60 * 24);
+      const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY;
       return (Math.round(days) + 1) * COLUMN_WIDTH;
     }
     return FALLBACK_DAYS * COLUMN_WIDTH;
@@ -58,7 +67,7 @@ const GanttTaskRow = ({
   useEffect(() => {
     const onRowStatus = (e: Event) => {
       const { detail } = e as CustomEvent<GanttRowStatusDetail>;
-      if (detail.id !== task.taskId) return;
+      if (detail.id !== taskId) return;
       if (!barRef.current) return;
 
       isUpdatingRef.current = detail.isUpdating;
@@ -66,15 +75,24 @@ const GanttTaskRow = ({
       if (detail.isUpdating) {
         // Apply optimistic position if provided
         if (detail.optimisticUpdate) {
-          const { startTime, endTime } = detail.optimisticUpdate;
-          const optStart = normalizeDate(startTime);
-          const optEnd   = normalizeDate(endTime);
-          if (optStart && optEnd) {
-            const newLeft  = getPosition(optStart);
-            const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / (1000 * 60 * 60 * 24);
-            const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
-            barRef.current.style.left  = `${newLeft}px`;
-            barRef.current.style.width = `${newWidth}px`;
+          const { left, width, optimisticUpdate } = detail;
+          const { startTime: optS, endTime: optE } = optimisticUpdate!;
+          
+          // Use absolute coordinates if provided (bypasses stale getPosition)
+          if (left !== undefined && width !== undefined) {
+            barRef.current.style.left  = `${left}px`;
+            barRef.current.style.width = `${width}px`;
+          } else {
+            // Fallback to local getPosition (less precise if timeline expanded)
+            const optStart = normalizeDate(optS);
+            const optEnd   = normalizeDate(optE);
+            if (optStart && optEnd) {
+              const newLeft  = getPosition(optStart);
+              const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / MS_PER_DAY;
+              const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
+              barRef.current.style.left  = `${newLeft}px`;
+              barRef.current.style.width = `${newWidth}px`;
+            }
           }
         }
         // Show shimmer + spinner
@@ -95,11 +113,11 @@ const GanttTaskRow = ({
 
         // Restore position from task props (server has responded; optimistic done)
         if (detail.optimisticUpdate === null) {
-          const restoreStart = normalizeDate(task.startTime);
-          const restoreEnd   = normalizeDate(task.endTime);
+          const restoreStart = normalizeDate(startTime);
+          const restoreEnd   = normalizeDate(endTime);
           if (restoreStart) barRef.current.style.left  = `${getPosition(restoreStart)}px`;
           if (restoreStart && restoreEnd) {
-            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / (1000 * 60 * 60 * 24);
+            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / MS_PER_DAY;
             barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;
           }
         }
@@ -108,13 +126,13 @@ const GanttTaskRow = ({
 
     window.addEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
     return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
-  }, [task.taskId, task.startTime, task.endTime, getPosition]);
+  }, [taskId, startTime, endTime, getPosition]);
 
   // ── Live drag/resize updates + visual drag state — all pure DOM, zero re-renders ──
   useEffect(() => {
     const onUpdate = (e: Event) => {
       const { detail } = e as CustomEvent<GanttInteractionUpdate>;
-      if (detail.activeId !== task.taskId || detail.isLabel) return;
+      if (detail.activeId !== taskId || detail.isLabel) return;
       if (!barRef.current) return;
 
       // ── dragStart: apply visual feedback via inline styles ────────────────
@@ -145,22 +163,22 @@ const GanttTaskRow = ({
         if (!barRef.current || !baseStart || !baseEnd) return;
 
         const { offset, type } = detail;
-        const newStart = new Date(baseStart);
-        const newEnd   = new Date(baseEnd);
+        const newStartTs = baseStart.getTime() + offset * MS_PER_DAY;
+        const newEndTs   = baseEnd.getTime() + offset * MS_PER_DAY;
+        
+        let finalStartTs = newStartTs;
+        let finalEndTs   = newEndTs;
 
-        if (type === "move") {
-          newStart.setDate(newStart.getDate() + offset);
-          newEnd.setDate(newEnd.getDate() + offset);
-        } else if (type === "resize-start") {
-          newStart.setDate(newStart.getDate() + offset);
-          if (newStart >= newEnd) newStart.setDate(newEnd.getDate() - 1);
+        if (type === "resize-start") {
+          finalEndTs = baseEnd.getTime();
+          if (finalStartTs >= finalEndTs) finalStartTs = finalEndTs - MS_PER_DAY;
         } else if (type === "resize-end") {
-          newEnd.setDate(newEnd.getDate() + offset);
-          if (newEnd <= newStart) newEnd.setDate(newStart.getDate() + 1);
+          finalStartTs = baseStart.getTime();
+          if (finalEndTs <= finalStartTs) finalEndTs = finalStartTs + MS_PER_DAY;
         }
 
-        const newLeft  = getPosition(newStart);
-        const days     = Math.abs(newEnd.getTime() - newStart.getTime()) / (1000 * 60 * 60 * 24);
+        const newLeft  = getPosition(finalStartTs);
+        const days     = Math.abs(finalEndTs - finalStartTs) / MS_PER_DAY;
         const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
 
         barRef.current.style.left  = `${newLeft}px`;
@@ -174,18 +192,21 @@ const GanttTaskRow = ({
       window.removeEventListener(GANTT_INTERACTION_EVENT, onUpdate);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
-  }, [hasBothDates, task.taskId, baseStart, baseEnd, getPosition]);
+  }, [taskId, baseStart, baseEnd, getPosition]);
 
-  const dotStyle = useMemo(() => ({ backgroundColor: task.color }), [task.color]);
+  const dotStyle = useMemo(() => ({ backgroundColor: color }), [color]);
 
-  const bgOpacity     = variant === "parent" ? "40" : "15";
-  const borderOpacity = variant === "parent" ? "65" : "35";
+  const bgOpacity     = variant === "parent" ? "60" : "20";
+  const borderOpacity = variant === "parent" ? "85" : "40";
   const isDraggable   = hasBothDates && variant !== "parent";
 
+  const taskForTooltip: GanttTask = useMemo(() => ({
+    taskId, name, startTime, endTime, color
+  }), [taskId, name, startTime, endTime, color]);
+
   const tooltipTarget: GanttTooltipTarget = useMemo(
-    () => ({ kind: "task", task }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [task.taskId, task.name, task.startTime, task.endTime, task.color]
+    () => ({ kind: "task", task: taskForTooltip }),
+    [taskForTooltip]
   );
 
   return (
@@ -201,11 +222,15 @@ const GanttTaskRow = ({
         style={{
           left:            `${initialLeft}px`,
           width:           `${initialWidth}px`,
-          backgroundColor: `${task.color}${bgOpacity}`,
-          borderColor:     `${task.color}${borderOpacity}`,
+          backgroundColor: `${color}${bgOpacity}`,
+          borderColor:     `${color}${borderOpacity}`,
           zIndex:          10,
+          willChange:      "transform", // optimization for animations
+          animation:       isLoading ? "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite" : "",
+          pointerEvents:   isLoading ? "none" : undefined,
+          cursor:          isLoading ? "wait" : (isDraggable ? "cursor-grab group hover:shadow-md" : (variant === "parent" ? "cursor-default" : "")),
         }}
-        onMouseDown={(e) => isDraggable && handleMouseDown(e, task.taskId, "move")}
+        onMouseDown={(e) => isDraggable && handleMouseDown(e, taskId, "move", false)}
         onMouseEnter={() => {
           if (!isUpdatingRef.current && barRef.current) {
             onHoverStart?.(tooltipTarget, barRef.current.getBoundingClientRect());
@@ -221,46 +246,46 @@ const GanttTaskRow = ({
         <div
           ref={shimmerRef}
           className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none"
-          style={{ display: "none" }}
+          style={{ display: isLoading ? "block" : "none" }}
         >
           <div className="w-full h-full bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
         </div>
 
-        {/* Loader — hidden by default, shown via DOM in onRowStatus */}
+        {/* Loader — hidden by default, shown via DOM in onRowStatus OR via prop */}
         <div
           ref={loaderRef}
           className="items-center justify-center w-4 h-4 shrink-0"
-          style={{ display: "none" }}
+          style={{ display: isLoading ? "flex" : "none" }}
         >
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: task.color }} />
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: color }} />
         </div>
 
         {/* Dot — visible by default, hidden during loading */}
         <div
           ref={dotRef}
           className="w-2 h-2 rounded-full shrink-0"
-          style={dotStyle}
+          style={{ ...dotStyle, display: isLoading ? "none" : "" }}
         />
 
         <span
           className={[
-            "text-[12px] truncate",
-            variant === "parent" ? "font-semibold" : "font-medium",
+            " truncate",
+            variant === "parent" ? "font-semibold text-[14px]" : "font-medium text-[12px]",
             "text-gray-700",
           ].join(" ")}
         >
-          {task.name}
+          {name}
         </span>
 
         {isDraggable && (
           <>
             <div
               className="absolute left-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-l-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, task.taskId, "resize-start")}
+              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-start", false)}
             />
             <div
               className="absolute right-0 top-0 w-3 h-full cursor-ew-resize hover:bg-black/5 rounded-r-lg z-20"
-              onMouseDown={(e) => handleMouseDown(e, task.taskId, "resize-end")}
+              onMouseDown={(e) => handleMouseDown(e, taskId, "resize-end", false)}
             />
           </>
         )}
@@ -274,19 +299,18 @@ const GanttTaskRow = ({
 };
 
 export default React.memo(GanttTaskRow, (prev, next) => {
-  if (prev.variant          !== next.variant)          return false;
-  if (prev.todayLeft        !== next.todayLeft)         return false;
-  if (prev.getPosition      !== next.getPosition)       return false;
-  if (prev.handleMouseDown  !== next.handleMouseDown)   return false;
-  if (prev.onHoverStart     !== next.onHoverStart)      return false;
-  if (prev.onHoverEnd       !== next.onHoverEnd)        return false;
-  if (prev.onClick          !== next.onClick)           return false;
-
   return (
-    prev.task.taskId    === next.task.taskId    &&
-    prev.task.name      === next.task.name      &&
-    prev.task.startTime === next.task.startTime &&
-    prev.task.endTime   === next.task.endTime   &&
-    prev.task.color     === next.task.color
+    prev.taskId === next.taskId &&
+    prev.name === next.name &&
+    prev.startTime === next.startTime &&
+    prev.endTime === next.endTime &&
+    prev.color === next.color &&
+    prev.variant === next.variant &&
+    prev.todayLeft === next.todayLeft &&
+    prev.getPosition === next.getPosition &&
+    prev.handleMouseDown === next.handleMouseDown &&
+    prev.onHoverStart === next.onHoverStart &&
+    prev.onHoverEnd === next.onHoverEnd &&
+    prev.onClick === next.onClick
   );
 });

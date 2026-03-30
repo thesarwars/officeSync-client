@@ -28,9 +28,10 @@ interface ProjectRowProps {
   project: Project;
   isExpanded: boolean;
   toggleProject: (id: string) => void;
+  ganttLoading?: boolean;
 }
 
-const ProjectRow = memo(({ project, isExpanded, toggleProject }: ProjectRowProps) => {
+const ProjectRow = memo(({ project, isExpanded, toggleProject, ganttLoading }: ProjectRowProps) => {
   const ProjectIcon = useGetLibraryIcon(project?.icon);
   const latestUpdate = project?.latestUpdate;
 
@@ -51,7 +52,15 @@ const ProjectRow = memo(({ project, isExpanded, toggleProject }: ProjectRowProps
     >
       <div className="flex items-center gap-2">
         <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
-          {isExpanded ? <FaCaretDown className="w-4 h-4" /> : <FaCaretRight className="w-4 h-4" />}
+          {isExpanded ? (
+            ganttLoading ? (
+              <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <FaCaretDown className="w-4 h-4" />
+            )
+          ) : (
+            <FaCaretRight className="w-4 h-4" />
+          )}
         </button>
         <div className="shrink-0 w-5 h-5 flex items-center justify-center text-gray-600">
           {ProjectIcon ? React.createElement(ProjectIcon, { className: "w-4 h-4" }) : <div className="w-4 h-4 bg-gray-200 rounded" />}
@@ -137,6 +146,8 @@ interface GanttProjectsTaskListProps {
   observerRef: React.RefObject<HTMLDivElement> | ((node: HTMLDivElement | null) => void) | null;
   ganttApiData?: any;
   ganttLoading?: boolean;
+  ganttFetching?: boolean;
+  expandedProjectId?: string | null;
   ganttError?: any;
 }
 
@@ -150,6 +161,8 @@ const GanttProjectsTaskList = memo(({
   observerRef,
   ganttApiData,
   ganttLoading,
+  ganttFetching,
+  expandedProjectId,
   ganttError,
 }: GanttProjectsTaskListProps) => {
   const [, forceUpdate] = useState(0); // kept for future internal use
@@ -177,34 +190,32 @@ const GanttProjectsTaskList = memo(({
 
         {projects.map((project) => {
           const isExpanded = expandedProjects.has(project?.id);
-          const hasGanttData = project?.id === ganttApiData?.projectId || project?.id === ganttApiData?.project?.id;
-
           return (
             <div key={project.id}>
-              <ProjectRow project={project} isExpanded={isExpanded} toggleProject={onToggleProject} />
+              <ProjectRow
+                project={project}
+                isExpanded={isExpanded}
+                toggleProject={onToggleProject}
+                ganttLoading={project.id === expandedProjectId ? (ganttLoading || ganttFetching) : false}
+              />
 
               {isExpanded && (
                 <div className="bg-gray-50/30">
-                  {ganttLoading ? (
-                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-500 italic border-b border-gray-100">
-                      <div className="w-3 h-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-                      Loading tasks...
-                    </div>
-                  ) : ganttError ? (
+                  {ganttError ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-red-500 italic border-b border-gray-100 font-medium">
                       Error loading tasks
                     </div>
-                  ) : hasGanttData && ganttApiData?.tasks?.length > 0 ? (
+                  ) : ganttApiData?.tasks?.length > 0 && project.id === expandedProjectId && ganttApiData?.project?.id === project.id ? (
                     <>
                       {ganttApiData.tasks.map((task: any) => (
                         <TaskRow key={task?.taskId} task={task} onCopy={handleCopyTaskUrl} />
                       ))}
                     </>
-                  ) : (
+                  ) : !ganttLoading && !ganttFetching ? (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-600 italic border-b border-gray-100 font-medium">
-                      No tasks available
+                      No tasks found
                     </div>
-                  )}
+                  ) : null}
                 </div>
               )}
             </div>

@@ -1,3 +1,5 @@
+export const MS_PER_DAY = 86400000;
+
 export interface TimelineRange {
   start: Date;
   end: Date;
@@ -25,15 +27,15 @@ export interface GanttInteractionUpdate {
 export interface GanttTask {
   taskId: string;
   name: string;
-  startTime: string | Date;
-  endTime: string | Date;
+  startTime: string | Date | number;
+  endTime: string | Date | number;
   color: string;
 }
 
 export interface GanttLabelEvent {
   eventId: string;
-  activeFrom: string | Date;
-  activeTo: string | Date;
+  activeFrom: string | Date | number;
+  activeTo: string | Date | number;
 }
 
 export interface GanttLabel {
@@ -77,6 +79,7 @@ export interface GanttProjectRow {
   endDate?: string | Date | null;
   color?: string;
   statusColor?: string;
+  isLoading?: boolean;
 }
 
 /** A task bar row — either a child under a project, or a top-level "parent task" on the Tasks page */
@@ -91,6 +94,7 @@ export interface GanttTaskBarRow {
   /** 'parent' = top-level task (Tasks page); 'child' = task inside an expanded project */
   variant: 'parent' | 'child';
   parentId?: string;
+  isLoading?: boolean;
 }
 
 /** A subtask bar row — child under an expanded parent task */
@@ -112,12 +116,20 @@ export interface GanttLabelEventRow {
   parentId: string;
 }
 
+/** A placeholder row shown during selection loading */
+export interface GanttLoadingRow {
+  type: 'loading';
+  id: string;
+  parentId?: string;
+}
+
 /** Union of all possible Gantt rows */
 export type GanttVisibleRow =
   | GanttProjectRow
   | GanttTaskBarRow
   | GanttSubtaskRow
-  | GanttLabelEventRow;
+  | GanttLabelEventRow
+  | GanttLoadingRow;
 
 // ─── GanttView Props ──────────────────────────────────────────────────────────
 
@@ -136,7 +148,4 @@ export interface GanttViewProps {
   error?: unknown;
 }
 
-export interface TimelineMonth {
-  label: string;
-  daysCount: number;
-}
+

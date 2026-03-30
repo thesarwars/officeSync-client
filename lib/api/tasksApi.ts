@@ -456,9 +456,9 @@ export const tasksApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      async onQueryStarted({ id, taskId, data }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id, taskId, data }, { dispatch, getState, queryFulfilled }) {
         // Optimistic: patch the Task Gantt cache via helper
-        const patch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+        const patch = updateGanttTaskInCache(dispatch, getState() as any, id.toString(), taskId.toString(), data);
         try {
           await queryFulfilled;
         } catch {

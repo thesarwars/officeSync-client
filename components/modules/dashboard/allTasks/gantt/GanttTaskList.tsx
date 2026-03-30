@@ -116,11 +116,11 @@ const GanttTaskList = ({
 
       <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
         {/* Task rows */}
-        {tasks.map((task) => (
+        {tasks?.map((task) => (
           <TaskItem
-            key={task.id}
+            key={task?.id}
             task={task}
-            isSelected={selectedTaskId === task.id}
+            isSelected={selectedTaskId === task?.id}
             onSelect={onTaskSelect}
             onCopy={handleCopyTaskUrl}
             ganttLoading={selectedTaskId === task.id ? ganttLoading : false}
@@ -131,7 +131,7 @@ const GanttTaskList = ({
         <div className="bg-white">
           {hasMore && observerRef && (
             <div
-              key={tasks.length}
+              key={tasks?.length}
               ref={observerRef as React.RefObject<HTMLDivElement>}
               className="h-1"
             />
@@ -144,20 +144,20 @@ const GanttTaskList = ({
             </div>
           )}
 
-          {!hasMore && tasks.length > 0 && (
+          {!hasMore && tasks?.length > 0 && (
             <div className="flex items-center justify-center py-4 text-gray-400 text-[10px] italic border-t border-gray-50">
               No more tasks to load
             </div>
           )}
 
-          {isLoading && tasks.length === 0 && (
+          {isLoading && tasks?.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <p className="text-sm text-gray-500 italic">Loading tasks...</p>
             </div>
           )}
 
-          {!isLoading && tasks.length === 0 && (
+          {!isLoading && tasks?.length === 0 && (
             <div className="flex items-center justify-center py-20 text-sm text-gray-400 italic">
               No tasks on this project
             </div>

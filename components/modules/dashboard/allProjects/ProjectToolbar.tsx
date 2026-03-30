@@ -17,9 +17,6 @@ interface ProjectToolbarProps {
   currentSort?: string;
   statuses?: StatusOption[];
   // Gantt-specific props
-  onTodayClick?: () => void;
-  onMonthlyClick?: () => void;
-  ganttViewMode?: "daily" | "monthly";
 }
 
 const ProjectToolbar = ({
@@ -32,9 +29,6 @@ const ProjectToolbar = ({
   onSortChange,
   currentSort = "Date Created",
   statuses = [],
-  // onTodayClick,
-  // onMonthlyClick,
-  // ganttViewMode = "daily",
 }: ProjectToolbarProps) => {
   const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
@@ -74,25 +68,6 @@ const ProjectToolbar = ({
               onSortChange={(sort) => onSortChange?.(sort)}
               options={sortOptions} 
             />
-
-            {/* Today Button */}
-            {/* <button
-              onClick={onTodayClick}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors border border-gray-200"
-            >
-              Today
-            </button> */}
-
-            {/* Monthly Button */}
-            {/* <button
-              onClick={onMonthlyClick}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${ganttViewMode === "monthly"
-                ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
-                : "text-gray-700 bg-white border-gray-200 hover:bg-gray-50"
-                }`}
-            >
-              Monthly
-            </button> */}
           </>
         )}
 

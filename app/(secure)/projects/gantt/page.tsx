@@ -16,8 +16,6 @@ const ProjectsGanttPage = () => {
     statusFilter,
     statuses,
     sortBy,
-    ganttScrollToToday,
-    ganttViewMode,
   } = useProject();
 
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
@@ -99,8 +97,6 @@ const ProjectsGanttPage = () => {
         sortBy={sortBy}
         isGanttSidebarOpen={isGanttSidebarOpen}
         setIsGanttSidebarOpen={setIsGanttSidebarOpen}
-        ganttScrollToToday={ganttScrollToToday}
-        ganttViewMode={ganttViewMode}
         onUpdateTaskDuration={handleUpdateTaskDuration}
         onUpdateLabelEvent={handleUpdateLabelEvent}
         onDeleteLabelEvent={handleDeleteLabelEvent}

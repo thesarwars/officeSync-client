@@ -138,8 +138,6 @@ export interface GanttViewProps {
   visibleRows: GanttVisibleRow[];
   /** Legacy single-project data for drag interactions (mutations still need projectId) */
   activeProjectId?: string | null;
-  viewMode?: "daily" | "monthly";
-  scrollToToday?: boolean;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
   onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
   onUpdateLabelEvent?: (params: { id: string; labelId: string; eventId: string; data: { activeFrom: string; activeTo: string } }) => Promise<unknown>;

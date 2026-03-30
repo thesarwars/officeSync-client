@@ -22,8 +22,6 @@ interface GanttTabContentProps {
   sortBy: string;
   isGanttSidebarOpen: boolean;
   setIsGanttSidebarOpen: (open: boolean) => void;
-  ganttScrollToToday: boolean;
-  ganttViewMode: "daily" | "monthly";
   expandedProjectId: string | null;
   expandedProjects: Set<string>;
   onToggleProject: (projectId: string) => void;
@@ -44,8 +42,6 @@ const GanttTabContent = memo(({
   sortBy,
   isGanttSidebarOpen,
   setIsGanttSidebarOpen,
-  ganttScrollToToday,
-  ganttViewMode,
   expandedProjectId,
   expandedProjects,
   onToggleProject,
@@ -212,8 +208,6 @@ const GanttTabContent = memo(({
             <GanttView
               visibleRows={visibleRows}
               activeProjectId={expandedProjectId}
-              scrollToToday={ganttScrollToToday}
-              viewMode={ganttViewMode}
               onUpdateTaskDuration={onUpdateTaskDuration}
               onUpdateLabelEvent={onUpdateLabelEvent}
               onDeleteLabelEvent={onDeleteLabelEvent}

@@ -20,8 +20,6 @@ interface GanttTabContentProps {
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
-  ganttScrollToToday: boolean;
-  ganttViewMode: "daily" | "monthly";
 }
 
 const GanttTabContent = memo(({
@@ -29,8 +27,6 @@ const GanttTabContent = memo(({
   sortBy,
   sortOrder,
   priorityFilter,
-  ganttScrollToToday,
-  ganttViewMode,
 }: GanttTabContentProps) => {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
@@ -211,8 +207,6 @@ const GanttTabContent = memo(({
             <GanttView
               visibleRows={visibleRows}
               activeProjectId={selectedTaskId}
-              scrollToToday={ganttScrollToToday}
-              viewMode={ganttViewMode}
               onUpdateTaskDuration={handleUpdateTaskDuration}
               onUpdateLabelEvent={handleUpdateLabelEvent}
               onDeleteLabelEvent={handleDeleteLabelEvent}

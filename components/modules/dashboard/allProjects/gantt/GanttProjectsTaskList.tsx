@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { useState, memo, useCallback } from "react";
+import {  memo, useCallback } from "react";
 import Image from "next/image";
 import { AiOutlineDash } from "react-icons/ai";
 import { FaCaretDown, FaCaretRight } from "react-icons/fa6";
@@ -165,8 +165,8 @@ const GanttProjectsTaskList = memo(({
   expandedProjectId,
   ganttError,
 }: GanttProjectsTaskListProps) => {
-  const [, forceUpdate] = useState(0); // kept for future internal use
-  void forceUpdate;
+  // const [, forceUpdate] = useState(0); 
+  // void forceUpdate;
 
   const handleCopyTaskUrl = useCallback((taskId: string) => {
     const url = `${window.location.origin}/task/${taskId}`;
@@ -181,22 +181,22 @@ const GanttProjectsTaskList = memo(({
 
       <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
         {/* Initial loading */}
-        {isLoading && projects.length === 0 && (
+        {isLoading && projects?.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center py-12">
             <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
             <span className="mt-3 text-sm text-gray-500 font-medium">Loading projects...</span>
           </div>
         )}
 
-        {projects.map((project) => {
+        {projects?.map((project) => {
           const isExpanded = expandedProjects.has(project?.id);
           return (
-            <div key={project.id}>
+            <div key={project?.id}>
               <ProjectRow
                 project={project}
                 isExpanded={isExpanded}
                 toggleProject={onToggleProject}
-                ganttLoading={project.id === expandedProjectId ? (ganttLoading || ganttFetching) : false}
+                ganttLoading={project?.id === expandedProjectId ? (ganttLoading || ganttFetching) : false}
               />
 
               {isExpanded && (
@@ -207,7 +207,7 @@ const GanttProjectsTaskList = memo(({
                     </div>
                   ) : ganttApiData?.tasks?.length > 0 && project.id === expandedProjectId && ganttApiData?.project?.id === project.id ? (
                     <>
-                      {ganttApiData.tasks.map((task: any) => (
+                      {ganttApiData?.tasks?.map((task: any) => (
                         <TaskRow key={task?.taskId} task={task} onCopy={handleCopyTaskUrl} />
                       ))}
                     </>
@@ -223,8 +223,8 @@ const GanttProjectsTaskList = memo(({
         })}
 
         {/* Infinite scroll sentinel */}
-        {hasMore && projects.length > 0 && observerRef && (
-          <div key={projects.length} ref={observerRef as React.RefObject<HTMLDivElement>} className="h-1" />
+        {hasMore && projects?.length > 0 && observerRef && (
+          <div key={projects?.length} ref={observerRef as React.RefObject<HTMLDivElement>} className="h-1" />
         )}
 
         {isFetchingNextPage && (
@@ -234,13 +234,13 @@ const GanttProjectsTaskList = memo(({
           </div>
         )}
 
-        {!hasMore && projects.length > 0 && (
+        {!hasMore && projects?.length > 0 && (
           <div className="flex items-center justify-center py-4 text-gray-400 text-xs italic border-t border-gray-50 bg-white">
             No more projects
           </div>
         )}
 
-        {!isLoading && projects.length === 0 && (
+        {!isLoading && projects?.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center py-12 text-gray-500">
             <span className="text-sm">No projects found</span>
           </div>

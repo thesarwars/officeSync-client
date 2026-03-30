@@ -1,8 +1,9 @@
+
 "use client";
 
 import React, { useMemo, useEffect, useRef, memo } from "react";
 import { GanttVisibleRow, GanttTooltipTarget, MS_PER_DAY } from "../types";
-import { COLUMN_WIDTH, normalizeDate } from "../hooks/useGanttTimeline";
+import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 import { GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
 import GanttLabelGroup from "./GanttLabelGroup";
 
@@ -42,19 +43,19 @@ const GanttProjectRow = memo(({
   const dotRef     = useRef<HTMLDivElement>(null);
 
   const { left, width, isAutoEnd } = useMemo(() => {
-    const start = normalizeDate(row.startDate);
-    const end   = normalizeDate(row.endDate);
+    const start = row.startDate;
+    const end   = row.endDate;
 
-    const l = start
-      ? Math.round((start.getTime() - startTimestamp) / 86400000) * COLUMN_WIDTH
+    const l = start !== null && start !== undefined
+      ? Math.round((start - startTimestamp) / 86400000) * COLUMN_WIDTH
       : 0;
 
     const autoEnd = !end;
-    const effectiveEnd = end || new Date((start?.getTime() ?? startTimestamp) + 5 * MS_PER_DAY);
+    const effectiveEnd = end || ((start ?? startTimestamp) + 5 * MS_PER_DAY);
     let w: number;
     if (start || end) {
-      const s = start || new Date(effectiveEnd.getTime() - 5 * MS_PER_DAY);
-      const days = (effectiveEnd.getTime() - s.getTime()) / MS_PER_DAY;
+      const s = start || (effectiveEnd - 5 * MS_PER_DAY);
+      const days = (effectiveEnd - s) / MS_PER_DAY;
       w = (Math.round(days) + 1) * COLUMN_WIDTH;
     } else {
       w = 10 * COLUMN_WIDTH;
@@ -107,8 +108,8 @@ const GanttProjectRow = memo(({
             task: {
               taskId: row.id,
               name: row.name,
-              startTime: row.startDate ?? "",
-              endTime: row.endDate ?? "",
+              startTime: row.startDate ?? 0,
+              endTime: row.endDate ?? 0,
               color,
             }
           }, rect);
@@ -120,8 +121,8 @@ const GanttProjectRow = memo(({
             task: {
               taskId: row.id,
               name: row.name,
-              startTime: row.startDate ?? "",
-              endTime: row.endDate ?? "",
+              startTime: row.startDate ?? 0,
+              endTime: row.endDate ?? 0,
               color,
             }
           });
@@ -138,15 +139,22 @@ const GanttProjectRow = memo(({
           style={{ backgroundColor: color }}
         />
         <span className="text-md font-semibold truncate text-gray-700">{row.name}</span>
+        {isAutoEnd && (
+          <span className="text-[12px] text-gray-500/80 italic shrink-0 font-medium">
+            (No End Date)
+          </span>
+        )}
       </div>
 
       {row.labels && row.labels.length > 0 && (
         <GanttLabelGroup
-          labels={row.labels}
-          startTimestamp={startTimestamp}
+          items={row.labels}
+          getPosition={(d: number) => Math.round((d - startTimestamp) / MS_PER_DAY) * COLUMN_WIDTH}
           onHoverStart={onHoverStart}
           onHoverEnd={onHoverEnd}
-          onClick={onMobileClick}
+          barStartTime={row.startDate ?? startTimestamp}
+          barEndTime={row.endDate ?? (row.startDate ?? startTimestamp) + 5 * MS_PER_DAY}
+          handleMouseDown={() => {}}
           rootParentId={row.rootParentId}
         />
       )}

@@ -4,52 +4,61 @@ import { TimelineRange, GanttVisibleRow, MS_PER_DAY } from "../types";
 export const COLUMN_WIDTH = 44;
 const MAX_SAFE_DAYS = 3650; // Safety cap to prevent UI crashes
 
-export const normalizeDate = (date: string | Date | number | null | undefined): Date | null => {
+/**
+ * Standardizes any date input (string, Date, number) into a UTC Midnight timestamp.
+ * This is the single source of truth for all date-to-integer conversions in the Gantt.
+ */
+export const normalizeToUtcTimestamp = (date: string | Date | number | null | undefined): number | null => {
   if (!date) return null;
 
   let d: Date;
   if (typeof date === 'string') {
+    // Handle standard YYYY-MM-DD and ISO strings
     const datePart = date.includes('T') ? date.split('T')[0] : date;
-    const parts = datePart.split('-').map(Number);
-    if (parts.length === 3 && !parts.some(isNaN)) {
-      d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0));
-    } else {
-      d = new Date(date);
+    const [y, m, d_part] = datePart.split('-').map(Number);
+    if (!isNaN(y) && !isNaN(m) && !isNaN(d_part)) {
+      return Date.UTC(y, m - 1, d_part, 0, 0, 0, 0);
     }
+    d = new Date(date);
+  } else if (date instanceof Date) {
+    d = date;
   } else {
     d = new Date(date);
   }
 
   if (isNaN(d.getTime())) return null;
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
+  // Force to UTC midnight to eliminate timezone-related positioning bugs
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0);
 };
 
 /** Extract valid timestamps from a flat list of GanttVisibleRows */
 const collectTimestamps = (rows: GanttVisibleRow[]): number[] => {
   const timestamps: number[] = [];
-
   const YEAR_2000_MS = 946684800000;
 
   for (const row of rows) {
     if (row.type === 'project' || row.type === 'task' || row.type === 'subtask') {
-      const start = normalizeDate(row.startDate);
-      const end   = normalizeDate(row.endDate);
+      const start = row.startDate; 
+      const end   = row.endDate; 
       
-      // Filter out Epoch 0 (1970) or very old dates
-      if (start && start.getTime() > YEAR_2000_MS) {
-        timestamps.push(start.getTime());
-        // If no end date, pad with 5 days for the range calculation
-        if (!end) timestamps.push(start.getTime() + 5 * MS_PER_DAY);
+      if (typeof start === 'number' && start > YEAR_2000_MS) {
+        timestamps.push(start);
+        if (typeof end !== 'number') {
+           // Fallback for auto-generating a width if no end date exists
+           timestamps.push(start + 5 * MS_PER_DAY);
+        }
       }
       
-      if (end && end.getTime() > YEAR_2000_MS) {
-        timestamps.push(end.getTime());
+      if (typeof end === 'number' && end > YEAR_2000_MS) {
+        timestamps.push(end);
       }
 
       if (row.labels) {
         for (const label of row.labels) {
-          const lDate = normalizeDate(label.activeFrom);
-          if (lDate && lDate.getTime() > YEAR_2000_MS) timestamps.push(lDate.getTime());
+          const lDate = label.activeFrom; 
+          if (typeof lDate === 'number' && lDate > YEAR_2000_MS) {
+            timestamps.push(lDate);
+          }
         }
       }
     }
@@ -72,67 +81,56 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
 
   const currentMinMax = useMemo(() => {
     if (validTimestamps.length === 0) return { min: 0, max: 0 };
-    let min = Infinity;
-    let max = -Infinity;
+    let minTs = Infinity;
+    let maxTs = -Infinity;
     for (const t of validTimestamps) {
-      if (t < min) min = t;
-      if (t > max) max = t;
+      if (t < minTs) minTs = t;
+      if (t > maxTs) maxTs = t;
     }
-    return { min, max };
+    return { min: minTs, max: maxTs };
   }, [validTimestamps]);
 
   // ─── STICKY ANCHOR LOGIC ──────────────────────────────────────────────────
-  // We use a large buffer and "lazy expansion" to keep the anchor (startTimestamp)
-  // as stable as possible. If the anchor never moves, existing bars never re-render.
-
+  // Keeps the startTimestamp stable to prevent unnecessary re-renders of all rows.
   const [prevMinMax, setPrevMinMax] = useState({ min: 0, max: 0 });
   const { min, max } = currentMinMax;
-  const count = validTimestamps.length;
 
   const EXPANSION_BUFFER_MS = 30 * MS_PER_DAY;
 
   if (min !== prevMinMax.min || max !== prevMinMax.max) {
     setPrevMinMax({ min, max });
 
-    const currentStart = timelineRange.start.getTime();
-    const currentEnd   = timelineRange.end.getTime();
+    const currentStartTs = timelineRange.start.getTime();
+    const currentEndTs   = timelineRange.end.getTime();
 
-    let newStart = currentStart;
-    let newEnd   = currentEnd;
-    let changed  = false;
+    let newStartTs = currentStartTs;
+    let newEndTs   = currentEndTs;
+    let changed    = false;
 
-    if (count === 0) {
-      const today = new Date();
-      today.setUTCHours(0, 0, 0, 0);
-      const todayTs = today.getTime();
-      
-      newStart = todayTs;
-      newEnd   = todayTs + 30 * MS_PER_DAY;
-      changed  = true;
+    if (validTimestamps.length === 0) {
+      const now = new Date();
+      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      newStartTs = todayTs - 5 * MS_PER_DAY;
+      newEndTs   = todayTs + 30 * MS_PER_DAY;
+      changed    = true;
     } else {
-      // 1. Expand LEFT (Backward) only if data falls outside current view
-      // We NEVER move the start to the right during a session, as that 
-      // shifts ALL existing bars.
-      if (min < currentStart + 5 * MS_PER_DAY) {
-        newStart = min - EXPANSION_BUFFER_MS;
-        changed  = true;
+      // Expand LEFT (Backward) only if data falls outside current view
+      if (min < currentStartTs + 5 * MS_PER_DAY) {
+        newStartTs = min - EXPANSION_BUFFER_MS;
+        changed    = true;
       }
-
-      // 2. Expand RIGHT (Forward) to accommodate new data
-      if (max > currentEnd - 5 * MS_PER_DAY) {
-        newEnd = max + EXPANSION_BUFFER_MS;
+      // Expand RIGHT (Forward) to accommodate new data
+      if (max > currentEndTs - 5 * MS_PER_DAY) {
+        newEndTs = max + EXPANSION_BUFFER_MS;
         changed = true;
       }
     }
 
     if (changed) {
-      // Round to start of day for consistency
-      const finalStart = new Date(newStart);
-      finalStart.setUTCHours(0, 0, 0, 0);
-      const finalEnd = new Date(newEnd);
-      finalEnd.setUTCHours(0, 0, 0, 0);
-      
-      setTimelineRange({ start: finalStart, end: finalEnd });
+      setTimelineRange({ 
+        start: new Date(newStartTs), 
+        end: new Date(newEndTs) 
+      });
     }
   }
 
@@ -142,46 +140,40 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
     if (isNaN(startTs) || isNaN(endTs)) return [];
 
     const diffDays = Math.round((endTs - startTs) / MS_PER_DAY);
-    const count    = Math.min(diffDays + 1, MAX_SAFE_DAYS);
+    const dateCount = Math.min(diffDays + 1, MAX_SAFE_DAYS);
 
-    return Array.from({ length: count }, (_, i) => new Date(startTs + i * MS_PER_DAY));
+    return Array.from({ length: dateCount }, (_, i) => new Date(startTs + i * MS_PER_DAY));
   }, [timelineRange.start, timelineRange.end]);
 
-  const startTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
+  const anchorTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
 
   const getPosition = useCallback((date: string | Date | number) => {
-    const d = normalizeDate(date);
-    if (!d) return 0;
-    // Calculate fractional position to avoid rounding drift
-    const diffMs = d.getTime() - startTimestamp;
-    return (diffMs / MS_PER_DAY) * COLUMN_WIDTH;
-  }, [startTimestamp]);
+    const ts = normalizeToUtcTimestamp(date);
+    if (ts === null) return 0;
+    return ((ts - anchorTimestamp) / MS_PER_DAY) * COLUMN_WIDTH;
+  }, [anchorTimestamp]);
 
-  const expandTimelineIfNeeded = useCallback((dates: (Date | number | string)[]) => {
+  const expandTimelineIfNeeded = useCallback((datesIn: (number)[]) => {
     setTimelineRange(prev => {
-      let newStart = prev.start.getTime();
-      let newEnd   = prev.end.getTime();
-      let changed  = false;
+      let newStartTs = prev.start.getTime();
+      let newEndTs   = prev.end.getTime();
+      let changed    = false;
 
       const EXPANSION_MS = 60 * MS_PER_DAY;
       const THRESHOLD_MS = 2  * MS_PER_DAY;
 
-      for (const d of dates) {
-        const normalized = normalizeDate(d);
-        if (!normalized) continue;
-        const time = normalized.getTime();
-
-        if (time < prev.start.getTime() + THRESHOLD_MS) {
-          newStart = Math.min(newStart, time - EXPANSION_MS);
+      for (const time of datesIn) {
+        if (time < newStartTs + THRESHOLD_MS) {
+          newStartTs = Math.min(newStartTs, time - EXPANSION_MS);
           changed  = true;
         }
-        if (time > prev.end.getTime() - THRESHOLD_MS) {
-          newEnd  = Math.max(newEnd, time + EXPANSION_MS);
+        if (time > newEndTs - THRESHOLD_MS) {
+          newEndTs  = Math.max(newEndTs, time + EXPANSION_MS);
           changed = true;
         }
       }
 
-      return changed ? { start: new Date(newStart), end: new Date(newEnd) } : prev;
+      return changed ? { start: new Date(newStartTs), end: new Date(newEndTs) } : prev;
     });
   }, []);
 

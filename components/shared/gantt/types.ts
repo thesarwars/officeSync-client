@@ -8,6 +8,8 @@ export interface TimelineRange {
 export interface DraggingTask {
   taskId: string;
   rootParentId?: string;
+  /** Direct parent ID used as the API route param — avoids "task does not belong" errors */
+  parentId?: string;
   startTimeStamp: number;
   endTimeStamp: number;
   type: "move" | "resize-start" | "resize-end";
@@ -51,7 +53,7 @@ export interface GanttLabelItem {
   name: string;
   color: string;
   icon?: string;
-  activeFrom: string | Date | number;
+  activeFrom: number;
 }
 
 /** Shared target type for tooltip/modal — used by rows and GanttModals */
@@ -83,8 +85,8 @@ export interface GanttProjectRow {
   type: 'project';
   id: string;
   name: string;
-  startDate?: string | Date | null;
-  endDate?: string | Date | null;
+  startDate?: number | null;
+  endDate?: number | null;
   color?: string;
   statusColor?: string;
   /** Always set to its own id for root projects */
@@ -99,8 +101,8 @@ export interface GanttTaskBarRow {
   type: 'task';
   id: string;
   name: string;
-  startDate?: string | Date | null;
-  endDate?: string | Date | null;
+  startDate?: number | null;
+  endDate?: number | null;
   color?: string;
   statusColor?: string;
   /** 'parent' = top-level task (Tasks page); 'child' = task inside an expanded project */
@@ -118,13 +120,15 @@ export interface GanttSubtaskRow {
   type: 'subtask';
   id: string;
   name: string;
-  startDate?: string | Date | null;
-  endDate?: string | Date | null;
+  startDate?: number | null;
+  endDate?: number | null;
   color?: string;
   parentId: string;
   /** Root ID (Project ID or Root Task ID) for mutation routing */
   rootParentId: string;
   isLoading?: boolean;
+  /** True when this subtask is itself expanded (showing its own children) */
+  isExpanded?: boolean;
   labels?: GanttLabelItem[];
 }
 
@@ -155,5 +159,3 @@ export interface GanttViewProps {
   isLoading?: boolean;
   error?: unknown;
 }
-
-

@@ -10,9 +10,9 @@ interface OptimisticUpdate {
 }
 
 const formatToApiDate = (date: Date, isEnd = false) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}T${isEnd ? "23:59:59.000Z" : "00:00:00.000Z"}`;
 };
 
@@ -360,8 +360,10 @@ export const useGanttInteractions = (
     };
 
     initialTimelineStartRef.current    = new Date(currentTimelineStartRef.current);
-    lastTimelineStartRef.current       = timelineRange.start;
-    currentTimelineStartRef.current    = timelineRange.start;
+    // FIX 2: Read from ref (always up-to-date via useEffect) instead of
+    // timelineRange.start closure — keeps handleMouseDown reference stable.
+    lastTimelineStartRef.current       = currentTimelineStartRef.current;
+    // currentTimelineStartRef is already correct (synced by the useEffect below)
 
     draggingTaskRef.current            = initialDraggingState;
     daysOffsetRef.current              = 0;
@@ -375,7 +377,7 @@ export const useGanttInteractions = (
     window.addEventListener("mouseup",   handleMouseUp);
 
     startAutoScrollLoop();
-  }, [scrollContainerRef, startAutoScrollLoop, handleMouseMove, handleMouseUp, timelineRange.start]);
+  }, [scrollContainerRef, startAutoScrollLoop, handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
     return () => {

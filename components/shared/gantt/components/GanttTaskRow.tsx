@@ -24,8 +24,6 @@ interface GanttTaskRowProps {
   isLoading?: boolean;
   isExpanded?: boolean;
   labels?: GanttLabelItem[];
-  scrollLeft?: number;
-  viewportWidth?: number;
   startTimestamp: number;
 }
 
@@ -44,8 +42,6 @@ const GanttTaskRow = ({
   isLoading = false,
   isExpanded = false,
   labels = [],
-  scrollLeft = 0,
-  viewportWidth = 0,
   startTimestamp,
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow Rendering")
@@ -64,10 +60,9 @@ const GanttTaskRow = ({
   const isAutoEnd = !normalizeDate(endTime);
   const initialWidth = useMemo(() => {
     if (!normalizeDate(endTime)) {
-      // If no end date, default to 5 days width for visual visibility
       return 5 * COLUMN_WIDTH;
     }
-    const days = Math.abs(baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY;
+    const days = (baseEnd.getTime() - baseStart.getTime()) / MS_PER_DAY;
     return (Math.round(days) + 1) * COLUMN_WIDTH;
   }, [baseStart, baseEnd, endTime]);
 
@@ -96,7 +91,7 @@ const GanttTaskRow = ({
             const optEnd   = normalizeDate(optE);
             if (optStart && optEnd) {
               const newLeft  = getPosition(optStart);
-              const days     = Math.abs(optEnd.getTime() - optStart.getTime()) / MS_PER_DAY;
+              const days     = (optEnd.getTime() - optStart.getTime()) / MS_PER_DAY;
               const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
               barRef.current.style.left  = `${newLeft}px`;
               barRef.current.style.width = `${newWidth}px`;
@@ -125,7 +120,7 @@ const GanttTaskRow = ({
           const restoreEnd   = normalizeDate(endTime);
           if (restoreStart) barRef.current.style.left  = `${getPosition(restoreStart)}px`;
           if (restoreStart && restoreEnd) {
-            const days = Math.abs(restoreEnd.getTime() - restoreStart.getTime()) / MS_PER_DAY;
+            const days = (restoreEnd.getTime() - restoreStart.getTime()) / MS_PER_DAY;
             barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;
           }
         }
@@ -186,7 +181,7 @@ const GanttTaskRow = ({
         }
 
         const newLeft  = getPosition(finalStartTs);
-        const days     = Math.abs(finalEndTs - finalStartTs) / MS_PER_DAY;
+        const days     = (finalEndTs - finalStartTs) / MS_PER_DAY;
         const newWidth = (Math.round(days) + 1) * COLUMN_WIDTH;
 
         barRef.current.style.left  = `${newLeft}px`;
@@ -239,10 +234,14 @@ const GanttTaskRow = ({
           top:             "4px",
           left:            `${initialLeft}px`,
           width:           `${initialWidth}px`,
+          transition:      "none",
+          backgroundImage: isAutoEnd ? `linear-gradient(90deg, ${color}${bgOpacity} 0%, ${color}${bgOpacity} 60%, rgba(255,255,255,0) 100%)` : "none",
+          borderTopWidth:  isExpanded && variant === "parent" ? "2px" : "1px",
+          borderBottomWidth: isExpanded && variant === "parent" ? "2px" : "1px",
+          borderLeftWidth: isExpanded && variant === "parent" ? "2px" : "1px",
+          borderRightWidth: isAutoEnd ? "0px" : (isExpanded && variant === "parent" ? "2px" : "1px"),
           backgroundColor: isAutoEnd ? "" : `${color}${bgOpacity}`,
-          backgroundImage: isAutoEnd ? `linear-gradient(to right, ${color}${bgOpacity} 60%, transparent 100%)` : "",
           borderColor:     `${color}${borderOpacity}`,
-          borderWidth:     isExpanded && variant === "parent" ? "2px" : "1px",
           willChange:      "transform, background-color, border-color",
           animation:       isLoading ? "pulse 2s cubic-bezier(0.4,0,0.6,1) infinite" : "",
           pointerEvents:   isLoading ? "none" : undefined,
@@ -312,15 +311,16 @@ const GanttTaskRow = ({
         )}
       </div>
 
-      <GanttLabelGroup
-        labels={labels}
-        startTimestamp={startTimestamp}
-        scrollLeft={scrollLeft}
-        viewportWidth={viewportWidth}
-        onHoverStart={onHoverStart}
-        onHoverEnd={onHoverEnd}
-        onClick={onClick}
-      />
+      {/* Only mount when labels exist — prevents unnecessary renders when task has no labels */}
+      {labels.length > 0 && (
+        <GanttLabelGroup
+          labels={labels}
+          startTimestamp={startTimestamp}
+          onHoverStart={onHoverStart}
+          onHoverEnd={onHoverEnd}
+          onClick={onClick}
+        />
+      )}
 
       <style jsx>{`
         @keyframes shimmer { 100% { transform: translateX(100%); } }
@@ -329,7 +329,7 @@ const GanttTaskRow = ({
   );
 };
 
-export default React.memo(GanttTaskRow, (prev, next) => {
+const arePropsEqual = (prev: GanttTaskRowProps, next: GanttTaskRowProps) => {
   return (
     prev.taskId === next.taskId &&
     prev.name === next.name &&
@@ -338,13 +338,16 @@ export default React.memo(GanttTaskRow, (prev, next) => {
     prev.color === next.color &&
     prev.variant === next.variant &&
     prev.todayLeft === next.todayLeft &&
+    prev.isLoading === next.isLoading &&
+    prev.isExpanded === next.isExpanded &&
+    prev.startTimestamp === next.startTimestamp &&
     prev.getPosition === next.getPosition &&
     prev.handleMouseDown === next.handleMouseDown &&
     prev.onHoverStart === next.onHoverStart &&
     prev.onHoverEnd === next.onHoverEnd &&
     prev.onClick === next.onClick &&
-    prev.labels === next.labels &&
-    prev.scrollLeft === next.scrollLeft &&
-    prev.viewportWidth === next.viewportWidth
+    prev.labels === next.labels
   );
-});
+};
+
+export default React.memo(GanttTaskRow, arePropsEqual);

@@ -32,6 +32,7 @@ const SubtaskTree = memo(({
   parentId, 
   dataMap, 
   expandedNodes, 
+  loadingNodes,
   onToggle, 
   onCopy, 
   depth 
@@ -39,13 +40,14 @@ const SubtaskTree = memo(({
   parentId: string; 
   dataMap: Record<string, any>; 
   expandedNodes: Set<string>; 
+  loadingNodes: Set<string>;
   onToggle: (id: string) => void; 
   onCopy: (id: string) => void; 
   depth: number; 
 }) => {
   const nodeInfo = dataMap[parentId];
   const children = nodeInfo?.tasks || [];
-  const isLoading = nodeInfo?.isLoading;
+  const isLoading = loadingNodes.has(parentId);
   const error = nodeInfo?.error;
 
   // Base padding matches project row (pl-11) + nesting depth
@@ -122,6 +124,7 @@ const SubtaskTree = memo(({
                 parentId={childId}
                 dataMap={dataMap}
                 expandedNodes={expandedNodes}
+                loadingNodes={loadingNodes}
                 onToggle={onToggle}
                 onCopy={onCopy}
                 depth={depth + 1}
@@ -216,6 +219,68 @@ const ProjectRow = memo(({ project, isExpanded, toggleProject, ganttLoading }: a
 
 ProjectRow.displayName = "ProjectRow";
 
+// ── Sidebar Project Task Item Component ───────────────────────────────────────
+
+const GanttProjectTaskItem = memo(({ 
+  task, 
+  isExpanded, 
+  isLoading, 
+  onToggle, 
+  onCopy, 
+  loadingNodes, 
+  expandedNodes,
+  ganttDataMap 
+}: any) => {
+  const taskId = task.taskId || task.id;
+
+  return (
+    <React.Fragment>
+      <div
+        className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100"
+        onClick={() => onToggle(taskId)}
+      >
+        <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
+          {isLoading ? (
+            <div className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+          ) : isExpanded ? (
+            <FaCaretDown className="w-4 h-4" />
+          ) : (
+            <FaCaretRight className="w-4 h-4" />
+          )}
+        </button>
+        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: task?.color || "#6366f1" }} />
+        <span className="text-sm text-gray-700 truncate flex-1">{task?.name}</span>
+        <div className="shrink-0 relative group">
+          <button
+            className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
+            onClick={(e) => { e.stopPropagation(); onCopy(taskId); }}
+          >
+            <BsCopy className="w-4 h-4" />
+          </button>
+          <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            Copy link
+          </div>
+        </div>
+      </div>
+
+      {/* Deep Nested Subtasks */}
+      {isExpanded && (
+        <SubtaskTree
+          parentId={taskId}
+          dataMap={ganttDataMap}
+          expandedNodes={expandedNodes}
+          loadingNodes={loadingNodes}
+          onToggle={onToggle}
+          onCopy={onCopy}
+          depth={1}
+        />
+      )}
+    </React.Fragment>
+  );
+});
+
+GanttProjectTaskItem.displayName = "GanttProjectTaskItem";
+
 // ── Main Component ───────────────────────────────────────────────────────────
 
 const GanttProjectsTaskList = memo(({
@@ -235,6 +300,7 @@ const GanttProjectsTaskList = memo(({
   expandedNodes,
   onToggleNode,
   ganttDataMap,
+  loadingNodes,
 }: any) => {
 
   const handleCopyTaskUrl = useCallback((taskId: string) => {
@@ -279,51 +345,18 @@ const GanttProjectsTaskList = memo(({
                       {ganttApiData?.tasks?.length > 0 || ganttApiData?.labels?.length > 0 ? (
                         ganttApiData?.tasks?.map((task: any) => {
                           const taskId = task.taskId || task.id;
-                          const isSubExpanded = expandedNodes.has(taskId);
-                          const subData = ganttDataMap[taskId];
-
                           return (
-                            <React.Fragment key={taskId}>
-                              <div
-                                className="h-[44px] flex items-center gap-2 px-3 pl-11 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100"
-                                onClick={() => onToggleNode(taskId)}
-                              >
-                                <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
-                                  {subData?.isLoading ? (
-                                    <div className="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
-                                  ) : isSubExpanded ? (
-                                    <FaCaretDown className="w-4 h-4" />
-                                  ) : (
-                                    <FaCaretRight className="w-4 h-4" />
-                                  )}
-                                </button>
-                                <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: task?.color || "#6366f1" }} />
-                                <span className="text-sm text-gray-700 truncate flex-1">{task?.name}</span>
-                                <div className="shrink-0 relative group">
-                                  <button
-                                    className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
-                                    onClick={(e) => { e.stopPropagation(); handleCopyTaskUrl(taskId); }}
-                                  >
-                                    <BsCopy className="w-4 h-4" />
-                                  </button>
-                                  <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                                    Copy link
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Deep Nested Subtasks */}
-                              {isSubExpanded && (
-                                <SubtaskTree
-                                  parentId={taskId}
-                                  dataMap={ganttDataMap}
-                                  expandedNodes={expandedNodes}
-                                  onToggle={onToggleNode}
-                                  onCopy={handleCopyTaskUrl}
-                                  depth={1}
-                                />
-                              )}
-                            </React.Fragment>
+                            <GanttProjectTaskItem
+                              key={taskId}
+                              task={task}
+                              isExpanded={expandedNodes.has(taskId)}
+                              isLoading={loadingNodes.has(taskId)}
+                              onToggle={onToggleNode}
+                              onCopy={handleCopyTaskUrl}
+                              ganttDataMap={ganttDataMap}
+                              expandedNodes={expandedNodes}
+                              loadingNodes={loadingNodes}
+                            />
                           );
                         })
                       ) : (

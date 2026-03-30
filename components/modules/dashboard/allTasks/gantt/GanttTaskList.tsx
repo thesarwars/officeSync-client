@@ -13,6 +13,7 @@ interface GanttTaskListProps {
   onToggleNode: (taskId: string) => void;
   expandedNodes: Set<string>;
   ganttDataMap: Record<string, any>;
+  loadingNodes: Set<string>;
   isLoading: boolean;
   isFetchingNextPage: boolean;
   hasMore: boolean;
@@ -28,6 +29,7 @@ const SubtaskTree = memo(({
   parentId, 
   dataMap, 
   expandedNodes, 
+  loadingNodes,
   onToggle, 
   onCopy, 
   depth 
@@ -35,13 +37,14 @@ const SubtaskTree = memo(({
   parentId: string; 
   dataMap: Record<string, any>; 
   expandedNodes: Set<string>; 
+  loadingNodes: Set<string>;
   onToggle: (id: string) => void; 
   onCopy: (id: string) => void; 
   depth: number; 
 }) => {
   const nodeInfo = dataMap[parentId];
   const children = nodeInfo?.tasks || [];
-  const isLoading = nodeInfo?.isLoading;
+  const isLoading = loadingNodes.has(parentId);
   const error = nodeInfo?.error;
 
   // Indentation: 44px base + 20px per level
@@ -118,6 +121,7 @@ const SubtaskTree = memo(({
                 parentId={childId}
                 dataMap={dataMap}
                 expandedNodes={expandedNodes}
+                loadingNodes={loadingNodes}
                 onToggle={onToggle}
                 onCopy={onCopy}
                 depth={depth + 1}
@@ -134,11 +138,76 @@ SubtaskTree.displayName = "SubtaskTree";
 
 // ── Main Sidebar List Component ───────────────────────────────────────────────
 
+// ── Sidebar Task Item Component ──────────────────────────────────────────────
+
+const GanttTaskSidebarItem = memo(({ 
+  task, 
+  onToggle, 
+  onCopy, 
+  isExpanded, 
+  isLoading 
+}: { 
+  task: Task; 
+  onToggle: (id: string) => void; 
+  onCopy: (id: string) => void; 
+  isExpanded: boolean; 
+  isLoading: boolean;
+}) => {
+  return (
+    <div
+      className="h-[44px] flex items-center justify-between gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors border-b border-gray-100"
+      style={{ backgroundColor: `${task?.status?.color}20` }}
+      onClick={() => onToggle(task.id)}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
+          {isLoading ? (
+            <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          ) : isExpanded ? (
+            <FaCaretDown className="w-4 h-4" />
+          ) : (
+            <FaCaretRight className="w-4 h-4" />
+          )}
+        </button>
+        <span className="text-sm font-medium text-gray-900 truncate">
+          {truncateText(task.name)}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="shrink-0 relative group">
+          <AiOutlineDash className="w-5 h-5 text-gray-600" />
+          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            {task?.priority || "Normal"}
+          </div>
+        </div>
+        <div className="shrink-0 relative group">
+          <button
+            className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
+            onClick={(e) => { e.stopPropagation(); onCopy(task.id); }}
+          >
+            <BsCopy className="w-4 h-4" />
+          </button>
+          <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            Copy link
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+GanttTaskSidebarItem.displayName = "GanttTaskSidebarItem";
+
+
+// ── Main Sidebar List Component ───────────────────────────────────────────────
+
 const GanttTaskList = ({
   tasks,
   onToggleNode,
   expandedNodes,
   ganttDataMap,
+  loadingNodes,
   isLoading,
   isFetchingNextPage,
   hasMore,
@@ -162,51 +231,18 @@ const GanttTaskList = ({
         {tasks?.map((task) => {
           const isExpanded = expandedNodes.has(task.id);
           const rootData = ganttDataMap[task.id];
-          const isRootLoading = rootData?.isLoading;
+          const isRootLoading = loadingNodes.has(task.id);
 
           return (
             <React.Fragment key={task.id}>
               {/* Top-level Root Task Row */}
-              <div
-                className="h-[44px] flex items-center justify-between gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors border-b border-gray-100"
-                style={{ backgroundColor: `${task?.status?.color}20` }}
-                onClick={() => onToggleNode(task.id)}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
-                    {isRootLoading ? (
-                      <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                    ) : isExpanded ? (
-                      <FaCaretDown className="w-4 h-4" />
-                    ) : (
-                      <FaCaretRight className="w-4 h-4" />
-                    )}
-                  </button>
-                  <span className="text-sm font-medium text-gray-900 truncate">
-                    {truncateText(task.name)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="shrink-0 relative group">
-                    <AiOutlineDash className="w-5 h-5 text-gray-600" />
-                    <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      {task?.priority || "Normal"}
-                    </div>
-                  </div>
-                  <div className="shrink-0 relative group">
-                    <button
-                      className="w-4 h-4 text-gray-500 hover:text-gray-700 transition-colors"
-                      onClick={(e) => { e.stopPropagation(); handleCopyTaskUrl(task.id); }}
-                    >
-                      <BsCopy className="w-4 h-4" />
-                    </button>
-                    <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      Copy link
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <GanttTaskSidebarItem
+                task={task}
+                onToggle={onToggleNode}
+                onCopy={handleCopyTaskUrl}
+                isExpanded={isExpanded}
+                isLoading={isRootLoading}
+              />
 
               {/* Recursive Children Panel */}
               {isExpanded && (
@@ -216,11 +252,12 @@ const GanttTaskList = ({
                       parentId={task.id}
                       dataMap={ganttDataMap}
                       expandedNodes={expandedNodes}
+                      loadingNodes={loadingNodes}
                       onToggle={onToggleNode}
                       onCopy={handleCopyTaskUrl}
                       depth={0}
                     />
-                  ) : !rootData?.isLoading && (
+                  ) : !loadingNodes.has(task.id) && (
                     <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-400 italic border-b border-gray-100 font-medium">
                       No subtasks
                     </div>
@@ -253,7 +290,7 @@ const GanttTaskList = ({
           {isLoading && tasks?.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-gray-500 italic">Initial load...</p>
+              <span className="text-sm text-gray-500 italic">Task loading...</span>
             </div>
           )}
         </div>
@@ -262,4 +299,16 @@ const GanttTaskList = ({
   );
 };
 
-export default memo(GanttTaskList);
+const arePropsEqual = (prev: GanttTaskListProps, next: GanttTaskListProps) => {
+  return (
+    prev.isLoading === next.isLoading &&
+    prev.isFetchingNextPage === next.isFetchingNextPage &&
+    prev.hasMore === next.hasMore &&
+    prev.tasks === next.tasks &&
+    prev.expandedNodes === next.expandedNodes &&
+    prev.loadingNodes === next.loadingNodes &&
+    prev.ganttDataMap === next.ganttDataMap
+  );
+};
+
+export default memo(GanttTaskList, arePropsEqual);

@@ -359,6 +359,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
   { onDeleteLabelEvent, ganttData, formatFullDate },
   ref,
 ) => {
+  // console.log("GanttModals Rendering")
   const [tooltipState, setTooltipState] = useState<{
     target: TooltipTarget;
     pos: TooltipPos;

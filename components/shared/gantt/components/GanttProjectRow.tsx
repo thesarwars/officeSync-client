@@ -138,9 +138,17 @@ const GanttProjectRow = memo(({
           className="w-2 h-2 rounded-full shrink-0 border border-gray-200"
           style={{ backgroundColor: color }}
         />
-        <span className="text-md font-semibold truncate text-gray-700">{row.name}</span>
+        <span className={[
+          "text-md font-semibold truncate transition-colors duration-300",
+          isExpanded ? "text-white" : "text-gray-700",
+        ].join(" ")}>
+          {row.name}
+        </span>
         {isAutoEnd && (
-          <span className="text-[12px] text-gray-500/80 italic shrink-0 font-medium">
+          <span className={[
+            "text-[12px] italic shrink-0 font-medium transition-colors duration-300",
+            isExpanded ? "text-white/80" : "text-gray-500/80",
+          ].join(" ")}>
             (No End Date)
           </span>
         )}

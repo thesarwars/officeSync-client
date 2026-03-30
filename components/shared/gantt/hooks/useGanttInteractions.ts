@@ -2,14 +2,15 @@
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { DraggingTask, GanttData, TimelineRange } from "../types";
-import { COLUMN_WIDTH, normalizeDate } from "./useGanttTimeline";
+import { COLUMN_WIDTH, normalizeToUtcTimestamp } from "./useGanttTimeline";
 
 interface OptimisticUpdate {
-  startTime: Date;
-  endTime: Date;
+  startTime: number;
+  endTime: number;
 }
 
-const formatToApiDate = (date: Date, isEnd = false) => {
+const formatToApiDate = (ts: number, isEnd = false) => {
+  const date = new Date(ts);
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, '0');
   const d = String(date.getUTCDate()).padStart(2, '0');
@@ -29,10 +30,11 @@ export interface GanttRowStatusDetail {
   id: string;
   isUpdating: boolean;
   /** Present when a new optimistic position should be applied to the bar */
-  optimisticUpdate?: OptimisticUpdate | null;
-  /** Absolute coordinates to bypass stale getPosition in rows during loading */
-  left?: number;
-  width?: number;
+  optimisticUpdate?: { startTime: number; endTime: number } | null;
+  /** The interaction type that triggered this update — used to determine visual state transitions */
+  interactionType?: "move" | "resize-start" | "resize-end";
+  /** True if the API call succeeded — row should NOT revert visual state */
+  didSucceed?: boolean;
 }
 
 const dispatchRowStatus = (detail: GanttRowStatusDetail) => {
@@ -42,7 +44,7 @@ const dispatchRowStatus = (detail: GanttRowStatusDetail) => {
 export const useGanttInteractions = (
   ganttData: GanttData | null,
   updateTaskDuration: (args: { id: string | number; taskId: string | number; data: { startTime?: string; endTime?: string } }) => Promise<any>,
-  expandTimelineIfNeeded: (dates: (Date | number | string)[]) => void,
+  expandTimelineIfNeeded: (dates: (number)[]) => void,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>,
   timelineRange: TimelineRange,
   taskMap: Map<string, any>,
@@ -53,16 +55,13 @@ export const useGanttInteractions = (
 
   // ── Refs ─────────────────────────────────────────────────────────────────────
   const ganttDataRef              = useRef(ganttData);
-  const lastTimelineStartRef      = useRef<Date>(timelineRange.start);
-  const currentTimelineStartRef   = useRef<Date>(timelineRange.start);
+  const anchorTimestampRef        = useRef<number>(timelineRange.start.getTime());
   const isMounted                 = useRef(true);
   const draggingTaskRef           = useRef<DraggingTask | null>(null);
   const taskMapRef                = useRef(taskMap);
   const daysOffsetRef             = useRef(0);
   const accumulatedShiftPixelsRef = useRef(0);
-  const initialTimelineStartRef   = useRef<Date | null>(null);
   const expandTimelineRef         = useRef(expandTimelineIfNeeded);
-  const timelineRangeRef          = useRef(timelineRange);
 
   // Animation Frame Refs
   const autoScrollRafRef   = useRef<number | null>(null);
@@ -71,7 +70,6 @@ export const useGanttInteractions = (
   // Keep latest values in refs to avoid stale closures in event listeners
   useEffect(() => { ganttDataRef.current = ganttData; }, [ganttData]);
   useEffect(() => { expandTimelineRef.current = expandTimelineIfNeeded; }, [expandTimelineIfNeeded]);
-  useEffect(() => { timelineRangeRef.current = timelineRange; }, [timelineRange]);
   useEffect(() => { taskMapRef.current = taskMap; }, [taskMap]);
 
   useEffect(() => {
@@ -84,8 +82,7 @@ export const useGanttInteractions = (
   }, []);
 
   useEffect(() => {
-    lastTimelineStartRef.current    = currentTimelineStartRef.current;
-    currentTimelineStartRef.current = timelineRange.start;
+    anchorTimestampRef.current = timelineRange.start.getTime();
   }, [timelineRange.start]);
 
   // ── handleMouseMove ───────────────────────────────────────────────────────────
@@ -150,13 +147,13 @@ export const useGanttInteractions = (
           if (newEndMs <= newStartMs) newEndMs = newStartMs + msPerDay;
         }
 
-        const THRESHOLD_MS = 2 * 86400000;
-        const isNearStart = newStartMs < timelineRangeRef.current.start.getTime() + THRESHOLD_MS;
-        const isNearEnd   = newEndMs   > timelineRangeRef.current.end.getTime()   - THRESHOLD_MS;
-
-        if (isNearStart || isNearEnd) {
-          expandTimelineRef.current([new Date(newStartMs), new Date(newEndMs)]);
-        }
+        // ── Real-time Optimistic Update (Bypass React) ────────────────────────
+        dispatchRowStatus({
+          id:               draggingTaskInfo.taskId,
+          isUpdating:       true,
+          interactionType:  draggingTaskInfo.type,
+          optimisticUpdate: { startTime: newStartMs, endTime: newEndMs },
+        });
 
         interactionRafRef.current = null;
       });
@@ -177,16 +174,6 @@ export const useGanttInteractions = (
       if (clientX === undefined) {
         autoScrollRafRef.current = requestAnimationFrame(loop);
         return;
-      }
-
-      const startShiftDays = Math.round(
-        (lastTimelineStartRef.current.getTime() - currentTimelineStartRef.current.getTime()) / (1000 * 60 * 60 * 24)
-      );
-      if (startShiftDays > 0) {
-        const addedPixels = startShiftDays * COLUMN_WIDTH;
-        container.scrollLeft               += addedPixels;
-        accumulatedShiftPixelsRef.current  += addedPixels;
-        lastTimelineStartRef.current       = currentTimelineStartRef.current;
       }
 
       const containerRect    = container.getBoundingClientRect();
@@ -249,63 +236,66 @@ export const useGanttInteractions = (
       draggingTaskRef.current            = null;
       daysOffsetRef.current              = 0;
       accumulatedShiftPixelsRef.current  = 0;
-      initialTimelineStartRef.current    = null;
       return;
     }
 
     const offset     = daysOffsetRef.current;
     const msPerDay   = 86400000;
     const offsetMs   = offset * msPerDay;
-    const newStart   = new Date(draggingTask.startTimeStamp + offsetMs);
-    const newEnd     = new Date(draggingTask.endTimeStamp   + offsetMs);
+    
+    let newStartTs = draggingTask.startTimeStamp + offsetMs;
+    let newEndTs   = draggingTask.endTimeStamp   + offsetMs;
 
     if (draggingTask.type === "resize-start") {
-      newEnd.setTime(draggingTask.endTimeStamp);
-      if (newStart >= newEnd) newStart.setTime(newEnd.getTime() - msPerDay);
+      newEndTs = draggingTask.endTimeStamp;
+      if (newStartTs >= newEndTs) newStartTs = newEndTs - msPerDay;
     } else if (draggingTask.type === "resize-end") {
-      newStart.setTime(draggingTask.startTimeStamp);
-      if (newEnd <= newStart) newEnd.setTime(newStart.getTime() + msPerDay);
+      newStartTs = draggingTask.startTimeStamp;
+      if (newEndTs <= newStartTs) newEndTs = newStartTs + msPerDay;
     }
 
+    const taskEntry = taskMapRef.current.get(draggingTask.taskId);
     const currentDraggingTask = { 
       ...draggingTask,
-      rootParentId: taskMapRef.current.get(draggingTask.taskId)?.rootParentId 
+      rootParentId: taskEntry?.rootParentId,
+      // parentId = direct parent for API routing; falls back to rootParentId
+      parentId: taskEntry?.parentId || taskEntry?.rootParentId,
     };
 
     if (offset !== 0) {
-      const getFreshPosition = (d: Date) => {
-        const diff = d.getTime() - currentTimelineStartRef.current.getTime();
-        return (diff / 86400000) * COLUMN_WIDTH;
-      };
+      optimisticUpdatesRef.current.set(currentDraggingTask.taskId, { startTime: newStartTs, endTime: newEndTs });
 
-      const finalLeft  = getFreshPosition(newStart);
-      const finalWidth = (Math.round((newEnd.getTime() - newStart.getTime()) / 86400000) + 1) * COLUMN_WIDTH;
+      // 1. Dim the bar to show a server commit is in progress (no position update)
+      dispatchRowStatus({
+        id:         currentDraggingTask.taskId,
+        isUpdating: true,
+      });
 
-      optimisticUpdatesRef.current.set(currentDraggingTask.taskId, { startTime: newStart, endTime: newEnd });
+      // 2. Lock in the final optimistic position separately
       dispatchRowStatus({
         id:               currentDraggingTask.taskId,
         isUpdating:       true,
-        optimisticUpdate: { startTime: newStart, endTime: newEnd },
-        left:             finalLeft,
-        width:            finalWidth,
+        optimisticUpdate: { startTime: newStartTs, endTime: newEndTs },
       });
     }
 
     draggingTaskRef.current            = null;
     daysOffsetRef.current              = 0;
     accumulatedShiftPixelsRef.current  = 0;
-    initialTimelineStartRef.current    = null;
 
+    let succeeded = false;
     try {
       if (offset !== 0) {
         processingIdsRef.current.add(currentDraggingTask.taskId);
     
         const res = await updateTaskDuration({
-          id:     currentDraggingTask.rootParentId ?? "",
+          // Use direct parentId for the API route — avoids "task does not belong" error
+          // e.g. /tasks/{parentId}/gantt/tasks/{taskId}
+          id:     currentDraggingTask.parentId ?? currentDraggingTask.rootParentId ?? "",
           taskId: currentDraggingTask.taskId,
           data: {
-            startTime: formatToApiDate(newStart),
-            endTime:   formatToApiDate(newEnd, true),
+            startTime: formatToApiDate(newStartTs),
+            endTime:   formatToApiDate(newEndTs, true),
           },
         });
 
@@ -313,6 +303,7 @@ export const useGanttInteractions = (
           throw new Error((res as any).error?.data?.message || "Failed to update");
         }
 
+        succeeded = true;
         toast.success(`Task updated`);
         onInteractionSuccess?.(currentDraggingTask.taskId);
       }
@@ -327,6 +318,7 @@ export const useGanttInteractions = (
           id:               currentDraggingTask.taskId,
           isUpdating:       false,
           optimisticUpdate: null,
+          didSucceed:       succeeded,
         });
       }
     }
@@ -346,24 +338,18 @@ export const useGanttInteractions = (
     const task = taskMapRef.current.get(taskId);
     if (!task || !scrollContainerRef.current) return;
 
-    const start = normalizeDate(task.startTime) || new Date();
-    const end   = normalizeDate(task.endTime)   || new Date(start.getTime() + 5 * 86400000);
+    const start = normalizeToUtcTimestamp(task.startTime) || anchorTimestampRef.current;
+    const end   = normalizeToUtcTimestamp(task.endTime)   || (start + 5 * 86400000);
 
     const initialDraggingState: DraggingTask = {
       taskId,
       rootParentId: task.rootParentId,
-      startTimeStamp: start.getTime(),
-      endTimeStamp:   end.getTime(),
+      startTimeStamp: start,
+      endTimeStamp:   end,
       type,
       startX:              e.clientX,
       initialScrollLeft:   scrollContainerRef.current.scrollLeft,
     };
-
-    initialTimelineStartRef.current    = new Date(currentTimelineStartRef.current);
-    // FIX 2: Read from ref (always up-to-date via useEffect) instead of
-    // timelineRange.start closure — keeps handleMouseDown reference stable.
-    lastTimelineStartRef.current       = currentTimelineStartRef.current;
-    // currentTimelineStartRef is already correct (synced by the useEffect below)
 
     draggingTaskRef.current            = initialDraggingState;
     daysOffsetRef.current              = 0;

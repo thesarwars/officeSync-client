@@ -4,11 +4,12 @@ import GanttGrid from "./GanttGrid";
 import GanttTaskRow from "./GanttTaskRow";
 import GanttProjectRow from "./GanttProjectRow";
 import { GanttVisibleRow, GanttTooltipTarget } from "../types";
+import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 
 interface GanttChartBodyProps {
   visibleRows:     GanttVisibleRow[];
   timelineDates:   Date[];
-  getPosition:     (date: string | Date | number) => number;
+  getPosition:     (date: number) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel?: boolean) => void;
   onHoverStart:    (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd:      () => void;
@@ -19,7 +20,7 @@ interface GanttChartBodyProps {
   startTimestamp:  number;
 }
 
-const COLUMN_WIDTH = 44;
+
 
 const GanttChartBody = ({
   visibleRows,
@@ -34,7 +35,7 @@ const GanttChartBody = ({
   minHeight,
   startTimestamp,
 }: GanttChartBodyProps) => {
-  // console.log("GanttChartBody Rendering")
+  // console.log("GanttChartBody Rendering");
   const slicedRows = useMemo(() => visibleRows.slice(visibleRange.start, visibleRange.end), [visibleRows, visibleRange]);
   const paddingTop = visibleRange.start * rowHeight;
   const todayLeft  = useMemo(() => {
@@ -53,13 +54,9 @@ const GanttChartBody = ({
         paddingTop: `${paddingTop}px`,
       }}
     >
-      {/* GanttGrid subscribes to scroll context internally — no scroll props */}
       <GanttGrid timelineDates={timelineDates} />
 
       {slicedRows.map((row) => {
-        // ── FIX 5c: GanttProjectRow is now a proper memoized component ─────
-        // It bails out of re-renders when its own data hasn't changed.
-        // No scrollLeft/viewportWidth — labels subscribe to context directly.
         if (row.type === "project") {
           return (
             <GanttProjectRow
@@ -73,15 +70,14 @@ const GanttChartBody = ({
           );
         }
 
-        // ── Task Row ─────────────────────────────────────────────────────
         if (row.type === "task") {
           return (
             <GanttTaskRow
               key={`task-${row.id}`}
               taskId={row.id}
               name={row.name}
-              startTime={row.startDate ?? ""}
-              endTime={row.endDate ?? ""}
+              startTime={row.startDate ?? null}
+              endTime={row.endDate ?? null}
               color={row.color || row.statusColor || "#3b82f6"}
               variant={row.variant}
               getPosition={getPosition}
@@ -99,15 +95,14 @@ const GanttChartBody = ({
           );
         }
 
-        // ── Subtask Row ──────────────────────────────────────────────────
         if (row.type === "subtask") {
           return (
             <GanttTaskRow
               key={`subtask-${row.id}`}
               taskId={row.id}
               name={row.name}
-              startTime={row.startDate ?? ""}
-              endTime={row.endDate ?? ""}
+              startTime={row.startDate ?? null}
+              endTime={row.endDate ?? null}
               color={row.color || "#6366f1"}
               variant="child"
               getPosition={getPosition}
@@ -117,6 +112,7 @@ const GanttChartBody = ({
               onClick={onMobileClick}
               todayLeft={todayLeft}
               isLoading={row.isLoading}
+              isExpanded={row.isExpanded}
               labels={row.labels}
               startTimestamp={startTimestamp}
               rootParentId={row.rootParentId}
@@ -124,9 +120,6 @@ const GanttChartBody = ({
           );
         }
 
-        // ── Loading Skeleton Row ────────────────────────────────────────
-        // Shown while a subtask node's API data is in-flight.
-        // Replaces the blank gap that would otherwise appear.
         if (row.type === "loading") {
           return (
             <div
@@ -136,7 +129,6 @@ const GanttChartBody = ({
               <div className="absolute left-4 flex items-center gap-2 px-3 h-[28px] rounded-lg overflow-hidden"
                 style={{ width: "180px", backgroundColor: "#e5e7eb" }}
               >
-                {/* Shimmer sweep */}
                 <div
                   className="absolute inset-0"
                   style={{

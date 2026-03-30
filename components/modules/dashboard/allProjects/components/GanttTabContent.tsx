@@ -19,7 +19,7 @@ import TaskGanttQuerySubscriber from "@/components/shared/gantt/components/TaskG
 import { GanttVisibleRow, GanttLabelItem } from "@/components/shared/gantt/types";
 import { useProjectStatusData } from "../../../../../hooks/projects/useProjectStatusData";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { normalizeDate } from "@/components/shared/gantt/hooks/useGanttTimeline";
+import { normalizeToUtcTimestamp } from "@/components/shared/gantt/hooks/useGanttTimeline";
 import { Project } from "@/types/projects/Projects";
 import {
   GANTT_ROW_STATUS_EVENT,
@@ -33,7 +33,6 @@ const EMPTY_LABELS: GanttLabelItem[] = [];
 function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
   const items: GanttLabelItem[] = [];
   for (const lbl of labels) {
-    // Nested format (Gantt API contains an events array)
     if (lbl.events && Array.isArray(lbl.events)) {
       for (const ev of lbl.events) {
         items.push({
@@ -42,19 +41,17 @@ function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
           name: lbl.name,
           color: lbl.color,
           icon: lbl.icon,
-          activeFrom: ev.activeFrom || ev.startDate || ev.startTime
+          activeFrom: normalizeToUtcTimestamp(ev.activeFrom || ev.startDate || ev.startTime) || 0
         });
       }
-    } 
-    // Flat format (activeLabels or internal task labels list)
-    else if (lbl.activeFrom || lbl.startDate || lbl.startTime) {
+    } else if (lbl.activeFrom || lbl.startDate || lbl.startTime) {
       items.push({
         id: lbl.id || lbl.labelId,
         eventId: lbl.eventId || lbl.id,
         name: lbl.name,
         color: lbl.color,
         icon: lbl.icon,
-        activeFrom: lbl.activeFrom || lbl.startDate || lbl.startTime
+        activeFrom: normalizeToUtcTimestamp(lbl.activeFrom || lbl.startDate || lbl.startTime) || 0
       });
     }
   }
@@ -93,13 +90,13 @@ function insertSubtaskRows(
       rootTask?.startTime || rootTask?.startDate || 
       detailedData?.startTime || detailedData?.startDate || 
       sub.startTime || sub.startDate;
-    const sStart = normalizeDate(rawStart);
+    const sStart = normalizeToUtcTimestamp(rawStart);
     
     const rawEnd = 
       rootTask?.endTime || rootTask?.endDate || 
       detailedData?.endTime || detailedData?.endDate || 
       sub.endTime || sub.endDate;
-    const sEnd = normalizeDate(rawEnd);
+    const sEnd = normalizeToUtcTimestamp(rawEnd);
 
     const sLabels = stableLabelsMap.get(subId) || EMPTY_LABELS;
 
@@ -107,12 +104,13 @@ function insertSubtaskRows(
     let sRow: GanttVisibleRow;
 
     const isMatch = 
-      prevSubRow && 
+      prevSubRow &&
       prevSubRow.type === 'subtask' &&
-      prevSubRow.name === sub.name && 
-      (prevSubRow.startDate instanceof Date ? prevSubRow.startDate.getTime() : normalizeDate(prevSubRow.startDate)?.getTime()) === sStart?.getTime() && 
-      (prevSubRow.endDate instanceof Date ? prevSubRow.endDate.getTime() : normalizeDate(prevSubRow.endDate)?.getTime()) === sEnd?.getTime() &&
-      prevSubRow.labels === sLabels;
+      prevSubRow.name === sub.name &&
+      prevSubRow.startDate === sStart &&
+      prevSubRow.endDate === sEnd &&
+      prevSubRow.labels === sLabels &&
+      prevSubRow.isExpanded === expandedNodes.has(subId);
 
     if (isMatch) {
       sRow = prevSubRow!;
@@ -126,6 +124,7 @@ function insertSubtaskRows(
         color: sub.color || '#6366f1',
         parentId: targetId,
         rootParentId,
+        isExpanded: expandedNodes.has(subId),
         labels: sLabels,
       };
     }
@@ -138,8 +137,6 @@ function insertSubtaskRows(
     }
   }
 }
-
-
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
@@ -162,23 +159,17 @@ const GanttTabContent = memo(({
 }: any) => {
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
   const [ganttDataMap, setGanttDataMap] = useState<Record<string, any>>({});
-  // loadingNodes: Used by the SIDEBAR to show spinners.
-  // Not used by visibleRows (Gantt Chart), so it won't cause render storms.
   const [loadingNodes, setLoadingNodes] = useState<Set<string>>(new Set());
   
-  // FIX: track loading state in a ref — changes go through GANTT_ROW_STATUS_EVENT
-  // (DOM-only), not React state. This eliminates 2 of the 3 re-render cascades.
   const loadingIdsRef = useRef<Set<string>>(new Set());
   const rowCacheRef = useRef<Map<string, GanttVisibleRow>>(new Map());
   const [prevProjectId, setPrevProjectId] = useState(expandedProjectId);
 
-  // Stable "Today" for fallbacks to avoid 1970 jumps
-  const STABLE_TODAY = useMemo(() => {
+  const STABLE_TODAY_TS = useMemo(() => {
     const now = new Date();
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0);
   }, []);
 
-  // Reset state during render when project changes to avoid cascading renders
   if (expandedProjectId !== prevProjectId) {
     setPrevProjectId(expandedProjectId);
     setExpandedNodes(new Set());
@@ -194,9 +185,7 @@ const GanttTabContent = memo(({
     return onDeleteLabelEvent(params);
   }, [onDeleteLabelEvent]);
 
-  // Stable callback for subtask data
   const handleDataReceived = useCallback((taskId: string, data: any, isLoading: boolean, error: any) => {
-    // ── Loading state → DOM event (no React re-render) ───────────────────────
     const wasLoading = loadingIdsRef.current.has(taskId);
     if (isLoading !== wasLoading) {
       if (isLoading) {
@@ -217,7 +206,6 @@ const GanttTabContent = memo(({
         })
       );
     }
-    // ── Data state → React state (only when real data arrives) ───────────────
     if (isLoading) return;
     setGanttDataMap(prev => {
       const current = prev[taskId];
@@ -228,7 +216,6 @@ const GanttTabContent = memo(({
           data, 
           error, 
           tasks: data?.tasks || [], 
-          // Labels for the root project are at the top of the transformed response
           labels: mapToGanttLabelItems(data?.labels || []) 
         },
       };
@@ -247,10 +234,6 @@ const GanttTabContent = memo(({
     });
   }, []);
 
-  // ── Dispatch loading indicator for the expanded PROJECT row via DOM event ────
-  // ganttLoading/ganttFetching come from RTK Query (not subscriber pattern).
-  // Watching them with useEffect + GANTT_ROW_STATUS_EVENT means zero re-renders
-  // in GanttView/GanttChartBody when the project API query loads.
   useEffect(() => {
     if (!expandedProjectId) return;
     const isQueryLoading = ganttLoading || ganttFetching;
@@ -261,7 +244,6 @@ const GanttTabContent = memo(({
     );
   }, [expandedProjectId, ganttLoading, ganttFetching]);
 
-  // Project Infinite Scroll
   const statusId = useMemo(
     () => (statusFilter !== "All" ? statuses?.find((s: any) => s.name === statusFilter)?.id : "all"),
     [statusFilter, statuses]
@@ -305,24 +287,18 @@ const GanttTabContent = memo(({
 
   const stableLabelsMap = useMemo(() => {
     const map = new Map<string, GanttLabelItem[]>();
-    
-    // 1. Subtask detailed data (from TaskGanttQuerySubscriber)
     for (const [id, nodeData] of Object.entries(ganttDataMap)) {
       if (nodeData?.labels) {
         map.set(id, nodeData.labels);
         labelCacheRef.current.set(id, nodeData.labels);
       }
     }
-    
-    // 2. Project-level tasks data
     if (currentGanttApiData?.tasks) {
       for (const t of currentGanttApiData.tasks) {
         const tid = t.taskId || t.id;
         if (!map.has(tid)) {
-          // Check if we already have a stable array for these specific labels
           const rawLabels = t.labels || [];
-          const cacheKey = `${tid}-${JSON.stringify(rawLabels)}`; // Simple key for content stability
-          
+          const cacheKey = `${tid}-${JSON.stringify(rawLabels)}`;
           let stableLabels = labelCacheRef.current.get(cacheKey);
           if (!stableLabels) {
             stableLabels = mapToGanttLabelItems(rawLabels);
@@ -335,14 +311,7 @@ const GanttTabContent = memo(({
     return map;
   }, [ganttDataMap, currentGanttApiData]);
 
-  // ── visibleRows logic ──────────────────────────────────────────────────────
-  // const renderCountRef = useRef(0);
   const visibleRows = useMemo((): GanttVisibleRow[] => {
-    // renderCountRef.current++;
-    // if (process.env.NODE_ENV === 'development') {
-    //   console.log(`[GanttPerformance] Calculating visibleRows (Projects). Iteration: ${renderCountRef.current}`);
-    // }
-    
     const rows: GanttVisibleRow[] = [];
     const seenIds = new Set<string>();
     const nextCache = new Map<string, GanttVisibleRow>();
@@ -359,17 +328,17 @@ const GanttTabContent = memo(({
         rootProject?.startDate || rootProject?.startTime ||
         detailedData?.startTime || detailedData?.startDate || 
         project.startDate || (project as any).startTime || 
-        STABLE_TODAY;
-      const displayStart = normalizeDate(rawStart) || STABLE_TODAY;
+        STABLE_TODAY_TS;
+      const displayStart = normalizeToUtcTimestamp(rawStart) || STABLE_TODAY_TS;
       
       const displayEndRaw = 
         rootProject?.endDate || rootProject?.endTime ||
         detailedData?.endTime || detailedData?.endDate || 
         project.endDate || (project as any).endTime;
-      
-      const displayEnd = normalizeDate(displayEndRaw);
+      const displayEnd = normalizeToUtcTimestamp(displayEndRaw);
 
-      // ── Identity Preservation (Project Row) ─────────────────────────────
+      const labels = isExpanded ? expandedProjectLabels : EMPTY_LABELS;
+
       const prevProjectRow = rowCacheRef.current.get(project.id);
       let pRow: GanttVisibleRow;
 
@@ -377,10 +346,10 @@ const GanttTabContent = memo(({
         prevProjectRow && 
         prevProjectRow.type === 'project' && 
         prevProjectRow.name === project.name &&
-        (prevProjectRow.startDate instanceof Date ? prevProjectRow.startDate.getTime() : normalizeDate(prevProjectRow.startDate)?.getTime()) === displayStart.getTime() && 
-        (prevProjectRow.endDate instanceof Date ? prevProjectRow.endDate.getTime() : normalizeDate(prevProjectRow.endDate)?.getTime()) === displayEnd?.getTime() && 
+        prevProjectRow.startDate === displayStart && 
+        prevProjectRow.endDate === displayEnd && 
         prevProjectRow.isExpanded === isExpanded &&
-        prevProjectRow.labels === (isExpanded ? expandedProjectLabels : EMPTY_LABELS)
+        prevProjectRow.labels === labels
       ) {
         pRow = prevProjectRow;
       } else {
@@ -394,7 +363,7 @@ const GanttTabContent = memo(({
           rootParentId: project.id,
           isLoading: false,
           isExpanded: isExpanded,
-          labels: isExpanded ? expandedProjectLabels : EMPTY_LABELS,
+          labels: labels,
         };
       }
       
@@ -408,7 +377,6 @@ const GanttTabContent = memo(({
           const isTaskExpanded = expandedNodes.has(taskId);
           const taskLabels = isTaskExpanded ? (stableLabelsMap.get(taskId) || EMPTY_LABELS) : EMPTY_LABELS;
 
-          // ── Identity Preservation (Task Row) ───────────────────────────────
           const prevTaskRow = rowCacheRef.current.get(taskId);
           let tRow: GanttVisibleRow;
 
@@ -420,21 +388,21 @@ const GanttTabContent = memo(({
             taskRoot?.startTime || taskRoot?.startDate || 
             taskDetailedData?.startTime || taskDetailedData?.startDate || 
             task.startTime || task.startDate || 
-            STABLE_TODAY;
-          const displayTaskStart = normalizeDate(rawTaskStart) || STABLE_TODAY;
+            STABLE_TODAY_TS;
+          const displayTaskStart = normalizeToUtcTimestamp(rawTaskStart) || STABLE_TODAY_TS;
 
           const rawTaskEnd = 
             taskRoot?.endTime || taskRoot?.endDate || 
             taskDetailedData?.endTime || taskDetailedData?.endDate || 
             task.endTime || task.endDate;
-          const displayTaskEnd = normalizeDate(rawTaskEnd);
+          const displayTaskEnd = normalizeToUtcTimestamp(rawTaskEnd);
 
           if (
             prevTaskRow && 
             prevTaskRow.type === 'task' && 
             prevTaskRow.name === task.name &&
-            (prevTaskRow.startDate instanceof Date ? prevTaskRow.startDate.getTime() : normalizeDate(prevTaskRow.startDate)?.getTime()) === displayTaskStart.getTime() && 
-            (prevTaskRow.endDate instanceof Date ? prevTaskRow.endDate.getTime() : normalizeDate(prevTaskRow.endDate)?.getTime()) === displayTaskEnd?.getTime() && 
+            prevTaskRow.startDate === displayTaskStart && 
+            prevTaskRow.endDate === displayTaskEnd && 
             (prevTaskRow as any).isExpanded === isTaskExpanded &&
             prevTaskRow.labels === taskLabels
           ) {
@@ -460,16 +428,15 @@ const GanttTabContent = memo(({
 
           if (isTaskExpanded) {
             if (ganttDataMap[taskId]) {
-              insertSubtaskRows(taskId, ganttDataMap, expandedNodes, seenIds, rows, taskId, stableLabelsMap, rowCacheRef.current, nextCache);
+              insertSubtaskRows(taskId, ganttDataMap, expandedNodes, seenIds, rows, project.id, stableLabelsMap, rowCacheRef.current, nextCache);
             }
           }
         }
       }
     }
-    // Update cache
     rowCacheRef.current = nextCache;
     return rows;
-  }, [projects, expandedProjectId, currentGanttApiData, ganttLoading, expandedProjects, expandedNodes, ganttDataMap, expandedProjectLabels, stableLabelsMap, STABLE_TODAY]);
+  }, [projects, expandedProjectId, currentGanttApiData, ganttLoading, expandedProjects, expandedNodes, ganttDataMap, expandedProjectLabels, stableLabelsMap, STABLE_TODAY_TS]);
 
   return (
     <div className="flex-1 overflow-hidden min-h-0">

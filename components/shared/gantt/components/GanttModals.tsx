@@ -164,17 +164,14 @@ const TooltipCard = React.memo(function TooltipCard({
     >
       <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
         <div className="h-1 w-full" style={{ backgroundColor: color }} />
-        <div className="px-4 pt-3 pb-2 flex items-center gap-3">
+
+        {/* Header — status dot + name (no "Task" label) */}
+        <div className="px-4 pt-3 pb-2 flex items-center gap-2.5">
           <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
+            className="w-3 h-3 rounded-full shrink-0 shadow-sm ring-2 ring-white"
             style={{ backgroundColor: color }}
-          >
-            <div className="w-3 h-3 rounded-full bg-white shadow-sm" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Task</p>
-            <p className="text-sm font-bold text-gray-900 leading-tight truncate">{name}</p>
-          </div>
+          />
+          <p className="text-sm font-bold text-gray-900 leading-tight truncate">{name}</p>
         </div>
 
         <div className="px-4 pb-3 space-y-2">

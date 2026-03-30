@@ -57,7 +57,7 @@ export interface GanttLabelItem {
 /** Shared target type for tooltip/modal — used by rows and GanttModals */
 export type GanttTooltipTarget =
   | { kind: "task"; task: GanttTask }
-  | { kind: "labelGroup"; items: GanttLabelItem[]; date: string | number };
+  | { kind: "labelGroup"; items: GanttLabelItem[]; date: string | number; rootParentId: string };
 
 export interface GanttData {
   project: {

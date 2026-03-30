@@ -277,12 +277,12 @@ const GanttTabContent = memo(({
   }, [ganttDataMap]);
 
   // ── visibleRows Logic ──────────────────────────────────────────────────────
-  const renderCountRef = useRef(0);
+  // const renderCountRef = useRef(0);
   const visibleRows = useMemo((): GanttVisibleRow[] => {
-    renderCountRef.current++;
-    if (process.env.NODE_ENV === 'development') {
-      console.log(`[GanttPerformance] Calculating visibleRows (Tasks). Iteration: ${renderCountRef.current}`);
-    }
+    // renderCountRef.current++;
+    // if (process.env.NODE_ENV === 'development') {
+    //   console.log(`[GanttPerformance] Calculating visibleRows (Tasks). Iteration: ${renderCountRef.current}`);
+    // }
     
     const rows: GanttVisibleRow[] = [];
     const seenIds = new Set<string>();

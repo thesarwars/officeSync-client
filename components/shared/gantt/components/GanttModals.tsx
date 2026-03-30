@@ -91,6 +91,9 @@ const TooltipCard = React.memo(function TooltipCard({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
+        {/* Invisible bridge to handle the 6px gap from trigger */}
+        <div className="absolute -top-[12px] left-0 w-full h-[12px] bg-transparent" />
+        
         <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
           <div className="h-1 w-full bg-slate-600" />
           <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
@@ -207,43 +210,17 @@ const OverlayModal = React.memo(function OverlayModal({
   target,
   formatFullDate,
   onClose,
-  onDeleteLabelEvent,
-  ganttData,
+  onDeleteLabel,
+  deletingIds,
 }: {
   target: TooltipTarget;
   formatFullDate: (d: string | number | Date | null | undefined) => string;
   onClose: () => void;
-  onDeleteLabelEvent?: GanttModalsProps["onDeleteLabelEvent"];
-  ganttData?: GanttData;
+  onDeleteLabel: (label: GanttLabelItem) => void;
+  deletingIds: Set<string>;
 }) {
-  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const isTask = target.kind === "task";
 
-  const handleDeleteLabel = async (label: GanttLabelItem) => {
-    if (!ganttData || deletingIds.has(label.eventId)) return;
-    
-    setDeletingIds(prev => new Set(prev).add(label.eventId));
-    try {
-      await onDeleteLabelEvent?.({
-        id: ganttData.project.id,
-        labelId: label.id,
-        eventId: label.eventId,
-      });
-      toast.success(`Label "${label.name}" deleted`);
-      
-      // If there were multiple labels and we just deleted one, we stay open 
-      // but the parent will re-render and labels will update.
-      // If it was the last label, the icon will disappear.
-    } catch {
-      toast.error("Failed to delete label");
-    } finally {
-      setDeletingIds(prev => {
-        const next = new Set(prev);
-        next.delete(label.eventId);
-        return next;
-      });
-    }
-  };
 
   return (
     <div
@@ -321,7 +298,7 @@ const OverlayModal = React.memo(function OverlayModal({
                       </div>
                     </div>
                     <button 
-                      onClick={() => handleDeleteLabel(label)}
+                      onClick={() => onDeleteLabel(label)}
                       disabled={isDeleting}
                       className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       title="Delete label"
@@ -377,17 +354,55 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
   }, []);
 
   const handleDeleteLabel = useCallback(async (label: GanttLabelItem) => {
-    if (!ganttData || deletingIds.has(label.eventId)) return;
+    const targetId = modalTarget?.kind === 'labelGroup'
+      ? modalTarget.rootParentId
+      : (tooltipState?.target?.kind === 'labelGroup' 
+          ? tooltipState.target.rootParentId 
+          : ganttData?.project?.id);
+
+    if (!targetId || deletingIds.has(label.eventId)) {
+      console.warn("[GanttLabelDelete] Skip: missing targetId or already deleting", { targetId, eventId: label.eventId });
+      return;
+    }
     
     setDeletingIds(prev => new Set(prev).add(label.eventId));
     try {
-      await onDeleteLabelEvent?.({
-        id: ganttData.project.id,
-        labelId: label.id,
-        eventId: label.eventId,
-      });
-      toast.success(`Label "${label.name}" deleted`);
-    } catch {
+      if (onDeleteLabelEvent) {
+        await onDeleteLabelEvent({
+          id: targetId,
+          labelId: label.id,
+          eventId: label.eventId,
+        });
+        toast.success(`Label "${label.name}" deleted`);
+
+        // ── OPTIMISTIC UI: Remove from list immediately ───────────────────
+        // Update tooltip items (Desktop)
+        setTooltipState(prev => {
+          if (prev?.target.kind === 'labelGroup') {
+            return {
+              ...prev,
+              target: {
+                ...prev.target,
+                items: prev.target.items.filter(item => item.eventId !== label.eventId)
+              }
+            };
+          }
+          return prev;
+        });
+
+        // Update modal target items (Mobile/Overlay)
+        setModalTarget(prev => {
+          if (prev?.kind === 'labelGroup') {
+            return {
+              ...prev,
+              items: prev.items.filter(item => item.eventId !== label.eventId)
+            };
+          }
+          return prev;
+        });
+      }
+    } catch (err) {
+      console.error("[GanttLabelDelete] Error:", err);
       toast.error("Failed to delete label");
     } finally {
       setDeletingIds(prev => {
@@ -396,7 +411,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
         return next;
       });
     }
-  }, [ganttData, onDeleteLabelEvent, deletingIds]);
+  }, [ganttData, onDeleteLabelEvent, deletingIds, tooltipState, modalTarget]);
 
   useImperativeHandle(ref, () => ({
     showTooltip(target, rect) {
@@ -406,7 +421,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
     },
     hideTooltip() {
       clearHideTimer();
-      hideTimerRef.current = setTimeout(() => setTooltipState(null), 200);
+      hideTimerRef.current = setTimeout(() => setTooltipState(null), 400);
     },
     openModal(target) {
       setModalTarget(target);
@@ -430,7 +445,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
             formatFullDate={formatFullDate}
             onMouseEnter={clearHideTimer}
             onMouseLeave={() => {
-              hideTimerRef.current = setTimeout(() => setTooltipState(null), 200);
+              hideTimerRef.current = setTimeout(() => setTooltipState(null), 400);
             }}
             onDeleteLabel={handleDeleteLabel}
             deletingIds={deletingIds}
@@ -443,8 +458,8 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
           target={modalTarget}
           formatFullDate={formatFullDate}
           onClose={() => setModalTarget(null)}
-          onDeleteLabelEvent={onDeleteLabelEvent}
-          ganttData={ganttData}
+          onDeleteLabel={handleDeleteLabel}
+          deletingIds={deletingIds}
         />
       )}
     </>

@@ -94,6 +94,7 @@ const GanttChartBody = ({
               isExpanded={row.isExpanded}
               labels={row.labels}
               startTimestamp={startTimestamp}
+              rootParentId={row.rootParentId}
             />
           );
         }
@@ -118,6 +119,7 @@ const GanttChartBody = ({
               isLoading={row.isLoading}
               labels={row.labels}
               startTimestamp={startTimestamp}
+              rootParentId={row.rootParentId}
             />
           );
         }

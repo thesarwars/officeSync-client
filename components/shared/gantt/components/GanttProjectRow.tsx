@@ -147,6 +147,7 @@ const GanttProjectRow = memo(({
           onHoverStart={onHoverStart}
           onHoverEnd={onHoverEnd}
           onClick={onMobileClick}
+          rootParentId={row.rootParentId}
         />
       )}
     </div>

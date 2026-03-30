@@ -25,6 +25,7 @@ interface GanttTaskRowProps {
   isExpanded?: boolean;
   labels?: GanttLabelItem[];
   startTimestamp: number;
+  rootParentId: string;
 }
 
 const GanttTaskRow = ({
@@ -43,6 +44,7 @@ const GanttTaskRow = ({
   isExpanded = false,
   labels = [],
   startTimestamp,
+  rootParentId,
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow Rendering")
   const barRef         = useRef<HTMLDivElement>(null);
@@ -319,6 +321,7 @@ const GanttTaskRow = ({
           onHoverStart={onHoverStart}
           onHoverEnd={onHoverEnd}
           onClick={onClick}
+          rootParentId={rootParentId}
         />
       )}
 
@@ -346,7 +349,8 @@ const arePropsEqual = (prev: GanttTaskRowProps, next: GanttTaskRowProps) => {
     prev.onHoverStart === next.onHoverStart &&
     prev.onHoverEnd === next.onHoverEnd &&
     prev.onClick === next.onClick &&
-    prev.labels === next.labels
+    prev.labels === next.labels &&
+    prev.rootParentId === next.rootParentId
   );
 };
 

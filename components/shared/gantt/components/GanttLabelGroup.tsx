@@ -10,6 +10,7 @@ interface GanttLabelGroupProps {
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
   onClick?: (target: GanttTooltipTarget) => void;
+  rootParentId: string;
 }
 
 const MAX_VISIBLE_ICONS = 3;
@@ -22,6 +23,7 @@ const GanttLabelGroup = ({
   onHoverStart,
   onHoverEnd,
   onClick,
+  rootParentId,
 }: GanttLabelGroupProps) => {
   // Map of left-position → DOM element for each label group
   const groupRefs = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -82,6 +84,7 @@ const GanttLabelGroup = ({
             kind: "labelGroup",
             items: items,
             date: ts,
+            rootParentId,
           };
           const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
           if (type === "hover") onHoverStart?.(target, rect);

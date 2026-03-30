@@ -63,11 +63,19 @@ const GanttTaskRow = memo(({
   const barStyles = useMemo(() => {
     // ANY expanded row (parent or expanded subtask) shows solid — it has children beneath it
     if (isExpanded) {
-      return { bgOpacity: "ff", textColor: "text-white", textShadow: "drop-shadow-sm", border: "none", shadow: "shadow-md" };
+      return { 
+        bgOpacity: "ff", 
+        textColor: "text-white", 
+        textShadow: "drop-shadow-sm", 
+        border: "none", 
+        shadow: "shadow-md",
+        fontSize: "text-[12px]",
+        fontWeight: "font-semibold"
+      };
     }
-    // Non-expanded child subtask — medium-dimmed with accent border
+    // Non-expanded child subtask — medium-dimmed with a stronger accent border
     if (variant === "child") {
-      return { bgOpacity: "40", textColor: "text-gray-800", textShadow: "", border: `1px solid ${color}80`, shadow: "shadow-sm" };
+      return { bgOpacity: "40", textColor: "text-gray-800", textShadow: "", border: `2px solid ${color}cc`, shadow: "shadow-sm" };
     }
     // Non-expanded top-level parent — ghost state
     return { bgOpacity: "20", textColor: "text-gray-700", textShadow: "", border: "none", shadow: "shadow-sm" };
@@ -237,7 +245,7 @@ const GanttTaskRow = memo(({
         />
 
         {/* Task name */}
-        <span className={`text-[11px] font-medium truncate transition-colors ${barStyles.textColor} ${barStyles.textShadow}`}>
+        <span className={`truncate transition-colors ${barStyles.fontSize || "text-[11px]"} ${barStyles.fontWeight || "font-medium"} ${barStyles.textColor} ${barStyles.textShadow}`}>
           {name}
         </span>
 

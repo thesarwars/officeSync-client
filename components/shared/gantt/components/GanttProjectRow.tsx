@@ -16,13 +16,29 @@ interface GanttProjectRowProps {
 }
 
 const arePropsEqual = (prev: GanttProjectRowProps, next: GanttProjectRowProps) => {
-  return (
-    prev.row === next.row &&
-    prev.startTimestamp === next.startTimestamp &&
-    prev.onHoverStart === next.onHoverStart &&
-    prev.onHoverEnd === next.onHoverEnd &&
-    prev.onMobileClick === next.onMobileClick
-  );
+  // 1. Identity check (fastest)
+  if (prev.row === next.row) {
+    return (
+      prev.startTimestamp === next.startTimestamp &&
+      prev.onHoverStart   === next.onHoverStart   &&
+      prev.onHoverEnd     === next.onHoverEnd     &&
+      prev.onMobileClick   === next.onMobileClick
+    );
+  }
+
+  // 2. Value check safety net (prevents re-renders if cache was cleared or object re-created)
+  const p = prev.row;
+  const n = next.row;
+
+  const rowMatch        = p.id === n.id && p.name === n.name && p.startDate === n.startDate && p.endDate === n.endDate && p.isExpanded === n.isExpanded && p.labels === n.labels;
+  const startTsMatch    = prev.startTimestamp === next.startTimestamp;
+  const hoverStartMatch = prev.onHoverStart   === next.onHoverStart;
+  const hoverEndMatch   = prev.onHoverEnd     === next.onHoverEnd;
+  const clickMatch      = prev.onMobileClick   === next.onMobileClick;
+
+  const isOverallMatch = rowMatch && startTsMatch && hoverStartMatch && hoverEndMatch && clickMatch;
+
+  return isOverallMatch;
 };
 
 const GanttProjectRow = memo(({
@@ -32,7 +48,7 @@ const GanttProjectRow = memo(({
   onHoverEnd,
   onMobileClick,
 }: GanttProjectRowProps) => {
-  // console.log("GanttProjectRow Rendering")
+  // console.log("GanttProjectRow render", row.name);
   const color       = row.statusColor || row.color || "#3b82f6";
   const isExpanded  = row.isExpanded;
   const bgAlpha     = isExpanded ? "cc" : "20";

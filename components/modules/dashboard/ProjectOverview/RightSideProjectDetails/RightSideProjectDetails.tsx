@@ -7,8 +7,9 @@ import AssigneesSection from "../../commonComponent/AssigneesSection";
 import ProjectActivityLogs from "../ProjectActivityLogs";
 import { Project } from "@/types/projects/Projects";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
+import { LuChartGantt } from "react-icons/lu";
+import Link from "next/link";
 import TaskSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Task";
-// import EventCalendarSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/EventCalendar";
 import NoteSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Note";
 
 // Lazy-loaded components
@@ -66,6 +67,15 @@ const RightSideProjectDetails = ({ project }: RightSideProjectDetailsProps) => {
               </span>
               <span className="text-sm text-gray-900">Note</span>
             </button>
+            <Link
+              href={`/projects/gantt?projectId=${project?.id}`}
+              className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
+            >
+              <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
+                <LuChartGantt className="w-[18px] h-[18px] text-gray-600" />
+              </span>
+              <span className="text-sm text-gray-900">Gantt</span>
+            </Link>
           </div>
         </div>
 

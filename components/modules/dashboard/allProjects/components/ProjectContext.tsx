@@ -2,6 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGetProjectStatusesQuery } from "@/lib/api/settingsApi";
 
 interface ProjectContextType {
@@ -15,11 +16,15 @@ interface ProjectContextType {
   isLoadingStatuses: boolean;
   isDrawerOpen: boolean;
   setIsDrawerOpen: (open: boolean) => void;
+  projectIdFromUrl: string | null;
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export const ProjectProvider = ({ children }: { children: React.RefObject<React.ReactNode> | any }) => {
+  const searchParams = useSearchParams();
+  const projectIdFromUrl = useMemo(() => searchParams.get("projectId"), [searchParams]);
+
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("New to Old");
@@ -39,6 +44,7 @@ export const ProjectProvider = ({ children }: { children: React.RefObject<React.
     isLoadingStatuses,
     isDrawerOpen,
     setIsDrawerOpen,
+    projectIdFromUrl,
   }), [
     statusFilter,
     priorityFilter,
@@ -46,6 +52,7 @@ export const ProjectProvider = ({ children }: { children: React.RefObject<React.
     statuses,
     isLoadingStatuses,
     isDrawerOpen,
+    projectIdFromUrl,
   ]);
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;

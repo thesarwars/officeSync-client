@@ -5,13 +5,15 @@ import {
   FieldError,
   FieldErrorsImpl,
   Merge,
+  FieldValues,
+  Path,
 } from "react-hook-form";
 
-interface ReusableInputProps {
+interface ReusableInputProps<TFieldValues extends FieldValues = FieldValues> {
   label?: string;
   placeholder?: string;
-  register: UseFormRegister<any>;
-  name: string;
+  register: UseFormRegister<TFieldValues>;
+  name: Path<TFieldValues>;
   error?: FieldError | Merge<FieldError, FieldErrorsImpl<any>>;
   leftIcon?: any;
   rightIcon?: any;
@@ -20,7 +22,7 @@ interface ReusableInputProps {
   type?: string;
 }
 
-const ReusableInput: React.FC<ReusableInputProps> = ({
+const ReusableInput = <TFieldValues extends FieldValues = FieldValues>({
   label,
   placeholder = "",
   register,
@@ -31,7 +33,7 @@ const ReusableInput: React.FC<ReusableInputProps> = ({
   className = "",
   inputClassName = "",
   type = "text",
-}) => {
+}: ReusableInputProps<TFieldValues>) => {
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
   };

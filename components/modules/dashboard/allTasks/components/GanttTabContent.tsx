@@ -12,7 +12,7 @@
  * • visibleRows: Recursively built by walking the tasks and their expansions.
  */
 
-import React, { memo, useState, useCallback, useMemo, useRef } from "react";
+import React, { memo, useState, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttTaskList from "../gantt/GanttTaskList";
@@ -170,6 +170,39 @@ const GanttTabContent = memo(({
     return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0);
   }, []);
 
+  // ─── Vertical Scroll Synchronization ──────────────────────────────────────
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const chartScrollRef   = useRef<HTMLDivElement>(null);
+  const isSyncingRef     = useRef(false);
+
+  useLayoutEffect(() => {
+    const sidebar = sidebarScrollRef.current;
+    const chart   = chartScrollRef.current;
+    if (!sidebar || !chart) return;
+
+    const syncSidebar = () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      chart.scrollTop = sidebar.scrollTop;
+      requestAnimationFrame(() => { isSyncingRef.current = false; });
+    };
+
+    const syncChart = () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      sidebar.scrollTop = chart.scrollTop;
+      requestAnimationFrame(() => { isSyncingRef.current = false; });
+    };
+
+    sidebar.addEventListener("scroll", syncSidebar, { passive: true });
+    chart.addEventListener("scroll", syncChart, { passive: true });
+
+    return () => {
+      sidebar.removeEventListener("scroll", syncSidebar);
+      chart.removeEventListener("scroll", syncChart);
+    };
+  }, []);
+
   if (projectId !== prevProjectId) {
     setPrevProjectId(projectId);
     setExpandedNodes(new Set());
@@ -259,8 +292,37 @@ const GanttTabContent = memo(({
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
   const [deleteLabelEvent] = useDeleteTaskLabelEventMutation();
 
-  const handleUpdateTaskDuration = useCallback((params: any) => {
-    return updateTaskDuration(params);
+  const handleUpdateTaskDuration = useCallback(async (params: any) => {
+    try {
+      const result = await updateTaskDuration(params).unwrap();
+      // On success, manually update the ganttDataMap for this task ID.
+      // 1. Force taskId to string for matching keys in the Record<string, any>
+      const taskIdStr = String(params.taskId);
+      // 2. Extracts task from API response (handling both result and result.data)
+      const updatedTask = result?.data?.task || result?.task || result?.data || result;
+      
+      // console.log("[GanttUpdate] Post-success sync for", taskIdStr, !!updatedTask);
+
+      if (updatedTask && taskIdStr) {
+        setGanttDataMap(prev => {
+          const current = prev[taskIdStr];
+          return {
+            ...prev,
+            [taskIdStr]: {
+              ...(current || { tasks: [], labels: [] }),
+              data: {
+                ...(current?.data || {}),
+                task: updatedTask,
+              },
+            }
+          };
+        });
+      }
+      return result;
+    } catch (error) {
+      console.error("[GanttUpdate] Mutation failed", error);
+      throw error;
+    }
   }, [updateTaskDuration]);
 
   const handleDeleteLabelEvent = useCallback((params: any) => {
@@ -387,6 +449,7 @@ const GanttTabContent = memo(({
               isFetchingNextPage={isFetchingNextPage}
               hasMore={singleTaskId ? false : hasMore}
               observerRef={observerRef}
+              scrollRef={sidebarScrollRef}
             />
           </div>
 
@@ -403,6 +466,7 @@ const GanttTabContent = memo(({
               activeProjectId={projectId}
               onUpdateTaskDuration={handleUpdateTaskDuration}
               onDeleteLabelEvent={handleDeleteLabelEvent}
+              externalScrollRef={chartScrollRef}
             />
           </div>
         </div>

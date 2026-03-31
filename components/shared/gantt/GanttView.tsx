@@ -57,7 +57,12 @@ const GanttView = memo(({
 
   const activeScrollRef = externalScrollRef || scrollContainerRef;
 
-  const scrollStateRef  = useRef<GanttScrollState>({ scrollLeft: 0, viewportWidth: 0 });
+  const scrollStateRef  = useRef<GanttScrollState>({ 
+    scrollLeft: 0, 
+    scrollTop: 0, 
+    viewportWidth: 0, 
+    viewportHeight: 0 
+  });
   const scrollListeners = useRef<Set<(s: GanttScrollState) => void>>(new Set());
 
   const scrollCtxValue = useMemo<GanttScrollContextValue>(() => ({
@@ -90,7 +95,9 @@ const GanttView = memo(({
         const newScrollLeft = activeScrollRef.current.scrollLeft;
         scrollStateRef.current = {
           scrollLeft: newScrollLeft,
+          scrollTop: activeScrollRef.current.scrollTop,
           viewportWidth: scrollStateRef.current.viewportWidth,
+          viewportHeight: scrollStateRef.current.viewportHeight,
         };
         scrollListeners.current.forEach(fn => fn(scrollStateRef.current));
 
@@ -147,8 +154,10 @@ const GanttView = memo(({
     
     const actualScrollLeft = container.scrollLeft;
     scrollStateRef.current = {
-      scrollLeft: actualScrollLeft,
-      viewportWidth: container.clientWidth,
+      scrollLeft:     actualScrollLeft,
+      scrollTop:      container.scrollTop,
+      viewportWidth:  container.clientWidth,
+      viewportHeight: container.clientHeight,
     };
     scrollListeners.current.forEach(fn => fn(scrollStateRef.current));
     
@@ -231,7 +240,12 @@ const GanttView = memo(({
         hasScrolledRef.current = true;
       }
 
-      scrollStateRef.current = { scrollLeft: currentScrollLeft, viewportWidth: container.clientWidth };
+      scrollStateRef.current = { 
+        scrollLeft:     currentScrollLeft, 
+        scrollTop:      currentScrollTop,
+        viewportWidth:  container.clientWidth, 
+        viewportHeight: container.clientHeight 
+      };
       scrollListeners.current.forEach(fn => fn(scrollStateRef.current));
 
       if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
@@ -259,14 +273,23 @@ const GanttView = memo(({
 
     const handleResize = () => {
       setViewportHeight(container.clientHeight);
-      scrollStateRef.current = { scrollLeft: scrollStateRef.current.scrollLeft, viewportWidth: container.clientWidth };
+      scrollStateRef.current = { 
+        ...scrollStateRef.current,
+        viewportWidth:  container.clientWidth,
+        viewportHeight: container.clientHeight 
+      };
       scrollListeners.current.forEach(fn => fn(scrollStateRef.current));
     };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleResize);
 
-    scrollStateRef.current = { scrollLeft: container.scrollLeft ?? 0, viewportWidth: container.clientWidth };
+    scrollStateRef.current = { 
+      scrollLeft:     container.scrollLeft ?? 0, 
+      scrollTop:      container.scrollTop ?? 0,
+      viewportWidth:  container.clientWidth,
+      viewportHeight: container.clientHeight
+    };
     scrollListeners.current.forEach(fn => fn(scrollStateRef.current));
     setViewportHeight(container.clientHeight);
 

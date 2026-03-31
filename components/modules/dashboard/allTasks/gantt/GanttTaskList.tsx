@@ -18,6 +18,7 @@ interface GanttTaskListProps {
   isFetchingNextPage: boolean;
   hasMore: boolean;
   observerRef: any;
+  scrollRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 const truncateText = (text: string, maxLength = 18) =>
@@ -42,6 +43,7 @@ const SubtaskTree = memo(({
   onCopy: (id: string) => void; 
   depth: number; 
 }) => {
+ 
   const nodeInfo = dataMap[parentId];
   const children = nodeInfo?.tasks || [];
   const isLoading = loadingNodes.has(parentId);
@@ -212,6 +214,7 @@ const GanttTaskList = ({
   isFetchingNextPage,
   hasMore,
   observerRef,
+  scrollRef,
 }: GanttTaskListProps) => {
 
   const handleCopyTaskUrl = useCallback((taskId: string) => {
@@ -227,7 +230,10 @@ const GanttTaskList = ({
         <h3 className="text-[16px] font-semibold text-gray-900">Task Name</h3>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin"
+      >
         {tasks?.map((task) => {
           const isExpanded = expandedNodes.has(task.id);
           const rootData = ganttDataMap[task.id];

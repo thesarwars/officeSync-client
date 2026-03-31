@@ -1,16 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import Calendar from "react-calendar";
-import { Control, Controller, FieldError } from "react-hook-form";
+import { Control, Controller, FieldError, FieldValues, Path } from "react-hook-form";
 import "react-calendar/dist/Calendar.css";
 import DateIconSVGComponent from "@/public/assets/dashboard-svg/DateIcon";
 
 // type CalendarValue = Date | null;
 
-interface ReusableDatePickerProps {
+interface ReusableDatePickerProps<TFieldValues extends FieldValues = FieldValues> {
   label?: string;
-  control: Control<any>;
-  name: string;
+  control: Control<TFieldValues>;
+  name: Path<TFieldValues>;
   error?: FieldError;
   placeholder?: string;
   className?: string;
@@ -18,7 +18,7 @@ interface ReusableDatePickerProps {
   rules?: any;
 }
 
-const ReusableDatePicker = ({
+const ReusableDatePicker = <TFieldValues extends FieldValues = FieldValues>({
   label,
   control,
   name,
@@ -27,7 +27,7 @@ const ReusableDatePicker = ({
   className = "",
   isUpward = false,
   rules,
-}: ReusableDatePickerProps) => {
+}: ReusableDatePickerProps<TFieldValues>) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const formatDate = (dateString: string): string => {

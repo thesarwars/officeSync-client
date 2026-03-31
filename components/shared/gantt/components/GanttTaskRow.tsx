@@ -144,11 +144,14 @@ const GanttTaskRow = memo(({
           barRef.current.style.backgroundColor = "";
           barRef.current.style.width           = `${6 * COLUMN_WIDTH}px`;
           if (noEndLabelRef.current) noEndLabelRef.current.style.display = "";
-        } else if (!endTime && detail.didSucceed) {
-          // API SUCCEEDED — keep solid bar as-is; React re-renders with real endTime soon.
-          // Inline styles intentionally left in place — React's next paint takes over.
-        } else if (endTime && startTime !== null) {
-          // Normal task with end date — restore from original props
+        } else if (detail.didSucceed) {
+          // ─── API SUCCEEDED ───
+          // Do NOT reset styles from props (startTime/endTime).
+          // Allow the last optimistic position to persist until the Parent 
+          // React cycle naturally re-renders this component with new props.
+          // This prevents the "rollback" flicker.
+        } else if (startTime !== null && endTime !== null) {
+          // API FAILED (and not auto-end) — restore from original props
           barRef.current.style.left  = `${getPosition(startTime)}px`;
           const days = (endTime - startTime) / MS_PER_DAY;
           barRef.current.style.width = `${(Math.round(days) + 1) * COLUMN_WIDTH}px`;

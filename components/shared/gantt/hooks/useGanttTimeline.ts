@@ -128,18 +128,17 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
     }
   }
 
-  const timelineDates = useMemo(() => {
-    const startTs = timelineRange.start.getTime();
-    const endTs   = timelineRange.end.getTime();
-    if (isNaN(startTs) || isNaN(endTs)) return [];
+  const anchorTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
+  const endTimestamp    = useMemo(() => timelineRange.end.getTime(), [timelineRange.end]);
 
-    const diffDays = Math.round((endTs - startTs) / MS_PER_DAY);
+  const timelineDates = useMemo(() => {
+    if (isNaN(anchorTimestamp) || isNaN(endTimestamp)) return [];
+
+    const diffDays = Math.round((endTimestamp - anchorTimestamp) / MS_PER_DAY);
     const dateCount = Math.min(diffDays + 1, MAX_SAFE_DAYS);
 
-    return Array.from({ length: dateCount }, (_, i) => new Date(startTs + i * MS_PER_DAY));
-  }, [timelineRange.start, timelineRange.end]);
-
-  const anchorTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
+    return Array.from({ length: dateCount }, (_, i) => new Date(anchorTimestamp + i * MS_PER_DAY));
+  }, [anchorTimestamp, endTimestamp]);
 
   const getPosition = useCallback((date: string | Date | number) => {
     const ts = normalizeToUtcTimestamp(date);

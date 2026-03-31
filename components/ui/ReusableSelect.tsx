@@ -10,6 +10,8 @@ import {
   FieldError,
   FieldErrorsImpl,
   Merge,
+  FieldValues,
+  Path,
 } from "react-hook-form";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import useDebounce from "@/hooks/useDebounce";
@@ -24,11 +26,11 @@ interface SelectOption {
   name?: string;
 }
 
-interface ReusableSelectProps {
+interface ReusableSelectProps<TFieldValues extends FieldValues = FieldValues> {
   label?: string;
   options: SelectOption[];
-  control: Control<any>;
-  name: string;
+  control: Control<TFieldValues>;
+  name: Path<TFieldValues>;
   error?: FieldError | Merge<FieldError, FieldErrorsImpl<any>>;
   leftIcon?: any;
   className?: string;
@@ -46,7 +48,7 @@ interface ReusableSelectProps {
 
 
 
-const ReusableSelect = ({
+const ReusableSelect = <TFieldValues extends FieldValues = FieldValues>({
   label,
   options = [],
   control,
@@ -64,7 +66,7 @@ const ReusableSelect = ({
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
-}: ReusableSelectProps) => {
+}: ReusableSelectProps<TFieldValues>) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -149,40 +151,40 @@ const ReusableSelect = ({
         control={control}
         render={({ field }) => {
           const isMultiSelectValue = Array.isArray(field.value);
-          const selectedValues = isMultiSelectValue ? field.value : [];
-          const singleValue = !isMultiSelectValue ? field.value : null;
+          const selectedValues = (isMultiSelectValue ? field.value : []) as any[];
+          const singleValue = (!isMultiSelectValue ? field.value : null) as any;
 
           const selectedOption = !multiSelect
             ? options.find((opt) => opt.value === singleValue || opt.id === singleValue) || 
-              (singleValue !== undefined && singleValue !== null ? seenOptionsRef.current.get(singleValue) : null)
+              (singleValue !== undefined && singleValue !== null ? (seenOptionsRef.current as any).get(singleValue) : null)
             : null;
 
           const selectedCount = multiSelect ? selectedValues.length : 0;
           
           // Helper to get option details for multi-select (checks current options then cache)
           const getSelectedOptionDetails = (val: string | number) => {
-            return options.find(opt => (opt.id || opt.value) === val) || seenOptionsRef.current.get(val);
+            return options.find(opt => (opt.id || opt.value) === val) || (seenOptionsRef.current as any).get(val);
           };
 
           const handleOptionSelect = (value: string | number) => {
             if (multiSelect) {
               // Multi-select: toggle selection
-              const currentValues = Array.isArray(field.value) ? field.value : [];
+              const currentValues = (Array.isArray(field.value) ? field.value : []) as any[];
               if (currentValues.includes(value)) {
                 // Deselect
-                field.onChange(currentValues.filter((v: any) => v !== value));
+                field.onChange(currentValues.filter((v: any) => v !== value) as any);
               } else {
                 // Select
-                field.onChange([...currentValues, value]);
+                field.onChange([...currentValues, value] as any);
               }
             } else {
               // Single select: toggle selection
               if (field.value === value) {
                 // Deselect (clear value)
-                field.onChange("");
+                field.onChange("" as any);
               } else {
                 // Select
-                field.onChange(value);
+                field.onChange(value as any);
                 setIsOpen(false);
                 setSearchQuery("");
               }

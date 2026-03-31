@@ -13,7 +13,7 @@
  *   chart row — no recursive expand/collapse logic required.
  */
 
-import React, { memo, useMemo, useCallback, useRef, useEffect } from "react";
+import React, { memo, useMemo, useCallback, useRef, useEffect, useLayoutEffect } from "react";
 import { BsLayoutSidebarInset, BsLayoutSidebar } from "react-icons/bs";
 import GanttView from "@/components/shared/gantt/GanttView";
 import GanttProjectsTaskList from "../gantt/GanttProjectsTaskList";
@@ -86,6 +86,40 @@ const GanttTabContent = memo(({
   const stableTodayTs = useMemo(() => {
     const now = new Date();
     return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0);
+  }, []);
+
+  // ─── Vertical Scroll Synchronization ──────────────────────────────────────
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const chartScrollRef   = useRef<HTMLDivElement>(null);
+  const isSyncingRef     = useRef(false);
+
+  useLayoutEffect(() => {
+    const sidebar = sidebarScrollRef.current;
+    const chart   = chartScrollRef.current;
+    if (!sidebar || !chart) return;
+
+    const syncSidebar = () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      chart.scrollTop = sidebar.scrollTop;
+      // Using rAF to ensure the flag is reset after the browser has processed the sync
+      requestAnimationFrame(() => { isSyncingRef.current = false; });
+    };
+
+    const syncChart = () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      sidebar.scrollTop = chart.scrollTop;
+      requestAnimationFrame(() => { isSyncingRef.current = false; });
+    };
+
+    sidebar.addEventListener("scroll", syncSidebar, { passive: true });
+    chart.addEventListener("scroll", syncChart, { passive: true });
+
+    return () => {
+      sidebar.removeEventListener("scroll", syncSidebar);
+      chart.removeEventListener("scroll", syncChart);
+    };
   }, []);
 
   // ─── Callback Stability ──────────────────────────────────────────────────
@@ -375,6 +409,7 @@ const GanttTabContent = memo(({
               ganttFetching={ganttFetching}
               expandedProjectId={expandedProjectId}
               ganttError={ganttError}
+              scrollRef={sidebarScrollRef}
             />
           </div>
 
@@ -392,6 +427,7 @@ const GanttTabContent = memo(({
               onUpdateTaskDuration={handleUpdateTaskDuration}
               onDeleteLabelEvent={handleDeleteLabelEvent}
               error={ganttError}
+              externalScrollRef={chartScrollRef}
             />
           </div>
         </div>

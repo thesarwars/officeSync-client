@@ -160,6 +160,7 @@ const GanttProjectsTaskList = memo(({
   ganttFetching,
   expandedProjectId,
   ganttError,
+  scrollRef,
 }: any) => {
 
   const handleCopyTaskUrl = useCallback((taskId: string) => {
@@ -174,7 +175,10 @@ const GanttProjectsTaskList = memo(({
         <h3 className="text-[16px] font-semibold text-gray-900">Project Name</h3>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin">
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin"
+      >
         {projects?.map((project: Project) => {
           const isExpanded      = expandedProjects.has(project?.id);
           const isThisProject   = project?.id === expandedProjectId;

@@ -2,7 +2,9 @@ import React from "react";
 
 export interface GanttScrollState {
   scrollLeft: number;
+  scrollTop: number;
   viewportWidth: number;
+  viewportHeight: number;
 }
 
 export interface GanttScrollContextValue {

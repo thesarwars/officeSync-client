@@ -46,7 +46,7 @@ const GanttTaskRow = memo(({
   startTimestamp,
   rootParentId
 }: GanttTaskRowProps) => {
-  // console.log("GanttTaskRow Rendering")
+  // console.log("GanttTaskRow render", name);
   const barRef        = useRef<HTMLDivElement>(null);
   const rowRef        = useRef<HTMLDivElement>(null);
   const spinnerRef    = useRef<HTMLDivElement>(null);

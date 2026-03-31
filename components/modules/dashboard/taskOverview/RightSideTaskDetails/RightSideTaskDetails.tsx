@@ -9,6 +9,8 @@ import TaskDetailsSection from "./TaskDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
 import TaskActivityLogs from "../TaskActivityLogs";
+import { LuChartGantt } from "react-icons/lu";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 
 // Lazy-loaded components
@@ -65,6 +67,15 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
               </span>
               <span className="text-sm text-gray-900">Note</span>
             </button>
+            <Link
+              href={`/tasks/gantt?taskId=${task?.id}`}
+              className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
+            >
+              <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
+                <LuChartGantt className="w-[18px] h-[18px] text-gray-600" />
+              </span>
+              <span className="text-sm text-gray-900">Gantt</span>
+            </Link>
           </div>
         </div>
 

@@ -68,12 +68,14 @@ const collectTimestamps = (rows: GanttVisibleRow[]): number[] => {
 };
 
 export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
+  const EXPANSION_BUFFER_MS = 30 * MS_PER_DAY;
+
   const [timelineRange, setTimelineRange] = useState<TimelineRange>(() => {
     const now = new Date();
-    const utcNow = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
     return {
-      start: new Date(utcNow - 5 * MS_PER_DAY),
-      end: new Date(utcNow + 30 * MS_PER_DAY),
+      start: new Date(todayTs - 5 * MS_PER_DAY),
+      end: new Date(todayTs + 30 * MS_PER_DAY),
     };
   });
 
@@ -90,14 +92,14 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
     return { min: minTs, max: maxTs };
   }, [validTimestamps]);
 
-  // ─── STICKY ANCHOR LOGIC ──────────────────────────────────────────────────
-  // Keeps the startTimestamp stable to prevent unnecessary re-renders of all rows.
+  // ─── STICKY ANCHOR LOGIC (React 19 Optimized) ───────────────────────────
+  //
+  // Adjusting state while rendering to keep timeline bounds in sync with data.
+  // We use a STATE guard (no useEffect) to synchronize bounds efficiently.
   const [prevMinMax, setPrevMinMax] = useState({ min: 0, max: 0 });
-  const { min, max } = currentMinMax;
+  const { min, max }  = currentMinMax;
 
-  const EXPANSION_BUFFER_MS = 30 * MS_PER_DAY;
-
-  if (min !== prevMinMax.min || max !== prevMinMax.max) {
+  if (validTimestamps.length > 0 && (min !== prevMinMax.min || max !== prevMinMax.max)) {
     setPrevMinMax({ min, max });
 
     const currentStartTs = timelineRange.start.getTime();
@@ -107,23 +109,15 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
     let newEndTs   = currentEndTs;
     let changed    = false;
 
-    if (validTimestamps.length === 0) {
-      const now = new Date();
-      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-      newStartTs = todayTs - 5 * MS_PER_DAY;
-      newEndTs   = todayTs + 30 * MS_PER_DAY;
+    // Expand LEFT (Backward) only if data falls outside current view
+    if (min < currentStartTs + 5 * MS_PER_DAY) {
+      newStartTs = min - EXPANSION_BUFFER_MS;
       changed    = true;
-    } else {
-      // Expand LEFT (Backward) only if data falls outside current view
-      if (min < currentStartTs + 5 * MS_PER_DAY) {
-        newStartTs = min - EXPANSION_BUFFER_MS;
-        changed    = true;
-      }
-      // Expand RIGHT (Forward) to accommodate new data
-      if (max > currentEndTs - 5 * MS_PER_DAY) {
-        newEndTs = max + EXPANSION_BUFFER_MS;
-        changed = true;
-      }
+    }
+    // Expand RIGHT (Forward) to accommodate new data
+    if (max > currentEndTs - 5 * MS_PER_DAY) {
+      newEndTs = max + EXPANSION_BUFFER_MS;
+      changed = true;
     }
 
     if (changed) {

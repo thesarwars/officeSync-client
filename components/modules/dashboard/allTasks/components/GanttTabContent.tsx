@@ -23,6 +23,7 @@ import { normalizeToUtcTimestamp } from "@/components/shared/gantt/hooks/useGant
 import {
   useUpdateTaskDurationInGanttMutation,
   useDeleteTaskLabelEventMutation,
+  useGetTaskByIdQuery,
 } from "@/lib/api/tasksApi";
 import {
   GANTT_ROW_STATUS_EVENT,
@@ -151,15 +152,18 @@ const GanttTabContent = memo(({
   sortBy,
   sortOrder,
   priorityFilter,
+  singleTaskId,
+  initialExpandedTasks,
 }: any) => {
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
-  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(initialExpandedTasks || new Set());
   const [ganttDataMap, setGanttDataMap] = useState<Record<string, any>>({});
   const [loadingNodes, setLoadingNodes] = useState<Set<string>>(new Set());
 
   const loadingIdsRef = useRef<Set<string>>(new Set());
   const rowCacheRef = useRef<Map<string, GanttVisibleRow>>(new Map());
   const [prevProjectId, setPrevProjectId] = useState(projectId);
+  const [prevInitialExpanded, setPrevInitialExpanded] = useState(initialExpandedTasks);
 
   const STABLE_TODAY_TS = useMemo(() => {
     const now = new Date();
@@ -171,6 +175,13 @@ const GanttTabContent = memo(({
     setExpandedNodes(new Set());
     setGanttDataMap({});
     setLoadingNodes(new Set());
+  }
+
+  if (initialExpandedTasks !== prevInitialExpanded) {
+    setPrevInitialExpanded(initialExpandedTasks);
+    if (initialExpandedTasks) {
+      setExpandedNodes(initialExpandedTasks);
+    }
   }
 
   const handleDataReceived = useCallback((taskId: string, data: any, isLoading: boolean, error: any) => {
@@ -232,12 +243,17 @@ const GanttTabContent = memo(({
       sortOrder,
       priority: priorityFilter,
       parentOnly: true,
+      skip: !!singleTaskId, // Skip full list fetch if we have a specific task
     });
+
+  const { data: singleTaskData, isLoading: isSingleLoading } = useGetTaskByIdQuery(singleTaskId as string, {
+    skip: !singleTaskId,
+  });
 
   const { observerRef } = useInfiniteScroll({
     onLoadMore: fetchNextPage,
-    hasMore,
-    isLoading: isFetching || isLoading,
+    hasMore: singleTaskId ? false : hasMore,
+    isLoading: isFetching || isLoading || isSingleLoading,
   });
 
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
@@ -266,7 +282,9 @@ const GanttTabContent = memo(({
     const seenIds = new Set<string>();
     const nextCache = new Map<string, GanttVisibleRow>();
 
-    for (const task of tasks) {
+    const rootTasks = (singleTaskId && singleTaskData) ? [singleTaskData] : tasks;
+
+    for (const task of rootTasks) {
       const isExpanded = expandedNodes.has(task.id);
       const nodeInfo = ganttDataMap[task.id];
       const detailedData = nodeInfo?.data;
@@ -328,7 +346,7 @@ const GanttTabContent = memo(({
     }
     rowCacheRef.current = nextCache;
     return rows;
-  }, [tasks, expandedNodes, ganttDataMap, stableLabelsMap, STABLE_TODAY_TS]);
+  }, [tasks, singleTaskId, singleTaskData, expandedNodes, ganttDataMap, stableLabelsMap, STABLE_TODAY_TS]);
 
   return (
     <div className="flex-1 overflow-hidden min-h-0">
@@ -360,14 +378,14 @@ const GanttTabContent = memo(({
             }`}
           >
             <GanttTaskList
-              tasks={tasks}
+              tasks={(singleTaskId && singleTaskData) ? [singleTaskData] : tasks}
               onToggleNode={onToggleNode}
               expandedNodes={expandedNodes}
               ganttDataMap={ganttDataMap}
               loadingNodes={loadingNodes}
-              isLoading={isLoading}
+              isLoading={isLoading || isSingleLoading}
               isFetchingNextPage={isFetchingNextPage}
-              hasMore={hasMore}
+              hasMore={singleTaskId ? false : hasMore}
               observerRef={observerRef}
             />
           </div>

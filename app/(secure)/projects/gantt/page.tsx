@@ -15,9 +15,21 @@ const ProjectsGanttPage = () => {
     statusFilter,
     statuses,
     sortBy,
+    projectIdFromUrl,
   } = useProject();
 
-  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(() => {
+    const set = new Set<string>();
+    if (projectIdFromUrl) set.add(projectIdFromUrl);
+    return set;
+  });
+
+  // 👇 Sync expandedProjects if projectIdFromUrl changes (React 19 render-phase pattern)
+  const [prevProjectId, setPrevProjectId] = useState(projectIdFromUrl);
+  if (projectIdFromUrl !== prevProjectId) {
+    setPrevProjectId(projectIdFromUrl);
+    setExpandedProjects(new Set(projectIdFromUrl ? [projectIdFromUrl] : []));
+  }
   const expandedProjectId = expandedProjects.size > 0 ? Array.from(expandedProjects)[0] : null;
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
 
@@ -89,6 +101,7 @@ const ProjectsGanttPage = () => {
         setIsGanttSidebarOpen={setIsGanttSidebarOpen}
         onUpdateTaskDuration={handleUpdateTaskDuration}
         onDeleteLabelEvent={handleDeleteLabelEvent}
+        singleProjectId={projectIdFromUrl}
       />
     </div>
   );

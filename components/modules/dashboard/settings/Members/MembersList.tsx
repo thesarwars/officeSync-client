@@ -150,7 +150,7 @@ const MembersList = memo(({
                       }`}
                     />
                     <span className="text-sm font-medium text-gray-950">
-                      {status} ({members?.length})
+                      {status} ({status === "Active" ? members.filter(m => isUserOnline(m.id)).length : members.length})
                     </span>
                   </button>
 

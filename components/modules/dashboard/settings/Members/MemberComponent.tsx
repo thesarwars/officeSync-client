@@ -12,6 +12,7 @@ import { FilterStatus, UnifiedMember, Member, Invite } from "./types";
 import useDebounce from "@/hooks/useDebounce";
 import { useRole } from "@/hooks/useRole";
 import { useGetPendingInvitesQuery } from "@/lib/api/invitesApi";
+import { usePresence } from "@/hooks/usePresence";
 
 // Define API response types to avoid 'any'
 interface ApiMember {
@@ -44,6 +45,7 @@ const MemberComponent = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  const { isUserOnline } = usePresence();
   const { isAdminOrOwner } = useRole();
 
   // Fetch data
@@ -93,8 +95,10 @@ const MemberComponent = () => {
     let data = unifiedData;
 
     // Filter by Status
-    if (filterStatus !== "All") {
-      data = data?.filter((item) => item?.status === filterStatus);
+    if (filterStatus === "Active") {
+      data = data?.filter((item) => item?.status === "Active" && isUserOnline(item?.id));
+    } else if (filterStatus === "Invited") {
+      data = data?.filter((item) => item?.status === "Invited");
     }
 
     // Search
@@ -108,7 +112,7 @@ const MemberComponent = () => {
     }
 
     return data;
-  }, [unifiedData, filterStatus, debouncedSearchQuery]);
+  }, [unifiedData, filterStatus, debouncedSearchQuery, isUserOnline]);
 
   // Pagination Logic
   const paginatedData = useMemo(() => {

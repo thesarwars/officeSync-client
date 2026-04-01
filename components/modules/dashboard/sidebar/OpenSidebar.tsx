@@ -126,7 +126,7 @@ const OpenSidebar = ({
             <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
               <MenuItem
                 IconComponent={TasksSVGComponent}
-                label="Tasks"
+                label="All Tasks"
                 hasPlus
                 onPlusClick={onOpenCreateTask}
                 href="/tasks/list"

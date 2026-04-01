@@ -2,7 +2,7 @@
 "use client";
 import React, { useState, useMemo, useCallback } from "react";
 import { LuPlus, LuSearch } from "react-icons/lu";
-import FilterComponent from "@/components/shared/FilterComponent";
+// import FilterComponent from "@/components/shared/FilterComponent";
 import { toast } from "sonner";
 
 import CreateTeamModal from "@/components/modules/dashboard/settings/Teams/CreateTeamModal";
@@ -21,12 +21,12 @@ import useDebounce from "@/hooks/useDebounce";
 import { Team } from "@/types/TeamType";
 import { useRole } from "@/hooks/useRole";
 
-type FilterStatus = "All" | "Active" | "Inactive";
+// type FilterStatus = "All" | "Active" | "Inactive";
 
 const TeamComponent = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
+  // const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
@@ -47,11 +47,11 @@ const TeamComponent = () => {
   const filteredTeams = useMemo(() => {
     return teams.filter((team: Team) => {
       const matchesSearch = team?.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
-      const teamStatus = team?.status || "Active"; // Fallback to Active
-      const matchesFilter = filterStatus === "All" || teamStatus === filterStatus;
-      return matchesSearch && matchesFilter;
+      // const teamStatus = team?.status || "Active"; // Fallback to Active
+      // const matchesFilter = filterStatus === "All" || teamStatus === filterStatus;
+      return matchesSearch;
     });
-  }, [teams, debouncedSearchQuery, filterStatus]);
+  }, [teams, debouncedSearchQuery]);
 
   const totalPages = Math.ceil(filteredTeams?.length / itemsPerPage);
   const paginatedTeams = useMemo(() => {
@@ -136,7 +136,7 @@ const TeamComponent = () => {
               />
             </div>
 
-            <FilterComponent
+            {/* <FilterComponent
               value={filterStatus}
               options={["All", "Active", "Inactive"]}
               onSelect={(status) => {
@@ -144,7 +144,7 @@ const TeamComponent = () => {
                 setCurrentPage(1);
               }}
               className="w-full sm:w-[98px]"
-            />
+            /> */}
           </div>
 
           <div className="hidden lg:block">

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { FaCheck, FaXmark } from "react-icons/fa6";
+import { toast } from "sonner";
 
 interface EditableFieldProps {
   value: string;
@@ -7,6 +8,7 @@ interface EditableFieldProps {
   placeholder?: string;
   multiline?: boolean;
   className?: string;
+  prefix?: string;
 }
 
 const EditableField: React.FC<EditableFieldProps> = ({
@@ -15,6 +17,7 @@ const EditableField: React.FC<EditableFieldProps> = ({
   placeholder = "Add",
   multiline = false,
   className = "",
+  prefix = "",
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState("");
@@ -25,6 +28,14 @@ const EditableField: React.FC<EditableFieldProps> = ({
   };
 
   const saveEditing = () => {
+    // If it's a budget field (has prefix), validate it's a number
+    if (prefix === "$" && tempValue !== "") {
+      const isNumber = /^[0-9]+(\.[0-9]{1,2})?$/.test(tempValue);
+      if (!isNumber) {
+        toast.error("Budget must be number");
+        return;
+      }
+    }
     onUpdate(tempValue);
     setIsEditing(false);
   };
@@ -51,14 +62,17 @@ const EditableField: React.FC<EditableFieldProps> = ({
             placeholder={placeholder}
           />
         ) : (
-          <input
-            type="text"
-            value={tempValue}
-            onChange={(e) => setTempValue(e.target.value)}
-            className="flex-1 border-b border-gray-200 focus:border-blue-500 focus:outline-none py-1 text-sm"
-            autoFocus
-            placeholder={placeholder}
-          />
+          <div className="flex-1 flex items-center gap-1 border-b border-gray-200 focus-within:border-blue-500">
+             {prefix && <span className="text-sm text-gray-500">{prefix}</span>}
+             <input
+              type="text"
+              value={tempValue}
+              onChange={(e) => setTempValue(e.target.value)}
+              className="flex-1 focus:outline-none py-1 text-sm"
+              autoFocus
+              placeholder={placeholder}
+            />
+          </div>
         )}
         <div className="flex gap-2">
           <button
@@ -85,7 +99,7 @@ const EditableField: React.FC<EditableFieldProps> = ({
         multiline ? "text-left" : ""
       } ${className}`}
     >
-      {value || placeholder}
+      {value ? `${prefix}${value}` : placeholder}
     </button>
   );
 };

@@ -122,7 +122,7 @@ const handleNameSave = useCallback(() => {
             onClick={handleOpenModal}
             className="text-sm text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2">
+            <div className="line-clamp-1 max-h-6 overflow-hidden">
                 {!isHtmlEmpty(shortSummary) ? (
                   <SafeHtml html={shortSummary} />
                 ) : (

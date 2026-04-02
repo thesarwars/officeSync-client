@@ -24,10 +24,11 @@ export const teamsApi = baseApi.injectEndpoints({
       },
     }),
 
-    getTeams: builder.query<any, void>({
-      query: () => ({
+    getTeams: builder.query<any, { deletedOnly?: boolean } | void>({
+      query: (params) => ({
         url: "/teams",
         method: "GET",
+        params,
       }),
       // transformResponse: (response: any) => response.data || response,
       providesTags: ["Team"],
@@ -62,18 +63,37 @@ export const teamsApi = baseApi.injectEndpoints({
       },
     }),
 
-    deleteTeam: builder.mutation<any, string | number>({
-      query: (id) => ({
-        url: `/teams/${id}`,
+    deleteTeam: builder.mutation<any, any>({
+      query: (team) => ({
+        url: `/teams/${team.id}`,
         method: "DELETE",
+      }),
+      async onQueryStarted(team, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { archiveTeamInCache } = await import("../utils/RtkQueryTeamCacheUpdate");
+          archiveTeamInCache(dispatch, team);
+        } catch (err) {
+          console.error("deleteTeam cache update failed", err);
+        }
+      },
+    }),
+
+    restoreTeam: builder.mutation<any, string | number>({
+      query: (id) => ({
+        url: `/teams/${id}/restore`,
+        method: "POST",
       }),
       async onQueryStarted(id, { dispatch, queryFulfilled }) {
         try {
-          await queryFulfilled;
-          const { removeTeamFromCache } = await import("../utils/RtkQueryTeamCacheUpdate");
-          removeTeamFromCache(dispatch, id);
+          const { data: result } = await queryFulfilled;
+          const restoredTeam = result.data || result;
+          if (restoredTeam) {
+            const { restoreTeamInCache } = await import("../utils/RtkQueryTeamCacheUpdate");
+            restoreTeamInCache(dispatch, restoredTeam);
+          }
         } catch (err) {
-          console.error("deleteTeam cache update failed", err);
+          console.error("restoreTeam cache update failed", err);
         }
       },
     }),
@@ -121,6 +141,7 @@ export const {
   useGetTeamByIdQuery,
   useUpdateTeamMutation,
   useDeleteTeamMutation,
+  useRestoreTeamMutation,
   useGetTeamMembersQuery,
   useAddTeamMemberMutation,
   useUpdateTeamMemberRoleMutation,

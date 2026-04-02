@@ -12,25 +12,33 @@ import MemberRow from "./MemberRow";
 
 interface MembersListProps {
   isLoading: boolean;
+  isFetchingData?: boolean;
   isError: boolean;
   groupedMembers: Record<string, UnifiedMember[]>;
   expandedGroups: string[];
   toggleGroup: (status: string) => void;
   searchQuery: string;
   onEdit: (member: UnifiedMember) => void;
+  isArchiveView?: boolean;
+  onRestore?: (member: UnifiedMember) => void;
+  restoringMemberId?: string | null;
 }
 
 const MembersList = memo(({
   isLoading,
+  isFetchingData,
   isError,
   groupedMembers,
   expandedGroups,
   toggleGroup,
   searchQuery,
   onEdit,
+  isArchiveView,
+  onRestore,
+  restoringMemberId,
 }:MembersListProps) => {
   const { isUserOnline } = usePresence();
-  const [deleteModalId, setDeleteModalId] = useState<string | null>(null);
+  const [deleteModalMember, setDeleteModalMember] = useState<UnifiedMember | null>(null);
   const [cancelModalId, setCancelModalId] = useState<string | null>(null);
 
   const [deleteMember, { isLoading: isDeleting }] = useDeleteMemberMutation();
@@ -39,17 +47,17 @@ const MembersList = memo(({
   const [deleteInvite, { isLoading: isDeletingInvite }] = useDeleteInviteMutation();
 
   const handleDelete = async () => {
-    if (!deleteModalId) return;
+    if (!deleteModalMember) return;
     try {
-      await deleteMember(deleteModalId).unwrap();
-      toast.success("Member deleted successfully");
-      setDeleteModalId(null);
+      await deleteMember(deleteModalMember).unwrap();
+      toast.success("Member archived successfully");
+      setDeleteModalMember(null);
     } catch (err: unknown) {
       const error = err as { status?: number };
       if (error?.status === 404) {
         toast.error("Member not found.");
       } else {
-        toast.error("Failed to delete member");
+        toast.error("Failed to archive member");
       }
     }
   };
@@ -129,7 +137,12 @@ const MembersList = memo(({
           </div>
 
           {/* Table Body */}
-          {Object.keys(groupedMembers)?.length === 0 ? (
+          {isFetchingData ? (
+             <div className="flex flex-col items-center justify-center py-20 bg-white gap-2">
+                <LoadingSpinner className="w-8 h-8 text-blue-600" />
+                <span className="text-sm font-medium text-gray-500">Loading members...</span>
+             </div>
+          ) : Object.keys(groupedMembers)?.length === 0 ? (
             <div className="px-6 py-12 text-center text-gray-500 border-b border-gray-200">
               <p className="text-sm">No members found</p>
               {searchQuery && (
@@ -150,7 +163,7 @@ const MembersList = memo(({
                       }`}
                     />
                     <span className="text-sm font-medium text-gray-950">
-                      {status} ({status === "Active" ? members.filter(m => isUserOnline(m.id)).length : members.length})
+                      {status} ({status === "Archive" ? members.length : status === "Active" ? members.filter(m => isUserOnline(m.id)).length : members.length})
                     </span>
                   </button>
 
@@ -160,7 +173,7 @@ const MembersList = memo(({
                         key={member?.id}
                         member={member}
                         index={index}
-                        onDelete={setDeleteModalId}
+                        onDelete={() => setDeleteModalMember(member)}
                         onResend={handleResend}
                         onCancel={setCancelModalId}
                         onDeleteInvite={handleDeleteInvite}
@@ -169,17 +182,20 @@ const MembersList = memo(({
                         isCanceling={isCanceling}
                         isDeletingInvite={isDeletingInvite}
                         isOnline={isUserOnline(member?.id)}
+                        isArchiveView={isArchiveView}
+                        onRestore={onRestore}
+                        isRestoring={restoringMemberId === member.id}
                       />
                     ))}
                 </div>
               ))}
               <DeleteConfirmationModal
-                isOpen={!!deleteModalId}
-                onClose={() => setDeleteModalId(null)}
+                isOpen={!!deleteModalMember}
+                onClose={() => setDeleteModalMember(null)}
                 onConfirm={handleDelete}
                 isLoading={isDeleting}
-                title="Delete Member"
-                message="Are you sure you want to delete this member? They will lose access to all projects and teams."
+                title="Archive Member"
+                message={`Are you sure you want to archive "${deleteModalMember?.name}"? They will lose access to all projects and teams until restored.`}
               />
               <DeleteConfirmationModal
                 isOpen={!!cancelModalId}

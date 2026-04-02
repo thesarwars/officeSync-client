@@ -1,4 +1,4 @@
-export type FilterStatus = "All" | "Active" | "Invited";
+export type FilterStatus = "All" | "Active" | "Invited" | "Archive";
 
 export interface Member {
   id: string;
@@ -7,7 +7,7 @@ export interface Member {
   role: string;
   joined: string;
   lastSeen: string;
-  status: "Active";
+  status: "Active" | "Archive";
   avatarUrl: string | null;
   teamId?: string;
   teamName?: string;
@@ -20,7 +20,7 @@ export interface Invite {
   role: string;
   joined: string;
   lastSeen: string;
-  status: "Invited";
+  status: "Invited" | "Archive";
   avatarUrl: null;
   teamId?: string;
 }

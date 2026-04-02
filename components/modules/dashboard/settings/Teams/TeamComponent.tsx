@@ -2,14 +2,15 @@
 "use client";
 import React, { useState, useMemo, useCallback } from "react";
 import { LuPlus, LuSearch } from "react-icons/lu";
-// import FilterComponent from "@/components/shared/FilterComponent";
+import FilterComponent from "@/components/shared/FilterComponent";
 import { toast } from "sonner";
 
 import CreateTeamModal from "@/components/modules/dashboard/settings/Teams/CreateTeamModal";
 import MobileBackButton from "../MobileBackButton";
 import { 
   useGetTeamsQuery, 
-  useDeleteTeamMutation 
+  useDeleteTeamMutation,
+  useRestoreTeamMutation 
 } from "@/lib/api/teamsApi";
 import TeamTable from "./TeamTable";
 import Pagination from "@/components/shared/Pagination/Pagination";
@@ -21,17 +22,18 @@ import useDebounce from "@/hooks/useDebounce";
 import { Team } from "@/types/TeamType";
 import { useRole } from "@/hooks/useRole";
 
-// type FilterStatus = "All" | "Active" | "Inactive";
+type FilterStatus = "Active" | "Archive";
 
 const TeamComponent = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
-  // const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>("Active");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [restoringTeamId, setRestoringTeamId] = useState<string | number | null>(null);
 
   const { isAdminOrOwner } = useRole();
 
@@ -39,16 +41,18 @@ const TeamComponent = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const { data: teamsData, isLoading, isError, refetch } = useGetTeamsQuery(undefined);
+  const { data: teamsData, isLoading, isFetching, isError, refetch } = useGetTeamsQuery({ 
+    deletedOnly: filterStatus === "Archive" 
+  });
+
   const [deleteTeam, { isLoading: isDeleting }] = useDeleteTeamMutation();
+  const [restoreTeam] = useRestoreTeamMutation();
 
   const teams = useMemo(() => (teamsData?.data as Team[]) || [], [teamsData]);
 
   const filteredTeams = useMemo(() => {
     return teams.filter((team: Team) => {
       const matchesSearch = team?.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
-      // const teamStatus = team?.status || "Active"; // Fallback to Active
-      // const matchesFilter = filterStatus === "All" || teamStatus === filterStatus;
       return matchesSearch;
     });
   }, [teams, debouncedSearchQuery]);
@@ -72,7 +76,7 @@ const TeamComponent = () => {
   const handleConfirmDelete = async () => {
     if (!teamToDelete) return;
     try {
-      await deleteTeam(teamToDelete.id).unwrap();
+      await deleteTeam(teamToDelete).unwrap();
       toast.success("Team deleted successfully");
       setIsDeleteModalOpen(false);
       setTeamToDelete(null);
@@ -80,6 +84,18 @@ const TeamComponent = () => {
       toast.error(error?.data?.message || "Failed to delete team");
     }
   };
+
+  const handleRestore = useCallback(async (team: Team) => {
+    try {
+      setRestoringTeamId(team.id);
+      await restoreTeam(team.id).unwrap();
+      toast.success("Team restored successfully");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to restore team");
+    } finally {
+      setRestoringTeamId(null);
+    }
+  }, [restoreTeam]);
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -136,15 +152,17 @@ const TeamComponent = () => {
               />
             </div>
 
-            {/* <FilterComponent
-              value={filterStatus}
-              options={["All", "Active", "Inactive"]}
-              onSelect={(status) => {
-                setFilterStatus(status as FilterStatus);
-                setCurrentPage(1);
-              }}
-              className="w-full sm:w-[98px]"
-            /> */}
+            {isAdminOrOwner && (
+              <FilterComponent
+                value={filterStatus}
+                options={["Active", "Archive"]}
+                onSelect={(status) => {
+                  setFilterStatus(status as FilterStatus);
+                  setCurrentPage(1);
+                }}
+                className="w-full sm:w-[98px]"
+              />
+            )}
           </div>
 
           <div className="hidden lg:block">
@@ -170,6 +188,10 @@ const TeamComponent = () => {
                 teams={paginatedTeams} 
                 onEdit={handleEdit} 
                 onDelete={handleDeleteClick} 
+                isArchiveView={filterStatus === "Archive"}
+                onRestore={handleRestore}
+                restoringTeamId={restoringTeamId}
+                isLoadingData={isFetching}
               />
               <Pagination
                 currentPage={currentPage}

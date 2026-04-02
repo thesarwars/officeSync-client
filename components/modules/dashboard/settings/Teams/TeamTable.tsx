@@ -4,16 +4,21 @@ import React, { useState } from "react";
 import { TiArrowSortedDown } from "react-icons/ti";
 import { GoArrowDown } from "react-icons/go";
 import TeamRow from "./TeamRow";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface TeamTableProps {
   teams: any[];
   onEdit: (team: any) => void;
   onDelete: (team: any) => void;
+  isArchiveView?: boolean;
+  onRestore?: (team: any) => void;
+  restoringTeamId?: string | number | null;
+  isLoadingData?: boolean;
 }
 
-const TeamTable = ({ teams, onEdit, onDelete }: TeamTableProps) => {
+const TeamTable = ({ teams, onEdit, onDelete, isArchiveView, onRestore, restoringTeamId, isLoadingData }: TeamTableProps) => {
 
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Inactive"]);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Inactive", "Archive"]);
 
   const toggleGroup = (status: string) => {
     setExpandedGroups((prev) =>
@@ -26,7 +31,7 @@ const TeamTable = ({ teams, onEdit, onDelete }: TeamTableProps) => {
   // The API response doesn't show a 'status' field, so I'll default them to 'Active'.
   
   const groupedTeams = teams.reduce((acc, team) => {
-    const status = team?.status || "Active";
+    const status = isArchiveView ? "Archive" : (team?.status || "Active");
     if (!acc[status]) acc[status] = [];
     acc[status].push(team);
     return acc;
@@ -49,36 +54,45 @@ const TeamTable = ({ teams, onEdit, onDelete }: TeamTableProps) => {
         </div>
 
         {/* Table Body */}
-        {(Object.entries(groupedTeams) as [string, any[]][]).map(([status, groupTeams]) => (
-          <div key={status}>
-            {/* Group Header */}
-            <button
-              onClick={() => toggleGroup(status)}
-              className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
-            >
-              <TiArrowSortedDown
-                className={`w-4 h-4 text-gray-500 transition-transform ${
-                  expandedGroups.includes(status) ? "" : "-rotate-90"
-                }`}
-              />
-              <span className="text-sm font-medium text-gray-950">
-                {status} {groupTeams?.length}
-              </span>
-            </button>
-
-            {/* Team Rows */}
-            {expandedGroups.includes(status) &&
-              groupTeams?.map((team: any, index: number) => (
-                <TeamRow
-                  key={team?.id}
-                  team={team}
-                  index={index}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              ))}
+        {isLoadingData ? (
+          <div className="flex items-center justify-center py-20 bg-white">
+            <LoadingSpinner className="w-8 h-8" />
           </div>
-        ))}
+        ) : (
+          (Object.entries(groupedTeams) as [string, any[]][]).map(([status, groupTeams]) => (
+            <div key={status}>
+              {/* Group Header */}
+              <button
+                onClick={() => toggleGroup(status)}
+                className="w-full px-6 py-2 flex items-center gap-2 border-b border-gray-200 bg-black/5 hover:bg-gray-100 transition-colors text-left"
+              >
+                <TiArrowSortedDown
+                  className={`w-4 h-4 text-gray-500 transition-transform ${
+                    expandedGroups.includes(status) ? "" : "-rotate-90"
+                  }`}
+                />
+                <span className="text-sm font-medium text-gray-950">
+                  {status} {groupTeams?.length}
+                </span>
+              </button>
+
+              {/* Team Rows */}
+              {expandedGroups.includes(status) &&
+                groupTeams?.map((team: any, index: number) => (
+                  <TeamRow
+                    key={team?.id}
+                    team={team}
+                    index={index}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    isArchiveView={isArchiveView}
+                    onRestore={onRestore}
+                    isRestoring={restoringTeamId === team?.id}
+                  />
+                ))}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

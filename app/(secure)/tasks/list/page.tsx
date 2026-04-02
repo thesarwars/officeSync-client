@@ -15,6 +15,7 @@ const TasksListPage = () => {
     projectFilter,
     statusesLoading,
     parentTaskIdFromUrl,
+    deletedOnly,
   } = useTask();
 
   // Map UI sort options to API parameters
@@ -48,6 +49,7 @@ const TasksListPage = () => {
             sortOrder={apiSort.sortOrder}
             priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
             isLoading={statusesLoading}
+            deletedOnly={deletedOnly}
           />
         </div>
       </div>

@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
-import { addProjectToCache, removeProjectFromCache, updateProjectInCache, updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
+import { addProjectToCache, updateProjectInCache, updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
 import { RootState } from "../store";
-import { projectStore } from "@/components/modules/dashboard/allProjects/ProjectDataContext";
 
 export const projectsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -26,13 +25,13 @@ export const projectsApi = baseApi.injectEndpoints({
       },
     }),
 
-    getAllProjects: builder.query<any, { page?: number; limit?: number; search?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; [key: string]: any }>({
+    getAllProjects: builder.query<any, { statusId?: string; priority?: string; page?: number; limit?: number; sortBy?: string; sortOrder?: string; deletedOnly?: boolean; [key: string]: any }>({
       query: (params) => ({
         url: "/projects",
         method: "GET",
         params,
       }),
-  providesTags: ["Project"],
+      providesTags: ["Project"],
     }),
 
     getProjectById: builder.query({
@@ -98,21 +97,45 @@ export const projectsApi = baseApi.injectEndpoints({
       },
     }),
 
-
-
     deleteProject: builder.mutation({
-      query: (id: string | number) => ({
+      query: ({ id, deleteTasks }: { id: string | number; deleteTasks?: boolean }) => ({
         url: `/projects/${id}`,
         method: "DELETE",
+        params: { deleteTasks },
       }),
-      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
-        const state = getState() as any;
-        const projectToRemove = projectStore.getState().allProjects.get(id.toString());
+      async onQueryStarted({ id, deleteTasks }, { dispatch, getState, queryFulfilled }) {
+        const projectId = id.toString();
+        // Retrieve project from local store state before deletion
+        const { projectStore } = await import("../../components/modules/dashboard/allProjects/ProjectDataContext");
+        const projectObj = projectStore.getState().allProjects.get(projectId);
+
         try {
           await queryFulfilled;
-          removeProjectFromCache(dispatch, state, id.toString(), projectToRemove);
-        } catch (err) {
-          console.error("deleteProject cache update failed", err);
+          const { archiveProjectInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+          archiveProjectInCache(dispatch, getState() as any, projectId, projectObj, deleteTasks);
+        } catch (error) {
+          console.error("Delete project cache sync failed:", error);
+        }
+      },
+    }),
+
+    restoreProject: builder.mutation({
+      query: (id: string | number) => ({
+        url: `/projects/${id}/restore`,
+        method: "POST",
+      }),
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        // For restore, we might not have the full project object easily, 
+        // but we can try to find it in the "archive" cache slices.
+        try {
+          const { data: result } = await queryFulfilled;
+          const restoredProject = result?.data || result;
+          if (restoredProject) {
+            const { restoreProjectInCache } = await import("../utils/RtkQueryProjectCacheUpdate");
+            restoreProjectInCache(dispatch, getState() as any, restoredProject);
+          }
+        } catch (error) {
+          console.error("Restore project cache sync failed:", error);
         }
       },
     }),
@@ -704,6 +727,7 @@ export const {
   useGetProjectByIdQuery,
   useUpdateProjectMutation,
   useDeleteProjectMutation,
+  useRestoreProjectMutation,
   useLinkEmailToProjectMutation,
   useGetLinkedEmailsQuery,
   useUnlinkEmailFromProjectMutation,

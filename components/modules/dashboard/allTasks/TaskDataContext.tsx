@@ -68,7 +68,11 @@ const matchesFilterKey = (task: Task, filterKey?: string) => {
   const parts = filterKey.split("|");
   if (parts.length < 5) return true; // Fallback for old simple statusId keys
 
-  const [sId, pId, , , , , priority, search] = parts;
+  const [sId, pId, , , , , priority, search, , deletedOnlyStr] = parts;
+  const deletedOnly = deletedOnlyStr === 'true';
+
+  // 0. Deleted Status Check
+  if (!!task.isDeleted !== deletedOnly) return false;
 
   // 1. Status Check
   if (sId && sId !== "all" && task.status?.id !== sId) return false;

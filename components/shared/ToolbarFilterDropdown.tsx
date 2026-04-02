@@ -28,6 +28,9 @@ interface ToolbarFilterDropdownProps {
   isTask?: boolean;
   currentProject?: string;
   onProjectChange?: (projectId: string) => void;
+  isDeleted?: boolean;
+  onDeletedChange?: (deleted: boolean) => void;
+  showArchiveOption?: boolean;
   projects?: {
     items: Project[];
     hasMore: boolean;
@@ -65,6 +68,9 @@ const ToolbarFilterDropdown = ({
   isTask = false,
   currentProject = "All",
   onProjectChange,
+  isDeleted = false,
+  onDeletedChange,
+  showArchiveOption = false,
   projects = DEFAULT_PROJECTS_METADATA,
 }: ToolbarFilterDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -101,7 +107,7 @@ const ToolbarFilterDropdown = ({
   const updatePosition = useCallback(() => {
     if (isOpen && buttonRef.current) {
       const buttonRect = buttonRef.current.getBoundingClientRect();
-      const DROPDOWN_WIDTH = 220; // Matches the width in dropdownStyle
+      const DROPDOWN_WIDTH = 240; // Increased width to prevent wrapping 
       const DROPDOWN_HEIGHT = 200; // Approximate height for the menu items
       
       const spaceBelow = window.innerHeight - buttonRect.bottom;
@@ -176,13 +182,17 @@ const ToolbarFilterDropdown = ({
     onProjectChange?.(projectId);
   }, [onProjectChange]);
 
+  const handleDeletedSelect = useCallback((deleted: boolean) => {
+    onDeletedChange?.(deleted);
+  }, [onDeletedChange]);
+
   const dropdownStyle: React.CSSProperties = useMemo(() => {
     if (!dropdownPosition) return {};
     return {
       position: "fixed",
       top: dropdownPosition.top,
       left: dropdownPosition.left,
-      width: "220px",
+      width: "240px",
       transform: dropdownPosition.shouldOpenAbove ? "translateY(-100%)" : "none",
       zIndex: 9999,
     };
@@ -225,6 +235,44 @@ const ToolbarFilterDropdown = ({
             className="bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 animate-in fade-in zoom-in-95 duration-200 ring-1 ring-black/5"
           >
             <div className="flex flex-col">
+              {/* Archive Section */}
+              {showArchiveOption && (
+                <>
+                  <MenuItem
+                    label="View Mode"
+                    icon={<FiTarget className="w-4 h-4 text-gray-500" />}
+                    isActive={activeSubMenu === "archive"}
+                    rightContent={
+                      <span className="text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded ml-auto">
+                        {isDeleted ? (isTask ? "Archived Tasks" : "Archived Projects") : (isTask ? "All Tasks" : "All Projects")}
+                      </span>
+                    }
+                    onMouseEnter={() => setActiveSubMenu("archive")}
+                    onClick={() => setActiveSubMenu(activeSubMenu === "archive" ? null : "archive")}
+                  >
+                    {activeSubMenu === "archive" && (
+                      <SubMenu>
+                        <button
+                          onClick={() => { handleDeletedSelect(false); closeDropdown(); }}
+                          className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${!isDeleted ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                        >
+                          {isTask ? "All Tasks" : "All Projects"}
+                          {!isDeleted && <IoCheckmark className="w-4 h-4" />}
+                        </button>
+                        <button
+                          onClick={() => { handleDeletedSelect(true); closeDropdown(); }}
+                          className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${isDeleted ? "text-blue-600 font-medium bg-blue-50/50" : "text-gray-700"}`}
+                        >
+                          {isTask ? "Archived Tasks" : "Archived Projects"}
+                          {isDeleted && <IoCheckmark className="w-4 h-4" />}
+                        </button>
+                      </SubMenu>
+                    )}
+                  </MenuItem>
+                  <div className="h-px bg-gray-100 my-1" />
+                </>
+              )}
+
               {/* Status Section */}
               <MenuItem
                 label="Status type"

@@ -31,7 +31,7 @@ const MenuItem = ({
       <div className={`shrink-0 transition-colors ${isActive ? "text-blue-600" : "text-gray-500"}`}>
         {icon}
       </div>
-      <span className={`text-sm flex-1 text-left transition-colors ${isActive ? "text-blue-600 font-medium" : "text-gray-700"}`}>
+      <span className={`text-sm flex-1 text-left whitespace-nowrap transition-colors ${isActive ? "text-blue-600 font-medium" : "text-gray-700"}`}>
         {label}
       </span>
       {rightContent}

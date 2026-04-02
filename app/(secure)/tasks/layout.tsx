@@ -26,6 +26,8 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
     projectIdFromUrl,
     parentTaskIdFromUrl,
     taskIdFromUrl,
+    deletedOnly,
+    setDeletedOnly,
   } = useTask();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -59,6 +61,8 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
           projectIdFromUrl={projectIdFromUrl}
           parentTaskIdFromUrl={parentTaskIdFromUrl}
           taskIdFromUrl={taskIdFromUrl}
+          deletedOnly={deletedOnly}
+          onDeletedOnlyChange={setDeletedOnly}
         />
       </div>
 

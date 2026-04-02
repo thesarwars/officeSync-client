@@ -5,6 +5,7 @@ import { LuChartGantt } from "react-icons/lu";
 import Link from "next/link";
 import ToolbarFilterDropdown, { StatusOption } from "@/components/shared/ToolbarFilterDropdown";
 import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
+import { useRole } from "@/hooks/useRole";
 
 interface ProjectToolbarProps {
   activeView: string;
@@ -18,6 +19,8 @@ interface ProjectToolbarProps {
   currentSort?: string;
   statuses?: StatusOption[];
   projectIdFromUrl?: string | null;
+  deletedOnly?: boolean;
+  onDeletedOnlyChange?: (deleted: boolean) => void;
 }
 
 const ProjectToolbar = ({
@@ -31,7 +34,10 @@ const ProjectToolbar = ({
   currentSort = "Date Created",
   statuses = [],
   projectIdFromUrl,
+  deletedOnly = false,
+  onDeletedOnlyChange,
 }: ProjectToolbarProps) => {
+  const { isAdminOrOwner } = useRole();
   const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
     { id: "grid", icon: BsGrid, label: "Grid" },
@@ -97,6 +103,9 @@ const ProjectToolbar = ({
               onPriorityChange={(priority) => onPriorityFilterChange?.(priority)}
               statuses={statuses}
               label="Filter"
+              isDeleted={deletedOnly}
+              onDeletedChange={onDeletedOnlyChange}
+              showArchiveOption={isAdminOrOwner && activeView !== "grid"}
             />
 
             {/* Sort Dropdown */}

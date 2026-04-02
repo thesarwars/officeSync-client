@@ -10,6 +10,7 @@ interface ProjectListTableProps {
   sortOrder?: string;
   priorityFilter?: string;
   isLoading?: boolean;
+  deletedOnly?: boolean;
 }
 
 const ProjectListTable = ({ 
@@ -18,6 +19,7 @@ const ProjectListTable = ({
   sortOrder,
   priorityFilter,
   isLoading,
+  deletedOnly,
 }: ProjectListTableProps) => {
     //console.log("ProjectListTable rendering")
   return (
@@ -28,6 +30,7 @@ const ProjectListTable = ({
       sortOrder={sortOrder}
       priorityFilter={priorityFilter}
       isLoading={isLoading}
+      deletedOnly={deletedOnly}
     />
   );
 };

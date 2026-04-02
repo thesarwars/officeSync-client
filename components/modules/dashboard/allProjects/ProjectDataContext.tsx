@@ -150,8 +150,15 @@ export const ProjectDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const parts = filterKey.split('|');
     if (parts.length < 6) return true;
 
-    const [, , , , priority, isMyViewStr] = parts;
+    const [apiStatusId, , , , priority, isMyViewStr, deletedOnlyStr] = parts;
     const isMyView = isMyViewStr === 'true';
+    const deletedOnly = deletedOnlyStr === 'true';
+
+    // 0. Deleted Status Check
+    if (!!project.isDeleted !== deletedOnly) return false;
+
+    // 1. Status Check
+    if (apiStatusId && apiStatusId !== "all" && project.status?.id !== apiStatusId) return false;
 
     // 1. Priority Check
     if (priority && priority !== "All") {

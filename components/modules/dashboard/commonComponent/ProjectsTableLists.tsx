@@ -4,7 +4,7 @@ import React, { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { useDeleteProjectMutation } from "@/lib/api/projectsApi";
+import { useDeleteProjectMutation, useRestoreProjectMutation } from "@/lib/api/projectsApi";
 import { Project, Team } from "@/types/projects/Projects";
 import CreateNewTaskModalWithFewFields from "@/components/shared/TaskModal/CreateNewTaskModalWithFewFields";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
@@ -27,6 +27,7 @@ interface ProjectsTableProps {
     hideTasks?: boolean;
     isLoading?: boolean;
     isMyView?: boolean;
+    deletedOnly?: boolean;
 }
 
 const ProjectsTable = ({
@@ -37,7 +38,8 @@ const ProjectsTable = ({
     hideActions,
     hideTasks,
     isLoading,
-    isMyView
+    isMyView,
+    deletedOnly,
 }: ProjectsTableProps) => {
    //console.log("🎨 [Render] ProjectsTable");
     const router = useRouter();
@@ -54,8 +56,8 @@ const ProjectsTable = ({
     // Use only the stable actions hook — NOT useProjectData() which subscribes to the
     // mutable data context and re-renders this table every time any group fetches data.
     const { removeProjectFromAllStatuses } = useProjectActions();
-
     const [deleteProject, { isLoading: isDeleting }] = useDeleteProjectMutation();
+    const [restoreProject] = useRestoreProjectMutation();
 
     const handleProjectClick = useCallback((projectId: string, event: React.MouseEvent) => {
         const target = event.target as HTMLElement;
@@ -101,11 +103,21 @@ const ProjectsTable = ({
         setIsDeleteModalOpen(true);
     }, []);
 
-    const confirmDelete = async () => {
+    const handleRestoreProject = useCallback(async (id: string, name: string) => {
+        try {
+            await restoreProject(id).unwrap();
+            toast.success(`Project "${name}" restored successfully`);
+        } catch (error) {
+            console.error('Failed to restore project:', error);
+            toast.error('Failed to restore project. Please try again.');
+        }
+    }, [restoreProject]);
+
+    const confirmDelete = async (deleteTasks?: boolean) => {
         if (!projectToDelete) return;
 
         try {
-            await deleteProject(projectToDelete?.id).unwrap();
+            await deleteProject({ id: projectToDelete.id, deleteTasks }).unwrap();
 
             // removeProjectFromAllStatuses iterates buckets internally — no need to
             // subscribe to projectsByStatus here, preventing table-wide re-renders.
@@ -160,6 +172,8 @@ const ProjectsTable = ({
                             hideActions={hideActions}
                             hideTasks={hideTasks}
                             isMyView={isMyView}
+                            deletedOnly={deletedOnly}
+                            handleRestoreProject={handleRestoreProject}
                         />
                     ))
                 )}
@@ -180,7 +194,8 @@ const ProjectsTable = ({
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={confirmDelete}
                 title="Delete Project"
-                message={`Are you sure you want to delete "${projectToDelete?.name}"? This action cannot be undone and will remove all associated tasks and data.`}
+                message={`Are you sure you want to delete "${projectToDelete?.name}"? This action will archive the project and you can restore it later from Archive Projects.`}
+                checkboxLabel="Also archive all tasks associated with this project"
                 isLoading={isDeleting}
             />
         </div>

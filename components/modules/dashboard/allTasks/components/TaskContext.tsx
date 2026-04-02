@@ -21,6 +21,8 @@ interface TaskContextType {
   statusesLoading: boolean;
   taskIdFromUrl: string | null;
   parentTaskIdFromUrl: string | null;
+  deletedOnly: boolean;
+  setDeletedOnly: (deletedOnly: boolean) => void;
 }
 
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
@@ -44,6 +46,7 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
 
   const [sortBy, setSortBy] = useState("New to Old");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [deletedOnly, setDeletedOnly] = useState(false);
 
   const { data: statusesData, isLoading: statusesLoading } = useGetTaskStatusesQuery({});
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
@@ -64,6 +67,8 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
     statusesLoading,
     taskIdFromUrl,
     parentTaskIdFromUrl,
+    deletedOnly,
+    setDeletedOnly,
   }), [
     statusFilter,
     priorityFilter,
@@ -75,6 +80,7 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
     statusesLoading,
     taskIdFromUrl,
     parentTaskIdFromUrl,
+    deletedOnly,
   ]);
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;

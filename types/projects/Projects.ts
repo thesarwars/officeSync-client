@@ -128,6 +128,8 @@ export interface Project {
   activeLabels?: ActiveLabel[];
   latestUpdate?: ProjectUpdate;
   taskCount?: number;
+  isDeleted: boolean;
+  deletedAt?: string | null;
 }
 
 export interface GroupedProject {

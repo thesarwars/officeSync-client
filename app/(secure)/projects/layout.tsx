@@ -21,6 +21,8 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
     setSortBy, 
     statuses, 
     projectIdFromUrl,
+    deletedOnly,
+    setDeletedOnly,
   } = useProject();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -50,6 +52,8 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
           currentSort={sortBy}
           statuses={statuses}
           projectIdFromUrl={projectIdFromUrl}
+          deletedOnly={deletedOnly}
+          onDeletedOnlyChange={setDeletedOnly}
         />
       </div>
 

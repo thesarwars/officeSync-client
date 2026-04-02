@@ -1,10 +1,11 @@
 "use client";
-import React, { useMemo, memo } from "react";
+import React, { useMemo, memo, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { BsInfoSquare, BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineDelete } from "react-icons/ai";
+import { LuArchiveRestore } from "react-icons/lu";
 import LabelSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Label";
 import DateSVGComponent from "@/public/assets/dashboard-svg/TasksIcon/Date";
 import { Task } from "@/types/tasks/Tasks";
@@ -21,6 +22,8 @@ interface TaskRowProps {
     getStatusDotColor: (color: string) => { backgroundColor: string };
     onDelete: (id: string, name: string) => void;
     hideActions?: boolean;
+    deletedOnly?: boolean;
+    onRestore?: (id: string, name: string) => void;
 }
 
 const TaskRow = memo(({
@@ -30,6 +33,8 @@ const TaskRow = memo(({
     getStatusDotColor,
     onDelete,
     hideActions,
+    deletedOnly,
+    onRestore,
 }: TaskRowProps) => {
     //console.log("🎨 [Render] TaskRow")
     const {
@@ -55,14 +60,30 @@ const TaskRow = memo(({
         onDelete(task.id, task.name);
     };
 
+    const [isRestoring, setIsRestoring] = useState(false);
+
+    const handleRestoreClick = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        closeDropdown();
+        setIsRestoring(true);
+        try {
+            await onRestore?.(task.id, task.name);
+        } finally {
+            setIsRestoring(false);
+        }
+    };
+
     const handleRowClick = () => {
+        if (deletedOnly) return;
         router.push(`/task/${task.id}`);
     };
 
     return (
         <div
             onClick={handleRowClick}
-            className="h-[52px] border-b border-gray-200 flex items-center px-4 hover:bg-gray-50 transition-colors cursor-pointer"
+            className={`h-[52px] border-b border-gray-200 flex items-center px-4 transition-colors ${
+                deletedOnly ? "cursor-default" : "cursor-pointer hover:bg-gray-50"
+            }`}
         >
             {/* Left Side - Task Info */}
             <div className="flex items-center gap-3 flex-1 ml-6">
@@ -203,41 +224,61 @@ const TaskRow = memo(({
                 {/* Actions Menu */}
                 {!hideActions && (
                     <div className="relative ml-2">
-                        <button
-                            ref={buttonRef}
-                            onClick={toggleDropdown}
-                            disabled={isMember}
-                            className={`p-1.5 rounded transition-colors ${
-                                isMember 
-                                ? "opacity-30 cursor-not-allowed" 
-                                : "hover:bg-gray-200 text-gray-600"
-                            }`}
-                        >
-                            <BsThreeDotsVertical className="w-4 h-4" />
-                        </button>
-
-                        {/* Dropdown Menu - Portaled */}
-                        {isDropdownOpen && dropdownPosition && createPortal(
-                            <div 
-                                ref={dropdownRef}
-                                style={{ 
-                                    position: 'absolute', 
-                                    top: dropdownPosition.top + 4, 
-                                    left: dropdownPosition.left,
-                                    zIndex: 9999 
-                                }}
-                                className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
-                                onClick={(e) => e.stopPropagation()}
+                        {deletedOnly ? (
+                            <button
+                                onClick={handleRestoreClick}
+                                disabled={isRestoring}
+                                className={`p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-all flex items-center gap-2 group/restore ${isRestoring ? "opacity-70 cursor-not-allowed" : ""}`}
+                                title={isRestoring ? "Restoring..." : "Restore Task"}
                             >
+                                {isRestoring ? (
+                                    <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                    <LuArchiveRestore className="w-5 h-5 group-hover/restore:scale-110 transition-transform" />
+                                )}
+                                <span className="text-xs font-medium hidden lg:inline">
+                                    {isRestoring ? "Restoring..." : "Restore"}
+                                </span>
+                            </button>
+                        ) : (
+                            <>
                                 <button
-                                    onClick={handleDeleteClick}
-                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                    ref={buttonRef}
+                                    onClick={toggleDropdown}
+                                    disabled={isMember}
+                                    className={`p-1.5 rounded transition-colors ${
+                                        isMember 
+                                        ? "opacity-30 cursor-not-allowed" 
+                                        : "hover:bg-gray-200 text-gray-600"
+                                    }`}
                                 >
-                                    <AiOutlineDelete className="w-4 h-4" />
-                                    <span>Delete Task</span>
+                                    <BsThreeDotsVertical className="w-4 h-4" />
                                 </button>
-                            </div>,
-                            document.body
+
+                                {/* Dropdown Menu - Portaled */}
+                                {isDropdownOpen && dropdownPosition && createPortal(
+                                    <div 
+                                        ref={dropdownRef}
+                                        style={{ 
+                                            position: 'absolute', 
+                                            top: dropdownPosition.top + 4, 
+                                            left: dropdownPosition.left,
+                                            zIndex: 9999 
+                                        }}
+                                        className="w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <button
+                                            onClick={handleDeleteClick}
+                                            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                        >
+                                            <AiOutlineDelete className="w-4 h-4" />
+                                            <span>Delete Task</span>
+                                        </button>
+                                    </div>,
+                                    document.body
+                                )}
+                            </>
                         )}
                     </div>
                 )}

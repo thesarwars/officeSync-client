@@ -20,6 +20,7 @@ interface TaskContextType {
   statuses: any[];
   statusesLoading: boolean;
   taskIdFromUrl: string | null;
+  parentTaskIdFromUrl: string | null;
 }
 
 const TaskContext = createContext<TaskContextType | undefined>(undefined);
@@ -28,6 +29,7 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
   const searchParams = useSearchParams();
   const projectIdFromUrl = useMemo(() => searchParams.get("projectId"), [searchParams]);
   const taskIdFromUrl = useMemo(() => searchParams.get("taskId"), [searchParams]);
+  const parentTaskIdFromUrl = useMemo(() => searchParams.get("parentTaskId"), [searchParams]);
 
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
@@ -61,6 +63,7 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
     statuses,
     statusesLoading,
     taskIdFromUrl,
+    parentTaskIdFromUrl,
   }), [
     statusFilter,
     priorityFilter,
@@ -71,6 +74,7 @@ export const TaskProvider = ({ children }: { children: React.RefObject<React.Rea
     statuses,
     statusesLoading,
     taskIdFromUrl,
+    parentTaskIdFromUrl,
   ]);
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;

@@ -23,6 +23,9 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
     statuses,
     projectFilter,
     setProjectFilter,
+    projectIdFromUrl,
+    parentTaskIdFromUrl,
+    taskIdFromUrl,
   } = useTask();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -34,7 +37,10 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
       <div className="shrink-0">
-        <TaskHeader onCreateTask={() => setIsDrawerOpen(true)} />
+        <TaskHeader 
+          onCreateTask={() => setIsDrawerOpen(true)} 
+          taskIdFromUrl={taskIdFromUrl}
+        />
       </div>
 
       <div className="shrink-0 bg-gray-50 pb-4">
@@ -50,24 +56,37 @@ const TasksLayoutContent = ({ children }: { children: React.ReactNode }) => {
           statuses={statuses}
           currentProject={projectFilter}
           onProjectChange={setProjectFilter}
+          projectIdFromUrl={projectIdFromUrl}
+          parentTaskIdFromUrl={parentTaskIdFromUrl}
+          taskIdFromUrl={taskIdFromUrl}
         />
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {children}
       </div>
-
+ 
       {/* Modal for md and larger screens */}
       {isDrawerOpen && (
         <div className="hidden md:block">
-          <CreateTaskModal isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+          <CreateTaskModal 
+            isOpen={isDrawerOpen} 
+            onClose={() => setIsDrawerOpen(false)} 
+            projectId={projectIdFromUrl || undefined}
+            parentTaskId={parentTaskIdFromUrl || undefined}
+          />
         </div>
       )}
-
+ 
       {/* Drawer for sm and xs screens */}
       {isDrawerOpen && (
         <div className="block md:hidden">
-          <CreateTaskDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+          <CreateTaskDrawer 
+            isOpen={isDrawerOpen} 
+            onClose={() => setIsDrawerOpen(false)} 
+            projectId={projectIdFromUrl || undefined}
+            parentTaskId={parentTaskIdFromUrl || undefined}
+          />
         </div>
       )}
     </div>

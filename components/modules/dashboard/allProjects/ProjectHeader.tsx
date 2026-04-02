@@ -1,12 +1,11 @@
-
-
 import { LuPlus } from "react-icons/lu";
 
 interface ProjectHeaderProps {
   onCreateProject: () => void;
+  projectIdFromUrl: string | null;
 }
 
-const ProjectHeader = ({ onCreateProject }: ProjectHeaderProps) => {
+const ProjectHeader = ({ onCreateProject, projectIdFromUrl }: ProjectHeaderProps) => {
   return (
     <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-6 lg:pt-0">
       <div className="flex items-center gap-2 flex-wrap">
@@ -16,13 +15,15 @@ const ProjectHeader = ({ onCreateProject }: ProjectHeaderProps) => {
         </p>
       </div>
       <div>
-        <button
-          onClick={onCreateProject}
-          className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
-        >
-          <LuPlus className="w-5 h-5" />
-          <span className="hidden sm:inline">New Project</span>
-        </button>
+        {!projectIdFromUrl && (
+          <button
+            onClick={onCreateProject}
+            className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+          >
+            <LuPlus className="w-5 h-5" />
+            <span className="hidden sm:inline">New Project</span>
+          </button>
+        )}
       </div>
     </div>
   );

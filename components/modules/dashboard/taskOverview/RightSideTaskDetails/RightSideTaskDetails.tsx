@@ -10,6 +10,7 @@ import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
 import TaskActivityLogs from "../TaskActivityLogs";
 import { LuChartGantt } from "react-icons/lu";
+import { BsGrid } from "react-icons/bs";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
@@ -55,7 +56,7 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
             {/* <button className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg">
               <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
                 <EventCalendarSVGComponent />
-              </span>
+              </span>parentTaskId
               <span className="text-sm text-gray-900">Event</span>
             </button> */}
             <button
@@ -67,6 +68,16 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
               </span>
               <span className="text-sm text-gray-900">Note</span>
             </button>
+
+              <Link
+              href={`/tasks/grid?parentTaskId=${task?.id}`}
+              className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"
+            >
+              <span className="p-2 hover:bg-gray-100 rounded-full border border-gray-200">
+                <BsGrid className="w-[18px] h-[18px] text-gray-600" />
+              </span>
+              <span className="text-sm text-gray-900">Grid</span>
+            </Link>
             <Link
               href={`/tasks/gantt?taskId=${task?.id}`}
               className="flex flex-col items-center gap-2 p-3 hover:bg-gray-50 rounded-lg"

@@ -39,6 +39,7 @@ TaskDragOverlay.displayName = "TaskDragOverlay";
 interface TaskBoardProps {
   statuses: TaskStatus[];
   projectId?: string;
+  parentTaskId?: string;
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
@@ -48,6 +49,7 @@ interface TaskBoardProps {
 const TaskBoard = memo(({ 
   statuses, 
   projectId, 
+  parentTaskId,
   sortBy, 
   sortOrder, 
   priorityFilter,
@@ -156,6 +158,7 @@ const TaskBoard = memo(({
             key={status?.id}
             status={status}
             projectId={projectId}
+            parentTaskId={parentTaskId}
             sortBy={sortBy}
             sortOrder={sortOrder}
             priorityFilter={priorityFilter}

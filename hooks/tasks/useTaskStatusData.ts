@@ -15,6 +15,7 @@ interface UseTaskStatusDataProps {
   search?: string;
   isMyView?: boolean;
   parentOnly?: boolean;
+  parentTaskId?: string;
 }
 
 export const useTaskStatusData = ({
@@ -28,12 +29,13 @@ export const useTaskStatusData = ({
   search,
   isMyView = false,
   parentOnly = false,
+  parentTaskId,
 }: UseTaskStatusDataProps) => {
   const { setTasks } = useTaskActions();
 
   // ── Per-column selector: only THIS column re-renders on its data change ───
   const apiProjectId = projectId && projectId !== "All" ? projectId : undefined;
-  const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${apiProjectId ? `-${apiProjectId}` : ""}`;
+  const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}${apiProjectId ? `-${apiProjectId}` : ""}${parentTaskId ? `-${parentTaskId}` : ""}`;
   const apiStatusId = rawStatusId === "all" ? undefined : rawStatusId;
 
   // Subscribe to the external store ONLY for this column's slice.
@@ -45,7 +47,7 @@ export const useTaskStatusData = ({
   const refreshSignal = useRefreshSignalExternal();
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${refreshSignal}`;
+  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${parentTaskId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${refreshSignal}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -82,6 +84,7 @@ export const useTaskStatusData = ({
       search,
       page,
       parentOnly,
+      parentTaskId,
     },
     { skip: skip || isMyView }
   );

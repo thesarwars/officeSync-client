@@ -12,6 +12,7 @@ import TaskStatusGroup from "./tasks-table/TaskStatusGroup";
 interface TasksTableProps {
     statuses: TaskStatus[];
     projectId?: string;
+    parentTaskId?: string;
     sortBy?: string;
     sortOrder?: string;
     priorityFilter?: string;
@@ -37,6 +38,7 @@ const getStatusDotColor = (color: string) => {
 const TasksTableLists = ({ 
     statuses, 
     projectId, 
+    parentTaskId,
     sortBy, 
     sortOrder, 
     priorityFilter, 
@@ -98,6 +100,7 @@ const TasksTableLists = ({
                         key={status?.id}
                         status={status}
                         projectId={projectId}
+                        parentTaskId={parentTaskId}
                         sortBy={sortBy}
                         sortOrder={sortOrder}
                         priorityFilter={priorityFilter}

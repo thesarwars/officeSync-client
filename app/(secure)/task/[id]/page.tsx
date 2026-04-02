@@ -58,7 +58,7 @@ const TaskOverviewPage = () => {
       <div className="flex items-center justify-between pb-5">
         <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
           <div className="text-gray-500 flex items-center gap-1 sm:gap-2 whitespace-nowrap text-xs sm:text-sm md:text-base">
-            <Link href="/tasks/list" className="flex items-center gap-1 sm:gap-2 hover:text-blue-600 transition-colors">
+            <Link  href={`/tasks/list?parentTaskId=${task?.id}`} className="flex items-center gap-1 sm:gap-2 hover:text-blue-600 transition-colors">
                <TaskSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
                Tasks
             </Link> 

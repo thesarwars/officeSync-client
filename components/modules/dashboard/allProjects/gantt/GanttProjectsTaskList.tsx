@@ -25,9 +25,122 @@ const iconOptions = [
 const truncateText = (text: string, maxLength = 20) =>
   text?.length > maxLength ? text.slice(0, maxLength) + "…" : text;
 
+// ── Recursive Subtask Tree Component ──────────────────────────────────────────
+
+const SubtaskTree = memo(({ 
+  parentId, 
+  dataMap, 
+  expandedNodes, 
+  loadingNodes,
+  onToggle, 
+  onCopy, 
+  depth 
+}: { 
+  parentId: string; 
+  dataMap: Record<string, any>; 
+  expandedNodes: Set<string>; 
+  loadingNodes: Set<string>;
+  onToggle: (id: string) => void; 
+  onCopy: (id: string) => void; 
+  depth: number; 
+}) => {
+ 
+  const nodeInfo = dataMap[parentId];
+  const isLoading = loadingNodes.has(parentId) || !nodeInfo;
+  const children = nodeInfo?.tasks?.length ? nodeInfo.tasks : (nodeInfo?.subTasks || []);
+  const error = nodeInfo?.error;
+
+  // Indentation: 44px base + 20px per level
+  const paddingLeft = 44 + depth * 20;
+
+  if (error) {
+    return (
+      <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
+        Error loading tasks
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="h-[44px] flex items-center gap-2 px-3 border-b border-gray-100" style={{ paddingLeft: `${paddingLeft}px` }}>
+        <div className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+        <span className="text-sm text-gray-400 italic">Finding tasks...</span>
+      </div>
+    );
+  }
+
+  const subtasks = children.filter((child: any) => {
+    const childId = child.taskId || child.id;
+    return childId !== parentId;
+  });
+
+  if (subtasks.length === 0) {
+    return (
+      <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-gray-400 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
+        No subtasks
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {subtasks?.map((child: any) => {
+        const childId = child.taskId || child.id;
+        const isExpanded = expandedNodes.has(childId);
+        
+        return (
+          <React.Fragment key={childId}>
+            <div
+              className="h-[44px] flex items-center gap-2 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100"
+              style={{ paddingLeft: `${paddingLeft}px`, paddingRight: "12px" }}
+              onClick={() => onToggle(childId)}
+            >
+              <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
+                {isExpanded ? <FaCaretDown className="w-4 h-4" /> : <FaCaretRight className="w-4 h-4" />}
+              </button>
+              
+              <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: child.color || "#6366f1" }} />
+              <span className="text-sm text-gray-700 truncate flex-1">
+                {truncateText(child.name, 22)}
+              </span>
+
+              <div className="shrink-0 relative group">
+                <button
+                  className="w-4 h-4 text-gray-400 hover:text-gray-700 transition-colors"
+                  onClick={(e) => { e.stopPropagation(); onCopy(childId); }}
+                >
+                  <BsCopy className="w-4 h-4" />
+                </button>
+                <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                  Copy link
+                </div>
+              </div>
+            </div>
+
+            {isExpanded && (
+              <SubtaskTree
+                parentId={childId}
+                dataMap={dataMap}
+                expandedNodes={expandedNodes}
+                loadingNodes={loadingNodes}
+                onToggle={onToggle}
+                onCopy={onCopy}
+                depth={depth + 1}
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+});
+
+SubtaskTree.displayName = "SubtaskTree";
+
 // ── Project Row ───────────────────────────────────────────────────────────────
 
-const ProjectRow = memo(({ project, isExpanded, toggleProject, ganttLoading }: any) => {
+const ProjectRow = memo(({ project, isExpanded, onToggle, isLoading }: any) => {
   const ProjectIcon = useGetLibraryIcon(project?.icon);
   const latestUpdate = project?.latestUpdate;
 
@@ -41,17 +154,14 @@ const ProjectRow = memo(({ project, isExpanded, toggleProject, ganttLoading }: a
     <div
       className="h-[44px] flex items-center justify-between gap-2 px-3 hover:bg-opacity-80 cursor-pointer transition-colors border-b border-gray-100"
       style={{ backgroundColor: `${project?.status?.color}20` }}
-      onClick={() => toggleProject(project?.id)}
+      onClick={() => onToggle(project?.id)}
     >
       <div className="flex items-center gap-2 min-w-0">
-        {/* Expand / collapse caret — only on project rows */}
         <button className="shrink-0 w-4 h-4 flex items-center justify-center text-gray-500">
-          {isExpanded ? (
-            ganttLoading ? (
-              <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <FaCaretDown className="w-4 h-4" />
-            )
+          {isLoading ? (
+            <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          ) : isExpanded ? (
+            <FaCaretDown className="w-4 h-4" />
           ) : (
             <FaCaretRight className="w-4 h-4" />
           )}
@@ -107,59 +217,18 @@ const ProjectRow = memo(({ project, isExpanded, toggleProject, ganttLoading }: a
 
 ProjectRow.displayName = "ProjectRow";
 
-// ── Flat Task Row ─────────────────────────────────────────────────────────────
-// The API returns a flat array — no parentId, only isSubTask flag.
-// isSubTask=false → 44px indent (direct child of project)
-// isSubTask=true  → 64px indent (visually nested, no further depth info)
-
-const FlatTaskRow = memo(({ task, onCopy }: { task: any; onCopy: (id: string) => void }) => {
-  const taskId = task.taskId || task.id;
-
-  return (
-    <div
-      className="h-[44px] flex items-center gap-2 border-b border-gray-100 hover:bg-gray-50 transition-colors"
-      style={{ paddingLeft: "44px", paddingRight: "12px" }}
-    >
-      <div
-        className="w-2.5 h-2.5 rounded-full shrink-0"
-        style={{ backgroundColor: task.color || "#6366f1" }}
-      />
-      <span className="text-sm text-gray-700 truncate flex-1">
-        {truncateText(task.name, 22)}
-      </span>
-      <div className="shrink-0 relative group">
-        <button
-          className="w-4 h-4 text-gray-400 hover:text-gray-700 transition-colors"
-          onClick={(e) => { e.stopPropagation(); onCopy(taskId); }}
-        >
-          <BsCopy className="w-4 h-4" />
-        </button>
-        <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-          Copy link
-        </div>
-      </div>
-    </div>
-  );
-});
-
-FlatTaskRow.displayName = "FlatTaskRow";
-
 // ── Main Component ────────────────────────────────────────────────────────────
 
 const GanttProjectsTaskList = memo(({
   projects,
-  expandedProjects,
-  onToggleProject,
+  onToggleNode,
+  expandedNodes,
+  ganttDataMap,
+  loadingNodes,
   isLoading,
-  isFetching,
   isFetchingNextPage,
   hasMore,
   observerRef,
-  ganttApiData,
-  ganttLoading,
-  ganttFetching,
-  expandedProjectId,
-  ganttError,
   scrollRef,
 }: any) => {
 
@@ -170,7 +239,6 @@ const GanttProjectsTaskList = memo(({
 
   return (
     <div className="w-full h-full border-r border-gray-200 flex flex-col bg-white overflow-hidden">
-      {/* Header */}
       <div className="h-[70px] border-b border-gray-200 flex items-center px-4 py-4 bg-white sticky top-0 z-10 shrink-0">
         <h3 className="text-[16px] font-semibold text-gray-900">Project Name</h3>
       </div>
@@ -180,55 +248,32 @@ const GanttProjectsTaskList = memo(({
         className="flex-1 overflow-y-auto overflow-x-auto scrollbar-thin"
       >
         {projects?.map((project: Project) => {
-          const isExpanded      = expandedProjects.has(project?.id);
-          const isThisProject   = project?.id === expandedProjectId;
-          const isProjectLoading = isThisProject && (ganttLoading || ganttFetching);
-          const isDataReady     = isExpanded && isThisProject && !!ganttApiData
-                                  && ganttApiData?.project?.id === project.id;
-          const tasks: any[]    = isDataReady ? (ganttApiData?.tasks || []) : [];
+          const isExpanded = expandedNodes.has(project?.id);
+          const isRootLoading = loadingNodes.has(project?.id);
 
           return (
-            <div key={project?.id}>
+            <React.Fragment key={project?.id}>
               <ProjectRow
                 project={project}
                 isExpanded={isExpanded}
-                toggleProject={onToggleProject}
-                ganttLoading={isProjectLoading}
+                onToggle={onToggleNode}
+                isLoading={isRootLoading}
               />
 
               {isExpanded && (
-                <div>
-                  {ganttError ? (
-                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-red-500 italic border-b border-gray-100">
-                      Error loading tasks
-                    </div>
-                  ) : isProjectLoading ? (
-                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 border-b border-gray-100">
-                      <div className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
-                      <span className="text-sm text-gray-400 italic">Finding tasks...</span>
-                    </div>
-                  ) : isDataReady ? (
-                    tasks.length > 0 ? (
-                      tasks.map((task: any) => (
-                        <FlatTaskRow
-                          key={task.taskId || task.id}
-                          task={task}
-                          onCopy={handleCopyTaskUrl}
-                        />
-                      ))
-                    ) : (
-                      <div className="h-[44px] flex items-center px-3 pl-11 text-sm text-gray-400 italic border-b border-gray-100">
-                        No tasks found
-                      </div>
-                    )
-                  ) : (!ganttLoading && !ganttFetching) ? (
-                    <div className="h-[44px] flex items-center px-3 pl-11 text-sm text-gray-400 italic border-b border-gray-100">
-                      No tasks found
-                    </div>
-                  ) : null}
+                <div className="bg-gray-50/10">
+                  <SubtaskTree
+                    parentId={project.id}
+                    dataMap={ganttDataMap}
+                    expandedNodes={expandedNodes}
+                    loadingNodes={loadingNodes}
+                    onToggle={onToggleNode}
+                    onCopy={handleCopyTaskUrl}
+                    depth={0}
+                  />
                 </div>
               )}
-            </div>
+            </React.Fragment>
           );
         })}
 
@@ -248,7 +293,7 @@ const GanttProjectsTaskList = memo(({
               No more projects
             </div>
           )}
-          {(isLoading || (isFetching && !isFetchingNextPage)) && projects?.length === 0 && (
+          {isLoading && projects?.length === 0 && (
             <div className="flex-1 min-h-[400px] flex flex-col items-center justify-center py-20">
               <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
               <span className="mt-3 text-sm text-gray-500 font-medium">Loading projects...</span>

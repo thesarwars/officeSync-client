@@ -14,6 +14,8 @@ interface GanttLabelGroupProps {
   barEndTime: number;
   handleMouseDown?: (e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => void;
   rootParentId: string;
+  rowId: string;
+  rowType: 'project' | 'task' | 'subtask' | 'loading';
 }
 
 const MAX_VISIBLE_ICONS = 3;
@@ -35,6 +37,8 @@ const GanttLabelGroup = ({
   onHoverEnd,
   onClick,
   rootParentId,
+  rowId,
+  rowType,
 }: GanttLabelGroupProps) => {
   // console.log("GanttLabelGroup Rendering");
   // Map of left-position → DOM element for each label group
@@ -88,6 +92,8 @@ const GanttLabelGroup = ({
             items: labelItems,
             date: ts,
             rootParentId,
+            rowId,
+            rowType,
           };
           const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
           if (type === "hover") onHoverStart?.(target, rect);

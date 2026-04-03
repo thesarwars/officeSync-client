@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, memo } from "react";
+import { useEffect, memo, useRef } from "react";
 import { useGetTaskGanttChartDataQuery } from "@/lib/api/tasksApi";
 
 interface TaskGanttQuerySubscriberProps {
@@ -27,16 +27,25 @@ const TaskGanttQuerySubscriber = memo(({
     isLoading, 
     error 
   } = useGetTaskGanttChartDataQuery(taskId, {
-    // We only skip if taskId is empty, otherwise this specific 
-    // subscriber instance is responsible for this ID.
     skip: !taskId,
   });
 
-  // Report status back to parent whenever it changes
+  const lastStatusRef = useRef({ data, isLoading, error });
+
   useEffect(() => {
-    // Only report initial loading (isLoading) to the parent, not background fetching.
-    // This prevents the "wait" cursor from appearing during updates / invalidations.
-    onDataReceived(taskId, data || null, isLoading, error);
+    const last = lastStatusRef.current;
+    
+    // Simple structural comparison to avoid spamming the parent.
+    // RTK Query usually handles referential stability, but we add an extra layer of 
+    // protection here.
+    const isDataSame = last.data === data;
+    const isLoadSame = last.isLoading === isLoading;
+    const isErrSame  = last.error === error;
+
+    if (!isDataSame || !isLoadSame || !isErrSame) {
+      lastStatusRef.current = { data, isLoading, error };
+      onDataReceived(taskId, data || null, isLoading, error);
+    }
   }, [taskId, data, isLoading, error, onDataReceived]);
 
   return null;

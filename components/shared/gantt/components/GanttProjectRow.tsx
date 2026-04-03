@@ -180,6 +180,8 @@ const GanttProjectRow = memo(({
           barEndTime={row.endDate ?? (row.startDate ?? startTimestamp) + 5 * MS_PER_DAY}
           handleMouseDown={() => {}}
           rootParentId={row.rootParentId}
+          rowId={row.id}
+          rowType={row.type}
         />
       )}
     </div>

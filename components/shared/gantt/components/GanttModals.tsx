@@ -19,6 +19,7 @@ export type TooltipTarget = GanttTooltipTarget;
 interface GanttModalsProps {
   onDeleteLabelEvent?: (data: {
     id: string;
+    rowType: 'project' | 'task' | 'subtask' | 'loading';
     labelId: string;
     eventId: string;
   }) => Promise<void>;
@@ -330,7 +331,7 @@ const OverlayModal = React.memo(function OverlayModal({
 // ─── Main GanttModals component ───────────────────────────────────────────────
 
 const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
-  { onDeleteLabelEvent, ganttData, formatFullDate },
+  { onDeleteLabelEvent, formatFullDate },
   ref,
 ) => {
   // console.log("GanttModals Rendering")
@@ -351,14 +352,15 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
   }, []);
 
   const handleDeleteLabel = useCallback(async (label: GanttLabelItem) => {
-    const targetId = modalTarget?.kind === 'labelGroup'
-      ? modalTarget.rootParentId
-      : (tooltipState?.target?.kind === 'labelGroup' 
-          ? tooltipState.target.rootParentId 
-          : ganttData?.project?.id);
+    const labelGroup = modalTarget?.kind === 'labelGroup' 
+      ? modalTarget 
+      : (tooltipState?.target?.kind === 'labelGroup' ? tooltipState.target : null);
 
-    if (!targetId || deletingIds.has(label.eventId)) {
-      console.warn("[GanttLabelDelete] Skip: missing targetId or already deleting", { targetId, eventId: label.eventId });
+    const targetId = labelGroup?.rowId;
+    const rowType = labelGroup?.rowType;
+
+    if (!targetId || !rowType || deletingIds.has(label.eventId)) {
+      console.warn("[GanttLabelDelete] Skip: missing metadata or already deleting", { targetId, rowType, eventId: label.eventId });
       return;
     }
     
@@ -367,6 +369,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
       if (onDeleteLabelEvent) {
         await onDeleteLabelEvent({
           id: targetId,
+          rowType,
           labelId: label.id,
           eventId: label.eventId,
         });
@@ -408,7 +411,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
         return next;
       });
     }
-  }, [ganttData, onDeleteLabelEvent, deletingIds, tooltipState, modalTarget]);
+  }, [onDeleteLabelEvent, deletingIds, tooltipState, modalTarget]);
 
   useImperativeHandle(ref, () => ({
     showTooltip(target, rect) {

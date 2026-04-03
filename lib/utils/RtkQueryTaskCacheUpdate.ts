@@ -601,43 +601,50 @@ export const addTaskActivityLogToCache = (
 export const updateGanttTaskInCache = (
   dispatch: AppDispatch,
   state: RootState,
-  taskRootId: string,
   taskId: string,
   data: { startTime: string; endTime: string }
 ) => {
-  // 1. Update the Task Gantt cache (detailed view)
-  const ganttPatch = dispatch(
-    tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
-      if (!draft) return;
+  const taskIdStr = taskId.toString();
+  const queries = (state as any).baseApi.queries;
+  const ganttEndpoint = "getTaskGanttChartData";
+  const ganttPatches: any[] = [];
 
-      // Update the item in the detailed tasks list (if it exists there)
-      if (draft.tasks) {
-        const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
-        if (task) {
-          task.startTime = data.startTime;
-          task.endTime = data.endTime;
-        }
-      }
+  // 1. Scan and update ALL active getTaskGanttChartData queries
+  // This is critical for recursive Gantt charts where a task may appear in multiple contexts.
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${ganttEndpoint}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs as any;
+      
+      const patch = dispatch(
+        tasksApi.util.updateQueryData(ganttEndpoint, originalArgs, (draft: any) => {
+          if (!draft) return;
 
-      // Update the root project/task object if it matches the interacted ID
-      // This is critical for keeping the "parent" bar in sync during optimistic phase.
-      if (draft.project && draft.project.id === taskId.toString()) {
-        if ("startTime" in draft.project || "endTime" in draft.project) {
-          draft.project.startTime = data.startTime;
-          draft.project.endTime = data.endTime;
-        }
-        if ("startDate" in draft.project || "endDate" in draft.project) {
-          draft.project.startDate = data.startTime;
-          draft.project.endDate = data.endTime;
-        }
-      }
-    })
-  );
+          // A. Update in tasks or subTasks arrays
+          const targetItems = draft.tasks || draft.subTasks || [];
+          const taskInList = targetItems.find((t: any) => t.taskId === taskIdStr);
+          if (taskInList) {
+            taskInList.startTime = data.startTime;
+            taskInList.endTime = data.endTime;
+          }
+
+          // B. Update the root object if this query is FOR this task
+          const rootObj = draft.project || draft.task;
+          if (rootObj && rootObj.id === taskIdStr) {
+            if ("startTime" in rootObj) rootObj.startTime = data.startTime;
+            if ("endTime" in rootObj) rootObj.endTime = data.endTime;
+            if ("startDate" in rootObj) rootObj.startDate = data.startTime;
+            if ("endDate" in rootObj) rootObj.endDate = data.endTime;
+          }
+        })
+      );
+      ganttPatches.push(patch);
+    }
+  });
 
   // 2. Update all getAllTasks queries (global list view)
   // This prevents the "rollback" effect when selection changes.
   const endpointName = "getAllTasks";
-  const queries = (state as any).baseApi.queries;
   const listPatches: any[] = [];
 
   Object.keys(queries).forEach((key) => {
@@ -647,7 +654,7 @@ export const updateGanttTaskInCache = (
       const patch = dispatch(
         tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
           const items = Array.isArray(draft) ? draft : (draft?.data || []);
-          const task = items.find((t: any) => t.id === taskId.toString());
+          const task = items.find((t: any) => t.id === taskIdStr);
           if (task) {
             // Apply updates to both naming conventions to be safe
             task.startDate = data.startTime;
@@ -663,7 +670,7 @@ export const updateGanttTaskInCache = (
 
   // 3. Update getTaskById query (single task view)
   const singleTaskPatch = dispatch(
-    tasksApi.util.updateQueryData("getTaskById", taskId.toString(), (draft: any) => {
+    tasksApi.util.updateQueryData("getTaskById", taskIdStr, (draft: any) => {
       if (draft) {
         draft.startDate = data.startTime;
         draft.endDate = data.endTime;
@@ -676,7 +683,7 @@ export const updateGanttTaskInCache = (
   // Return a combined undo function
   return {
     undo: () => {
-      ganttPatch.undo();
+      ganttPatches.forEach(p => p.undo());
       singleTaskPatch.undo();
       listPatches.forEach(p => p.undo());
     }
@@ -696,13 +703,29 @@ export const updateGanttLabelEventInCache = (
 ) => {
   return dispatch(
     tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
-      if (!draft || !draft.labels) return;
-      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
-      if (!label || !label.events) return;
-      const event = label.events.find((e: any) => e.eventId === eventId.toString());
-      if (event) {
-        event.activeFrom = data.activeFrom;
-        event.activeTo = data.activeTo;
+      if (!draft) return;
+
+      // helper to update event in a labels array
+      const updateInLabels = (labels: any[]) => {
+        if (!labels) return false;
+        const label = labels.find((l: any) => l.labelId === labelId.toString());
+        if (!label || !label.events) return false;
+        const event = label.events.find((e: any) => e.eventId === eventId.toString());
+        if (event) {
+          event.activeFrom = data.activeFrom;
+          event.activeTo = data.activeTo;
+          return true;
+        }
+        return false;
+      };
+
+      // 1. Check top-level labels (parent task labels)
+      if (updateInLabels(draft.labels)) return;
+
+      // 2. Check nested labels in tasks/subTasks
+      const items = draft.tasks || draft.subTasks || [];
+      for (const item of items) {
+        if (updateInLabels(item.labels)) return;
       }
     })
   );
@@ -720,10 +743,27 @@ export const deleteGanttLabelEventFromCache = (
 ) => {
   return dispatch(
     tasksApi.util.updateQueryData("getTaskGanttChartData", taskRootId.toString(), (draft: any) => {
-      if (!draft || !draft.labels) return;
-      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
-      if (label && label.events) {
-        label.events = label.events.filter((e: any) => e.eventId !== eventId.toString());
+      if (!draft) return;
+
+      // helper to delete event from a labels array
+      const deleteInLabels = (labels: any[]) => {
+        if (!labels) return false;
+        const label = labels.find((l: any) => l.labelId === labelId.toString());
+        if (label && label.events) {
+          const initialLen = label.events.length;
+          label.events = label.events.filter((e: any) => e.eventId !== eventId.toString());
+          return label.events.length !== initialLen;
+        }
+        return false;
+      };
+
+      // 1. Check top-level labels
+      if (deleteInLabels(draft.labels)) return;
+
+      // 2. Check nested labels
+      const items = draft.tasks || draft.subTasks || [];
+      for (const item of items) {
+        if (deleteInLabels(item.labels)) return;
       }
     })
   );

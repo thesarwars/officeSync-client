@@ -39,6 +39,7 @@ const GanttView = memo(({
   // console.log("GanttView Rendering")
   const [scrollTop, setScrollTop]           = useState(0);
   const [viewportHeight, setViewportHeight] = useState(800);
+  const stableFormatDate = useMemo(() => (d: any) => formatFullDate(d, "(No End Date)"), []);
 
   const prevTimelineStartRef  = useRef<number | null>(null);
   const lastUpdatedTaskIdRef  = useRef<string | null>(null);
@@ -360,9 +361,8 @@ const GanttView = memo(({
 
         <GanttModals
           ref={modalsRef}
-          ganttData={ganttDataStub || undefined}
           onDeleteLabelEvent={onDeleteLabelEvent}
-          formatFullDate={(d: any) => formatFullDate(d, "(No End Date)")}
+          formatFullDate={stableFormatDate}
         />
       </div>
     </GanttScrollContext.Provider>

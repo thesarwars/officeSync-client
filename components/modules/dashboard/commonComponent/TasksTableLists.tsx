@@ -3,7 +3,7 @@ import React, { useState, useCallback } from "react";
 import { toast } from "sonner";
 
 import { TaskStatus } from "@/types/tasks/Tasks";
-import { useDeleteTaskMutation } from "@/lib/api/tasksApi";
+import { useDeleteTaskMutation, useRestoreTaskMutation } from "@/lib/api/tasksApi";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useTaskActions } from "../allTasks/TaskDataContext";
 
@@ -19,6 +19,7 @@ interface TasksTableProps {
     hideActions?: boolean;
     isMyView?: boolean;
     isLoading?: boolean;
+    deletedOnly?: boolean;
 }
 
 const formatDate = (dateString?: string) => {
@@ -44,7 +45,8 @@ const TasksTableLists = ({
     priorityFilter, 
     hideActions,
     isMyView,
-    isLoading
+    isLoading,
+    deletedOnly
 }: TasksTableProps) => {
     //console.log("🎨 [Render] TasksTable")
     // Use collapsedStatus instead of expandedStatus to allow default expansion without useEffect.
@@ -55,6 +57,7 @@ const TasksTableLists = ({
     const [taskToDelete, setTaskToDelete] = useState<{ id: string; name: string } | null>(null);
     const { removeTask } = useTaskActions();
     const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
+    const [restoreTask] = useRestoreTaskMutation();
 
     const toggleStatus = useCallback((statusId: string) => {
         setCollapsedStatus((prev) => ({
@@ -68,11 +71,21 @@ const TasksTableLists = ({
         setIsDeleteModalOpen(true);
     }, []);
 
-    const confirmDelete = useCallback(async () => {
+    const handleRestoreTask = useCallback(async (id: string, name: string) => {
+        try {
+            await restoreTask(id).unwrap();
+            toast.success(`Task "${name}" restored successfully`);
+        } catch (error) {
+            console.error('Failed to restore task:', error);
+            toast.error('Failed to restore task. Please try again.');
+        }
+    }, [restoreTask]);
+
+    const confirmDelete = useCallback(async (deleteSubTasks?: boolean) => {
         if (!taskToDelete) return;
 
         try {
-            await deleteTask(taskToDelete.id).unwrap();
+            await deleteTask({ id: taskToDelete.id, deleteSubTasks }).unwrap();
             
             removeTask(taskToDelete.id);
 
@@ -112,6 +125,8 @@ const TasksTableLists = ({
                         onDeleteTask={handleDeleteTask}
                         hideActions={hideActions}
                         isMyView={isMyView}
+                        deletedOnly={deletedOnly}
+                        onRestoreTask={handleRestoreTask}
                     />
                 ))
             )}
@@ -122,7 +137,8 @@ const TasksTableLists = ({
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={confirmDelete}
                 title="Delete Task"
-                message={`Are you sure you want to delete "${taskToDelete?.name}"? This action cannot be undone.`}
+                message={`Are you sure you want to delete "${taskToDelete?.name}"? This action will archive the task and you can restore it later from Archive Tasks.`}
+                checkboxLabel="Also archive all sub-tasks associated with this task"
                 isLoading={isDeleting}
             />
         </div>

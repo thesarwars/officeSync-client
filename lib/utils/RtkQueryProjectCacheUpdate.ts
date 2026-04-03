@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { projectsApi } from "../api/projectsApi";
+import { tasksApi } from "../api/tasksApi";
 import { AppDispatch, RootState } from "@/lib/store";
 
 /**
@@ -8,19 +9,16 @@ import { AppDispatch, RootState } from "@/lib/store";
 const matchesQueryFilters = (project: any, args: any) => {
   if (!args) return true;
 
+  // 0. Deleted Status Check
+  const deletedOnly = args.deletedOnly === true;
+  if (project.isDeleted !== deletedOnly) return false;
+
   // 1. Status Check
   if (args.statusId && args.statusId !== project.status?.id) return false;
 
   // 2. Priority Check (Case insensitive)
   if (args.priority && args.priority !== "All") {
     if (args.priority.toLowerCase() !== project.priority?.toLowerCase()) return false;
-  }
-
-  // 3. "My View" Check
-  if (args.isMyView === true && (!project.isOwner && !project.isMember && !project.createdBy)) {
-     // If explicitly restricted to 'My View', but no ownership info, fallback or return false.
-     // In many apps, project.createdBy.id === currentUserId is the real check.
-     // Since we don't have currentUserId here, we assume it matches if it was already in a 'My View' bucket.
   }
 
   return true;
@@ -116,12 +114,39 @@ export const removeProjectFromCache = (
 };
 
 /**
- * Manually updates a project in all active getAllProjects cache entries.
+ * Manually archives a project in the RTK Query cache.
+ */
+export const archiveProjectInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  projectId: string,
+  project: any,
+  deleteTasks?: boolean
+) => {
+  const updatedProject = { ...project, isDeleted: true };
+  updateProjectInCache(dispatch, state, updatedProject, deleteTasks);
+};
+
+/**
+ * Manually restores a project in the RTK Query cache.
+ */
+export const restoreProjectInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  restoredProject: any
+) => {
+  const updatedProject = { ...restoredProject, isDeleted: false };
+  updateProjectInCache(dispatch, state, updatedProject);
+};
+
+/**
+ * Manually updates a project in all active GEAllProjects cache entries.
  */
 export const updateProjectInCache = (
   dispatch: AppDispatch,
   state: RootState,
-  updatedProject: any
+  updatedProject: any,
+  deleteTasks?: boolean
 ) => {
   const queries = state.baseApi.queries;
   const endpointName = "getAllProjects";
@@ -140,25 +165,74 @@ export const updateProjectInCache = (
 
           if (index !== -1) {
             if (stillMatches) {
+              // ─── Data Update ───
+              // Merge only top level properties into the existing object
               Object.assign(draft.data[index], updatedProject);
             } else {
-              // No longer matches filters, remove it
+              // ─── Data Removal (No longer matches filter) ───
               draft.data.splice(index, 1);
-              if (typeof draft.totalItems === 'number') draft.totalItems = Math.max(0, draft.totalItems - 1);
-              if (draft.meta && typeof draft.meta.totalCount === 'number') {
+              if (typeof draft.totalItems === "number") {
+                draft.totalItems = Math.max(0, draft.totalItems - 1);
+              }
+              if (draft.meta && typeof draft.meta.totalCount === "number") {
                 draft.meta.totalCount = Math.max(0, draft.meta.totalCount - 1);
               }
             }
-          } else if (stillMatches && originalArgs.page === 1 && updatedProject.name) {
-            // New match, add to Page 1 - ONLY if it has a name (essential field)
-            draft.data.unshift(updatedProject);
-            if (typeof draft.totalItems === 'number') draft.totalItems += 1;
-            if (draft.meta && typeof draft.meta.totalCount === 'number') draft.meta.totalCount += 1;
+          } else if (stillMatches && originalArgs.page === 1) {
+            // New match for this query slice
+            const exists = draft.data.some((p: any) => p.id === updatedProject.id);
+            if (!exists) {
+              draft.data.unshift(updatedProject);
+              if (typeof draft.totalItems === "number") draft.totalItems += 1;
+              if (draft.meta && typeof draft.meta.totalCount === "number") {
+                draft.meta.totalCount += 1;
+              }
+            }
           }
         })
       );
     }
   });
+
+  // ─── Cascading Task Handling ───
+  if (deleteTasks && updatedProject.isDeleted) {
+    const taskQueries = (state as any).baseApi.queries;
+    const taskEndpointName = "getAllTasks";
+
+    Object.keys(taskQueries).forEach((key) => {
+      if (key.startsWith(`${taskEndpointName}(`)) {
+        const queryItem = taskQueries[key];
+        const originalArgs = queryItem?.originalArgs as any;
+
+        dispatch(
+          tasksApi.util.updateQueryData(taskEndpointName, originalArgs, (draft: any) => {
+            const items = Array.isArray(draft) ? draft : draft?.data || [];
+            if (!items) return;
+
+            // Find and remove tasks belonging to this project
+            for (let i = items.length - 1; i >= 0; i--) {
+              const item = items[i];
+              const projectMatch = item.project?.id === updatedProject.id || item.projectId === updatedProject.id;
+              
+              if (projectMatch) {
+                items.splice(i, 1);
+
+                // Update metadata if not in pure array mode
+                if (!Array.isArray(draft)) {
+                  if (typeof draft.totalItems === "number") {
+                    draft.totalItems = Math.max(0, draft.totalItems - 1);
+                  }
+                  if (draft.meta && typeof draft.meta.totalCount === "number") {
+                    draft.meta.totalCount = Math.max(0, draft.meta.totalCount - 1);
+                  }
+                }
+              }
+            }
+          })
+        );
+      }
+    });
+  }
 };
 
 /**

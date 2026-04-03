@@ -6,7 +6,7 @@ import ProjectListTable from "@/components/modules/dashboard/allProjects/Project
 import { useProject } from "../../../../components/modules/dashboard/allProjects/components/ProjectContext";
 
 const ProjectsListPage = () => {
-  const { statusFilter, priorityFilter, sortBy, statuses, isLoadingStatuses } = useProject();
+  const { statusFilter, priorityFilter, sortBy, statuses, isLoadingStatuses, deletedOnly } = useProject();
 
   const filteredStatuses = useMemo(() => {
     if (statusFilter === "All") return statuses;
@@ -33,6 +33,7 @@ const ProjectsListPage = () => {
             sortOrder={apiSort.sortOrder}
             priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}
             isLoading={isLoadingStatuses}
+            deletedOnly={deletedOnly}
           />
         </div>
       </div>

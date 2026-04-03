@@ -17,6 +17,8 @@ interface ProjectContextType {
   isDrawerOpen: boolean;
   setIsDrawerOpen: (open: boolean) => void;
   projectIdFromUrl: string | null;
+  deletedOnly: boolean;
+  setDeletedOnly: (deletedOnly: boolean) => void;
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
@@ -29,6 +31,7 @@ export const ProjectProvider = ({ children }: { children: React.RefObject<React.
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("New to Old");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [deletedOnly, setDeletedOnly] = useState(false);
 
   const { data: statusesData, isLoading: isLoadingStatuses } = useGetProjectStatusesQuery(undefined);
   const statuses = useMemo(() => statusesData?.data || [], [statusesData]);
@@ -45,6 +48,8 @@ export const ProjectProvider = ({ children }: { children: React.RefObject<React.
     isDrawerOpen,
     setIsDrawerOpen,
     projectIdFromUrl,
+    deletedOnly,
+    setDeletedOnly,
   }), [
     statusFilter,
     priorityFilter,
@@ -53,6 +58,7 @@ export const ProjectProvider = ({ children }: { children: React.RefObject<React.
     isLoadingStatuses,
     isDrawerOpen,
     projectIdFromUrl,
+    deletedOnly,
   ]);
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;

@@ -10,6 +10,7 @@ interface TaskTableListProps {
   sortOrder?: string;
   priorityFilter?: string;
   isLoading?: boolean;
+  deletedOnly?: boolean;
 }
 
 const TaskTable = ({ 
@@ -19,7 +20,8 @@ const TaskTable = ({
   sortBy, 
   sortOrder, 
   priorityFilter,
-  isLoading
+  isLoading,
+  deletedOnly,
 }:TaskTableListProps) => {
   return (
     <TasksTableLists 
@@ -30,6 +32,7 @@ const TaskTable = ({
       sortOrder={sortOrder}
       priorityFilter={priorityFilter}
       isLoading={isLoading}
+      deletedOnly={deletedOnly}
     />
   );
 };

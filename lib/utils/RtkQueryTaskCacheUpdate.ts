@@ -8,6 +8,10 @@ import { AppDispatch, RootState } from "@/lib/store";
 export const matchesTaskQueryFilters = (task: any, args: any) => {
   if (!args) return true;
 
+  // 0. Deleted Status Check
+  const deletedOnly = args.deletedOnly === true;
+  if (task.isDeleted !== deletedOnly) return false;
+
   // 1. Project Check
   if (args.projectId && args.projectId !== task.project?.id && args.projectId !== task.projectId) return false;
 
@@ -26,14 +30,6 @@ export const matchesTaskQueryFilters = (task: any, args: any) => {
     const taskName = (task.name || "").toLowerCase();
     const taskDesc = (task.description || "").toLowerCase();
     if (!taskName.includes(searchTerm) && !taskDesc.includes(searchTerm)) return false;
-  }
-
-  // 5. "My View" Check
-  if (args.isMyView === true) {
-    // Check if user is an assignee or creator
-    // Note: In a real app, we'd need the current user's ID here.
-    // For now, we assume if it's in a 'My View' bucket, it belongs there.
-    // If we have access to local storage/state for user ID, we should use it.
   }
 
   return true;
@@ -136,23 +132,53 @@ export const removeTaskFromCache = (
 };
 
 /**
+ * Manually archives a task in the RTK Query cache.
+ */
+export const archiveTaskInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  taskId: string,
+  task: any,
+  deleteSubTasks?: boolean
+) => {
+  const updatedTask = { ...task, isDeleted: true };
+  updateTaskInCache(dispatch, state, updatedTask, deleteSubTasks);
+};
+
+/**
+ * Manually restores a task in the RTK Query cache.
+ */
+export const restoreTaskInCache = (
+  dispatch: AppDispatch,
+  state: RootState,
+  restoredTask: any
+) => {
+  const updatedTask = { ...restoredTask, isDeleted: false };
+  updateTaskInCache(dispatch, state, updatedTask);
+};
+
+/**
  * Manually updates a task in all active getAllTasks cache entries.
  */
 export const updateTaskInCache = (
   dispatch: AppDispatch,
   state: RootState,
-  updatedTask: any
+  updatedTask: any,
+  deleteSubTasks?: boolean
 ) => {
   const queries = state.baseApi.queries;
-  const endpointName = "getAllTasks";
+  const listEndpoint = "getAllTasks";
+  const subtaskEndpoint = "getSubTasks";
+  const singleEndpoint = "getTaskById";
 
   Object.keys(queries).forEach((key) => {
-    if (key.startsWith(`${endpointName}(`)) {
+    // ─── 1. Handle Global Task Lists (getAllTasks) ───
+    if (key.startsWith(`${listEndpoint}(`)) {
       const queryItem = queries[key];
       const originalArgs = queryItem?.originalArgs as any;
 
       dispatch(
-        tasksApi.util.updateQueryData(endpointName, originalArgs, (draft: any) => {
+        tasksApi.util.updateQueryData(listEndpoint, originalArgs, (draft: any) => {
           const items = Array.isArray(draft) ? draft : (draft?.data || []);
           const index = items.findIndex((t: any) => t.id === updatedTask.id);
           const stillMatches = matchesTaskQueryFilters(updatedTask, originalArgs);
@@ -161,7 +187,6 @@ export const updateTaskInCache = (
             if (stillMatches) {
               Object.assign(items[index], updatedTask);
             } else {
-              // No longer matches filters, remove it
               items.splice(index, 1);
               if (!Array.isArray(draft)) {
                 if (typeof draft.totalItems === 'number') draft.totalItems = Math.max(0, draft.totalItems - 1);
@@ -171,17 +196,89 @@ export const updateTaskInCache = (
               }
             }
           } else if (stillMatches && originalArgs.page === 1) {
-            // New match, add to Page 1
             if (Array.isArray(draft)) {
-                draft.unshift(updatedTask);
+              draft.unshift(updatedTask);
             } else if (draft.data) {
-                draft.data.unshift(updatedTask);
-                if (typeof draft.totalItems === 'number') draft.totalItems += 1;
-                if (draft.meta && typeof draft.meta.totalCount === 'number') draft.meta.totalCount += 1;
+              draft.data.unshift(updatedTask);
+              if (typeof draft.totalItems === 'number') draft.totalItems += 1;
+              if (draft.meta && typeof draft.meta.totalCount === 'number') draft.meta.totalCount += 1;
+            }
+          }
+
+          // Cascading Subtask removal from global list
+          if (deleteSubTasks && updatedTask.isDeleted) {
+            for (let i = items.length - 1; i >= 0; i--) {
+              const item = items[i];
+              if (item.parentTask?.id === updatedTask.id) {
+                items.splice(i, 1);
+                if (!Array.isArray(draft)) {
+                  if (typeof draft.totalItems === 'number') draft.totalItems = Math.max(0, draft.totalItems - 1);
+                  if (draft.meta && typeof draft.meta.totalCount === 'number') {
+                    draft.meta.totalCount = Math.max(0, draft.meta.totalCount - 1);
+                  }
+                }
+              }
             }
           }
         })
       );
+    }
+
+    // ─── 2. Handle Subtask Lists (getSubTasks) ───
+    if (key.startsWith(`${subtaskEndpoint}(`)) {
+      const queryItem = queries[key];
+      const parentTaskIdArg = String(queryItem?.originalArgs);
+
+      dispatch(
+        tasksApi.util.updateQueryData(subtaskEndpoint, parentTaskIdArg, (draft: any) => {
+          const items = Array.isArray(draft) ? draft : (draft?.data || []);
+          
+          // Case A: This IS the subtask list for the deleted parent
+          if (parentTaskIdArg === String(updatedTask.id) && updatedTask.isDeleted && deleteSubTasks) {
+            if (Array.isArray(draft)) {
+                draft.length = 0; // Clear all
+            } else if (draft?.data) {
+                draft.data = [];
+                if (typeof draft.totalItems === 'number') draft.totalItems = 0;
+            }
+            return;
+          }
+
+          // Case B: This is a subtask list for some other parent, but it might contain 
+          // the updated task itself (updatedTask was a subtask that got deleted)
+          const index = items.findIndex((t: any) => String(t.id) === String(updatedTask.id));
+          if (index !== -1) {
+            if (updatedTask.isDeleted) {
+                items.splice(index, 1);
+            } else {
+                Object.assign(items[index], updatedTask);
+            }
+          }
+
+          // Case C: Cascading sub-subtask removal
+          if (deleteSubTasks && updatedTask.isDeleted) {
+            for (let i = items.length - 1; i >= 0; i--) {
+              if (items[i].parentTask?.id === updatedTask.id) {
+                items.splice(i, 1);
+              }
+            }
+          }
+        })
+      );
+    }
+
+    // ─── 3. Handle Single Task View (getTaskById) ───
+    if (key.startsWith(`${singleEndpoint}(`)) {
+        const queryItem = queries[key];
+        const taskIdArg = String(queryItem?.originalArgs);
+
+        if (taskIdArg === String(updatedTask.id)) {
+            dispatch(
+                tasksApi.util.updateQueryData(singleEndpoint, taskIdArg, (draft: any) => {
+                    if (draft) Object.assign(draft, updatedTask);
+                })
+            );
+        }
     }
   });
 };

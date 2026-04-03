@@ -116,4 +116,6 @@ export interface Task {
     activeFrom: string;
   }[];
   subTaskCount?: number;
+  isDeleted: boolean;
+  deletedAt?: string | null;
 }

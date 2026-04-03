@@ -9,6 +9,7 @@ import { useGetAllProjectsQuery, useGetProjectByIdQuery } from "@/lib/api/projec
 import useDebounce from "@/hooks/useDebounce";
 import { Project } from "@/types/projects/Projects";
 import { TaskStatus } from "@/types/tasks/Tasks";
+import { useRole } from "@/hooks/useRole";
 
 interface TaskToolbarProps {
   activeView: string;
@@ -25,6 +26,8 @@ interface TaskToolbarProps {
   projectIdFromUrl: string | null;
   parentTaskIdFromUrl: string | null;
   taskIdFromUrl: string | null;
+  deletedOnly: boolean;
+  onDeletedOnlyChange: (deleted: boolean) => void;
 }
 
 const TaskToolbar = ({
@@ -42,7 +45,10 @@ const TaskToolbar = ({
   projectIdFromUrl,
   parentTaskIdFromUrl,
   taskIdFromUrl,
+  deletedOnly,
+  onDeletedOnlyChange,
 }: TaskToolbarProps) => {
+  const { isAdminOrOwner } = useRole();
   const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
     { id: "grid", icon: BsGrid, label: "Grid" },
@@ -194,6 +200,9 @@ const TaskToolbar = ({
               currentProject={currentProject}
               onProjectChange={onProjectChange}
               projects={projectsMetadata}
+              isDeleted={deletedOnly}
+              onDeletedChange={onDeletedOnlyChange}
+              showArchiveOption={isAdminOrOwner && activeView !== "grid"}
             />
 
             {/* Sort Dropdown */}

@@ -16,6 +16,7 @@ interface UseTaskStatusDataProps {
   isMyView?: boolean;
   parentOnly?: boolean;
   parentTaskId?: string;
+  deletedOnly?: boolean;
 }
 
 export const useTaskStatusData = ({
@@ -30,6 +31,7 @@ export const useTaskStatusData = ({
   isMyView = false,
   parentOnly = false,
   parentTaskId,
+  deletedOnly = false,
 }: UseTaskStatusDataProps) => {
   const { setTasks } = useTaskActions();
 
@@ -47,7 +49,7 @@ export const useTaskStatusData = ({
   const refreshSignal = useRefreshSignalExternal();
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${parentTaskId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${refreshSignal}`;
+  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${parentTaskId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${deletedOnly}|${refreshSignal}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -85,6 +87,7 @@ export const useTaskStatusData = ({
       page,
       parentOnly,
       parentTaskId,
+      deletedOnly,
     },
     { skip: skip || isMyView }
   );
@@ -100,6 +103,7 @@ export const useTaskStatusData = ({
       search,
       page,
       parentOnly,
+      deletedOnly,
     },
     { skip: skip || !isMyView }
   );

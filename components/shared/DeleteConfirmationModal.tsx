@@ -7,11 +7,12 @@ import { ImSpinner2 } from "react-icons/im";
 interface DeleteConfirmationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (checkboxValue?: boolean) => void;
   title?: string;
   message?: string;
   isLoading?: boolean;
   confirmButtonName?: string;
+  checkboxLabel?: string;
 }
 
 const DeleteConfirmationModal = ({
@@ -22,8 +23,10 @@ const DeleteConfirmationModal = ({
   message = "Are you sure you want to delete this item? This action cannot be undone.",
   isLoading = false,
   confirmButtonName = "Delete",
+  checkboxLabel,
 }: DeleteConfirmationModalProps) => {
   const [confirmText, setConfirmText] = useState("");
+  const [isChecked, setIsChecked] = useState(false);
 
   if (!isOpen || typeof document === "undefined") return null;
 
@@ -83,6 +86,25 @@ const DeleteConfirmationModal = ({
               autoFocus
             />
           </div>
+
+          {checkboxLabel && (
+            <div 
+              className="flex items-center gap-2 cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsChecked(!isChecked);
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={(e) => setIsChecked(e.target.checked)}
+                className="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500 cursor-pointer"
+                disabled={isLoading}
+              />
+              <span className="text-sm text-gray-700 select-none">{checkboxLabel}</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-100">
@@ -100,8 +122,9 @@ const DeleteConfirmationModal = ({
             onClick={(e) => {
               e.stopPropagation();
               if (!isConfirmDisabled) {
-                onConfirm();
+                onConfirm(isChecked);
                 setConfirmText("");
+                setIsChecked(false);
               }
             }}
             className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:bg-red-400 min-w-[80px] disabled:cursor-not-allowed"

@@ -26,6 +26,8 @@ interface ProjectGroupProps {
     hideActions?: boolean;
     hideTasks?: boolean;
     isMyView?: boolean;
+    deletedOnly?: boolean;
+    handleRestoreProject: (id: string, name: string) => void;
 }
 
 const ProjectGroup = memo(({
@@ -44,6 +46,8 @@ const ProjectGroup = memo(({
     hideActions,
     hideTasks,
     isMyView,
+    deletedOnly,
+    handleRestoreProject,
 }: ProjectGroupProps) => {
     //console.log("🎨 [Render] ProjectGroup");
     const isHex = status?.color?.startsWith("#");
@@ -62,6 +66,7 @@ const ProjectGroup = memo(({
         sortOrder,
         priority: priorityFilter,
         isMyView,
+        deletedOnly,
     });
 
     const { observerRef } = useInfiniteScroll({
@@ -84,6 +89,7 @@ const ProjectGroup = memo(({
             startDate: p?.startDate,
             status: p?.status,
             taskCount: p?.taskCount,
+            isDeleted: p?.isDeleted,
         }));
     }, [rawProjects]);
 
@@ -131,6 +137,8 @@ const ProjectGroup = memo(({
                             onDeleteProject={handleDeleteProject}
                             hideActions={hideActions}
                             hideTasks={hideTasks}
+                            deletedOnly={deletedOnly}
+                            onRestoreProject={handleRestoreProject}
                         />
                     ))}
 

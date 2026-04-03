@@ -282,7 +282,7 @@ const AllActivitiesContent = ({ projectId }: ContentProps) => {
         } else if (deleteConfig.type === "note") {
             await deleteProjectNote({ id: projectId, noteId: deleteConfig.id }).unwrap();
         } else if (deleteConfig.type === "task") {
-            await deleteTask(deleteConfig.id).unwrap();
+            await deleteTask({ id: deleteConfig.id }).unwrap();
         }
     toast.success(`${deleteConfig.type} deleted successfully`);
     setDeleteConfig({ isOpen: false, type: null, id: null });

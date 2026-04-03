@@ -11,6 +11,7 @@ interface UseProjectStatusDataProps {
   sortOrder?: string;
   priority?: string;
   isMyView?: boolean;
+  deletedOnly?: boolean;
 }
 
 export const useProjectStatusData = ({
@@ -21,6 +22,7 @@ export const useProjectStatusData = ({
   sortOrder,
   priority,
   isMyView = false,
+  deletedOnly = false,
 }: UseProjectStatusDataProps) => {
   // Normalize statusId for context key vs API parameter
   const contextKey = `${rawStatusId || "all"}-${isMyView ? "my" : "all"}`;
@@ -33,7 +35,7 @@ export const useProjectStatusData = ({
   const { setProjects, clearProjects } = useProjectActions();
 
   // 1. Refresh signal and filter key
-  const filterKey = `${apiStatusId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${isMyView}|${useProjectRefreshSignal()}`;
+  const filterKey = `${apiStatusId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${isMyView}|${deletedOnly}|${useProjectRefreshSignal()}`;
 
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
@@ -69,6 +71,7 @@ export const useProjectStatusData = ({
       sortOrder,
       priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       page,
+      deletedOnly,
     },
     {
       skip: skip || isMyView,
@@ -83,6 +86,7 @@ export const useProjectStatusData = ({
       sortOrder,
       priority: priority !== "All" ? priority?.toLowerCase() : undefined,
       page,
+      deletedOnly,
     },
     {
       skip: skip || !isMyView,

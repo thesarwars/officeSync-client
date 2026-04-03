@@ -22,6 +22,8 @@ interface TaskStatusGroupProps {
     onDeleteTask: (id: string, name: string) => void;
     hideActions?: boolean;
     isMyView?: boolean;
+    deletedOnly?: boolean;
+    onRestoreTask: (id: string, name: string) => void;
 }
 
 const TaskStatusGroup = memo(({
@@ -39,6 +41,8 @@ const TaskStatusGroup = memo(({
     onDeleteTask,
     hideActions,
     isMyView,
+    deletedOnly,
+    onRestoreTask,
 }: TaskStatusGroupProps) => {
     //console.log("🎨 [Render] TaskStatusGroup")
     const { 
@@ -58,6 +62,7 @@ const TaskStatusGroup = memo(({
         priority: priorityFilter,
         skip: !isExpanded,
         isMyView,
+        deletedOnly,
     });
 
     const { observerRef } = useInfiniteScroll({
@@ -114,6 +119,8 @@ const TaskStatusGroup = memo(({
                             getStatusDotColor={getStatusDotColor}
                             onDelete={onDeleteTask}
                             hideActions={hideActions}
+                            deletedOnly={deletedOnly}
+                            onRestore={onRestoreTask}
                         />
                     ))}
 

@@ -86,7 +86,7 @@ export const tasksApi = baseApi.injectEndpoints({
       }
     }),
 
-    getAllTasks: builder.query<any, { projectId?: string; parentTaskId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; [key: string]: any }>({
+    getAllTasks: builder.query<any, { projectId?: string; parentTaskId?: string; statusId?: string; priority?: string; sortBy?: string; sortOrder?: string; search?: string; page?: number; limit?: number; deletedOnly?: boolean; [key: string]: any }>({
       query: (params) => ({
         url: "/tasks",
         method: "GET",
@@ -157,12 +157,13 @@ export const tasksApi = baseApi.injectEndpoints({
     }),
 
     deleteTask: builder.mutation({
-      query: (id: string | number) => ({
+      query: ({ id, deleteSubTasks }: { id: string | number; deleteSubTasks?: boolean }) => ({
         url: `/tasks/${id}`,
         method: "DELETE",
+        params: { deleteSubTasks },
       }),
       invalidatesTags: ["ProjectActivityLog"],
-      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+      async onQueryStarted({ id, deleteSubTasks }, { dispatch, getState, queryFulfilled }) {
         const taskId = id.toString();
         // Retrieve task from local store state before deletion
         const { taskStore } = await import("../../components/modules/dashboard/allTasks/TaskDataContext");
@@ -170,15 +171,34 @@ export const tasksApi = baseApi.injectEndpoints({
 
         try {
           await queryFulfilled;
-          const { removeTaskFromCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+          const { archiveTaskInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
           const { removeTimelineEventFromCache } = await import("../utils/RtkQueryProjectCacheUpdate");
 
-          removeTaskFromCache(dispatch, getState() as any, taskId, taskObj);
+          archiveTaskInCache(dispatch, getState() as any, taskId, taskObj, deleteSubTasks);
           
           // Also remove from project timeline/activity feed
           removeTimelineEventFromCache(dispatch, getState() as any, null, taskId);
         } catch (error) {
           console.error("Delete task cache sync failed:", error);
+        }
+      },
+    }),
+
+    restoreTask: builder.mutation({
+      query: (id: string | number) => ({
+        url: `/tasks/${id}/restore`,
+        method: "POST",
+      }),
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const restoredTask = result?.data || result;
+          if (restoredTask) {
+            const { restoreTaskInCache } = await import("../utils/RtkQueryTaskCacheUpdate");
+            restoreTaskInCache(dispatch, getState() as any, restoredTask);
+          }
+        } catch (error) {
+          console.error("Restore task cache sync failed:", error);
         }
       },
     }),
@@ -530,6 +550,7 @@ export const {
   useGetTaskByIdQuery,
   useUpdateTaskMutation,
   useDeleteTaskMutation,
+  useRestoreTaskMutation,
   useGetSubTasksQuery,
   useLinkEmailToTaskMutation,
   useGetLinkedMessagesQuery,

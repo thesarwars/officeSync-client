@@ -60,7 +60,6 @@ const TaskStatusComponent: React.FC = () => {
                 return updateTaskStatus({ id: s.id, order: newOrder }).unwrap();
             });
             await Promise.all(promises);
-            await refetch(); // Ensure initialStatuses is updated before UI unlock
             toast.success("Task statuses reordered successfully");
         } catch (error) {
             toast.error("Sync failed. Re-fetching latest data...");

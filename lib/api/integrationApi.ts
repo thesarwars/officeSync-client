@@ -35,8 +35,8 @@ const integrationApi = baseApi.injectEndpoints({
     }),
 
     disconnectOutlookIntegration: builder.mutation({
-      query: () => ({
-        url: "/integrations/outlook",
+      query: ({ type }: { type: string }) => ({
+        url: `/integrations/outlook?type=${type}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Integration"],

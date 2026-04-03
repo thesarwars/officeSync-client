@@ -12,6 +12,7 @@ import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 interface TaskColumnProps {
   status: TaskStatus;
   projectId?: string;
+  parentTaskId?: string;
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
@@ -26,6 +27,7 @@ interface TaskColumnProps {
 const TaskColumnBody = memo(({
   status,
   projectId,
+  parentTaskId,
   sortBy,
   sortOrder,
   priorityFilter,
@@ -43,6 +45,7 @@ const TaskColumnBody = memo(({
   } = useTaskStatusData({
     statusId: status.id,
     projectId,
+    parentTaskId,
     limit: 12,
     sortBy,
     sortOrder,
@@ -140,6 +143,8 @@ const TaskColumnBody = memo(({
             isOpen={isDrawerOpen}
             onClose={() => setIsDrawerOpen(false)}
             initialStatusId={status?.id}
+            projectId={projectId}
+            parentTaskId={parentTaskId}
           />
         </div>
       )}
@@ -151,6 +156,8 @@ const TaskColumnBody = memo(({
             isOpen={isDrawerOpen}
             onClose={() => setIsDrawerOpen(false)}
             initialStatusId={status?.id}
+            projectId={projectId}
+            parentTaskId={parentTaskId}
           />
         </div>
       )}
@@ -168,6 +175,7 @@ TaskColumnBody.displayName = "TaskColumnBody";
 const TaskColumn = memo(({
   status,
   projectId,
+  parentTaskId,
   sortBy,
   sortOrder,
   priorityFilter,
@@ -183,6 +191,7 @@ const TaskColumn = memo(({
       <TaskColumnBody
         status={status}
         projectId={projectId}
+        parentTaskId={parentTaskId}
         sortBy={sortBy}
         sortOrder={sortOrder}
         priorityFilter={priorityFilter}

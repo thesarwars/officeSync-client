@@ -244,6 +244,7 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
             value={displayTask?.budget?.toString() || ""}
             onUpdate={(value: any) => handleFieldUpdate("budget", value)}
             placeholder="Add Budget"
+            prefix="$"
           />
         </DetailRow>
 
@@ -308,9 +309,9 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
         <DetailRow label="Description">
           <button
             onClick={() => setIsDescriptionModalOpen(true)}
-            className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-fit text-left cursor-pointer"
+            className="text-sm pl-2 text-gray-500 hover:text-gray-700 w-full text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2">
+            <div className="line-clamp-2 max-h-10 overflow-hidden">
               <SafeHtml 
                   html={(!isHtmlEmpty(displayTask?.description) && displayTask?.description) ? displayTask?.description : "Add Description"} 
               />

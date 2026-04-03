@@ -5,6 +5,7 @@ import TasksTableLists from "../commonComponent/TasksTableLists";
 interface TaskTableListProps {
   statuses: TaskStatus[];
   projectId?: string;
+  parentTaskId?: string;
   sortBy?: string;
   sortOrder?: string;
   priorityFilter?: string;
@@ -14,6 +15,7 @@ interface TaskTableListProps {
 const TaskTable = ({ 
   statuses, 
   projectId, 
+  parentTaskId,
   sortBy, 
   sortOrder, 
   priorityFilter,
@@ -23,6 +25,7 @@ const TaskTable = ({
     <TasksTableLists 
       statuses={statuses} 
       projectId={projectId}
+      parentTaskId={parentTaskId}
       sortBy={sortBy}
       sortOrder={sortOrder}
       priorityFilter={priorityFilter}

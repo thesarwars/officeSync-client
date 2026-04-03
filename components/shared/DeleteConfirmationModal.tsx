@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { ImSpinner2 } from "react-icons/im";
@@ -11,6 +11,7 @@ interface DeleteConfirmationModalProps {
   title?: string;
   message?: string;
   isLoading?: boolean;
+  confirmButtonName?: string;
 }
 
 const DeleteConfirmationModal = ({
@@ -20,8 +21,18 @@ const DeleteConfirmationModal = ({
   title = "Delete Confirmation",
   message = "Are you sure you want to delete this item? This action cannot be undone.",
   isLoading = false,
+  confirmButtonName = "Delete",
 }: DeleteConfirmationModalProps) => {
+  const [confirmText, setConfirmText] = useState("");
+
   if (!isOpen || typeof document === "undefined") return null;
+
+  const isConfirmDisabled = confirmText !== "CONFIRM" || isLoading;
+
+  const handleClose = () => {
+    setConfirmText("");
+    onClose();
+  };
 
   return createPortal(
     <div 
@@ -33,7 +44,7 @@ const DeleteConfirmationModal = ({
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={(e) => {
           e.stopPropagation();
-          onClose();
+          handleClose();
         }}
       />
       
@@ -44,7 +55,7 @@ const DeleteConfirmationModal = ({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onClose();
+              handleClose();
             }}
             className="p-1 hover:bg-gray-100 rounded-full transition-colors"
             disabled={isLoading}
@@ -53,17 +64,32 @@ const DeleteConfirmationModal = ({
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-6 space-y-4">
           <p className="text-sm text-gray-600 leading-relaxed">
             {message}
           </p>
+          
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Enter a <span className="text-red-600 font-bold">CONFIRM</span> to proceed <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="Type CONFIRM here"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+              disabled={isLoading}
+              autoFocus
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-100">
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onClose();
+              handleClose();
             }}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
             disabled={isLoading}
@@ -73,18 +99,21 @@ const DeleteConfirmationModal = ({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onConfirm();
+              if (!isConfirmDisabled) {
+                onConfirm();
+                setConfirmText("");
+              }
             }}
-            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:bg-red-400 min-w-[80px]"
-            disabled={isLoading}
+            className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:bg-red-400 min-w-[80px] disabled:cursor-not-allowed"
+            disabled={isConfirmDisabled}
           >
             {isLoading ? (
               <>
                 <ImSpinner2 className="w-4 h-4 animate-spin" />
-                <span>Deleting...</span>
+                <span>{confirmButtonName === "Delete" ? "Deleting..." : `${confirmButtonName}ing...`}</span>
               </>
             ) : (
-              "Delete"
+              confirmButtonName
             )}
           </button>
         </div>

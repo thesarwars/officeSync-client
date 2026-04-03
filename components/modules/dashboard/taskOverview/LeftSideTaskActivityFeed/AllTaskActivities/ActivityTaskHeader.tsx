@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { FiPlus, FiX, FiCheck } from "react-icons/fi";
-import { EditorContent } from "@tiptap/react";
-import { useTipTapEditor } from "@/hooks/useTipTapEditor";
-import ReuseableTipTapEditorToolbar from "@/components/shared/ReuseableTipTapEditorToolbar";
 import SafeHtml from "@/components/shared/SafeHtml";
 import { Task } from "@/types/tasks/Tasks";
 import { isHtmlEmpty } from "@/lib/utils/htmlUtils";
+import RichTextEditorModal from "@/components/shared/DetailsOverview/RichTextEditorModal";
 
 interface TaskHeaderProps {
   task: Task;
@@ -22,22 +20,12 @@ const ActivityTaskHeader = ({
   isUpdating,
 }: TaskHeaderProps) => {
   // States for visibility
-  const [isEditingSummary, setIsEditingSummary] = useState(false);
+  const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
 
   // States for local edits
-  const [summaryText, setSummaryText] = useState("");
   const [nameText, setNameText] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-
-  const editor = useTipTapEditor({
-    initialContent: task.shortSummary || "",
-    onUpdate: (content) => {
-      setSummaryText(content);
-    },
-    minHeight: "120px",
-    maxHeight: "200px",
-  });
 
   // --- Handlers ---
 
@@ -56,28 +44,14 @@ const ActivityTaskHeader = ({
     setIsEditingName(false);
   };
 
-  const handleSummaryEditStart = () => {
-    const currentSummary = task.shortSummary || "";
-    setSummaryText(currentSummary);
-    if (editor) {
-      editor.commands.setContent(currentSummary);
-    }
-    setIsEditingSummary(true);
-  };
-
-  const handleSummarySave = async () => {
+  const handleSummarySave = async (content: string) => {
     try {
-      const cleanedSummary = isHtmlEmpty(summaryText) ? "" : summaryText;
+      const cleanedSummary = isHtmlEmpty(content) ? "" : content;
       await onUpdateTask({ summary: cleanedSummary, files: attachedFiles });
-      setIsEditingSummary(false);
+      setIsSummaryModalOpen(false);
     } catch (error) {
       console.error("Summary update failed", error);
     }
-  };
-
-  const handleSummaryCancel = () => {
-    setIsEditingSummary(false);
-    setAttachedFiles([]);
   };
 
   const removeFile = (index: number) => {
@@ -158,26 +132,18 @@ const ActivityTaskHeader = ({
       </div>
 
       <div className="px-3 sm:px-4 md:px-6 mt-3 sm:mt-4 space-y-3">
-        {isEditingSummary ? (
-          <div className="w-full rounded-lg border border-gray-200 flex flex-col">
-            {editor && <ReuseableTipTapEditorToolbar editor={editor} />}
-            <div className="min-h-[120px] max-h-[200px] p-3.5 overflow-auto">
-              {editor && <EditorContent editor={editor} />}
-            </div>
-            <hr className="border-gray-200 w-full" />
+        <button
+          onClick={() => setIsSummaryModalOpen(true)}
+          className="flex-1 text-left w-full text-gray-800 placeholder-gray-500 bg-transparent outline-none pb-2 cursor-pointer min-h-6"
+        >
+          <div className="line-clamp-2 max-h-10 overflow-hidden">
+              {!isHtmlEmpty(task?.shortSummary || "") ? (
+                <SafeHtml html={task?.shortSummary || ""} />
+              ) : (
+                <span className="text-gray-500">Add a short Summary</span>
+              )}
           </div>
-        ) : (
-          <div
-            onClick={handleSummaryEditStart}
-            className="flex-1 text-gray-800 placeholder-gray-500 bg-transparent focus:border-blue-600 outline-none pb-2 cursor-pointer min-h-6"
-          >
-            {!isHtmlEmpty(task?.shortSummary || "") ? (
-              <SafeHtml html={task?.shortSummary || ""} />
-            ) : (
-              <span className="text-gray-500">Add a short Summary</span>
-            )}
-          </div>
-        )}
+        </button>
 
         {attachedFiles?.length > 0 && (
           <div className="space-y-1">
@@ -194,33 +160,16 @@ const ActivityTaskHeader = ({
             ))}
           </div>
         )}
-
-        {isEditingSummary && (
-          <div className="flex gap-2">
-            <button
-              onClick={handleSummarySave}
-              disabled={isUpdating}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[80px] gap-2"
-            >
-              {isUpdating ? (
-                <>
-                  <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save"
-              )}
-            </button>
-            <button
-              onClick={handleSummaryCancel}
-              disabled={isUpdating}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-          </div>
-        )}
       </div>
+
+      <RichTextEditorModal
+        isOpen={isSummaryModalOpen}
+        onClose={() => setIsSummaryModalOpen(false)}
+        onSave={handleSummarySave}
+        initialContent={task.shortSummary || ""}
+        title="Edit Summary"
+        placeholder="Add a short Summary"
+      />
     </div>
   );
 };

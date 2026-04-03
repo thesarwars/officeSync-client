@@ -4,7 +4,8 @@ import { useHandleOutlookCallbackMutation } from "@/lib/api/integrationApi";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/lib/store";
 import { clearRedirectPath, setIsConnected } from "@/lib/slice/integrationRedirectSlice";
@@ -13,17 +14,27 @@ const OutlookCallbackPage = () => {
   const searchParams = useSearchParams();
   const code = searchParams.get("code");
   const state = searchParams.get("state");
+  const error = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+  
   const router = useRouter();
   const dispatch = useDispatch();
   const redirectPath = useSelector((state: RootState) => state.integrationRedirect.redirectPath);
   
-  // Refs to prevent duplicate processing and track mount status
+  // Refs for tracking state without triggering re-effects
   const isProcessed = useRef(false);
   const isMountedRef = useRef(true);
+  const errorHandledRef = useRef(false);
+  const redirectPathRef = useRef(redirectPath);
+
+  // Sync redirect path ref
+  useEffect(() => {
+    redirectPathRef.current = redirectPath;
+  }, [redirectPath]);
 
   const [handleCallback, { isLoading, isError, isSuccess }] = useHandleOutlookCallbackMutation();
 
-  // Cleanup on unmount - defined first to ensure proper cleanup order
+  // Cleanup on unmount
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
@@ -31,13 +42,39 @@ const OutlookCallbackPage = () => {
     };
   }, []);
 
-  // Memoized navigation callback
+  // Memoized navigation logic
   const navigateToPrevPath = useCallback(() => {
     if (isMountedRef.current) {
-      router.push(redirectPath || "/inbox");
+      const targetPath = redirectPathRef.current || "/settings/integrations";
+      router.push(targetPath);
       dispatch(clearRedirectPath());
     }
-  }, [router, redirectPath, dispatch]);
+  }, [router, dispatch]);
+
+  // Handle OAuth errors (e.g., access_denied)
+  useEffect(() => {
+    if (error && !errorHandledRef.current) {
+      errorHandledRef.current = true;
+      
+      const message = error === "access_denied" 
+        ? "Access was denied. Integration cancelled." 
+        : errorDescription || "An error occurred during integration.";
+      
+      // Delay toast slightly to ensure hydration is complete and portal is ready
+      setTimeout(() => {
+        toast.error(message, { id: "outlook-callback-error" });
+      }, 100);
+      
+      // Redirect after showing the error state
+      setTimeout(() => {
+        if (isMountedRef.current) {
+          const targetPath = redirectPathRef.current || "/settings/integrations";
+          router.push(targetPath);
+          dispatch(clearRedirectPath());
+        }
+      }, 2500);
+    }
+  }, [error, errorDescription, router, dispatch]);
 
   // Handle Outlook callback
   useEffect(() => {
@@ -82,7 +119,7 @@ const OutlookCallbackPage = () => {
           <>
             <div className="relative">
               <div className="absolute inset-0 bg-blue-100 rounded-full blur-xl opacity-50 animate-pulse"></div>
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin relative" />
+              <LoadingSpinner className="h-auto relative" iconClassName="w-12 h-12 text-blue-600" />
             </div>
             <div className="space-y-2">
               <p className="text-xl font-bold text-gray-900">Connecting Outlook</p>
@@ -96,7 +133,10 @@ const OutlookCallbackPage = () => {
             </div>
             <div className="space-y-2">
               <p className="text-xl font-bold text-gray-900">Integration Failed</p>
-              <p className="text-sm text-gray-500">Redirecting you back...</p>
+              <div className="text-sm text-gray-500 flex items-center justify-center gap-2">
+                Redirecting you back...
+                <LoadingSpinner className="h-auto" iconClassName="w-3 h-3 text-blue-500" />
+              </div>
             </div>
           </>
         ) : isSuccess ? (
@@ -107,6 +147,21 @@ const OutlookCallbackPage = () => {
             <div className="space-y-2">
               <p className="text-xl font-bold text-gray-900">Success!</p>
               <p className="text-sm text-gray-500">Outlook is now connected. Redirecting...</p>
+            </div>
+          </>
+        ) : error ? (
+          <>
+            <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-7 h-7 text-orange-600" />
+            </div>
+            <div className="space-y-2">
+              <p className="text-xl font-bold text-gray-900">
+                {error === "access_denied" ? "Access Denied" : "Error Occurred"}
+              </p>
+              <div className="text-sm text-gray-500 flex items-center justify-center gap-2">
+                Redirecting you back...
+                <LoadingSpinner className="h-auto" iconClassName="w-3 h-3 text-blue-500" />
+              </div>
             </div>
           </>
         ) : (

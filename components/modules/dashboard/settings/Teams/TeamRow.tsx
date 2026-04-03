@@ -5,17 +5,22 @@ import { createPortal } from "react-dom";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
+import { LuArchiveRestore } from "react-icons/lu";
 import { getTeamIcon } from "../../../../shared/Teams/teamIcons";
 import { useRole } from "@/hooks/useRole";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface TeamRowProps {
   team: any;
   index: number;
   onEdit: (team: any) => void;
   onDelete: (team: any) => void;
+  isArchiveView?: boolean;
+  onRestore?: (team: any) => void;
+  isRestoring?: boolean;
 }
 
-const TeamRow = React.memo(({ team, index, onEdit, onDelete }: TeamRowProps) => {
+const TeamRow = React.memo(({ team, index, onEdit, onDelete, isArchiveView, onRestore, isRestoring }: TeamRowProps) => {
  
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -35,8 +40,8 @@ const TeamRow = React.memo(({ team, index, onEdit, onDelete }: TeamRowProps) => 
       Object.assign(dropdownRef.current.style, {
         position: "fixed",
         top: shouldOpenAbove ? `${buttonRect.top - dropdownHeight - 4}px` : `${buttonRect.bottom + 4}px`,
-        left: `${buttonRect.right - 128}px`, // w-32 is 128px
-        width: "128px",
+        left: `${buttonRect.right - 192}px`, // w-48 is 192px
+        width: "192px",
         zIndex: "9999",
       });
     }
@@ -84,50 +89,68 @@ const TeamRow = React.memo(({ team, index, onEdit, onDelete }: TeamRowProps) => 
         })}
       </div>
 
-      <div className="flex items-center justify-end relative">
-        <div className="actions-menu relative">
+      <div className="flex items-center justify-end">
+        {isArchiveView ? (
           <button
-            ref={buttonRef}
-            onClick={() => isAdminOrOwner && setIsMenuOpen(!isMenuOpen)}
-            disabled={!isAdminOrOwner}
-            className={`p-1 rounded transition-colors ${
-              isAdminOrOwner 
-                ? "hover:bg-gray-200" 
-                : "cursor-not-allowed opacity-50"
-            }`}
+            onClick={() => onRestore?.(team)}
+            disabled={isRestoring}
+            className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-2"
+            title="Restore Team"
           >
-            <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
-          </button>
-          {isAdminOrOwner && isMenuOpen &&
-            createPortal(
-              <div
-                ref={dropdownRef}
-                className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
-              >
-                <button
-                  onClick={() => {
-                    onEdit(team);
-                    setIsMenuOpen(false);
-                  }}
-                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors"
-                >
-                  <FiEdit className="w-4 h-4" />
-                  Edit
-                </button>
-                <button
-                  onClick={() => {
-                    onDelete(team);
-                    setIsMenuOpen(false);
-                  }}
-                  className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                >
-                  <AiOutlineDelete className="w-4 h-4" />
-                  Delete
-                </button>
-              </div>,
-              document.body
+            {isRestoring ? (
+              <LoadingSpinner className="w-4 h-4" />
+            ) : (
+              <>
+                <LuArchiveRestore className="w-5 h-5" />
+                <span className="text-xs font-medium hidden sm:inline">Restore</span>
+              </>
             )}
-        </div>
+          </button>
+        ) : (
+          <div className="actions-menu relative">
+            <button
+              ref={buttonRef}
+              onClick={() => isAdminOrOwner && setIsMenuOpen(!isMenuOpen)}
+              disabled={!isAdminOrOwner}
+              className={`p-1 rounded transition-colors ${
+                isAdminOrOwner 
+                  ? "hover:bg-gray-200" 
+                  : "cursor-not-allowed opacity-50"
+              }`}
+            >
+              <BsThreeDotsVertical className="w-4 h-4 text-gray-500" />
+            </button>
+            {isAdminOrOwner && isMenuOpen &&
+              createPortal(
+                <div
+                  ref={dropdownRef}
+                  className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in duration-200"
+                >
+                  <button
+                    onClick={() => {
+                      onEdit(team);
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors whitespace-nowrap"
+                  >
+                    <FiEdit className="w-4 h-4" />
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      onDelete(team);
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors whitespace-nowrap"
+                  >
+                    <AiOutlineDelete className="w-4 h-4" />
+                    Archive Team
+                  </button>
+                </div>,
+                document.body
+              )}
+          </div>
+        )}
       </div>
     </div>
   );

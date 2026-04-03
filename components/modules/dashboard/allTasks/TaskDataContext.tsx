@@ -68,7 +68,7 @@ const matchesFilterKey = (task: Task, filterKey?: string) => {
   const parts = filterKey.split("|");
   if (parts.length < 5) return true; // Fallback for old simple statusId keys
 
-  const [sId, pId, , , , priority, search] = parts;
+  const [sId, pId, , , , , priority, search] = parts;
 
   // 1. Status Check
   if (sId && sId !== "all" && task.status?.id !== sId) return false;

@@ -20,6 +20,7 @@ interface ReusableInputProps<TFieldValues extends FieldValues = FieldValues> {
   className?: string;
   inputClassName?: string;
   type?: string;
+  validation?: any;
 }
 
 const ReusableInput = <TFieldValues extends FieldValues = FieldValues>({
@@ -33,6 +34,7 @@ const ReusableInput = <TFieldValues extends FieldValues = FieldValues>({
   className = "",
   inputClassName = "",
   type = "text",
+  validation,
 }: ReusableInputProps<TFieldValues>) => {
   const isImageIcon = (icon: any): icon is StaticImageData => {
     return icon && typeof icon === "object" && "src" in icon;
@@ -59,7 +61,7 @@ const ReusableInput = <TFieldValues extends FieldValues = FieldValues>({
         )}
         <input
           type={type}
-          {...register(name)}
+          {...register(name, validation)}
           placeholder={placeholder}
           className={`h-12 px-3 rounded-lg border  text-sm placeholder:text-gray-500 focus:outline-none focus:border-blue-500  ${/\bw-/.test(inputClassName) ? "" : "w-full"
             } ${LeftIcon ? "pl-10" : ""} ${RightIcon ? "pr-10" : ""

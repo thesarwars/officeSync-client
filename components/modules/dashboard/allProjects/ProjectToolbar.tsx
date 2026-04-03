@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { CiCircleList } from "react-icons/ci";
 import { BsGrid } from "react-icons/bs";
 import { LuChartGantt } from "react-icons/lu";
+import Link from "next/link";
 import ToolbarFilterDropdown, { StatusOption } from "@/components/shared/ToolbarFilterDropdown";
 import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
 
@@ -16,7 +17,7 @@ interface ProjectToolbarProps {
   onSortChange?: (sort: string) => void;
   currentSort?: string;
   statuses?: StatusOption[];
-  // Gantt-specific props
+  projectIdFromUrl?: string | null;
 }
 
 const ProjectToolbar = ({
@@ -29,6 +30,7 @@ const ProjectToolbar = ({
   onSortChange,
   currentSort = "Date Created",
   statuses = [],
+  projectIdFromUrl,
 }: ProjectToolbarProps) => {
   const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
@@ -62,12 +64,25 @@ const ProjectToolbar = ({
         {/* Gantt-specific controls */}
         {activeView === "gantt" && (
           <>
+            {/* All Projects Button */}
+            {projectIdFromUrl && (
+              <Link
+                href="/projects/gantt"
+                className="flex items-center gap-2 h-9 px-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors"
+                title="View All Projects"
+              >
+                <span>All Projects</span>
+              </Link>
+            )}
+
             {/* Sort Dropdown for Gantt */}
-            <ToolbarSortDropdown 
-              currentSort={currentSort}
-              onSortChange={(sort) => onSortChange?.(sort)}
-              options={sortOptions} 
-            />
+            {!projectIdFromUrl && (
+              <ToolbarSortDropdown 
+                currentSort={currentSort}
+                onSortChange={(sort) => onSortChange?.(sort)}
+                options={sortOptions} 
+              />
+            )}
           </>
         )}
 

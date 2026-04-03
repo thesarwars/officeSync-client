@@ -11,6 +11,7 @@ import MembersSVGComponent from "@/public/assets/settings/Members";
 import StatusSVGComponent from "@/public/assets/settings/Status";
 import LabelSVGComponent from "@/public/assets/settings/Label";
 import BillingSVGComponent from "@/public/assets/settings/Billing";
+import OutlookSVGComponent from "@/public/assets/iconLibrary/Outlook";
 
 const MobileSettingsMenu = () => {
     const pathname = usePathname();
@@ -69,6 +70,11 @@ const MobileSettingsMenu = () => {
             href: "/settings/task-label",
             label: "Task Label",
             icon: LabelSVGComponent,
+        },
+        {
+            href: "/settings/integrations",
+            label: "Integrations",
+            icon: OutlookSVGComponent,
         },
         {
             href: "/settings/billing",

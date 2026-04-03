@@ -50,7 +50,7 @@ const MembersToolbar = ({
         {/* Status Filter Dropdown */}
         <FilterComponent
           value={filterStatus}
-          options={["All", "Active", "Invited"]}
+          options={isAdminOrOwner ? ["All", "Active", "Invited", "Archive"] : ["All", "Active", "Invited"]}
           onSelect={handleStatusSelect}
           className="w-full sm:w-auto"
         />

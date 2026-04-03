@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { CiCircleList } from "react-icons/ci";
 import { BsGrid } from "react-icons/bs";
 import { LuChartGantt } from "react-icons/lu";
+import Link from "next/link";
 import ToolbarFilterDropdown from "@/components/shared/ToolbarFilterDropdown";
 import ToolbarSortDropdown from "@/components/shared/ToolbarSortDropdown";
 import { useGetAllProjectsQuery, useGetProjectByIdQuery } from "@/lib/api/projectsApi";
@@ -21,7 +22,9 @@ interface TaskToolbarProps {
   statuses: TaskStatus[];
   currentProject: string;
   onProjectChange: (projectId: string) => void;
-  // Gantt-specific props
+  projectIdFromUrl: string | null;
+  parentTaskIdFromUrl: string | null;
+  taskIdFromUrl: string | null;
 }
 
 const TaskToolbar = ({
@@ -36,6 +39,9 @@ const TaskToolbar = ({
   statuses,
   currentProject,
   onProjectChange,
+  projectIdFromUrl,
+  parentTaskIdFromUrl,
+  taskIdFromUrl,
 }: TaskToolbarProps) => {
   const views = useMemo(() => [
     { id: "list", icon: CiCircleList, label: "List" },
@@ -140,18 +146,42 @@ const TaskToolbar = ({
         {/* Gantt-specific controls */}
         {activeView === "gantt" && (
           <>
+            {/* All Tasks Button for Gantt View */}
+            {taskIdFromUrl && (
+              <Link
+                href="/tasks/gantt"
+                className="flex items-center gap-2 h-9 px-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors"
+                title="View All Tasks"
+              >
+                <span>All Tasks</span>
+              </Link>
+            )}
+
             {/* Sort Dropdown for Gantt */}
-            <ToolbarSortDropdown 
-              currentSort={currentSort} // Assuming Gantt view might use same sort state or ignore it. The mockup shows "Sort".
-              onSortChange={(sort) => onSortChange?.(sort)}
-              options={sortOptions} 
-            />
+            {!taskIdFromUrl && (
+              <ToolbarSortDropdown 
+                currentSort={currentSort} // Assuming Gantt view might use same sort state or ignore it. The mockup shows "Sort".
+                onSortChange={(sort) => onSortChange?.(sort)}
+                options={sortOptions} 
+              />
+            )}
           </>
         )}
 
         {/* Default controls for List and Grid views */}
         {activeView !== "gantt" && (
           <>
+            {/* All Tasks Button */}
+            {(projectIdFromUrl || parentTaskIdFromUrl) && (
+              <Link
+                href={`/tasks/${activeView}`}
+                className="flex items-center gap-2 h-9 px-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors"
+                title="View All Tasks"
+              >
+                <span>All Tasks</span>
+              </Link>
+            )}
+
             {/* Filter Dropdown */}
             <ToolbarFilterDropdown
               currentStatus={currentStatus}

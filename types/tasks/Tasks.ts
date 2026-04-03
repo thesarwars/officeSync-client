@@ -12,7 +12,7 @@ export interface TaskFormData {
   endDate: string;
   priority: string;
   labelIds: string[];
-  budget: string;
+  budget: number | string;
   documentUrl: string;
   file?: FileList;
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useState,  useMemo, useCallback } from "react";
 import { LuPlus } from "react-icons/lu";
@@ -5,13 +6,17 @@ import { mkConfig, generateCsv, download } from "export-to-csv";
 
 import MemberModal from "@/components/modules/dashboard/settings/Members/MemberModal";
 import MobileBackButton from "../MobileBackButton";
-import { useGetMembersQuery } from "@/lib/api/membersApi";
+import {  useGetMembersQuery, 
+  useRestoreMemberMutation 
+} from "@/lib/api/membersApi";
 import MembersToolbar from "./MembersToolbar";
 import MembersList from "./MembersList";
 import { FilterStatus, UnifiedMember, Member, Invite } from "./types";
 import useDebounce from "@/hooks/useDebounce";
 import { useRole } from "@/hooks/useRole";
 import { useGetPendingInvitesQuery } from "@/lib/api/invitesApi";
+import { usePresence } from "@/hooks/usePresence";
+import { toast } from "sonner";
 
 // Define API response types to avoid 'any'
 interface ApiMember {
@@ -21,6 +26,7 @@ interface ApiMember {
   role: string;
   createdAt: string;
   avatarUrl: string | null;
+  isDeleted: boolean;
   team?: {
     teamId: string;
     teamName: string;
@@ -38,20 +44,25 @@ const MemberComponent = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("All");
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Invited"]);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(["Active", "Invited", "Archive"]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<UnifiedMember | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [restoringMemberId, setRestoringMemberId] = useState<string | null>(null);
   const itemsPerPage = 10;
 
+  const { isUserOnline } = usePresence();
   const { isAdminOrOwner } = useRole();
 
   // Fetch data
   const { 
     data: membersData, 
     isLoading: isMembersLoading, 
+    isFetching: isMembersFetching,
     isError: isMembersError 
-  } = useGetMembersQuery({});
+  } = useGetMembersQuery({
+    deletedOnly: filterStatus === "Archive"
+  });
   
   const { 
     data: invitesData, 
@@ -59,22 +70,27 @@ const MemberComponent = () => {
     isError: isInvitesError 
   } = useGetPendingInvitesQuery({});
 
+  const [restoreMember] = useRestoreMemberMutation();
+
   // Combine and format data
   const unifiedData: UnifiedMember[] = useMemo(() => {
     const activeMembers: Member[] = (membersData?.data || []).map((m: ApiMember) => ({
       id: m?.id,
-      name: m?.displayName || "Unknown",
+      name: m?.displayName || (m as any)?.name || "Unknown",
       email: m?.email,
       role: m?.role || "Member",
-      joined: new Date(m?.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      joined: m?.createdAt && !isNaN(new Date(m.createdAt).getTime())
+        ? new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        : (m as any)?.joined || "Unknown",
       lastSeen: "", // Handled real-time in MembersList
-      status: "Active",
-      avatarUrl: m?.avatarUrl,
+      status: m?.isDeleted || (m as any)?.status === "Archive" ? "Archive" : "Active",
+      avatarUrl: m?.avatarUrl || (m as any)?.avatarUrl,
       teamId: m?.team?.teamId,
       teamName: m?.team?.teamName,
     }));
 
-    const invitedMembers: Invite[] = (invitesData?.data || []).map((i: ApiInvite) => ({
+    // Only include invites if not in Archive view
+    const invitedMembers: Invite[] = filterStatus === "Archive" ? [] : (invitesData?.data || []).map((i: ApiInvite) => ({
       id: i?.id,
       name: i?.email.split("@")[0], // Fallback name from email
       email: i?.email,
@@ -86,15 +102,19 @@ const MemberComponent = () => {
     }));
 
     return [...activeMembers, ...invitedMembers];
-  }, [membersData, invitesData]);
+  }, [membersData, invitesData, filterStatus]);
 
   // Filtering and Searching
   const filteredData = useMemo(() => {
     let data = unifiedData;
 
     // Filter by Status
-    if (filterStatus !== "All") {
-      data = data?.filter((item) => item?.status === filterStatus);
+    if (filterStatus === "Active") {
+      data = data?.filter((item) => item?.status === "Active" && isUserOnline(item?.id));
+    } else if (filterStatus === "Invited") {
+      data = data?.filter((item) => item?.status === "Invited");
+    } else if (filterStatus === "Archive") {
+      data = data?.filter((item) => item?.status === "Archive");
     }
 
     // Search
@@ -108,7 +128,7 @@ const MemberComponent = () => {
     }
 
     return data;
-  }, [unifiedData, filterStatus, debouncedSearchQuery]);
+  }, [unifiedData, filterStatus, debouncedSearchQuery, isUserOnline]);
 
   // Pagination Logic
   const paginatedData = useMemo(() => {
@@ -137,6 +157,18 @@ const MemberComponent = () => {
     setFilterStatus(status);
     setCurrentPage(1);
   }, []);
+
+  const handleRestore = useCallback(async (member: UnifiedMember) => {
+    try {
+      setRestoringMemberId(member.id);
+      await restoreMember(member.id).unwrap();
+      toast.success("Member restored successfully");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to restore member");
+    } finally {
+      setRestoringMemberId(null);
+    }
+  }, [restoreMember]);
 
   const toggleGroup = useCallback((status: string) => {
     setExpandedGroups((prev) =>
@@ -210,12 +242,16 @@ const MemberComponent = () => {
 
         <MembersList
           isLoading={isLoading}
+          isFetchingData={isMembersFetching}
           isError={isError}
           groupedMembers={groupedMembers}
           expandedGroups={expandedGroups}
           toggleGroup={toggleGroup}
           searchQuery={searchQuery}
           onEdit={handleEdit}
+          isArchiveView={filterStatus === "Archive"}
+          onRestore={handleRestore}
+          restoringMemberId={restoringMemberId}
         />
 
         {/* Pagination Controls */}

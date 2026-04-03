@@ -10,6 +10,7 @@ import { useTaskStatusData } from "@/hooks/tasks/useTaskStatusData";
 interface TaskStatusGroupProps {
     status: TaskStatus;
     projectId?: string;
+    parentTaskId?: string;
     sortBy?: string;
     sortOrder?: string;
     priorityFilter?: string;
@@ -26,6 +27,7 @@ interface TaskStatusGroupProps {
 const TaskStatusGroup = memo(({
     status,
     projectId,
+    parentTaskId,
     sortBy,
     sortOrder,
     priorityFilter,
@@ -49,6 +51,7 @@ const TaskStatusGroup = memo(({
     } = useTaskStatusData({
         statusId: status?.id,
         projectId,
+        parentTaskId,
         limit: 12,
         sortBy,
         sortOrder,

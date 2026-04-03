@@ -14,6 +14,7 @@ const TasksGridPage = () => {
     projectIdFromUrl,
     projectFilter,
     statusesLoading,
+    parentTaskIdFromUrl,
   } = useTask();
 
   // Map UI sort options to API parameters
@@ -41,6 +42,7 @@ const TasksGridPage = () => {
         <TaskBoard
           statuses={filteredStatuses}
           projectId={projectFilter !== "All" ? projectFilter : (projectIdFromUrl || undefined)}
+          parentTaskId={parentTaskIdFromUrl || undefined}
           sortBy={apiSort.sortBy}
           sortOrder={apiSort.sortOrder}
           priorityFilter={priorityFilter !== "All" ? priorityFilter : undefined}

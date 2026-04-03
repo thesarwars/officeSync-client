@@ -20,7 +20,7 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
     sortBy, 
     setSortBy, 
     statuses, 
-  
+    projectIdFromUrl,
   } = useProject();
 
   const activeView = pathname.split("/").pop() || "list";
@@ -32,7 +32,10 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="flex flex-col h-full px-4 md:px-6 pt-20 md:pt-0 bg-gray-50 overflow-hidden">
       <div className="shrink-0">
-        <ProjectHeader onCreateProject={() => setIsDrawerOpen(true)} />
+        <ProjectHeader 
+          onCreateProject={() => setIsDrawerOpen(true)} 
+          projectIdFromUrl={projectIdFromUrl}
+        />
       </div>
 
       <div className="shrink-0 bg-gray-50 pb-4">
@@ -46,6 +49,7 @@ const ProjectLayoutContent = ({ children }: { children: React.ReactNode }) => {
           onSortChange={setSortBy}
           currentSort={sortBy}
           statuses={statuses}
+          projectIdFromUrl={projectIdFromUrl}
         />
       </div>
 

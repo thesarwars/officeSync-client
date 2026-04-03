@@ -1,13 +1,15 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { baseApi } from "./baseApi";
 
-const membersApi = baseApi.injectEndpoints({
+export const membersApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Member Management
-    getMembers: builder.query({
-      query: () => ({
+    getMembers: builder.query<any, { deletedOnly?: boolean } | void>({
+      query: (params) => ({
         url: "/members",
         method: "GET",
+        params,
       }),
       providesTags: ["Members"],
     }),
@@ -26,15 +28,53 @@ const membersApi = baseApi.injectEndpoints({
         method: "PATCH",
         data,
       }),
-      invalidatesTags: ["Members"],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const updatedMember = result.data || result;
+          if (updatedMember) {
+            const { updateMemberInCache } = await import("../utils/RtkQueryMemberCacheUpdate");
+            updateMemberInCache(dispatch, updatedMember);
+          }
+        } catch (err) {
+          console.error("updateMember cache update failed", err);
+        }
+      },
     }),
 
-    deleteMember: builder.mutation({
-      query: (id) => ({
-        url: `/members/${id}`,
+    deleteMember: builder.mutation<any, any>({
+      query: (member) => ({
+        url: `/members/${member.id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Members"],
+      async onQueryStarted(member, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          const { archiveMemberInCache } = await import("../utils/RtkQueryMemberCacheUpdate");
+          archiveMemberInCache(dispatch, member);
+        } catch (err) {
+          console.error("deleteMember cache update failed", err);
+        }
+      },
+    }),
+
+    restoreMember: builder.mutation<any, string | number>({
+      query: (id) => ({
+        url: `/members/${id}/restore`,
+        method: "POST",
+      }),
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        try {
+          const { data: result } = await queryFulfilled;
+          const restoredMember = result.data || result;
+          if (restoredMember) {
+            const { restoreMemberInCache } = await import("../utils/RtkQueryMemberCacheUpdate");
+            restoreMemberInCache(dispatch, restoredMember);
+          }
+        } catch (err) {
+          console.error("restoreMember cache update failed", err);
+        }
+      },
     }),
 
     // My Profile & Preferences
@@ -79,6 +119,7 @@ export const {
   useGetMemberByIdQuery,
   useUpdateMemberMutation,
   useDeleteMemberMutation,
+  useRestoreMemberMutation,
   useGetMyProfileQuery,
   useUpdateMyProfileMutation,
   useGetMyPreferencesQuery,

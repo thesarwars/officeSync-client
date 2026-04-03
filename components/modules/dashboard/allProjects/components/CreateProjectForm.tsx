@@ -230,6 +230,12 @@ const CreateProjectForm = ({
           placeholder="Enter a budget"
           register={register}
           name="budget"
+          validation={{
+            pattern: {
+              value: /^[0-9]+(\.[0-9]{1,2})?$/,
+              message: "Budget must be number",
+            },
+          }}
           error={errors?.budget}
           className="flex-1"
         />

@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useGetAllTasksQuery } from "@/lib/api/tasksApi";
 import { useGetMyTasksQuery } from "@/lib/api/myApi";
-import { useTaskSlice, useTaskActions, useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
+import { taskStore, useTaskSlice, useTaskActions, useRefreshSignalExternal } from "@/components/modules/dashboard/allTasks/TaskDataContext";
 import { Task } from "@/types/tasks/Tasks";
 
 interface UseTaskStatusDataProps {
@@ -17,6 +17,12 @@ interface UseTaskStatusDataProps {
   parentOnly?: boolean;
   parentTaskId?: string;
   deletedOnly?: boolean;
+  /** 
+   * When true, the Gantt filterKey will NOT include the global refreshSignal.
+   * Use this in Gantt views which manage their own cache via subscribers and
+   * must not re-spin on every board-level store mutation (drag-drop, etc.).
+   */
+  ignoreRefreshSignal?: boolean;
 }
 
 export const useTaskStatusData = ({
@@ -32,6 +38,7 @@ export const useTaskStatusData = ({
   parentOnly = false,
   parentTaskId,
   deletedOnly = false,
+  ignoreRefreshSignal = false,
 }: UseTaskStatusDataProps) => {
   const { setTasks } = useTaskActions();
 
@@ -45,12 +52,15 @@ export const useTaskStatusData = ({
   // other columns updating will NOT cause this hook to re-render.
   const slice = useTaskSlice(contextKey);
 
-  // Subscribe to refresh signal for filter invalidation
+  // Subscribe to refresh signal for filter invalidation.
+  // NOTE: Gantt views pass ignoreRefreshSignal=true — the Gantt manages its
+  // own cache via TaskGanttQuerySubscriber, so board-level refresh events
+  // (drag-drop, card mutations) must NOT cause the Gantt to reset its filterKey.
   const refreshSignal = useRefreshSignalExternal();
+  const effectiveRefreshSignal = ignoreRefreshSignal ? 0 : refreshSignal;
 
   // Encode filters + refreshSignal for atomic page reset
-  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${parentTaskId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${deletedOnly}|${refreshSignal}`;
-
+  const filterKey = `${apiStatusId ?? ""}|${apiProjectId ?? ""}|${parentTaskId ?? ""}|${limit}|${sortBy ?? ""}|${sortOrder ?? ""}|${priority ?? ""}|${search ?? ""}|${isMyView}|${parentOnly}|${deletedOnly}|${effectiveRefreshSignal}`;
   const [pagination, setPagination] = useState({ filterKey, page: 1 });
 
   const { clearTasks } = useTaskActions();
@@ -62,11 +72,17 @@ export const useTaskStatusData = ({
   }
 
   // 2. Sync external store: Clear data if the store's key doesn't match our current pagination key.
+  //
+  // CRITICAL: slice.filterKey must NOT be a React dep of this effect.
+  // If it were → clearTasks() updates store → slice re-renders hook → effect re-fires → loop.
+  // Solution: read taskStore.getState() synchronously inside the effect body.
+  // taskStore is a module-level singleton — reading it never triggers a React render.
   useEffect(() => {
-    if (slice.filterKey !== pagination.filterKey) {
+    const liveSlice = taskStore.getState().tasksByStatus[contextKey];
+    if (!liveSlice || liveSlice.filterKey !== pagination.filterKey) {
       clearTasks(contextKey, pagination.filterKey);
     }
-  }, [pagination.filterKey, slice.filterKey, contextKey, clearTasks]);
+  }, [pagination.filterKey, contextKey, clearTasks]);
 
   const page = pagination.page;
 

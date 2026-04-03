@@ -33,7 +33,8 @@ const SubtaskTree = memo(({
   loadingNodes,
   onToggle, 
   onCopy, 
-  depth 
+  depth,
+  seenIds = new Set<string>()
 }: { 
   parentId: string; 
   dataMap: Record<string, any>; 
@@ -42,20 +43,22 @@ const SubtaskTree = memo(({
   onToggle: (id: string) => void; 
   onCopy: (id: string) => void; 
   depth: number; 
+  seenIds?: Set<string>;
 }) => {
- 
+  if (seenIds.has(parentId)) return null;
+  const nextSeenIds = new Set(seenIds).add(parentId);
+
   const nodeInfo = dataMap[parentId];
-  const children = nodeInfo?.tasks || [];
-  const isLoading = loadingNodes.has(parentId);
+  const isLoading = loadingNodes.has(parentId) || !nodeInfo;
+  const children = nodeInfo?.subTasks || nodeInfo?.tasks || [];
   const error = nodeInfo?.error;
 
-  // Indentation: 44px base + 20px per level
   const paddingLeft = 44 + depth * 20;
 
   if (error) {
     return (
       <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
-        Error loading tasks
+        Error loading
       </div>
     );
   }
@@ -69,13 +72,7 @@ const SubtaskTree = memo(({
     );
   }
 
-  // Filter: Ensure we never render the parent itself as a child (prevents infinite recursion)
-  const subtasks = children.filter((child: any) => {
-    const childId = child.taskId || child.id;
-    return childId !== parentId;
-  });
-
-  if (subtasks.length === 0) {
+  if (children.length === 0) {
     return (
       <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-gray-400 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
         No subtasks
@@ -85,7 +82,7 @@ const SubtaskTree = memo(({
 
   return (
     <>
-      {subtasks?.map((child: any) => {
+      {children.map((child: any) => {
         const childId = child.taskId || child.id;
         const isExpanded = expandedNodes.has(childId);
         
@@ -100,7 +97,7 @@ const SubtaskTree = memo(({
                 {isExpanded ? <FaCaretDown className="w-4 h-4" /> : <FaCaretRight className="w-4 h-4" />}
               </button>
               
-              <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: child.color || "#6366f1" }} />
+              <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: child.color || child.status?.color || "#6366f1" }} />
               <span className="text-sm text-gray-700 truncate flex-1">
                 {truncateText(child.name)}
               </span>
@@ -112,9 +109,6 @@ const SubtaskTree = memo(({
                 >
                   <BsCopy className="w-4 h-4" />
                 </button>
-                <div className="absolute right-0 top-full mt-2 px-2 py-1 bg-gray-900 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                  Copy link
-                </div>
               </div>
             </div>
 
@@ -127,6 +121,7 @@ const SubtaskTree = memo(({
                 onToggle={onToggle}
                 onCopy={onCopy}
                 depth={depth + 1}
+                seenIds={nextSeenIds}
               />
             )}
           </React.Fragment>
@@ -137,8 +132,6 @@ const SubtaskTree = memo(({
 });
 
 SubtaskTree.displayName = "SubtaskTree";
-
-// ── Main Sidebar List Component ───────────────────────────────────────────────
 
 // ── Sidebar Task Item Component ──────────────────────────────────────────────
 
@@ -236,7 +229,6 @@ const GanttTaskList = ({
       >
         {tasks?.map((task) => {
           const isExpanded = expandedNodes.has(task.id);
-          const rootData = ganttDataMap[task.id];
           const isRootLoading = loadingNodes.has(task.id);
 
           return (
@@ -253,21 +245,15 @@ const GanttTaskList = ({
               {/* Recursive Children Panel */}
               {isExpanded && (
                 <div className="bg-gray-50/10">
-                  {rootData?.tasks?.length > 0 || rootData?.labels?.length > 0 ? (
-                    <SubtaskTree
-                      parentId={task.id}
-                      dataMap={ganttDataMap}
-                      expandedNodes={expandedNodes}
-                      loadingNodes={loadingNodes}
-                      onToggle={onToggleNode}
-                      onCopy={handleCopyTaskUrl}
-                      depth={0}
-                    />
-                  ) : !loadingNodes.has(task.id) && (
-                    <div className="h-[44px] flex items-center gap-2 px-3 pl-11 text-sm text-gray-400 italic border-b border-gray-100 font-medium">
-                      No subtasks
-                    </div>
-                  )}
+                  <SubtaskTree
+                    parentId={task.id}
+                    dataMap={ganttDataMap}
+                    expandedNodes={expandedNodes}
+                    loadingNodes={loadingNodes}
+                    onToggle={onToggleNode}
+                    onCopy={handleCopyTaskUrl}
+                    depth={0}
+                  />
                 </div>
               )}
             </React.Fragment>
@@ -312,8 +298,8 @@ const arePropsEqual = (prev: GanttTaskListProps, next: GanttTaskListProps) => {
     prev.hasMore === next.hasMore &&
     prev.tasks === next.tasks &&
     prev.expandedNodes === next.expandedNodes &&
-    prev.loadingNodes === next.loadingNodes &&
-    prev.ganttDataMap === next.ganttDataMap
+    prev.ganttDataMap === next.ganttDataMap &&
+    prev.loadingNodes === next.loadingNodes
   );
 };
 

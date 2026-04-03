@@ -905,13 +905,30 @@ export const updateGanttLabelEventInCache = (
 ) => {
   return dispatch(
     projectsApi.util.updateQueryData("getProjectGanttChartData", projectId.toString(), (draft: any) => {
-      if (!draft || !draft.labels) return;
-      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
-      if (!label || !label.events) return;
-      const event = label.events.find((e: any) => e.eventId === eventId.toString());
-      if (event) {
-        event.activeFrom = data.activeFrom;
-        event.activeTo = data.activeTo;
+      if (!draft) return;
+
+      // helper to update event in a labels array
+      const updateInLabels = (labels: any[]) => {
+        if (!labels) return false;
+        const label = labels.find((l: any) => l.labelId === labelId.toString());
+        if (!label || !label.events) return false;
+        const event = label.events.find((e: any) => e.eventId === eventId.toString());
+        if (event) {
+          event.activeFrom = data.activeFrom;
+          event.activeTo = data.activeTo;
+          return true;
+        }
+        return false;
+      };
+
+      // 1. Check top-level labels (project labels)
+      if (updateInLabels(draft.labels)) return;
+
+      // 2. Check nested labels (task labels)
+      if (draft.tasks) {
+        for (const task of draft.tasks) {
+          if (updateInLabels(task.labels)) return;
+        }
       }
     })
   );
@@ -929,10 +946,28 @@ export const deleteGanttLabelEventFromCache = (
 ) => {
   return dispatch(
     projectsApi.util.updateQueryData("getProjectGanttChartData", projectId.toString(), (draft: any) => {
-      if (!draft || !draft.labels) return;
-      const label = draft.labels.find((l: any) => l.labelId === labelId.toString());
-      if (label && label.events) {
-        label.events = label.events.filter((e: any) => e.eventId !== eventId.toString());
+      if (!draft) return;
+
+      // helper to delete event from a labels array
+      const deleteInLabels = (labels: any[]) => {
+        if (!labels) return false;
+        const label = labels.find((l: any) => l.labelId === labelId.toString());
+        if (label && label.events) {
+          const initialLen = label.events.length;
+          label.events = label.events.filter((e: any) => e.eventId !== eventId.toString());
+          return label.events.length !== initialLen;
+        }
+        return false;
+      };
+
+      // 1. Check top-level labels
+      if (deleteInLabels(draft.labels)) return;
+
+      // 2. Check nested labels
+      if (draft.tasks) {
+        for (const task of draft.tasks) {
+          if (deleteInLabels(task.labels)) return;
+        }
       }
     })
   );

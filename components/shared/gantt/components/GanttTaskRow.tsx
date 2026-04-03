@@ -25,6 +25,7 @@ interface GanttTaskRowProps {
   labels?: GanttLabelItem[];
   startTimestamp: number;
   rootParentId: string;
+  rowType?: 'task' | 'subtask';
 }
 
 const GanttTaskRow = memo(({
@@ -44,7 +45,8 @@ const GanttTaskRow = memo(({
   isExpanded = false,
   labels = [],
   startTimestamp,
-  rootParentId
+  rootParentId,
+  rowType = 'task'
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow render", name);
   const barRef        = useRef<HTMLDivElement>(null);
@@ -276,6 +278,8 @@ const GanttTaskRow = memo(({
           barEndTime={baseEnd}
           handleMouseDown={(e, type) => handleMouseDown(e, taskId, type, true)}
           rootParentId={rootParentId}
+          rowId={taskId}
+          rowType={rowType}
         />
       )}
     </div>
@@ -294,10 +298,12 @@ const GanttTaskRow = memo(({
     prev.onClick         === next.onClick         &&
     prev.labels          === next.labels          &&
     prev.rootParentId    === next.rootParentId    &&
+    prev.startTimestamp === next.startTimestamp &&
     prev.startTime       === next.startTime       &&
     prev.endTime         === next.endTime         &&
     prev.isExpanded      === next.isExpanded      &&
-    prev.variant         === next.variant
+    prev.variant         === next.variant         &&
+    prev.rowType        === next.rowType
   );
 });
 

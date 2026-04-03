@@ -31,6 +31,8 @@ export interface GanttTask {
   startTime: string | Date | number;
   endTime: string | Date | number;
   color: string;
+  taskIdentifier?: string;
+  labels?: GanttLabel[];
 }
 
 export interface GanttLabelEvent {
@@ -59,10 +61,17 @@ export interface GanttLabelItem {
 /** Shared target type for tooltip/modal — used by rows and GanttModals */
 export type GanttTooltipTarget =
   | { kind: "task"; task: GanttTask }
-  | { kind: "labelGroup"; items: GanttLabelItem[]; date: string | number; rootParentId: string };
+  | { 
+      kind: "labelGroup"; 
+      items: GanttLabelItem[]; 
+      date: string | number; 
+      rootParentId: string; 
+      rowId: string; 
+      rowType: 'project' | 'task' | 'subtask' | 'loading' 
+    };
 
 export interface GanttData {
-  project: {
+  project?: {
     id: string;
     name: string;
     startDate?: string;
@@ -74,7 +83,18 @@ export interface GanttData {
       color: string;
     };
   };
-  tasks: GanttTask[];
+  task?: {
+    id: string;
+    name: string;
+    startTime: string;
+    endTime: string;
+    color: string;
+    taskIdentifier?: string;
+    isSubTask?: boolean;
+    parentTaskId?: string;
+  };
+  tasks?: GanttTask[];
+  subTasks?: GanttTask[];
   labels: GanttLabel[];
 }
 
@@ -140,11 +160,19 @@ export interface GanttLoadingRow {
   parentId?: string;
 }
 
+/** A placeholder row shown when an expanded node has no children, ensuring vertical alignment */
+export interface GanttNoDataRow {
+  type: 'no-data';
+  id: string;
+  parentId: string;
+}
+
 export type GanttVisibleRow =
   | GanttProjectRow
   | GanttTaskBarRow
   | GanttSubtaskRow
-  | GanttLoadingRow;
+  | GanttLoadingRow
+  | GanttNoDataRow;
 
 // ─── GanttView Props ──────────────────────────────────────────────────────────
 
@@ -155,7 +183,7 @@ export interface GanttViewProps {
   activeProjectId?: string | null;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
   onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
-  onDeleteLabelEvent?: (params: { id: string; labelId: string; eventId: string }) => Promise<void>;
+  onDeleteLabelEvent?: (params: { id: string; rowType: 'project' | 'task' | 'subtask' | 'loading'; labelId: string; eventId: string }) => Promise<void>;
   isLoading?: boolean;
   error?: unknown;
 }

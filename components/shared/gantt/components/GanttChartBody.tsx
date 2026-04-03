@@ -91,6 +91,7 @@ const GanttChartBody = ({
               labels={row.labels}
               startTimestamp={startTimestamp}
               rootParentId={row.rootParentId}
+              rowType={row.type as "task" | "subtask"}
             />
           );
         }
@@ -116,6 +117,16 @@ const GanttChartBody = ({
               labels={row.labels}
               startTimestamp={startTimestamp}
               rootParentId={row.rootParentId}
+              rowType={row.type as "task" | "subtask"}
+            />
+          );
+        }
+
+        if (row.type === "no-data") {
+          return (
+            <div
+              key={row.id}
+              className="h-[44px] flex items-center border-b border-gray-50/50"
             />
           );
         }

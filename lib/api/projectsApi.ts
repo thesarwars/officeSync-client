@@ -439,18 +439,35 @@ export const projectsApi = baseApi.injectEndpoints({
     }),
 
     updateProjectTaskDuration: builder.mutation({
-      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; data: any }) => ({
+      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; parentId?: string; data: any }) => ({
         url: `/projects/${id}/gantt/tasks/${taskId}`,
         method: "PATCH",
         data,
       }),
-      async onQueryStarted({ id, taskId, data }, { dispatch, queryFulfilled }) {
-        // Optimistic: patch the Gantt cache immediately via helper
-        const patch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+      async onQueryStarted({ id, taskId, data }, { dispatch, getState, queryFulfilled }) {
+        // 1. Optimistic: patch Project-level Gantt cache (Always)
+        const projectPatch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+        
+        // 2. Optimistic: patch Task-level Gantt cache (Global context-agnostic scan)
+        const taskPatchRef = { undo: () => {} };
+        
+        const applyTaskGanttPatch = async () => {
+          try {
+            const { updateGanttTaskInCache: updateTaskGantt } = await import("../utils/RtkQueryTaskCacheUpdate");
+            // No longer need parentId/effectiveParentId; the helper scans ALL queries.
+            const patch = updateTaskGantt(dispatch, getState() as any, taskId.toString(), data);
+            taskPatchRef.undo = () => patch.undo();
+          } catch (e) {
+            console.error("Failed to apply task Gantt patch", e);
+          }
+        };
+        applyTaskGanttPatch();
+
         try {
           await queryFulfilled;
         } catch {
-          patch.undo();
+          projectPatch.undo();
+          taskPatchRef.undo();
         }
       },
     }),

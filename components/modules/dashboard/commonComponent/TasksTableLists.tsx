@@ -25,7 +25,11 @@ interface TasksTableProps {
 const formatDate = (dateString?: string) => {
     if (!dateString) return null;
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return date.toLocaleDateString("en-US", { 
+        month: "short", 
+        day: "numeric",
+        timeZone: "UTC" 
+    });
 };
 
 const getStatusBgColor = (color: string) => {
@@ -89,12 +93,12 @@ const TasksTableLists = ({
             
             removeTask(taskToDelete.id);
 
-            toast.success(`Task "${taskToDelete?.name}" deleted successfully`);
+            toast.success(`Task "${taskToDelete?.name}" archived successfully`);
             setIsDeleteModalOpen(false);
             setTaskToDelete(null);
         } catch (error) {
-            console.error('Failed to delete task:', error);
-            toast.error('Failed to delete task. Please try again.');
+            console.error('Failed to archive task:', error);
+            toast.error('Failed to archive task. Please try again.');
         }
     }, [taskToDelete, deleteTask, removeTask]);
 
@@ -136,8 +140,8 @@ const TasksTableLists = ({
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={confirmDelete}
-                title="Delete Task"
-                message={`Are you sure you want to delete "${taskToDelete?.name}"? This action will archive the task and you can restore it later from Archive Tasks.`}
+                title="Archive Task"
+                message={`Are you sure you want to archive "${taskToDelete?.name}"? This action will archive the task and you can restore it later from Archive Tasks.`}
                 checkboxLabel="Also archive all sub-tasks associated with this task"
                 isLoading={isDeleting}
             />

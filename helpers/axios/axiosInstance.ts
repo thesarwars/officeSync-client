@@ -52,13 +52,21 @@ axiosInstance.interceptors.response.use(
           // Token refresh failed (refresh token expired or invalid)
           // Clear client-side session and redirect to login
           console.error("Token refresh failed - clearing session");
-          clearSession();
+          
+          // Don't clear session if we're already in the auth callback flow
+          if (!originalRequest.url?.includes("/auth/callback")) {
+            clearSession();
+          }
           return Promise.reject(error);
         }
       } catch (refreshError) {
         // Token refresh threw an error
         console.error("Token refresh error:", refreshError);
-        clearSession();
+        
+        // Don't clear session if we're already in the auth callback flow
+        if (!originalRequest.url?.includes("/auth/callback")) {
+          clearSession();
+        }
         return Promise.reject(error);
       }
     }

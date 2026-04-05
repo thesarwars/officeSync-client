@@ -1,5 +1,6 @@
 import React, {
   useState,
+  useEffect,
   useRef,
   useCallback,
   useImperativeHandle,
@@ -362,6 +363,15 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
       clearTimeout(hideTimerRef.current);
       hideTimerRef.current = null;
     }
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+      }
+    };
   }, []);
 
   const handleDeleteLabel = useCallback(async (label: GanttLabelItem) => {

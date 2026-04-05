@@ -22,9 +22,10 @@ const AuthCallbackPage = () => {
   const dispatch = useDispatch();
   const action = useSelector((state: RootState) => state.auth.action);
   
-  // Ref to prevent duplicate processing
+  // Refs for timer and unmount tracking
   const isProcessed = useRef(false);
   const isMountedRef = useRef(true);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data, isLoading, isError, error } = useAuthCallbackQuery(
     { code: code || "", state: state || "" },
@@ -42,6 +43,9 @@ const AuthCallbackPage = () => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
     };
   }, []);
 
@@ -134,7 +138,12 @@ const AuthCallbackPage = () => {
           console.error("Error during auth success processing:", err);
           if (isMountedRef.current) {
             showToast("Failed to set up authentication. Please try again.", 'error');
-            navigateTo(action === "signup" ? "/signup" : "/login");
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            timeoutRef.current = setTimeout(() => {
+              if (isMountedRef.current) {
+                navigateTo(action === "signup" ? "/signup" : "/login");
+              }
+            }, 3000);
           }
         }
         return;
@@ -145,7 +154,14 @@ const AuthCallbackPage = () => {
         isProcessed.current = true;
         console.error("Auth Callback Error:", authErrorMessage);
         showToast(authErrorMessage, 'error');
-        navigateTo(action === "signup" ? "/signup" : "/login");
+        
+        // Wait for 3 seconds so the user can read the toast before redirecting
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => {
+          if (isMountedRef.current) {
+            navigateTo(action === "signup" ? "/signup" : "/login");
+          }
+        }, 3000);
       }
     };
 

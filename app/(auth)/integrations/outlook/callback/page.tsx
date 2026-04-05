@@ -26,6 +26,8 @@ const OutlookCallbackPage = () => {
   const isMountedRef = useRef(true);
   const errorHandledRef = useRef(false);
   const redirectPathRef = useRef(redirectPath);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Sync redirect path ref
   useEffect(() => {
@@ -39,6 +41,8 @@ const OutlookCallbackPage = () => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
     };
   }, []);
 
@@ -61,12 +65,14 @@ const OutlookCallbackPage = () => {
         : errorDescription || "An error occurred during integration.";
       
       // Delay toast slightly to ensure hydration is complete and portal is ready
-      setTimeout(() => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => {
         toast.error(message, { id: "outlook-callback-error" });
       }, 100);
       
       // Redirect after showing the error state
-      setTimeout(() => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
         if (isMountedRef.current) {
           const targetPath = redirectPathRef.current || "/settings/integrations";
           router.push(targetPath);

@@ -30,7 +30,8 @@ const TaskGanttQuerySubscriber = memo(({
     skip: !taskId,
   });
 
-  const lastStatusRef = useRef({ data, isLoading, error });
+  // Initialize with undefined so the first useEffect run always syncs with the parent.
+  const lastStatusRef = useRef<any>({ data: undefined, isLoading: undefined, error: undefined });
 
   useEffect(() => {
     const last = lastStatusRef.current;

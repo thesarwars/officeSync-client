@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
-import { updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryTaskCacheUpdate";
+import { updateTaskGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache as deleteTaskGanttLabelFromCache } from "../utils/RtkQueryTaskCacheUpdate";
+import { deleteGanttLabelEventFromCache as deleteProjectGanttLabelFromCache } from "../utils/RtkQueryProjectCacheUpdate";
 
 export const tasksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -476,18 +477,36 @@ export const tasksApi = baseApi.injectEndpoints({
     }),
 
     updateTaskDurationInGantt: builder.mutation({
-      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; data: any }) => ({
+      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; data: any; parentId?: string | number }) => ({
         url: `/tasks/${id}/gantt/tasks/${taskId}`,
         method: "PATCH",
         data,
       }),
       async onQueryStarted({ taskId, data }, { dispatch, getState, queryFulfilled }) {
-        // Optimistic: patch the Task Gantt cache via helper
-        const patch = updateGanttTaskInCache(dispatch, getState() as any, taskId.toString(), data);
+        const taskIdStr = taskId.toString();
+        const state = getState() as any;
+
+        // 1. Optimistically patch ALL Task Gantt queries (Recursive Global Scan)
+        const taskPatch = updateTaskGanttTaskInCache(dispatch, state, taskIdStr, data);
+
+        // 2. Optimistically patch ALL Project Gantt queries (Cross-API Recursive Global Scan)
+        const projectPatchRef = { undo: () => {} };
+        const applyProjectGanttPatch = async () => {
+          try {
+            const { updateProjectGanttTaskInCache: updateProjectGlobal } = await import("../utils/RtkQueryProjectCacheUpdate");
+            const patch = updateProjectGlobal(dispatch, state, taskIdStr, data);
+            projectPatchRef.undo = () => patch.undo();
+          } catch (e) {
+            console.error("Failed to apply cross-API project Gantt patch", e);
+          }
+        };
+        applyProjectGanttPatch();
+
         try {
           await queryFulfilled;
         } catch {
-          patch.undo();
+          taskPatch.undo();
+          projectPatchRef.undo();
         }
       },
     }),
@@ -520,24 +539,42 @@ export const tasksApi = baseApi.injectEndpoints({
     }),
 
     deleteTaskLabelEvent: builder.mutation({
-      query: ({
-        id,
-        labelId,
-        eventId,
-      }: {
+      query: (args: {
         id: string | number;
+        parentId?: string;
         labelId: string | number;
         eventId: string | number;
+        rootId?: string;
+        rootType?: 'project' | 'task';
       }) => ({
-        url: `/tasks/${id}/gantt/labels/${labelId}/events/${eventId}`,
+        url: `/tasks/${args.id}/gantt/labels/${args.labelId}/events/${args.eventId}`,
         method: "DELETE",
       }),
-      async onQueryStarted({ id, labelId, eventId }, { dispatch, queryFulfilled }) {
-        const patch = deleteGanttLabelEventFromCache(dispatch, id.toString(), labelId.toString(), eventId.toString());
+      async onQueryStarted({ id, parentId, rootId, rootType, labelId, eventId }, { dispatch, queryFulfilled }) {
+        const patches = [];
+        
+        // 1. Patch the root context (Project OR Task query result - Level 0)
+        if (rootId && rootId !== id.toString()) {
+          if (rootType === 'project') {
+            patches.push(deleteProjectGanttLabelFromCache(dispatch, rootId.toString(), labelId.toString(), eventId.toString()));
+          } else {
+            patches.push(deleteTaskGanttLabelFromCache(dispatch, rootId.toString(), labelId.toString(), eventId.toString()));
+          }
+        }
+
+        // 2. Patch the immediate parent context (Expanded Parent query result - Level N-1)
+        // This is critical for 3+ level nesting consistency
+        if (parentId && parentId !== rootId && parentId !== id.toString()) {
+          patches.push(deleteTaskGanttLabelFromCache(dispatch, parentId.toString(), labelId.toString(), eventId.toString()));
+        }
+        
+        // 3. Patch the individual task's context (Task's own query result - Level N)
+        patches.push(deleteTaskGanttLabelFromCache(dispatch, id.toString(), labelId.toString(), eventId.toString()));
+
         try {
           await queryFulfilled;
         } catch {
-          patch.undo();
+          patches.forEach(p => p.undo());
         }
       },
     }),

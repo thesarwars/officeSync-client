@@ -35,11 +35,8 @@ import TaskGanttQuerySubscriber from "@/components/shared/gantt/components/TaskG
 const EMPTY_LABELS: GanttLabelItem[] = [];
 
 // ─── Label mapping helper ─────────────────────────────────────────────────────
-const labelMappingCache = new WeakMap<any[], GanttLabelItem[]>();
-
 function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
   if (!labels || !Array.isArray(labels) || labels.length === 0) return EMPTY_LABELS;
-  if (labelMappingCache.has(labels)) return labelMappingCache.get(labels)!;
 
   const items: GanttLabelItem[] = [];
   for (const lbl of labels) {
@@ -66,7 +63,6 @@ function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
     }
   }
 
-  labelMappingCache.set(labels, items);
   return items;
 }
 
@@ -113,8 +109,9 @@ function insertNestedRows(
     const childId = child.taskId || child.id;
     const isExpanded = expandedNodes.has(childId);
     
-    // Determine dates (Priority: Detailed Data map > Nested Parent data)
-    const nodeInfo = dataMap[childId];
+    // Determine dates (Priority: Expanded Node's own query > Parent's nested data)
+    // If collapsed, we ignore the Node's own query and fallback to Parent data (kept in sync via Family-Patch)
+    const nodeInfo = isExpanded ? dataMap[childId] : null;
     const detailedData = nodeInfo?.data;
     const detailObj = detailedData?.task;
 
@@ -128,8 +125,8 @@ function insertNestedRows(
                   child.endTime || child.endDate;
     const sEnd = normalizeToUtcTimestamp(rawEnd);
 
-    // Labels priority: Specific Expanded Task data > Nested Parent data
-    const sLabels = stableLabelsMap.get(childId) || (child.labels?.length ? mapToGanttLabelItems(child.labels) : EMPTY_LABELS);
+    // Labels priority: Expanded Node's own query > Parent's nested data
+    const sLabels = (isExpanded && stableLabelsMap.get(childId)) || (child.labels?.length ? mapToGanttLabelItems(child.labels) : EMPTY_LABELS);
 
     const prevRow = rowCache.get(childId);
     let row: GanttVisibleRow;
@@ -347,9 +344,12 @@ const GanttTabContent = memo(({
     }
   }, [updateTaskDuration]);
 
-  const handleDeleteLabelEvent = useCallback((params: { id: string; rowType: string; labelId: string; eventId: string }) => {
+  const handleDeleteLabelEvent = useCallback((params: { id: string; parentId?: string; rootId?: string; rowType: string; labelId: string; eventId: string }) => {
     return deleteLabelEvent({
       id: params.id,
+      parentId: params.parentId,
+      rootId: params.rootId,
+      rootType: 'task',
       labelId: params.labelId,
       eventId: params.eventId
     }).unwrap();

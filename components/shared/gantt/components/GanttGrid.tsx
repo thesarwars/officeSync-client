@@ -3,17 +3,17 @@ import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 import { GanttScrollContext, GanttScrollState } from "../context/GanttScrollContext";
 
 interface GanttGridProps {
-  timelineDates: Date[];
+  totalDays: number;
 }
 
-const GanttGrid = ({ timelineDates }: GanttGridProps) => {
+const GanttGrid = ({ totalDays }: GanttGridProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollCtx = useContext(GanttScrollContext);
 
   // ─── FIX 4b: DOM-based grid positioning — zero React re-renders on scroll ──
   useEffect(() => {
     if (!scrollCtx) return;
-    const totalWidth = timelineDates.length * COLUMN_WIDTH;
+    const totalWidth = totalDays * COLUMN_WIDTH;
 
     const applyScroll = ({ scrollLeft, viewportWidth }: GanttScrollState) => {
       const el = containerRef.current;
@@ -32,7 +32,7 @@ const GanttGrid = ({ timelineDates }: GanttGridProps) => {
 
     applyScroll(scrollCtx.getState());
     return scrollCtx.subscribe(applyScroll);
-  }, [scrollCtx, timelineDates.length]);
+  }, [scrollCtx, totalDays]);
 
   return (
     <div

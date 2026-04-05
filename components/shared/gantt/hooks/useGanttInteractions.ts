@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { DraggingTask, GanttData, TimelineRange } from "../types";
+import { DraggingTask, GanttData, TimelineRange, MS_PER_DAY } from "../types";
 import { COLUMN_WIDTH, normalizeToUtcTimestamp } from "./useGanttTimeline";
 
 interface OptimisticUpdate {
@@ -131,8 +131,7 @@ export const useGanttInteractions = (
           }
         }));
 
-        const msPerDay   = 86400000;
-        const offsetMs   = offset * msPerDay;
+        const offsetMs   = offset * MS_PER_DAY;
         let newStartMs   = draggingTaskInfo.startTimeStamp;
         let newEndMs     = draggingTaskInfo.endTimeStamp;
 
@@ -141,10 +140,10 @@ export const useGanttInteractions = (
           newEndMs   += offsetMs;
         } else if (draggingTaskInfo.type === "resize-start") {
           newStartMs += offsetMs;
-          if (newStartMs >= newEndMs) newStartMs = newEndMs - msPerDay;
+          if (newStartMs >= newEndMs) newStartMs = newEndMs - MS_PER_DAY;
         } else if (draggingTaskInfo.type === "resize-end") {
           newEndMs += offsetMs;
-          if (newEndMs <= newStartMs) newEndMs = newStartMs + msPerDay;
+          if (newEndMs <= newStartMs) newEndMs = newStartMs + MS_PER_DAY;
         }
 
         // ── Real-time Optimistic Update (Bypass React) ────────────────────────
@@ -240,18 +239,17 @@ export const useGanttInteractions = (
     }
 
     const offset     = daysOffsetRef.current;
-    const msPerDay   = 86400000;
-    const offsetMs   = offset * msPerDay;
+    const offsetMs   = offset * MS_PER_DAY;
     
     let newStartTs = draggingTask.startTimeStamp + offsetMs;
     let newEndTs   = draggingTask.endTimeStamp   + offsetMs;
 
     if (draggingTask.type === "resize-start") {
       newEndTs = draggingTask.endTimeStamp;
-      if (newStartTs >= newEndTs) newStartTs = newEndTs - msPerDay;
+      if (newStartTs >= newEndTs) newStartTs = newEndTs - MS_PER_DAY;
     } else if (draggingTask.type === "resize-end") {
       newStartTs = draggingTask.startTimeStamp;
-      if (newEndTs <= newStartTs) newEndTs = newStartTs + msPerDay;
+      if (newEndTs <= newStartTs) newEndTs = newStartTs + MS_PER_DAY;
     }
 
     const taskEntry = taskMapRef.current.get(draggingTask.taskId);
@@ -339,7 +337,7 @@ export const useGanttInteractions = (
     if (!task || !scrollContainerRef.current) return;
 
     const start = normalizeToUtcTimestamp(task.startTime) || anchorTimestampRef.current;
-    const end   = normalizeToUtcTimestamp(task.endTime)   || (start + 5 * 86400000);
+    const end   = normalizeToUtcTimestamp(task.endTime)   || (start + 5 * MS_PER_DAY);
 
     const initialDraggingState: DraggingTask = {
       taskId,

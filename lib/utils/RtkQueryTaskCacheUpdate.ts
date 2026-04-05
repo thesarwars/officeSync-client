@@ -598,7 +598,7 @@ export const addTaskActivityLogToCache = (
  * Updates a subtask's startTime/endTime inside the getTaskGanttChartData cache.
  * Used by updateTaskDurationInGantt to avoid a full refetch.
  */
-export const updateGanttTaskInCache = (
+export const updateTaskGanttTaskInCache = (
   dispatch: AppDispatch,
   state: RootState,
   taskId: string,
@@ -609,33 +609,59 @@ export const updateGanttTaskInCache = (
   const ganttEndpoint = "getTaskGanttChartData";
   const ganttPatches: any[] = [];
 
+  // Recursive helper to find and update task dates in any node
+  const processNode = (node: any): boolean => {
+    if (!node) return false;
+    let found = false;
+
+    // Check this node (Task or Project)
+    const nodeId = node.id?.toString() || node.taskId?.toString();
+    if (nodeId === taskIdStr) {
+      if ("startTime" in node) node.startTime = data.startTime;
+      if ("endTime" in node) node.endTime = data.endTime;
+      if ("startDate" in node) node.startDate = data.startTime;
+      if ("endDate" in node) node.endDate = data.endTime;
+      found = true;
+    }
+
+    // Recurse into children (can be 'tasks' or 'subTasks')
+    const children = node.tasks || node.subTasks || [];
+    for (const child of children) {
+      if (processNode(child)) found = true;
+    }
+
+    return found;
+  };
+
   // 1. Scan and update ALL active getTaskGanttChartData queries
-  // This is critical for recursive Gantt charts where a task may appear in multiple contexts.
   Object.keys(queries).forEach((key) => {
     if (key.startsWith(`${ganttEndpoint}(`)) {
       const queryItem = queries[key];
-      const originalArgs = queryItem?.originalArgs as any;
+      const originalArgs = queryItem?.originalArgs;
       
+      // KEY-AWARE PATCHING: Correctly extract ID from string, number, or object arguments
+      const argId = typeof originalArgs === 'object' ? (originalArgs as any)?.id : originalArgs;
+      const isTargetBucket = String(argId) === taskIdStr;
+
       const patch = dispatch(
-        tasksApi.util.updateQueryData(ganttEndpoint, originalArgs, (draft: any) => {
+        tasksApi.util.updateQueryData(ganttEndpoint, originalArgs as any, (draft: any) => {
           if (!draft) return;
 
-          // A. Update in tasks or subTasks arrays
-          const targetItems = draft.tasks || draft.subTasks || [];
-          const taskInList = targetItems.find((t: any) => t.taskId === taskIdStr);
-          if (taskInList) {
-            taskInList.startTime = data.startTime;
-            taskInList.endTime = data.endTime;
+          if (isTargetBucket) {
+            // Force patch the root bucket and all possible wrappers (task, data)
+            [draft, draft.task, draft.data].forEach(node => {
+              if (!node) return;
+              if ("startTime" in node) node.startTime = data.startTime;
+              if ("endTime" in node) node.endTime = data.endTime;
+              if ("startDate" in node) node.startDate = data.startTime;
+              if ("endDate" in node) node.endDate = data.endTime;
+            });
           }
 
-          // B. Update the root object if this query is FOR this task
-          const rootObj = draft.project || draft.task;
-          if (rootObj && rootObj.id === taskIdStr) {
-            if ("startTime" in rootObj) rootObj.startTime = data.startTime;
-            if ("endTime" in rootObj) rootObj.endTime = data.endTime;
-            if ("startDate" in rootObj) rootObj.startDate = data.startTime;
-            if ("endDate" in rootObj) rootObj.endDate = data.endTime;
-          }
+          // Also perform recursive scan for any nested instances of this task
+          processNode(draft);
+          if (draft.task) processNode(draft.task);
+          if (draft.data) processNode(draft.data);
         })
       );
       ganttPatches.push(patch);
@@ -757,14 +783,24 @@ export const deleteGanttLabelEventFromCache = (
         return false;
       };
 
-      // 1. Check top-level labels
-      if (deleteInLabels(draft.labels)) return;
+      // Recursive helper to find and delete label event in any node (Project/Task/Subtask)
+      const processNode = (node: any): boolean => {
+        if (!node) return false;
+        // Check labels on this node
+        if (node.labels && deleteInLabels(node.labels)) return true;
+        
+        // Recurse into children (can be 'tasks' or 'subTasks')
+        const children = node.tasks || node.subTasks || [];
+        for (const child of children) {
+          if (processNode(child)) return true;
+        }
+        return false;
+      };
 
-      // 2. Check nested labels
-      const items = draft.tasks || draft.subTasks || [];
-      for (const item of items) {
-        if (deleteInLabels(item.labels)) return;
-      }
+      // Start search from root
+      if (processNode(draft)) return;
+      // Also check nested task data if root is a wrapper
+      if (draft.task && processNode(draft.task)) return;
     })
   );
 };

@@ -68,105 +68,6 @@ function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
 
 // ─── Recursive Row Insertion ──────────────────────────────────────────────────
 
-function insertNestedRows(
-  targetId: string,
-  dataMap: Record<string, any>,
-  expandedNodes: Set<string>,
-  seenIds: Set<string>,
-  rows: GanttVisibleRow[],
-  rootParentId: string,
-  stableLabelsMap: Map<string, GanttLabelItem[]>,
-  rowCache: Map<string, GanttVisibleRow>,
-  nextCache: Map<string, GanttVisibleRow>
-) {
-  if (seenIds.has(targetId)) return;
-  seenIds.add(targetId);
-
-  const nodeData = dataMap[targetId];
-  if (!nodeData) {
-    // If expanded nodes says it's expanded but no data yet, show loading
-    rows.push({
-      type: 'loading',
-      id: `${targetId}-loading`,
-      name: 'Loading subtasks...',
-      rootParentId
-    } as any);
-    return;
-  }
-
-  const children = nodeData.subTasks || nodeData.tasks || [];
-
-  if (children.length === 0) {
-    rows.push({
-      type: 'no-data',
-      id: `${targetId}-no-data`,
-      parentId: targetId,
-    });
-    return;
-  }
-
-  for (const child of children) {
-    const childId = child.taskId || child.id;
-    const isExpanded = expandedNodes.has(childId);
-    
-    // Determine dates (Priority: Expanded Node's own query > Parent's nested data)
-    // If collapsed, we ignore the Node's own query and fallback to Parent data (kept in sync via Family-Patch)
-    const nodeInfo = isExpanded ? dataMap[childId] : null;
-    const detailedData = nodeInfo?.data;
-    const detailObj = detailedData?.task;
-
-    const rawStart = detailObj?.startTime || detailObj?.startDate || 
-                    detailedData?.startTime || detailedData?.startDate || 
-                    child.startTime || child.startDate;
-    const sStart = normalizeToUtcTimestamp(rawStart);
-    
-    const rawEnd = detailObj?.endTime || detailObj?.endDate || 
-                  detailedData?.endTime || detailedData?.endDate || 
-                  child.endTime || child.endDate;
-    const sEnd = normalizeToUtcTimestamp(rawEnd);
-
-    // Labels priority: Expanded Node's own query > Parent's nested data
-    const sLabels = (isExpanded && stableLabelsMap.get(childId)) || (child.labels?.length ? mapToGanttLabelItems(child.labels) : EMPTY_LABELS);
-
-    const prevRow = rowCache.get(childId);
-    let row: GanttVisibleRow;
-
-    const isMatch = 
-      prevRow &&
-      prevRow.type === 'subtask' &&
-      prevRow.name === child.name &&
-      prevRow.startDate === sStart &&
-      prevRow.endDate === sEnd &&
-      prevRow.labels === sLabels &&
-      prevRow.isExpanded === isExpanded;
-
-    if (isMatch) {
-      row = prevRow!;
-    } else {
-      row = {
-        type: 'subtask',
-        id: childId,
-        name: child.name,
-        startDate: sStart,
-        endDate: sEnd,
-        color: child.color || child.status?.color || '#6366f1',
-        parentId: targetId,
-        rootParentId,
-        isLoading: false,
-        isExpanded: isExpanded,
-        labels: sLabels,
-      };
-    }
-
-    rows.push(row);
-    nextCache.set(childId, row);
-
-    if (isExpanded) {
-      insertNestedRows(childId, dataMap, expandedNodes, seenIds, rows, rootParentId, stableLabelsMap, rowCache, nextCache);
-    }
-  }
-}
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 const GanttTabContent = memo(({
@@ -202,6 +103,7 @@ const GanttTabContent = memo(({
 
   const loadingIdsRef = useRef<Set<string>>(new Set());
   const rowCacheRef = useRef<Map<string, GanttVisibleRow>>(new Map());
+  const labelsCacheRef = useRef<Map<string, { source: any[]; mapped: GanttLabelItem[] }>>(new Map());
 
   const stableTodayTs = useMemo(() => {
     const now = new Date();
@@ -333,6 +235,19 @@ const GanttTabContent = memo(({
   const [updateTaskDuration] = useUpdateTaskDurationInGanttMutation();
   const [deleteLabelEvent] = useDeleteTaskLabelEventMutation();
 
+  const getStableLabels = useCallback((nodeId: string, sourceLabels: any[]) => {
+    if (!sourceLabels || sourceLabels.length === 0) return EMPTY_LABELS;
+    
+    const cached = labelsCacheRef.current.get(nodeId);
+    if (cached && cached.source === sourceLabels) {
+      return cached.mapped;
+    }
+    
+    const mapped = mapToGanttLabelItems(sourceLabels);
+    labelsCacheRef.current.set(nodeId, { source: sourceLabels, mapped });
+    return mapped;
+  }, []);
+
   const handleUpdateTaskDuration = useCallback(async (params: any) => {
     try {
       // Note: Task module mutation currently relies on taskId in query. 
@@ -366,6 +281,99 @@ const GanttTabContent = memo(({
     }
     return map;
   }, [ganttDataMap]);
+
+  const insertNestedRows = useCallback((
+    targetId: string,
+    seenIds: Set<string>,
+    rows: GanttVisibleRow[],
+    rootParentId: string,
+    rowCache: Map<string, GanttVisibleRow>,
+    nextCache: Map<string, GanttVisibleRow>
+  ) => {
+    if (seenIds.has(targetId)) return;
+    seenIds.add(targetId);
+
+    const nodeData = ganttDataMap[targetId];
+    if (!nodeData) {
+      rows.push({
+        type: 'loading',
+        id: `${targetId}-loading`,
+        name: 'Loading subtasks...',
+        rootParentId
+      } as any);
+      return;
+    }
+
+    const children = nodeData.subTasks || nodeData.tasks || [];
+    if (children.length === 0) {
+      rows.push({
+        type: 'no-data',
+        id: `${targetId}-no-data`,
+        parentId: targetId,
+      });
+      return;
+    }
+
+    for (const child of children) {
+      const childId = child.taskId || child.id;
+      const isExpanded = expandedNodes.has(childId);
+      
+      const nodeInfo = isExpanded ? ganttDataMap[childId] : null;
+      const detailedData = nodeInfo?.data;
+      const detailObj = detailedData?.task;
+
+      const rawStart = detailObj?.startTime || detailObj?.startDate || 
+                      detailedData?.startTime || detailedData?.startDate || 
+                      child.startTime || child.startDate;
+      const sStart = normalizeToUtcTimestamp(rawStart);
+      
+      const rawEnd = detailObj?.endTime || detailObj?.endDate || 
+                    detailedData?.endTime || detailedData?.endDate || 
+                    child.endTime || child.endDate;
+      const sEnd = normalizeToUtcTimestamp(rawEnd);
+
+      const sLabels = (isExpanded && stableLabelsMap.get(childId)) || getStableLabels(childId, child.labels || []);
+
+      const prevRow = rowCache.get(childId);
+      let row: GanttVisibleRow;
+
+      const rowType = 'subtask';
+
+      const isMatch = 
+        prevRow &&
+        prevRow.type === rowType &&
+        prevRow.name === child.name &&
+        prevRow.startDate === sStart &&
+        prevRow.endDate === sEnd &&
+        prevRow.labels === sLabels &&
+        prevRow.isExpanded === isExpanded;
+
+      if (isMatch) {
+        row = prevRow!;
+      } else {
+        row = {
+          type: rowType,
+          id: childId,
+          name: child.name,
+          startDate: sStart,
+          endDate: sEnd,
+          color: child.color || child.status?.color || '#6366f1',
+          parentId: targetId,
+          rootParentId,
+          isLoading: false,
+          isExpanded: isExpanded,
+          labels: sLabels,
+        };
+      }
+
+      rows.push(row);
+      nextCache.set(childId, row);
+
+      if (isExpanded) {
+        insertNestedRows(childId, seenIds, rows, rootParentId, rowCache, nextCache);
+      }
+    }
+  }, [ganttDataMap, expandedNodes, stableLabelsMap, getStableLabels]);
 
   const { visibleRows } = useMemo(() => {
     const visibleRows: GanttVisibleRow[] = [];
@@ -426,13 +434,13 @@ const GanttTabContent = memo(({
       nextCache.set(root.id, row);
 
       if (isExpanded) {
-        insertNestedRows(root.id, ganttDataMap, expandedNodes, seenIds, visibleRows, root.id, stableLabelsMap, rowCacheRef.current, nextCache);
+        insertNestedRows(root.id, seenIds, visibleRows, root.id, rowCacheRef.current, nextCache);
       }
     }
 
     rowCacheRef.current = nextCache;
     return { visibleRows };
-  }, [rootTasks, expandedNodes, ganttDataMap, stableLabelsMap, stableTodayTs]);
+  }, [rootTasks, expandedNodes, ganttDataMap, stableLabelsMap, stableTodayTs, insertNestedRows]);
 
   // ─── Concurrent Ref Synchronization ───────────────────────────────────────
   useLayoutEffect(() => {

@@ -21,7 +21,8 @@ const formatDate = (dateString: string) => {
   const formatted = date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric"
+    year: "numeric",
+    timeZone: "UTC"
   }).replace(",", "");
   return formatted.toLowerCase(); // jan 26 2026
 };

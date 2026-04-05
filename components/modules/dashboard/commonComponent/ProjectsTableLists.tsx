@@ -123,12 +123,12 @@ const ProjectsTable = ({
             // subscribe to projectsByStatus here, preventing table-wide re-renders.
             removeProjectFromAllStatuses(projectToDelete.id);
 
-            toast.success(`Project "${projectToDelete?.name}" deleted successfully`);
+            toast.success(`Project "${projectToDelete?.name}" archived successfully`);
             setIsDeleteModalOpen(false);
             setProjectToDelete(null);
         } catch (error) {
-            console.error('Failed to delete project:', error);
-            toast.error('Failed to delete project. Please try again.');
+            console.error('Failed to archive project:', error);
+            toast.error('Failed to archive project. Please try again.');
         }
     };
 
@@ -137,6 +137,7 @@ const ProjectsTable = ({
         return new Date(dateString).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
+            timeZone: "UTC"
         });
     }, []);
 
@@ -193,8 +194,8 @@ const ProjectsTable = ({
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={confirmDelete}
-                title="Delete Project"
-                message={`Are you sure you want to delete "${projectToDelete?.name}"? This action will archive the project and you can restore it later from Archive Projects.`}
+                title="Archive Project"
+                message={`Are you sure you want to archive "${projectToDelete?.name}"? This action will archive the project and you can restore it later from Archive Projects.`}
                 checkboxLabel="Also archive all tasks associated with this project"
                 isLoading={isDeleting}
             />

@@ -33,12 +33,8 @@ import { useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
 // ─── Constants ────────────────────────────────────────────────────────────────
 const EMPTY_LABELS: GanttLabelItem[] = [];
 
-// ─── Label mapping helper ─────────────────────────────────────────────────────
-const labelMappingCache = new WeakMap<any[], GanttLabelItem[]>();
-
 function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
   if (!labels || !Array.isArray(labels) || labels.length === 0) return EMPTY_LABELS;
-  if (labelMappingCache.has(labels)) return labelMappingCache.get(labels)!;
 
   const items: GanttLabelItem[] = [];
   for (const lbl of labels) {
@@ -65,7 +61,6 @@ function mapToGanttLabelItems(labels: any[]): GanttLabelItem[] {
     }
   }
 
-  labelMappingCache.set(labels, items);
   return items;
 }
 
@@ -113,8 +108,9 @@ function insertNestedRows(
     const childId = child.taskId || child.id;
     const isExpanded = expandedNodes.has(childId);
     
-    // Determine dates
-    const nodeInfo = dataMap[childId];
+    // Determine dates (Priority: Expanded Node's own query > Parent's nested data)
+    // If collapsed, we ignore the Node's own query and fallback to Parent data (kept in sync via Family-Patch)
+    const nodeInfo = isExpanded ? dataMap[childId] : null;
     const detailedData = nodeInfo?.data;
     const detailObj = detailedData?.task || detailedData?.project;
 
@@ -128,7 +124,8 @@ function insertNestedRows(
                   child.endTime || child.endDate;
     const sEnd = normalizeToUtcTimestamp(rawEnd);
 
-    const sLabels = stableLabelsMap.get(childId) || (child.labels?.length ? mapToGanttLabelItems(child.labels) : EMPTY_LABELS);
+    // Labels priority: Expanded Node's own query > Parent's nested data
+    const sLabels = (isExpanded && stableLabelsMap.get(childId)) || (child.labels?.length ? mapToGanttLabelItems(child.labels) : EMPTY_LABELS);
 
     const prevRow = rowCache.get(childId);
     let row: GanttVisibleRow;
@@ -376,7 +373,7 @@ const GanttTabContent = memo(({
     }
   }, [updateProjectTaskDuration]);
 
-  const handleDeleteLabelEvent = useCallback((params: { id: string; rowType: string; labelId: string; eventId: string }) => {
+  const handleDeleteLabelEvent = useCallback((params: { id: string; parentId?: string; rootId?: string; rowType: string; labelId: string; eventId: string }) => {
     if (params.rowType === 'project') {
       return deleteProjectLabelEvent({ 
         id: params.id, 
@@ -384,8 +381,13 @@ const GanttTabContent = memo(({
         eventId: params.eventId 
       }).unwrap();
     }
+    // For task labels inside a Project Gantt, the rootId is the Project ID (cache key)
+    // while params.id is the Task ID (API target) and parentId is the immediate owner.
     return deleteTaskLabelEvent({ 
       id: params.id, 
+      parentId: params.parentId,
+      rootId: params.rootId,
+      rootType: 'project',
       labelId: params.labelId, 
       eventId: params.eventId 
     }).unwrap();
@@ -413,7 +415,9 @@ const GanttTabContent = memo(({
 
     for (const project of projects) {
       const isExpanded = expandedNodes.has(project.id);
-      const nodeInfo = ganttDataMap[project.id];
+      
+      // Determine dates (Priority: Expanded Node's own query > List data)
+      const nodeInfo = isExpanded ? ganttDataMap[project.id] : null;
       const detailedData = nodeInfo?.data;
       const apiProject = detailedData?.project;
 
@@ -426,7 +430,9 @@ const GanttTabContent = memo(({
                            project.endDate || (project as any).endTime;
       const displayEnd = normalizeToUtcTimestamp(displayEndRaw);
 
-      const labels = isExpanded ? (stableLabelsMap.get(project.id) || EMPTY_LABELS) : EMPTY_LABELS;
+      // Labels priority: Expanded Node's own query > List data
+      const labels = (isExpanded && stableLabelsMap.get(project.id)) || 
+                    (project.labels?.length ? mapToGanttLabelItems(project.labels) : EMPTY_LABELS);
 
       const prevRow = rowCacheRef.current.get(project.id);
       let row: GanttVisibleRow;

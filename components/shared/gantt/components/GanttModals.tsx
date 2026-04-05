@@ -19,6 +19,8 @@ export type TooltipTarget = GanttTooltipTarget;
 interface GanttModalsProps {
   onDeleteLabelEvent?: (data: {
     id: string;
+    parentId?: string;
+    rootId?: string;
     rowType: 'project' | 'task' | 'subtask' | 'loading';
     labelId: string;
     eventId: string;
@@ -44,23 +46,30 @@ export interface GanttModalsRef {
 
 interface TooltipPos {
   x: number;
-  y: number;
+  y?: number;
+  bottom?: number;
 }
 
 function calcTooltipPos(rect: DOMRect, isGroup = false): TooltipPos {
   const TIP_W = 280;
-  const TIP_H = isGroup ? 100 : 150; // Group tooltip is shorter
+  // Use a safer estimate: Label groups can have up to ~5 labels (240px)
+  const TIP_H = isGroup ? 240 : 150; 
   const OFFSET = 6;
 
   let x = rect.left + rect.width / 2 - TIP_W / 2;
-  // prefer below, fallback above
-  let y = rect.bottom + OFFSET;
+  // prefer below, flip above if no space
+  const y = rect.bottom + OFFSET;
 
   // clamp horizontal
   if (x < 8) x = 8;
   if (x + TIP_W > window.innerWidth - 8) x = window.innerWidth - TIP_W - 8;
+
   // if tooltip would overflow bottom, flip above
-  if (y + TIP_H > window.innerHeight - 8) y = rect.top - TIP_H - OFFSET;
+  const viewportH = window.innerHeight;
+  if (y + TIP_H > viewportH - 8) {
+    // anchor bottom of tooltip to top of rect
+    return { x, bottom: viewportH - rect.top + OFFSET };
+  }
 
   return { x, y };
 }
@@ -88,12 +97,13 @@ const TooltipCard = React.memo(function TooltipCard({
     return (
       <div
         className="fixed z-9999 pointer-events-auto"
-        style={{ left: pos.x, top: pos.y, width: 300 }}
+        style={{ left: pos.x, top: pos.y, bottom: pos.bottom, width: 300 }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
-        {/* Invisible bridge to handle the 6px gap from trigger */}
-        <div className="absolute -top-[12px] left-0 w-full h-[12px] bg-transparent" />
+        {/* Invisible bridges to handle the 6px gap from trigger row */}
+        {pos.y !== undefined && <div className="absolute -top-[16px] left-0 w-full h-[16px] bg-transparent" />}
+        {pos.bottom !== undefined && <div className="absolute -bottom-[16px] left-0 w-full h-[16px] bg-transparent" />}
         
         <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
           <div className="h-1 w-full bg-slate-600" />
@@ -158,11 +168,14 @@ const TooltipCard = React.memo(function TooltipCard({
 
   return (
     <div
-      className="fixed z-9999 pointer-events-none"
-      style={{ left: pos.x, top: pos.y, width: 280 }}
+      className="fixed z-9999 pointer-events-auto"
+      style={{ left: pos.x, top: pos.y, bottom: pos.bottom, width: 280 }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      {/* Invisible bridges to handle the 6px gap from trigger row */}
+      {pos.y !== undefined && <div className="absolute -top-[16px] left-0 w-full h-[16px] bg-transparent" />}
+      {pos.bottom !== undefined && <div className="absolute -bottom-[16px] left-0 w-full h-[16px] bg-transparent" />}
       <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 -translate-y-0.5 duration-150">
         <div className="h-1 w-full" style={{ backgroundColor: color }} />
 
@@ -357,6 +370,7 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
       : (tooltipState?.target?.kind === 'labelGroup' ? tooltipState.target : null);
 
     const targetId = labelGroup?.rowId;
+    const rootId = labelGroup?.rootParentId;
     const rowType = labelGroup?.rowType;
 
     if (!targetId || !rowType || deletingIds.has(label.eventId)) {
@@ -369,6 +383,8 @@ const GanttModals = forwardRef<GanttModalsRef, GanttModalsProps>((
       if (onDeleteLabelEvent) {
         await onDeleteLabelEvent({
           id: targetId,
+          parentId: labelGroup?.parentId,
+          rootId,
           rowType,
           labelId: label.id,
           eventId: label.eventId,

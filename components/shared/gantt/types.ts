@@ -66,6 +66,7 @@ export type GanttTooltipTarget =
       items: GanttLabelItem[]; 
       date: string | number; 
       rootParentId: string; 
+      parentId?: string;
       rowId: string; 
       rowType: 'project' | 'task' | 'subtask' | 'loading' 
     };
@@ -183,7 +184,7 @@ export interface GanttViewProps {
   activeProjectId?: string | null;
   externalScrollRef?: React.RefObject<HTMLDivElement | null>;
   onUpdateTaskDuration?: (params: { id: string; taskId: string; data: { startTime: string; endTime: string } }) => Promise<unknown>;
-  onDeleteLabelEvent?: (params: { id: string; rowType: 'project' | 'task' | 'subtask' | 'loading'; labelId: string; eventId: string }) => Promise<void>;
+  onDeleteLabelEvent?: (params: { id: string; parentId?: string; rootId?: string; rowType: 'project' | 'task' | 'subtask' | 'loading'; labelId: string; eventId: string }) => Promise<void>;
   isLoading?: boolean;
   error?: unknown;
 }

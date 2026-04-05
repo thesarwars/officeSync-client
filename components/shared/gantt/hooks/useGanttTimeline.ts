@@ -131,13 +131,10 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
   const anchorTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
   const endTimestamp    = useMemo(() => timelineRange.end.getTime(), [timelineRange.end]);
 
-  const timelineDates = useMemo(() => {
-    if (isNaN(anchorTimestamp) || isNaN(endTimestamp)) return [];
-
+  const totalDays = useMemo(() => {
+    if (isNaN(anchorTimestamp) || isNaN(endTimestamp)) return 0;
     const diffDays = Math.round((endTimestamp - anchorTimestamp) / MS_PER_DAY);
-    const dateCount = Math.min(diffDays + 1, MAX_SAFE_DAYS);
-
-    return Array.from({ length: dateCount }, (_, i) => new Date(anchorTimestamp + i * MS_PER_DAY));
+    return Math.min(diffDays + 1, MAX_SAFE_DAYS);
   }, [anchorTimestamp, endTimestamp]);
 
   const getPosition = useCallback((date: string | Date | number) => {
@@ -172,7 +169,8 @@ export const useGanttTimeline = (visibleRows: GanttVisibleRow[]) => {
 
   return {
     timelineRange,
-    timelineDates,
+    totalDays,
+    anchorTimestamp,
     getPosition,
     expandTimelineIfNeeded,
   };

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useEffect, useRef, useMemo, useState, memo, useCallback, useLayoutEffect } from "react";
-import { GanttViewProps } from "./types";
+import { GanttViewProps, MS_PER_DAY } from "./types";
 import { useGanttTimeline, COLUMN_WIDTH, normalizeToUtcTimestamp } from "./hooks/useGanttTimeline";
 import { useGanttInteractions } from "./hooks/useGanttInteractions";
 import { IoClose } from "react-icons/io5";
@@ -76,18 +76,17 @@ const GanttView = memo(({
 
   const {
     timelineRange,
-    timelineDates,
+    totalDays,
+    anchorTimestamp,
     getPosition,
     expandTimelineIfNeeded,
   } = useGanttTimeline(visibleRows);
-
-  const anchorTimestamp = useMemo(() => timelineRange.start.getTime(), [timelineRange.start]);
 
   // ── Synchronous Scroll Compensation ──────────────────────────────────────
   useLayoutEffect(() => {
     if (prevTimelineStartRef.current !== null && activeScrollRef.current) {
       const diffMs = prevTimelineStartRef.current - anchorTimestamp;
-      const diffDays = Math.round(diffMs / 86400000);
+      const diffDays = Math.round(diffMs / MS_PER_DAY);
 
       if (diffDays !== 0) {
         const addedPixels = diffDays * COLUMN_WIDTH;
@@ -139,7 +138,7 @@ const GanttView = memo(({
     }
 
     let targetTs: number;
-    const bufferTs = 30 * 86400000;
+    const bufferTs = 30 * MS_PER_DAY;
 
     if (minTs !== Infinity && todayTs >= minTs - bufferTs && todayTs <= maxTs + bufferTs) {
       targetTs = todayTs;
@@ -336,7 +335,8 @@ const GanttView = memo(({
     <GanttScrollContext.Provider value={scrollCtxValue}>
       <div className="h-full w-full flex flex-col bg-white overflow-hidden select-none">
         <GanttHeader
-          timelineDates={timelineDates}
+          totalDays={totalDays}
+          anchorTimestamp={anchorTimestamp}
           headerScrollRef={headerScrollRef}
         />
 
@@ -346,7 +346,7 @@ const GanttView = memo(({
         >
           <GanttChartBody
             visibleRows={visibleRows}
-            timelineDates={timelineDates}
+            totalDays={totalDays}
             getPosition={getPosition}
             handleMouseDown={handleMouseDown}
             onHoverStart={handleHoverStart}

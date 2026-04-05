@@ -8,7 +8,7 @@ import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 
 interface GanttChartBodyProps {
   visibleRows:     GanttVisibleRow[];
-  timelineDates:   Date[];
+  totalDays:       number;
   getPosition:     (date: number) => number;
   handleMouseDown: (e: React.MouseEvent, taskId: string, type: "move" | "resize-start" | "resize-end", isLabel?: boolean) => void;
   onHoverStart:    (target: GanttTooltipTarget, rect: DOMRect) => void;
@@ -24,7 +24,7 @@ interface GanttChartBodyProps {
 
 const GanttChartBody = ({
   visibleRows,
-  timelineDates,
+  totalDays,
   getPosition,
   handleMouseDown,
   onHoverStart,
@@ -48,13 +48,13 @@ const GanttChartBody = ({
     <div
       className="relative overflow-hidden"
       style={{
-        width:     `${timelineDates.length * COLUMN_WIDTH}px`,
+        width:     `${totalDays * COLUMN_WIDTH}px`,
         height:    `${visibleRows.length * rowHeight}px`,
         minHeight: minHeight ? `${minHeight}px` : "100%",
         paddingTop: `${paddingTop}px`,
       }}
     >
-      <GanttGrid timelineDates={timelineDates} />
+      <GanttGrid totalDays={totalDays} />
 
       {slicedRows.map((row) => {
         if (row.type === "project") {
@@ -63,6 +63,7 @@ const GanttChartBody = ({
               key={`project-${row.id}`}
               row={row as GanttVisibleRow & { type: "project" }}
               startTimestamp={startTimestamp}
+              getPosition={getPosition}
               onHoverStart={onHoverStart}
               onHoverEnd={onHoverEnd}
               onMobileClick={onMobileClick}
@@ -79,7 +80,8 @@ const GanttChartBody = ({
               startTime={row.startDate ?? null}
               endTime={row.endDate ?? null}
               color={row.color || row.statusColor || "#3b82f6"}
-              variant={row.variant}
+              variant={row.type === 'task' ? row.variant : 'child'}
+              parentId={row.type === 'task' ? row.parentId : undefined}
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
               onHoverStart={onHoverStart}
@@ -106,6 +108,7 @@ const GanttChartBody = ({
               endTime={row.endDate ?? null}
               color={row.color || "#6366f1"}
               variant="child"
+              parentId={row.type === 'subtask' ? row.parentId : undefined}
               getPosition={getPosition}
               handleMouseDown={handleMouseDown}
               onHoverStart={onHoverStart}

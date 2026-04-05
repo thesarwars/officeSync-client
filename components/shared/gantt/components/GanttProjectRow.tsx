@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useMemo, useEffect, useRef, memo } from "react";
+import React, { useMemo, useEffect, useRef, memo, useCallback } from "react";
 import { GanttVisibleRow, GanttTooltipTarget, MS_PER_DAY } from "../types";
 import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 import { GANTT_ROW_STATUS_EVENT, GanttRowStatusDetail } from "../hooks/useGanttInteractions";
@@ -10,40 +10,27 @@ import GanttLabelGroup from "./GanttLabelGroup";
 interface GanttProjectRowProps {
   row: GanttVisibleRow & { type: "project" };
   startTimestamp: number;
+  getPosition: (date: number) => number;
   onHoverStart: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd: () => void;
   onMobileClick: (target: GanttTooltipTarget) => void;
 }
 
 const arePropsEqual = (prev: GanttProjectRowProps, next: GanttProjectRowProps) => {
-  // 1. Identity check (fastest)
-  if (prev.row === next.row) {
-    return (
+  return (
+      prev.row === next.row &&
       prev.startTimestamp === next.startTimestamp &&
+      prev.getPosition === next.getPosition &&
       prev.onHoverStart   === next.onHoverStart   &&
       prev.onHoverEnd     === next.onHoverEnd     &&
       prev.onMobileClick   === next.onMobileClick
-    );
-  }
-
-  // 2. Value check safety net (prevents re-renders if cache was cleared or object re-created)
-  const p = prev.row;
-  const n = next.row;
-
-  const rowMatch        = p.id === n.id && p.name === n.name && p.startDate === n.startDate && p.endDate === n.endDate && p.isExpanded === n.isExpanded && p.labels === n.labels;
-  const startTsMatch    = prev.startTimestamp === next.startTimestamp;
-  const hoverStartMatch = prev.onHoverStart   === next.onHoverStart;
-  const hoverEndMatch   = prev.onHoverEnd     === next.onHoverEnd;
-  const clickMatch      = prev.onMobileClick   === next.onMobileClick;
-
-  const isOverallMatch = rowMatch && startTsMatch && hoverStartMatch && hoverEndMatch && clickMatch;
-
-  return isOverallMatch;
+  );
 };
 
 const GanttProjectRow = memo(({
   row,
   startTimestamp,
+  getPosition,
   onHoverStart,
   onHoverEnd,
   onMobileClick,
@@ -63,7 +50,7 @@ const GanttProjectRow = memo(({
     const end   = row.endDate;
 
     const l = start !== null && start !== undefined
-      ? Math.round((start - startTimestamp) / 86400000) * COLUMN_WIDTH
+      ? getPosition(start)
       : 0;
 
     const autoEnd = !end;
@@ -77,7 +64,7 @@ const GanttProjectRow = memo(({
       w = 10 * COLUMN_WIDTH;
     }
     return { left: l, width: w, isAutoEnd: autoEnd };
-  }, [row.startDate, row.endDate, startTimestamp]);
+  }, [row.startDate, row.endDate, getPosition, startTimestamp]);
 
   useEffect(() => {
     const onRowStatus = (e: Event) => {
@@ -95,6 +82,34 @@ const GanttProjectRow = memo(({
     window.addEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
     return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, onRowStatus);
   }, [row.id]);
+
+  // STABLE INTERACTION HANDLERS
+  const handleMouseEnter = useCallback((e: React.MouseEvent) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    onHoverStart({
+      kind: "task",
+      task: {
+        taskId: row.id,
+        name: row.name,
+        startTime: row.startDate ?? 0,
+        endTime: row.endDate ?? 0,
+        color,
+      }
+    }, rect);
+  }, [row.id, row.name, row.startDate, row.endDate, color, onHoverStart]);
+
+  const handleRowClick = useCallback(() => {
+    onMobileClick({
+      kind: "task",
+      task: {
+        taskId: row.id,
+        name: row.name,
+        startTime: row.startDate ?? 0,
+        endTime: row.endDate ?? 0,
+        color,
+      }
+    });
+  }, [row.id, row.name, row.startDate, row.endDate, color, onMobileClick]);
 
   return (
     <div
@@ -117,32 +132,9 @@ const GanttProjectRow = memo(({
           borderColor:     `${color}${borderAlpha}`,
           willChange:      "transform, background-color, border-color",
         }}
-        onMouseEnter={(e) => {
-          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-          onHoverStart({
-            kind: "task",
-            task: {
-              taskId: row.id,
-              name: row.name,
-              startTime: row.startDate ?? 0,
-              endTime: row.endDate ?? 0,
-              color,
-            }
-          }, rect);
-        }}
+        onMouseEnter={handleMouseEnter}
         onMouseLeave={onHoverEnd}
-        onClick={() => {
-          onMobileClick({
-            kind: "task",
-            task: {
-              taskId: row.id,
-              name: row.name,
-              startTime: row.startDate ?? 0,
-              endTime: row.endDate ?? 0,
-              color,
-            }
-          });
-        }}
+        onClick={handleRowClick}
       >
         <div
           ref={spinnerRef}
@@ -173,12 +165,9 @@ const GanttProjectRow = memo(({
       {row.labels && row.labels.length > 0 && (
         <GanttLabelGroup
           items={row.labels}
-          getPosition={(d: number) => Math.round((d - startTimestamp) / MS_PER_DAY) * COLUMN_WIDTH}
+          getPosition={getPosition}
           onHoverStart={onHoverStart}
           onHoverEnd={onHoverEnd}
-          barStartTime={row.startDate ?? startTimestamp}
-          barEndTime={row.endDate ?? (row.startDate ?? startTimestamp) + 5 * MS_PER_DAY}
-          handleMouseDown={() => {}}
           rootParentId={row.rootParentId}
           rowId={row.id}
           rowType={row.type}

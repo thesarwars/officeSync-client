@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "./baseApi";
-import { addProjectToCache, updateProjectInCache, updateGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
+import { addProjectToCache, updateProjectInCache, updateProjectGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
 import { RootState } from "../store";
 
 export const projectsApi = baseApi.injectEndpoints({
@@ -439,29 +439,29 @@ export const projectsApi = baseApi.injectEndpoints({
     }),
 
     updateProjectTaskDuration: builder.mutation({
-      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; parentId?: string; data: any }) => ({
+      query: ({ id, taskId, data }: { id: string | number; taskId: string | number; parentId?: string | number; data: any }) => ({
         url: `/projects/${id}/gantt/tasks/${taskId}`,
         method: "PATCH",
         data,
       }),
-      async onQueryStarted({ id, taskId, data }, { dispatch, getState, queryFulfilled }) {
-        // 1. Optimistic: patch Project-level Gantt cache (Always)
-        const projectPatch = updateGanttTaskInCache(dispatch, id.toString(), taskId.toString(), data);
+      async onQueryStarted({ taskId, data }, { dispatch, getState, queryFulfilled }) {
+        const taskIdStr = taskId.toString();
+
+        // 1. Optimistically patch ALL Project Gantt queries (Recursive Global Scan)
+        const projectPatch = updateProjectGanttTaskInCache(dispatch, getState() as any, taskIdStr, data);
         
-        // 2. Optimistic: patch Task-level Gantt cache (Global context-agnostic scan)
+        // 2. Optimistically patch ALL Task Gantt queries (Recursive Global Scan)
         const taskPatchRef = { undo: () => {} };
-        
         const applyTaskGanttPatch = async () => {
           try {
-            const { updateGanttTaskInCache: updateTaskGantt } = await import("../utils/RtkQueryTaskCacheUpdate");
-            // No longer need parentId/effectiveParentId; the helper scans ALL queries.
-            const patch = updateTaskGantt(dispatch, getState() as any, taskId.toString(), data);
+            const { updateTaskGanttTaskInCache: updateTaskGlobal } = await import("../utils/RtkQueryTaskCacheUpdate");
+            const patch = updateTaskGlobal(dispatch, getState() as any, taskIdStr, data);
             taskPatchRef.undo = () => patch.undo();
           } catch (e) {
-            console.error("Failed to apply task Gantt patch", e);
+            console.error("Failed to apply global task Gantt patch", e);
           }
         };
-        applyTaskGanttPatch();
+        await applyTaskGanttPatch();
 
         try {
           await queryFulfilled;

@@ -874,22 +874,63 @@ export const syncProjectLabelsInCache = (
  * Updates a task's startTime/endTime inside the getProjectGanttChartData cache.
  * Used by updateProjectTaskDuration to avoid a full refetch.
  */
-export const updateGanttTaskInCache = (
+export const updateProjectGanttTaskInCache = (
   dispatch: AppDispatch,
-  projectId: string,
+  state: RootState,
   taskId: string,
   data: { startTime: string; endTime: string }
 ) => {
-  return dispatch(
-    projectsApi.util.updateQueryData("getProjectGanttChartData", projectId.toString(), (draft: any) => {
-      if (!draft || !draft.tasks) return;
-      const task = draft.tasks.find((t: any) => t.taskId === taskId.toString());
-      if (task) {
-        task.startTime = data.startTime;
-        task.endTime = data.endTime;
-      }
-    })
-  );
+  const taskIdStr = taskId.toString();
+  const queries = (state as any).baseApi.queries;
+  const ganttEndpoint = "getProjectGanttChartData";
+
+  // Recursive helper to find and update task dates in any node
+  const processNode = (node: any): boolean => {
+    if (!node) return false;
+    let found = false;
+
+    // Check this node (Task or Project)
+    const nodeId = node.id?.toString() || node.taskId?.toString();
+    if (nodeId === taskIdStr) {
+      if ("startTime" in node) node.startTime = data.startTime;
+      if ("endTime" in node) node.endTime = data.endTime;
+      if ("startDate" in node) node.startDate = data.startTime;
+      if ("endDate" in node) node.endDate = data.endTime;
+      found = true;
+    }
+
+    // Recurse into children (can be 'tasks' or 'subTasks')
+    const children = node.tasks || node.subTasks || [];
+    for (const child of children) {
+      if (processNode(child)) found = true;
+    }
+
+    return found;
+  };
+
+  // Scan and update ALL active getProjectGanttChartData queries
+  const patches: any[] = [];
+  Object.keys(queries).forEach((key) => {
+    if (key.startsWith(`${ganttEndpoint}(`)) {
+      const queryItem = queries[key];
+      const originalArgs = queryItem?.originalArgs;
+      
+      const patch = dispatch(
+        projectsApi.util.updateQueryData(ganttEndpoint, originalArgs as any, (draft: any) => {
+          if (!draft) return;
+          
+          processNode(draft);
+          // Also check nested project data if root is a wrapper
+          if (draft.project) processNode(draft.project);
+        })
+      );
+      patches.push(patch);
+    }
+  });
+
+  return {
+    undo: () => patches.forEach(p => p.undo())
+  };
 };
 
 /**
@@ -960,15 +1001,24 @@ export const deleteGanttLabelEventFromCache = (
         return false;
       };
 
-      // 1. Check top-level labels
-      if (deleteInLabels(draft.labels)) return;
-
-      // 2. Check nested labels
-      if (draft.tasks) {
-        for (const task of draft.tasks) {
-          if (deleteInLabels(task.labels)) return;
+      // Recursive helper to find and delete label event in any node (Project/Task/Subtask)
+      const processNode = (node: any): boolean => {
+        if (!node) return false;
+        // Check labels on this node
+        if (node.labels && deleteInLabels(node.labels)) return true;
+        
+        // Recurse into children (can be 'tasks' or 'subTasks')
+        const children = node.tasks || node.subTasks || [];
+        for (const child of children) {
+          if (processNode(child)) return true;
         }
-      }
+        return false;
+      };
+
+      // Start search from root
+      if (processNode(draft)) return;
+      // Also check nested project data if root is a wrapper
+      if (draft.project && processNode(draft.project)) return;
     })
   );
 };

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { memo, useMemo, useRef, useEffect } from "react";
+import React, { memo, useMemo, useRef, useEffect, useCallback } from "react";
 import { MS_PER_DAY, GanttTooltipTarget, GanttLabelItem } from "../types";
 import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 import GanttLabelGroup from "./GanttLabelGroup";
@@ -25,6 +25,7 @@ interface GanttTaskRowProps {
   labels?: GanttLabelItem[];
   startTimestamp: number;
   rootParentId: string;
+  parentId?: string;
   rowType?: 'task' | 'subtask';
 }
 
@@ -46,6 +47,7 @@ const GanttTaskRow = memo(({
   labels = [],
   startTimestamp,
   rootParentId,
+  parentId,
   rowType = 'task'
 }: GanttTaskRowProps) => {
   // console.log("GanttTaskRow render", name);
@@ -177,16 +179,30 @@ const GanttTaskRow = memo(({
     return () => window.removeEventListener(GANTT_ROW_STATUS_EVENT, handler);
   }, [taskId, getPosition, startTime, endTime, startTimestamp, color, barStyles.bgOpacity, barStyles.border]);
 
-  const handleBarInteraction = (e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => {
+  // STABLE INTERACTION HANDLERS
+  const handleBarInteraction = useCallback((e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => {
     if (isUpdatingRef.current) return;
     handleMouseDown(e, taskId, type);
-  };
+  }, [handleMouseDown, taskId]);
 
-  const handleRowClick = () => {
+  const handleRowClick = useCallback(() => {
     if (onClick && !isUpdatingRef.current) {
       onClick({ kind: "task", task: { taskId, name, startTime: startTime ?? 0, endTime: endTime ?? 0, color } });
     }
-  };
+  }, [onClick, taskId, name, startTime, endTime, color]);
+
+  const handleLabelMouseDown = useMemo(() => (e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => {
+    handleMouseDown(e, taskId, type, true);
+  }, [handleMouseDown, taskId]);
+
+  const handleMouseEnter = useCallback(() => {
+    if (onHoverStart && !isUpdatingRef.current) {
+      onHoverStart(
+        { kind: "task", task: { taskId, name, startTime: startTime ?? 0, endTime: endTime ?? 0, color } },
+        barRef.current!.getBoundingClientRect()
+      );
+    }
+  }, [taskId, name, startTime, endTime, color, onHoverStart]);
 
   return (
     <div
@@ -215,14 +231,7 @@ const GanttTaskRow = memo(({
           opacity:         initialLoading ? 0.6 : 1,
         }}
         onMouseDown={(e) => handleBarInteraction(e, "move")}
-        onMouseEnter={() => {
-          if (onHoverStart && !isUpdatingRef.current) {
-            onHoverStart(
-              { kind: "task", task: { taskId, name, startTime: startTime ?? 0, endTime: endTime ?? 0, color } },
-              barRef.current!.getBoundingClientRect()
-            );
-          }
-        }}
+        onMouseEnter={handleMouseEnter}
         onMouseLeave={() => onHoverEnd?.()}
       >
         {/* Left resize handle — always rendered */}
@@ -274,10 +283,9 @@ const GanttTaskRow = memo(({
           getPosition={getPosition}
           onHoverStart={onHoverStart}
           onHoverEnd={onHoverEnd}
-          barStartTime={baseStart}
-          barEndTime={baseEnd}
-          handleMouseDown={(e, type) => handleMouseDown(e, taskId, type, true)}
+          onMouseDown={handleLabelMouseDown}
           rootParentId={rootParentId}
+          parentId={parentId}
           rowId={taskId}
           rowType={rowType}
         />

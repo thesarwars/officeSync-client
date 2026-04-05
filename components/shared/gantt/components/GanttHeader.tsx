@@ -1,9 +1,11 @@
 import React, { useMemo, memo, useState, useEffect, useContext, useRef } from "react";
+import { MS_PER_DAY } from "../types";
 import { COLUMN_WIDTH } from "../hooks/useGanttTimeline";
 import { GanttScrollContext, GanttScrollState } from "../context/GanttScrollContext";
 
 interface GanttHeaderProps {
-  timelineDates: Date[];
+  totalDays:       number;
+  anchorTimestamp: number;
   headerScrollRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -11,21 +13,20 @@ const OVERSCAN_COLUMNS = 40;
 const THROTTLED_PX     = 880; // Only re-render if scroll moves > 20 columns (880px)
 
 const GanttHeader = ({
-  timelineDates,
+  totalDays,
+  anchorTimestamp,
   headerScrollRef,
 }: GanttHeaderProps) => {
   // console.log("GanttHeader Rendering")
   
   const scrollCtx = useContext(GanttScrollContext);
 
-  // ─── OPTIMIZATION: Track the "Render Anchor" ───
-  // We only re-calculate visible slices when the scroll moves beyond our THROTTLED_PX buffer.
   const lastAnchorLeftRef = useRef(scrollCtx?.getState().scrollLeft ?? 0);
   
   const [visibleIndices, setVisibleIndices] = useState(() => {
     const state = scrollCtx?.getState() ?? { scrollLeft: 0, viewportWidth: 1000 };
     const s = Math.max(0, Math.floor(state.scrollLeft / COLUMN_WIDTH) - OVERSCAN_COLUMNS);
-    const e = Math.min(timelineDates.length, Math.ceil((state.scrollLeft + state.viewportWidth) / COLUMN_WIDTH) + OVERSCAN_COLUMNS);
+    const e = Math.min(totalDays, Math.ceil((state.scrollLeft + state.viewportWidth) / COLUMN_WIDTH) + OVERSCAN_COLUMNS);
     return { start: s, end: e };
   });
 
@@ -38,12 +39,10 @@ const GanttHeader = ({
     const handleScrollSync = (state: GanttScrollState, force = false) => {
       const scrollDiff = Math.abs(state.scrollLeft - lastAnchorLeftRef.current);
       
-      // OPTIMIZATION: If we haven't crossed the 20-column buffer, skip React re-render.
-      // We bypass this if 'force' is true (e.g. on timeline expansion/sync).
       if (!force && scrollDiff < THROTTLED_PX) return;
 
       const newStart = Math.max(0, Math.floor(state.scrollLeft / COLUMN_WIDTH) - OVERSCAN_COLUMNS);
-      const newEnd   = Math.min(timelineDates.length, Math.ceil((state.scrollLeft + state.viewportWidth) / COLUMN_WIDTH) + OVERSCAN_COLUMNS);
+      const newEnd   = Math.min(totalDays, Math.ceil((state.scrollLeft + state.viewportWidth) / COLUMN_WIDTH) + OVERSCAN_COLUMNS);
 
       if (force || newStart !== lastStartRef.current || newEnd !== lastEndRef.current) {
         lastStartRef.current = newStart;
@@ -53,38 +52,35 @@ const GanttHeader = ({
       }
     };
 
-    // ─── CRITICAL: Forced Sync on Timeline Change ───
-    // This ensures that when new data is loaded and the timeline shifts/expands,
-    // the header immediately recalculates its indices instead of waiting for a scroll event.
     handleScrollSync(scrollCtx.getState(), true);
-
     return scrollCtx.subscribe(handleScrollSync);
-  }, [scrollCtx, timelineDates]); // Note: Dependency on timelineDates array reference
+  }, [scrollCtx, totalDays]);
 
   const { start: startIndex, end: endIndex } = visibleIndices;
 
-  // We slice based on indices to only render visible days
-  const visibleDates = useMemo(() => {
-    return timelineDates.slice(startIndex, endIndex).map((date, i) => ({
-      date,
-      absoluteIndex: startIndex + i
-    }));
-  }, [timelineDates, startIndex, endIndex]);
+  // ─── VIRTUALIZED GENERATION ───────────────────────────────────────────────
+  // We generate only the dates required for the current viewport slice.
+  const { visibleDates, visibleMonths } = useMemo(() => {
+    const dates: { date: Date; absoluteIndex: number }[] = [];
+    for (let i = startIndex; i < endIndex; i++) {
+       dates.push({
+         date: new Date(anchorTimestamp + i * MS_PER_DAY),
+         absoluteIndex: i
+       });
+    }
 
-  // Group months based on the visible days
-  const visibleMonths = useMemo(() => {
-    const result: { label: string; daysCount: number; offset: number }[] = [];
+    const months: { label: string; daysCount: number; offset: number }[] = [];
     const firstWeekStart = Math.floor(startIndex / 7) * 7;
 
     for (let i = firstWeekStart; i < endIndex; i += 7) {
       if (i < 0) continue;
-      const date = timelineDates[i];
-      if (!date) continue;
+      const date = new Date(anchorTimestamp + i * MS_PER_DAY);
       const label = date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).toUpperCase();
-      result.push({ label, daysCount: 7, offset: i * COLUMN_WIDTH });
+      months.push({ label, daysCount: 7, offset: i * COLUMN_WIDTH });
     }
-    return result;
-  }, [timelineDates, startIndex, endIndex]);
+
+    return { visibleDates: dates, visibleMonths: months };
+  }, [startIndex, endIndex, anchorTimestamp]);
 
   const todayTs = useMemo(() => {
     const d = new Date();
@@ -98,7 +94,7 @@ const GanttHeader = ({
     >
       <div
         style={{
-          width:    `${timelineDates.length * COLUMN_WIDTH}px`,
+          width:    `${totalDays * COLUMN_WIDTH}px`,
           height:   "68px",
           position: "relative",
         }}
@@ -159,23 +155,9 @@ const GanttHeader = ({
 };
 
 export default memo(GanttHeader, (prev, next) => {
-  // 1. Check if the timeline reference is the same (Fastest)
-  if (prev.timelineDates === next.timelineDates && prev.headerScrollRef === next.headerScrollRef) {
-    return true;
-  }
-
-  // 2. If reference changed, check if the content bounds are the same (Fallback)
-  const pDates = prev.timelineDates;
-  const nDates = next.timelineDates;
-
-  if (pDates.length !== nDates.length) return false;
-  if (pDates.length === 0) return true;
-
-  const pStartTs = pDates[0].getTime();
-  const pEndTs   = pDates[pDates.length - 1].getTime();
-  const nStartTs = nDates[0].getTime();
-  const nEndTs   = nDates[nDates.length - 1].getTime();
-
-  const isMatch = pStartTs === nStartTs && pEndTs === nEndTs;
-  return isMatch && prev.headerScrollRef === next.headerScrollRef;
+  return (
+    prev.totalDays === next.totalDays &&
+    prev.anchorTimestamp === next.anchorTimestamp &&
+    prev.headerScrollRef === next.headerScrollRef
+  );
 });

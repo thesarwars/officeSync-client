@@ -10,11 +10,10 @@ interface GanttLabelGroupProps {
   onHoverStart?: (target: GanttTooltipTarget, rect: DOMRect) => void;
   onHoverEnd?: () => void;
   onClick?: (target: GanttTooltipTarget) => void;
-  barStartTime: number;
-  barEndTime: number;
-  handleMouseDown?: (e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => void;
+  onMouseDown?: (e: React.MouseEvent, type: "move" | "resize-start" | "resize-end") => void;
   rootParentId: string;
   rowId: string;
+  parentId?: string;
   rowType: 'project' | 'task' | 'subtask' | 'loading';
 }
 
@@ -36,12 +35,13 @@ const GanttLabelGroup = ({
   onHoverStart,
   onHoverEnd,
   onClick,
+  onMouseDown,
   rootParentId,
   rowId,
+  parentId,
   rowType,
 }: GanttLabelGroupProps) => {
-  // console.log("GanttLabelGroup Rendering");
-  // Map of left-position → DOM element for each label group
+  // Map of timestamp → DOM element for each label group
   const groupRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   // Expensive grouping logic runs ONLY when labels change
@@ -67,14 +67,15 @@ const GanttLabelGroup = ({
     const applyVisibility = ({ scrollLeft, viewportWidth }: GanttScrollState) => {
       const minX = scrollLeft - VIEWPORT_MARGIN;
       const maxX = scrollLeft + viewportWidth + VIEWPORT_MARGIN;
-      groupRefs.current.forEach((el, left) => {
+      groupRefs.current.forEach((el, ts) => {
+        const left = getPosition(ts);
         el.style.display = (left >= minX && left <= maxX) ? "" : "none";
       });
     };
 
     applyVisibility(scrollCtx.getState());
     return scrollCtx.subscribe(applyVisibility);
-  }, [scrollCtx, groups]);
+  }, [scrollCtx, groups, getPosition]);
 
   if (groups.length === 0) return null;
 
@@ -92,6 +93,7 @@ const GanttLabelGroup = ({
             items: labelItems,
             date: ts,
             rootParentId,
+            parentId,
             rowId,
             rowType,
           };
@@ -104,11 +106,12 @@ const GanttLabelGroup = ({
           <div
             key={ts}
             ref={(el) => {
-              if (el) groupRefs.current.set(left, el);
-              else groupRefs.current.delete(left);
+              if (el) groupRefs.current.set(ts, el);
+              else groupRefs.current.delete(ts);
             }}
             className="absolute top-1/2 -translate-y-1/2 flex items-center gap-[2px] cursor-pointer group/label-group z-30"
             style={{ left: `${left}px` }}
+            onMouseDown={(e) => onMouseDown?.(e, "move")}
             onMouseEnter={(e) => handleInteraction(e, "hover")}
             onMouseLeave={() => onHoverEnd?.()}
             onClick={(e) => handleInteraction(e, "click")}

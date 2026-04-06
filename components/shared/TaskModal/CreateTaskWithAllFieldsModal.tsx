@@ -41,6 +41,8 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTa
         handleSaveSummary,
         onSubmit,
     } = useCreateTask({ onClose, isOpen, initialStatusId, initialProjectId: projectId, parentTaskId });
+    
+    const isProjectDisabled = !!projectId;
 
     if (!isOpen) return null;
 
@@ -97,6 +99,7 @@ const CreateTaskModal = ({ isOpen, onClose, initialStatusId, projectId, parentTa
                             handleOpenEditorModal={handleOpenEditorModal}
                             handleFileChange={handleFileChange}
                             handleRemoveFile={handleRemoveFile}
+                            isProjectDisabled={isProjectDisabled}
                         />
 
                         {/* Action Buttons */}

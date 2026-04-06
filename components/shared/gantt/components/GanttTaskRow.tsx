@@ -79,11 +79,17 @@ const GanttTaskRow = memo(({
     }
     // Non-expanded child subtask — medium-dimmed with a stronger accent border
     if (variant === "child") {
-      return { bgOpacity: "40", textColor: "text-gray-800", textShadow: "", border: `2px solid ${color}cc`, shadow: "shadow-sm" };
+      return { 
+        bgOpacity: "40", 
+        textColor: "text-gray-800", 
+        textShadow: "", 
+        border: !endTime ? "none" : `2px solid ${color}cc`, 
+        shadow: "shadow-sm" 
+      };
     }
     // Non-expanded top-level parent — ghost state
     return { bgOpacity: "20", textColor: "text-gray-700", textShadow: "", border: "none", shadow: "shadow-sm" };
-  }, [variant, isExpanded, color]);
+  }, [variant, isExpanded, color, endTime]);
 
   const baseStart = useMemo(() => startTime ?? startTimestamp, [startTime, startTimestamp]);
   const baseEnd   = useMemo(() => endTime ?? (baseStart + 5 * MS_PER_DAY), [endTime, baseStart]);

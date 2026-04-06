@@ -40,6 +40,8 @@ const CreateTaskDrawer = ({ isOpen, onClose, initialStatusId, projectId, parentT
         handleSaveSummary,
         onSubmit,
     } = useCreateTask({ onClose, isOpen, initialStatusId, initialProjectId: projectId, parentTaskId });
+    
+    const isProjectDisabled = !!projectId;
 
     return (
         <>
@@ -100,6 +102,7 @@ const CreateTaskDrawer = ({ isOpen, onClose, initialStatusId, projectId, parentT
                             handleOpenEditorModal={handleOpenEditorModal}
                             handleFileChange={handleFileChange}
                             handleRemoveFile={handleRemoveFile}
+                            isProjectDisabled={isProjectDisabled}
                         />
 
                         {/* Action Buttons */}

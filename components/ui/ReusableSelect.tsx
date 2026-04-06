@@ -44,6 +44,7 @@ interface ReusableSelectProps<TFieldValues extends FieldValues = FieldValues> {
   onLoadMore?: () => void;
   hasMore?: boolean;
   isLoadingMore?: boolean;
+  disabled?: boolean;
 }
 
 
@@ -66,6 +67,7 @@ const ReusableSelect = <TFieldValues extends FieldValues = FieldValues>({
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
+  disabled = false,
 }: ReusableSelectProps<TFieldValues>) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -204,8 +206,9 @@ const ReusableSelect = <TFieldValues extends FieldValues = FieldValues>({
               className={`relative ${className.includes("w-") ? "" : "w-full"}`}
             >
               <div
-                onClick={() => setIsOpen(!isOpen)}
-                className={`w-full h-12 px-3 rounded-lg border text-sm focus:outline-none focus:border-blue-500 cursor-pointer flex items-center justify-between bg-white ${error ? "border-red-500" : "border-gray-200"
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+                className={`w-full h-12 px-3 rounded-lg border text-sm focus:outline-none focus:border-blue-500 flex items-center justify-between bg-white ${disabled ? "bg-gray-50 cursor-not-allowed opacity-70" : "cursor-pointer"
+                  } ${error ? "border-red-500" : "border-gray-200"
                   }`}
               >
                 <div className="flex items-center gap-2">

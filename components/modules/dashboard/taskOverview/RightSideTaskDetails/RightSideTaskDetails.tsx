@@ -134,7 +134,6 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
             isOpen={isTaskModalOpen}
             onClose={() => setIsTaskModalOpen(false)}
             projectId={task?.project?.id}
-            parentTaskId={task?.id}
           />
         )}
       </div>
@@ -144,7 +143,6 @@ const RightSideTaskDetails = ({ task }: RightSideTaskDetailsProps) => {
             isOpen={isTaskModalOpen}
             onClose={() => setIsTaskModalOpen(false)}
             projectId={task?.project?.id}
-            parentTaskId={task?.id}
           />
         )}
       </div>

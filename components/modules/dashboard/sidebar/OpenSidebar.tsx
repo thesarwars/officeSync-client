@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
+import React, { useEffect, useState } from "react";
+import { useSelector, useDispatch } from "react-redux";
 import { IoChevronBackOutline, IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "./MenuItem";
 import { RootState } from "@/lib/store";
+import { setIsConnected } from "@/lib/slice/integrationRedirectSlice";
+import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -47,9 +49,23 @@ const OpenSidebar = ({
   className?: string;
 }) => {
   const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
+  const dispatch = useDispatch();
   const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
-  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined);
-  const totalUnreadCount = unreadCountData?.unreadCount  || 0;
+  const { data: statusData } = useGetOutlookIntegrationStatusQuery(
+    { type: "ms_outlook" },
+    { skip: isConnected }
+  );
+
+  // Sync connection status with Redux
+  useEffect(() => {
+    if (statusData?.data?.connected !== undefined) {
+      dispatch(setIsConnected(statusData.data.connected));
+    }
+  }, [statusData, dispatch]);
+
+  const finalConnected = isConnected || statusData?.data?.connected;
+  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, { skip: !finalConnected });
+  const totalUnreadCount = unreadCountData?.unreadCount || 0;
 
   const truncateName = (name: string, limit: number = 18) => {
     if (!name) return "Undefined Project";
@@ -89,7 +105,7 @@ const OpenSidebar = ({
               href="/inbox"
               isActive={pathname === "/inbox"}
               isCollapsed={false}
-              badgeCount={isConnected ? totalUnreadCount : undefined}
+              badgeCount={finalConnected ? totalUnreadCount : undefined}
             />
             <MenuItem
               IconComponent={IoSendOutline}

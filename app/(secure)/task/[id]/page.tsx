@@ -78,7 +78,12 @@ const TaskOverviewPage = () => {
           </div>
           <div className="flex text-gray-950 bg-gray-100 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 items-center gap-1 whitespace-nowrap text-xs sm:text-sm md:text-base">
             <OverviewSVGComponent className="w-3 h-3 sm:w-4 sm:h-4" />
-            <p>Overview</p>
+            <Link 
+              href={`/project/${task?.project?.id}`} 
+              className="hover:text-blue-500 transition-colors cursor-pointer"
+            >
+              Overview
+            </Link>
           </div>
         </div>
 

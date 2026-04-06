@@ -39,6 +39,7 @@ export interface TaskFormFieldsProps {
     handleOpenEditorModal: () => void;
     handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     handleRemoveFile: () => void;
+    isProjectDisabled?: boolean;
 }
 
 const ModalTaskFormFields = ({
@@ -60,6 +61,7 @@ const ModalTaskFormFields = ({
     handleOpenEditorModal,
     handleFileChange,
     handleRemoveFile,
+    isProjectDisabled,
 }: TaskFormFieldsProps) => {
     return (
         <div className="flex flex-col gap-5">
@@ -160,6 +162,7 @@ const ModalTaskFormFields = ({
                         onLoadMore={handleLoadMoreProjects}
                         hasMore={hasMoreProjects}
                         isLoadingMore={isProjectsFetching}
+                        disabled={isProjectDisabled}
                     />
                 </div>
             </div>

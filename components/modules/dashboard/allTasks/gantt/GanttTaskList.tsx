@@ -21,9 +21,6 @@ interface GanttTaskListProps {
   scrollRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-const truncateText = (text: string, maxLength = 18) =>
-  text?.length > maxLength ? text.slice(0, maxLength) + "..." : text;
-
 // ── Recursive Subtask Tree Component ──────────────────────────────────────────
 
 const SubtaskTree = memo(({ 
@@ -56,9 +53,14 @@ const SubtaskTree = memo(({
   const paddingLeft = 44 + depth * 20;
 
   if (error) {
+    const errorMessage = (error as any)?.data?.message || (error as any)?.message || "Error loading";
     return (
-      <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
-        Error loading
+      <div
+        className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium"
+        style={{ paddingLeft: `${paddingLeft}px` }}
+        title={errorMessage}
+      >
+        <span className="truncate">{errorMessage}</span>
       </div>
     );
   }
@@ -98,8 +100,8 @@ const SubtaskTree = memo(({
               </button>
               
               <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: child.color || child.status?.color || "#6366f1" }} />
-              <span className="text-sm text-gray-700 truncate flex-1">
-                {truncateText(child.name)}
+              <span className="text-sm text-gray-700 truncate flex-1" title={child.name}>
+                {child.name}
               </span>
 
               <div className="shrink-0 relative group">
@@ -164,8 +166,8 @@ const GanttTaskSidebarItem = memo(({
             <FaCaretRight className="w-4 h-4" />
           )}
         </button>
-        <span className="text-sm font-medium text-gray-900 truncate">
-          {truncateText(task.name)}
+        <span className="text-sm font-medium text-gray-900 truncate" title={task.name}>
+          {task.name}
         </span>
       </div>
 

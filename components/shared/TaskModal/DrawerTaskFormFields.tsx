@@ -30,6 +30,7 @@ const DrawerTaskFormFields = ({
     handleOpenEditorModal,
     handleFileChange,
     handleRemoveFile,
+    isProjectDisabled,
 }: TaskFormFieldsProps) => {
     return (
         <div className="flex flex-col gap-2">
@@ -128,6 +129,7 @@ const DrawerTaskFormFields = ({
                     onLoadMore={handleLoadMoreProjects}
                     hasMore={hasMoreProjects}
                     isLoadingMore={isProjectsFetching}
+                    disabled={isProjectDisabled}
                 />
             </div>
 

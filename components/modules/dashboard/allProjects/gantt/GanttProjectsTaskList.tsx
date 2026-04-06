@@ -22,9 +22,6 @@ const iconOptions = [
   { value: "off-track", component: OffTrackSVGComponent, label: "Off Track" },
 ];
 
-const truncateText = (text: string, maxLength = 20) =>
-  text?.length > maxLength ? text.slice(0, maxLength) + "…" : text;
-
 // ── Recursive Subtask Tree Component ──────────────────────────────────────────
 
 const SubtaskTree = memo(({ 
@@ -54,9 +51,14 @@ const SubtaskTree = memo(({
   const paddingLeft = 44 + depth * 20;
 
   if (error) {
+    const errorMessage = (error as any)?.data?.message || (error as any)?.message || "Error loading tasks";
     return (
-      <div className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium" style={{ paddingLeft: `${paddingLeft}px` }}>
-        Error loading tasks
+      <div
+        className="h-[44px] flex items-center gap-2 px-3 text-sm text-red-500 italic border-b border-gray-100 font-medium"
+        style={{ paddingLeft: `${paddingLeft}px` }}
+        title={errorMessage}
+      >
+        <span className="truncate">{errorMessage}</span>
       </div>
     );
   }
@@ -101,8 +103,8 @@ const SubtaskTree = memo(({
               </button>
               
               <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: child.color || "#6366f1" }} />
-              <span className="text-sm text-gray-700 truncate flex-1">
-                {truncateText(child.name, 22)}
+              <span className="text-sm text-gray-700 truncate flex-1" title={child.name}>
+                {child.name}
               </span>
 
               <div className="shrink-0 relative group">
@@ -172,8 +174,8 @@ const ProjectRow = memo(({ project, isExpanded, onToggle, isLoading }: any) => {
             ? React.createElement(ProjectIcon, { className: "w-4 h-4" })
             : <div className="w-4 h-4 bg-gray-200 rounded" />}
         </div>
-        <span className="text-sm text-gray-900 font-medium truncate">
-          {truncateText(project?.name)}
+        <span className="text-sm text-gray-900 font-medium truncate" title={project?.name}>
+          {project?.name}
         </span>
       </div>
 

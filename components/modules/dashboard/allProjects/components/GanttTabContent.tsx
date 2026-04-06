@@ -30,6 +30,9 @@ import { useDeleteTaskLabelEventMutation } from "@/lib/api/tasksApi";
 
 
 
+import { useGanttSidebarResize } from "@/components/shared/gantt/hooks/useGanttSidebarResize";
+
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 const EMPTY_LABELS: GanttLabelItem[] = [];
 
@@ -73,6 +76,9 @@ const GanttTabContent = memo(({
   apiSort,
   singleProjectId,
 }: any) => {
+  // ─── Sidebar Resizing ─────────────────────────────────────────────────────
+  const { sidebarWidth, isDragging, containerRef, handleMouseDown, handleTouchStart } = useGanttSidebarResize("gantt-projects-sidebar-width");
+
   // console.log("Project GanttTabContent Rendering")
   const [isGanttSidebarOpen, setIsGanttSidebarOpen] = useState(true);
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(() => {
@@ -485,7 +491,11 @@ const GanttTabContent = memo(({
   }, [taskToProjectMap, ganttDataMap]);
 
   return (
-    <div className="flex-1 overflow-hidden min-h-0">
+    <div 
+      ref={containerRef}
+      className="flex-1 overflow-hidden min-h-0"
+      style={{ "--gantt-sidebar-width": `${sidebarWidth}px` } as any}
+    >
       {/* Subscribers for each expanded project/task */}
       <div className="hidden">
         {Array.from(expandedNodes).map(id => {
@@ -524,8 +534,8 @@ const GanttTabContent = memo(({
 
         <div className="flex-1 flex overflow-hidden min-h-0 relative">
           <div
-            className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none transition-all duration-300 ease-in-out border-r border-gray-200 h-full overflow-hidden ${
-              isGanttSidebarOpen ? "translate-x-0 w-[240px] xl:w-[280px]" : "-translate-x-full xl:translate-x-0 xl:w-0"
+            className={`absolute xl:relative z-20 bg-white shadow-xl xl:shadow-none border-r border-gray-200 h-full overflow-hidden ${!isDragging ? "transition-all duration-300 ease-in-out" : ""} ${
+              isGanttSidebarOpen ? "translate-x-0 w-[240px] xl:w-(--gantt-sidebar-width)" : "-translate-x-full xl:translate-x-0 xl:w-0"
             }`}
           >
             <GanttProjectsTaskList
@@ -541,6 +551,17 @@ const GanttTabContent = memo(({
               scrollRef={sidebarScrollRef}
             />
           </div>
+
+          {/* Resize Handle */}
+          {isGanttSidebarOpen && (
+            <div
+              onMouseDown={handleMouseDown}
+              onTouchStart={handleTouchStart}
+              className="hidden xl:block absolute left-(--gantt-sidebar-width) top-0 bottom-0 w-1.5 cursor-col-resize z-30 hover:bg-blue-400/30 transition-colors group"
+            >
+              <div className="absolute inset-y-0 left-1/2 w-px bg-gray-100 group-hover:bg-blue-400" />
+            </div>
+          )}
 
           {!isGanttSidebarOpen && (
             <div

@@ -83,13 +83,13 @@ const GanttTaskRow = memo(({
         bgOpacity: "40", 
         textColor: "text-gray-800", 
         textShadow: "", 
-        border: !endTime ? "none" : `2px solid ${color}cc`, 
+        border: `2px solid ${color}cc`, 
         shadow: "shadow-sm" 
       };
     }
     // Non-expanded top-level parent — ghost state
     return { bgOpacity: "20", textColor: "text-gray-700", textShadow: "", border: "none", shadow: "shadow-sm" };
-  }, [variant, isExpanded, color, endTime]);
+  }, [variant, isExpanded, color]);
 
   const baseStart = useMemo(() => startTime ?? startTimestamp, [startTime, startTimestamp]);
   const baseEnd   = useMemo(() => endTime ?? (baseStart + 5 * MS_PER_DAY), [endTime, baseStart]);
@@ -128,11 +128,13 @@ const GanttTaskRow = memo(({
           //   • Subtask (child)   → medium-dimmed (40), solid accent border
           //   • Unexpanded Parent → ghost (20),          no border
           if (!endTime && detail.interactionType === "resize-end") {
-            barRef.current.style.backgroundImage = "none";
-            barRef.current.style.backgroundColor = `${color}${barStyles.bgOpacity}`;
-            if (barStyles.border !== "none") {
-              barRef.current.style.border = barStyles.border;
-            }
+            barRef.current.style.maskImage = "none";
+            barRef.current.style.webkitMaskImage = "none";
+            // Apply full border wrap when an end date is added
+            barRef.current.style.borderTop = barStyles.border;
+            barRef.current.style.borderBottom = barStyles.border;
+            barRef.current.style.borderLeft = barStyles.border;
+            barRef.current.style.borderRight = barStyles.border;
             if (noEndLabelRef.current) noEndLabelRef.current.style.display = "none";
           }
         }
@@ -150,8 +152,13 @@ const GanttTaskRow = memo(({
 
         if (!endTime && !detail.didSucceed) {
           // API FAILED for an auto-end task — restore gradient & "(No End Date)"
-          barRef.current.style.backgroundImage = `linear-gradient(to right, ${color}${barStyles.bgOpacity} 60%, transparent 100%)`;
-          barRef.current.style.backgroundColor = "";
+          barRef.current.style.maskImage = "linear-gradient(to right, black 80%, transparent 100%)";
+          barRef.current.style.webkitMaskImage = "linear-gradient(to right, black 80%, transparent 100%)";
+          // Restore the "open" border style
+          barRef.current.style.borderTop = barStyles.border;
+          barRef.current.style.borderBottom = barStyles.border;
+          barRef.current.style.borderLeft = barStyles.border;
+          barRef.current.style.borderRight = "none";
           barRef.current.style.width           = `${6 * COLUMN_WIDTH}px`;
           if (noEndLabelRef.current) noEndLabelRef.current.style.display = "";
         } else if (detail.didSucceed) {
@@ -231,9 +238,14 @@ const GanttTaskRow = memo(({
         style={{
           left:            initialLeft,
           width:           initialWidth,
-          backgroundColor: isAutoEnd ? "" : `${color}${barStyles.bgOpacity}`,
-          backgroundImage: isAutoEnd ? `linear-gradient(to right, ${color}${barStyles.bgOpacity} 60%, transparent 100%)` : "",
-          border:          barStyles.border,
+          backgroundColor: `${color}${barStyles.bgOpacity}`,
+          // Explicitly define sides to avoid "conflicting shorthand/longhand" warnings
+          borderTop:       barStyles.border,
+          borderBottom:    barStyles.border,
+          borderLeft:      barStyles.border,
+          borderRight:     isAutoEnd ? "none" : barStyles.border,
+          maskImage:       isAutoEnd ? "linear-gradient(to right, black 80%, transparent 100%)" : "none",
+          WebkitMaskImage: isAutoEnd ? "linear-gradient(to right, black 80%, transparent 100%)" : "none",
           opacity:         initialLoading ? 0.6 : 1,
         }}
         onMouseDown={(e) => handleBarInteraction(e, "move")}

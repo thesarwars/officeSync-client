@@ -86,7 +86,9 @@ const OpenSidebar = ({
       </button>
 
       <div className="w-[250px] h-16 px-5 pb-2 flex items-center justify-start">
-        <Image src={logo} alt="OfficeSync" width={145} height={52} priority />
+        <Link href="/">
+          <Image src={logo} alt="OfficeSync" width={145} height={52} priority className="cursor-pointer" />
+        </Link>
       </div>
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">

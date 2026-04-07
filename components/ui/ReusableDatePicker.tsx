@@ -30,14 +30,15 @@ const ReusableDatePicker = <TFieldValues extends FieldValues = FieldValues>({
 }: ReusableDatePickerProps<TFieldValues>) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const formatDate = (dateString: string): string => {
+  const formatDate = (dateString: string | null): string => {
     if (!dateString) return "";
     const [year, month, day] = dateString.split('-');
     // Format as MM/DD/YYYY without timezone conversion
     return `${month}/${day}/${year}`;
   };
 
-  const parseLocalDate = (dateString: string): Date => {
+  const parseLocalDate = (dateString: string | null): Date | null => {
+    if (!dateString) return null;
     const [year, month, day] = dateString.split('-').map(Number);
     return new Date(year, month - 1, day); // month is 0-indexed
   };
@@ -87,6 +88,20 @@ const ReusableDatePicker = <TFieldValues extends FieldValues = FieldValues>({
                       selectRange={false}
                       className="border-0"
                     />
+                  </div>
+                  {/* Clear Button Footer */}
+                  <div className="p-2 border-t border-gray-100 flex justify-end bg-gray-50/50">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        field.onChange(null);
+                        setIsOpen(false);
+                      }}
+                      className="text-xs font-medium text-blue-600 hover:text-blue-700 px-2 py-1 transition-colors"
+                    >
+                      Clear
+                    </button>
                   </div>
                 </div>
               )}

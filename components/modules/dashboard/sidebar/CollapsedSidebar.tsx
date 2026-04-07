@@ -76,13 +76,16 @@ const CollapsedSidebar = ({
       )}
 
       <div className="w-[88px] h-16 px-5 pb-2 flex items-center justify-center">
-        <Image
-          src={smallLogo}
-          alt="OfficeSync"
-          width={56}
-          height={56}
-          priority
-        />
+        <Link href="/">
+          <Image
+            src={smallLogo}
+            alt="OfficeSync"
+            width={56}
+            height={56}
+            priority
+            className="cursor-pointer"
+          />
+        </Link>
       </div>
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">

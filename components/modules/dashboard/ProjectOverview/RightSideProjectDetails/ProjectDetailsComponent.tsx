@@ -223,13 +223,13 @@ const ProjectDetailsComponent = ({ project }: ProjectDetailsComponentProps) => {
         <DetailRow label="Dates" className="flex items-center gap-2 text-sm">
           <SimpleDatePicker
             value={displayProject?.startDate}
-            onDateChange={(date) => handleFieldUpdate("startDate", date)}
+            onDateChange={(date) => { handleFieldUpdate("startDate", date); }}
             placeholder="Start-Date"
           />
           <RightSVGComponent />
           <SimpleDatePicker
             value={displayProject?.endDate || ""}
-            onDateChange={(date) => handleFieldUpdate("endDate", date)}
+            onDateChange={(date) => { handleFieldUpdate("endDate", date); }}
             placeholder="End-Date"
           />
         </DetailRow>

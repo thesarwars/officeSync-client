@@ -197,8 +197,11 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
         <DetailRow label="Project">
           <button
             ref={projectButtonRef}
-            onClick={() => setIsProjectDropdownOpen(!isProjectDropdownOpen)}
-            className="flex items-center gap-1 text-sm hover:underline w-fit hover:bg-gray-50 rounded px-2 py-1"
+            onClick={() => !displayTask?.project && setIsProjectDropdownOpen(!isProjectDropdownOpen)}
+            disabled={!!displayTask?.project}
+            className={`flex items-center gap-1 text-sm w-fit rounded px-2 py-1 ${
+                displayTask?.project ? "cursor-not-allowed opacity-80" : "hover:underline hover:bg-gray-50"
+            }`}
           >
             {displayTask?.project ? (
               <>
@@ -227,13 +230,13 @@ const TaskDetailsComponent = ({ task }: TaskDetailsComponentProps) => {
         <DetailRow label="Dates" className="flex items-center gap-2 text-sm">
           <SimpleDatePicker
             value={displayTask?.startDate || null}
-            onDateChange={(date: string) => handleFieldUpdate("startDate", date)}
+            onDateChange={(date) => { handleFieldUpdate("startDate", date); }}
             placeholder="Start Date"
           />
           <IoMdArrowForward />
           <SimpleDatePicker
             value={displayTask?.endDate || null}
-            onDateChange={(date: string) => handleFieldUpdate("endDate", date)}
+            onDateChange={(date) => { handleFieldUpdate("endDate", date); }}
             placeholder="End-Date"
           />
         </DetailRow>

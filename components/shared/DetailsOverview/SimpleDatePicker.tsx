@@ -1,10 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useRef } from "react";
 import CalenderDateSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/CalenderDate";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 interface SimpleDatePickerProps {
   value: string | null;
-  onDateChange: (date: string) => void;
+  onDateChange: (date: string | null) => void;
   placeholder: string;
   className?: string;
   iconColor?: string;
@@ -19,20 +19,17 @@ const SimpleDatePicker = ({
   iconColor = "",
   isLoading = false,
 }: SimpleDatePickerProps) => {
-  const [isOpen, setIsOpen] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   const handleButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsOpen(true);
+    // Directly trigger native browser picker
+    dateInputRef.current?.showPicker?.();
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDate = e.target.value;
-    if (newDate) {
-      onDateChange(newDate);
-    }
-    setIsOpen(false);
+    onDateChange(newDate || null);
   };
 
   const formatDate = (dateString: string | null) => {
@@ -49,17 +46,6 @@ const SimpleDatePicker = ({
     if (isNaN(date.getTime())) return "";
     return date.toISOString().split("T")[0];
   };
-
-  useEffect(() => {
-    if (isOpen) {
-      // Trigger native browser picker reactive to state change
-      dateInputRef.current?.showPicker?.();
-
-      const handleClickOutside = () => setIsOpen(false);
-      document.addEventListener("click", handleClickOutside);
-      return () => document.removeEventListener("click", handleClickOutside);
-    }
-  }, [isOpen]);
 
   return (
     <div className={`relative ${className}`}>

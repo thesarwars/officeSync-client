@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import smallLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import MenuItem from "./MenuItem";
+import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 // Dashboard SVG components
 import GraphAssignSVGComponent from "@/public/assets/dashboard-svg/GraphAssign";
@@ -62,7 +63,7 @@ const CollapsedSidebar = ({
 
   return (
     <aside
-      className={`w-[88px] pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
+      className={`w-[88px] bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
     >
       {showToggle && (
         <button
@@ -204,6 +205,8 @@ const CollapsedSidebar = ({
           </div>
         </div>
       </div>
+
+      <WorkspaceSwitcher isCollapsed={true} />
     </aside>
   );
 };

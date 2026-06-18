@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "./MenuItem";
+import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import { RootState } from "@/lib/store";
 import { setIsConnected } from "@/lib/slice/integrationRedirectSlice";
 import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
@@ -74,7 +75,7 @@ const OpenSidebar = ({
 
   return (
     <aside
-      className={`w-[250px] pb-10 bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
+      className={`w-[250px] bg-white border-r border-gray-100 flex flex-col h-screen relative transform transition-transform duration-300 ease-in-out ${className}`}
     >
       <button
         type="button"
@@ -242,6 +243,8 @@ const OpenSidebar = ({
           </div>
         </div>
       </div>
+
+      <WorkspaceSwitcher isCollapsed={false} />
     </aside>
   );
 };

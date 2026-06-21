@@ -1,0 +1,187 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { LuPlus } from "react-icons/lu";
+import { toast } from "sonner";
+import useDebounce from "@/hooks/useDebounce";
+import { useRole } from "@/hooks/useRole";
+import MobileBackButton from "../../MobileBackButton";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import GuestsToolbar from "./GuestsToolbar";
+import GuestsTable from "./GuestsTable";
+import InviteGuestModal from "./InviteGuestModal";
+import { mockGuests } from "./mockGuests";
+import { Guest } from "./types";
+
+const ITEMS_PER_PAGE = 8;
+
+const GuestComponent = () => {
+  const { isAdminOrOwner } = useRole();
+
+  // Mock data lives in local state so cancel removes rows. Swap for an API query later.
+  const [guests, setGuests] = useState<Guest[]>(mockGuests);
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 300);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [cancelGuest, setCancelGuest] = useState<Guest | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
+
+  // Wired to false for now (mock). The table already renders these states.
+  const isLoading = false;
+  const isError = false;
+
+  const filteredGuests = useMemo(() => {
+    const term = debouncedSearch.trim().toLowerCase();
+    if (!term) return guests;
+    return guests.filter(
+      (guest) =>
+        guest.name.toLowerCase().includes(term) ||
+        guest.email.toLowerCase().includes(term),
+    );
+  }, [guests, debouncedSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredGuests.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStart = (safePage - 1) * ITEMS_PER_PAGE;
+  const pageItems = filteredGuests.slice(pageStart, pageStart + ITEMS_PER_PAGE);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleResend = (guest: Guest) => {
+    setResendingId(guest.id);
+    // TODO: call resend-invite API. Mock feedback for now.
+    toast.success(`Invitation resent to ${guest.email}`);
+    setResendingId(null);
+  };
+
+  const handleConfirmCancel = () => {
+    if (!cancelGuest) return;
+    setGuests((prev) => prev.filter((g) => g.id !== cancelGuest.id));
+    toast.success("Invitation canceled");
+    setCancelGuest(null);
+  };
+
+  return (
+    <>
+      <MobileBackButton
+        title="Guests"
+        actionButton={
+          <button
+            onClick={() => isAdminOrOwner && setIsInviteOpen(true)}
+            disabled={!isAdminOrOwner}
+            className={`h-10 px-3 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+              isAdminOrOwner
+                ? "bg-blue-600 hover:bg-blue-700"
+                : "bg-blue-400 cursor-not-allowed opacity-70"
+            }`}
+            aria-label="Invite Guest"
+          >
+            <LuPlus className="w-5 h-5" />
+            <span>Invite</span>
+          </button>
+        }
+      />
+
+      <div className="flex flex-col">
+        <h1 className="hidden lg:block text-[20px] font-medium text-gray-950 mb-6 pt-6 px-4 lg:px-6">
+          Guests
+        </h1>
+
+        <GuestsToolbar
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          onInvite={() => setIsInviteOpen(true)}
+        />
+
+        <GuestsTable
+          guests={pageItems}
+          isLoading={isLoading}
+          isError={isError}
+          searchQuery={searchQuery}
+          onResend={handleResend}
+          onCancel={setCancelGuest}
+          resendingId={resendingId}
+        />
+
+        {/* Pagination */}
+        {!isLoading && !isError && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50">
+            <div className="text-sm text-gray-500">
+              Showing{" "}
+              <span className="font-medium text-gray-900">
+                {filteredGuests.length > 0 ? pageStart + 1 : 0}
+              </span>{" "}
+              to{" "}
+              <span className="font-medium text-gray-900">
+                {pageStart + pageItems.length}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-gray-900">
+                {filteredGuests.length}
+              </span>{" "}
+              guests
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage === 1}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              >
+                Previous
+              </button>
+
+              <div className="flex items-center gap-1 mx-1">
+                {[...Array(totalPages)].map((_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition-all ${
+                      safePage === i + 1
+                        ? "bg-blue-600 text-white shadow-md shadow-blue-200"
+                        : "text-gray-600 hover:bg-white hover:border-gray-300 border border-transparent"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage === totalPages}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Invite Guest modal — keyed so it resets on each open */}
+      <InviteGuestModal
+        key={isInviteOpen ? "invite-open" : "invite-closed"}
+        isOpen={isInviteOpen}
+        onClose={() => setIsInviteOpen(false)}
+      />
+
+      {/* Cancel invitation confirmation */}
+      <DeleteConfirmationModal
+        isOpen={!!cancelGuest}
+        onClose={() => setCancelGuest(null)}
+        onConfirm={handleConfirmCancel}
+        title="Cancel Invitation"
+        message={`Are you sure you want to cancel the invitation for "${cancelGuest?.email}"? They will no longer be able to join using this link.`}
+        confirmButtonName="Cancel"
+      />
+    </>
+  );
+};
+
+export default GuestComponent;

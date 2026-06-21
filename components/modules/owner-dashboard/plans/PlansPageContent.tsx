@@ -129,7 +129,7 @@ const PlansPageContent = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
           {plans.map((plan) => (
             <OwnerPlanCard
               key={plan.id}

@@ -48,7 +48,7 @@ const OwnerOpenSidebar = ({
       {/* Nav */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pb-4 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
         <p className="px-3 pt-2 pb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-          Back Office
+          Owner Pannel
         </p>
         <OwnerNav />
       </div>
@@ -60,7 +60,7 @@ const OwnerOpenSidebar = ({
           className="flex items-center gap-2.5 h-11 px-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
         >
           <ArrowLeft className="w-5 h-5 shrink-0" />
-          <span>Back to Dashboard</span>
+          <span>Back to user Pannel</span>
         </Link>
       </div>
     </aside>

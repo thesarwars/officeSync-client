@@ -58,7 +58,7 @@ const OwnerCollapsedSidebar = ({
       <div className="shrink-0 border-t border-gray-200 px-5 py-4 flex justify-center">
         <Link
           href="/"
-          title="Back to Dashboard"
+          title="Back to user Pannel"
           className="w-12 h-12 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors"
         >
           <ArrowLeft className="w-6 h-6" />

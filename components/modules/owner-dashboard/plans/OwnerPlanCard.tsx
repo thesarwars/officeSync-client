@@ -38,7 +38,7 @@ const OwnerPlanCard = ({
   const priceSuffix = billingCycle === "monthly" ? "/month" : "/year";
 
   return (
-    <div className="relative flex flex-col rounded-2xl p-6 bg-white text-gray-950 border border-gray-200 transition-shadow hover:shadow-md">
+    <div className="relative flex flex-col h-full rounded-2xl p-6 bg-white text-gray-950 border border-gray-200 transition-shadow hover:shadow-md">
       {/* Header: name + badge */}
       <div className="flex items-start justify-between gap-2 pr-20">
         <h3 className="text-base font-semibold text-gray-950">{plan.name}</h3>

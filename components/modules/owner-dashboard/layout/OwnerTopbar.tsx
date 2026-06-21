@@ -13,7 +13,7 @@ const OwnerTopbar = () => {
 
   return (
     <header className="h-20 px-6 sm:pl-6 sm:pr-8 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-      <h1 className="text-lg font-semibold text-gray-900">Back Office</h1>
+      <h1 className="text-lg font-semibold text-gray-900">Owner Pannel</h1>
 
       <div className="flex items-center justify-end  gap-3 relative">
         <div className="flex items-center justify-end gap-1">

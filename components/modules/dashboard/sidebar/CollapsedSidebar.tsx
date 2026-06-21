@@ -47,10 +47,12 @@ const CollapsedSidebar = ({
 }) => {
   const { isOwner } = useRole();
   const dispatch = useDispatch();
-  const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
+  const isConnected = useSelector(
+    (state: RootState) => state.integrationRedirect.isConnected,
+  );
   const { data: statusData } = useGetOutlookIntegrationStatusQuery(
     { type: "ms_outlook" },
-    { skip: isConnected }
+    { skip: isConnected },
   );
 
   // Sync connection status with Redux
@@ -61,7 +63,9 @@ const CollapsedSidebar = ({
   }, [statusData, dispatch]);
 
   const finalConnected = isConnected || statusData?.data?.connected;
-  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, { skip: !finalConnected });
+  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, {
+    skip: !finalConnected,
+  });
   const totalUnreadCount = unreadCountData?.unreadCount || 0;
 
   return (
@@ -98,8 +102,8 @@ const CollapsedSidebar = ({
             {isOwner && (
               <MenuItem
                 IconComponent={BackOfficeIcon}
-                label="Back-Office"
-                href="/back-office/plans"
+                label="Owner-Pannel"
+                href="/back-office/dashboard"
                 isActive={pathname.startsWith("/back-office")}
                 isCollapsed={true}
               />
@@ -185,14 +189,19 @@ const CollapsedSidebar = ({
             {isLoading ? (
               <div className="flex flex-col gap-3 pt-2 items-center">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="w-12 h-12 bg-gray-100 rounded-lg animate-pulse flex items-center justify-center">
+                  <div
+                    key={i}
+                    className="w-12 h-12 bg-gray-100 rounded-lg animate-pulse flex items-center justify-center"
+                  >
                     <div className="w-6 h-6 bg-gray-200 rounded-full" />
                   </div>
                 ))}
               </div>
             ) : isError ? null : projects.length > 0 ? (
               projects.map((project) => {
-                const ProjectIcon = project.icon ? getLibraryIcon(project.icon) : null;
+                const ProjectIcon = project.icon
+                  ? getLibraryIcon(project.icon)
+                  : null;
                 const projectPath = `/project/${project.id}`;
                 return (
                   <Link key={project.id} href={projectPath}>
@@ -205,7 +214,9 @@ const CollapsedSidebar = ({
                       }`}
                     >
                       {ProjectIcon ? (
-                        React.createElement(ProjectIcon, { className: "w-6 h-6" })
+                        React.createElement(ProjectIcon, {
+                          className: "w-6 h-6",
+                        })
                       ) : (
                         <div className="w-6 h-6 bg-gray-200 rounded-full" />
                       )}

@@ -2,6 +2,8 @@
 import React, { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { IoChevronForwardOutline, IoSendOutline } from "react-icons/io5";
+import { useRole } from "@/hooks/useRole";
+import BackOfficeIcon from "./BackOfficeIcon";
 import Image from "next/image";
 import Link from "next/link";
 import smallLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
@@ -43,6 +45,7 @@ const CollapsedSidebar = ({
   pathname: string;
   className?: string;
 }) => {
+  const { isOwner } = useRole();
   const dispatch = useDispatch();
   const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
   const { data: statusData } = useGetOutlookIntegrationStatusQuery(
@@ -92,6 +95,15 @@ const CollapsedSidebar = ({
       <div className="flex-1 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
         <div className="w-[88px] px-5 pb-4">
           <div className="flex flex-col gap-3 pb-4 border-b border-gray-200">
+            {isOwner && (
+              <MenuItem
+                IconComponent={BackOfficeIcon}
+                label="Back-Office"
+                href="/back-office/plans"
+                isActive={pathname.startsWith("/back-office")}
+                isCollapsed={true}
+              />
+            )}
             <MenuItem
               IconComponent={GraphAssignSVGComponent}
               label="Assigned to me"

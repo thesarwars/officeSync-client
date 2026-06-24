@@ -8,6 +8,8 @@ import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "../sidebar/MenuItem";
 import WorkspaceSwitcher from "../sidebar/WorkspaceSwitcher";
 import { IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
+import { useRole } from "@/hooks/useRole";
+import BackOfficeIcon from "../sidebar/BackOfficeIcon";
 import { RootState } from "@/lib/store";
 import { setIsConnected } from "@/lib/slice/integrationRedirectSlice";
 import { useGetOutlookIntegrationStatusQuery } from "@/lib/api/integrationApi";
@@ -53,6 +55,7 @@ const MobileSidebar = ({
     onOpenQuickTask,
 }: MobileSidebarProps) => {
     const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
+    const { isOwner } = useRole();
     const dispatch = useDispatch();
     const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
     const { data: statusData } = useGetOutlookIntegrationStatusQuery(
@@ -134,6 +137,16 @@ const MobileSidebar = ({
                     <div className="px-4 py-4">
                         {/* Main Menu Items */}
                         <div className="flex flex-col gap-2 pb-4 border-b border-gray-200">
+                            {isOwner && (
+                                <MenuItem
+                                    IconComponent={BackOfficeIcon}
+                                    label="Back-Office"
+                                    href="/back-office/plans"
+                                    isActive={pathname.startsWith("/back-office")}
+                                    isCollapsed={false}
+                                    onClick={onClose}
+                                />
+                            )}
                             <MenuItem
                                 IconComponent={GraphAssignSVGComponent}
                                 label="Assigned to me"

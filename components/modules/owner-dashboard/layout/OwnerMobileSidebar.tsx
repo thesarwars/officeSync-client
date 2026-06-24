@@ -59,7 +59,7 @@ const OwnerMobileSidebar = ({ isOpen, onClose }: OwnerMobileSidebarProps) => {
         {/* Nav */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full">
           <p className="px-3 pb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-            Back Office
+            Owner Pannel
           </p>
           <OwnerNav onNavigate={onClose} />
         </div>
@@ -72,7 +72,7 @@ const OwnerMobileSidebar = ({ isOpen, onClose }: OwnerMobileSidebarProps) => {
             className="flex items-center gap-2.5 h-11 px-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 shrink-0" />
-            <span>Back to Dashboard</span>
+            <span>Back to user Pannel</span>
           </Link>
         </div>
       </aside>

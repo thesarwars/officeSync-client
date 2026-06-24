@@ -1,7 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { IoChevronBackOutline, IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
+import {
+  IoChevronBackOutline,
+  IoSendOutline,
+  IoCaretDown,
+  IoCaretUp,
+} from "react-icons/io5";
 import { useRole } from "@/hooks/useRole";
 import BackOfficeIcon from "./BackOfficeIcon";
 import Image from "next/image";
@@ -54,10 +59,12 @@ const OpenSidebar = ({
   const [isCoreSpaceOpen, setIsCoreSpaceOpen] = useState(true);
   const { isOwner } = useRole();
   const dispatch = useDispatch();
-  const isConnected = useSelector((state: RootState) => state.integrationRedirect.isConnected);
+  const isConnected = useSelector(
+    (state: RootState) => state.integrationRedirect.isConnected,
+  );
   const { data: statusData } = useGetOutlookIntegrationStatusQuery(
     { type: "ms_outlook" },
-    { skip: isConnected }
+    { skip: isConnected },
   );
 
   // Sync connection status with Redux
@@ -68,7 +75,9 @@ const OpenSidebar = ({
   }, [statusData, dispatch]);
 
   const finalConnected = isConnected || statusData?.data?.connected;
-  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, { skip: !finalConnected });
+  const { data: unreadCountData } = useEmailUnreadCountQuery(undefined, {
+    skip: !finalConnected,
+  });
   const totalUnreadCount = unreadCountData?.unreadCount || 0;
 
   const truncateName = (name: string, limit: number = 18) => {
@@ -91,7 +100,14 @@ const OpenSidebar = ({
 
       <div className="w-[250px] h-16 px-5 pb-2 flex items-center justify-start">
         <Link href="/">
-          <Image src={logo} alt="OfficeSync" width={145} height={52} priority className="cursor-pointer" />
+          <Image
+            src={logo}
+            alt="OfficeSync"
+            width={145}
+            height={52}
+            priority
+            className="cursor-pointer"
+          />
         </Link>
       </div>
 
@@ -101,8 +117,8 @@ const OpenSidebar = ({
             {isOwner && (
               <MenuItem
                 IconComponent={BackOfficeIcon}
-                label="Back-Office"
-                href="/back-office/plans"
+                label="Owner-Pannel"
+                href="/back-office/dashboard"
                 isActive={pathname.startsWith("/back-office")}
                 isCollapsed={false}
               />
@@ -140,7 +156,7 @@ const OpenSidebar = ({
         </div>
 
         <div className="w-[250px] px-5 pb-4">
-          <div 
+          <div
             className="flex items-center gap-3 h-12 py-2 mb-3 cursor-pointer select-none"
             onClick={() => setIsCoreSpaceOpen(!isCoreSpaceOpen)}
           >
@@ -148,9 +164,9 @@ const OpenSidebar = ({
               Core Space
             </span>
             {isCoreSpaceOpen ? (
-               <IoCaretDown className="text-gray-400 w-5 h-5" />
+              <IoCaretDown className="text-gray-400 w-5 h-5" />
             ) : (
-               <IoCaretUp className="text-gray-400 w-5 h-5" />
+              <IoCaretUp className="text-gray-400 w-5 h-5" />
             )}
           </div>
           {isCoreSpaceOpen && (
@@ -202,21 +218,28 @@ const OpenSidebar = ({
               isActive={pathname === "/projects/list"}
               isCollapsed={false}
             />
-            
+
             {isLoading ? (
               <div className="flex flex-col gap-3 pt-2">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex items-center gap-3 h-12 px-3 animate-pulse">
+                  <div
+                    key={i}
+                    className="flex items-center gap-3 h-12 px-3 animate-pulse"
+                  >
                     <div className="w-6 h-6 bg-gray-200 rounded" />
                     <div className="h-4 bg-gray-200 rounded w-3/4" />
                   </div>
                 ))}
               </div>
             ) : isError ? (
-              <div className="px-3 py-2 text-xs text-red-500">Error loading projects</div>
+              <div className="px-3 py-2 text-xs text-red-500">
+                Error loading projects
+              </div>
             ) : projects?.length > 0 ? (
               projects?.map((project) => {
-                const ProjectIcon = project?.icon ? getLibraryIcon(project?.icon) : null;
+                const ProjectIcon = project?.icon
+                  ? getLibraryIcon(project?.icon)
+                  : null;
                 const projectPath = `/project/${project?.id}`;
                 return (
                   <Link key={project?.id} href={projectPath}>
@@ -229,7 +252,9 @@ const OpenSidebar = ({
                     >
                       <div className="w-6 h-6 flex items-center justify-center">
                         {ProjectIcon ? (
-                          React.createElement(ProjectIcon, { className: "w-5 h-5" })
+                          React.createElement(ProjectIcon, {
+                            className: "w-5 h-5",
+                          })
                         ) : (
                           <div className="w-5 h-5 bg-gray-200 rounded" />
                         )}
@@ -237,7 +262,7 @@ const OpenSidebar = ({
                       <span className="text-base truncate flex-1">
                         {truncateName(project?.name || "")}
                       </span>
-                      <div 
+                      <div
                         className="w-6 h-6 flex items-center justify-end text-gray-500 hover:text-blue-600 transition-colors z-10"
                         onClick={(e) => {
                           e.preventDefault();

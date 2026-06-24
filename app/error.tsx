@@ -21,14 +21,17 @@ export default function Error({
       <div className="max-w-md w-full space-y-8 text-center p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
         <div>
           <div className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-red-50 mb-6">
-            <AlertCircle className="h-10 w-10 text-red-600" aria-hidden="true" />
+            <AlertCircle
+              className="h-10 w-10 text-red-600"
+              aria-hidden="true"
+            />
           </div>
           <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">
             Something went wrong!
           </h2>
           <p className="mt-4 text-sm text-gray-500 max-w-xs mx-auto">
-            An unexpected error has occurred. We apologies for the inconvenience. 
-            Detailed technical information has been logged.
+            An unexpected error has occurred. We apologies for the
+            inconvenience. Detailed technical information has been logged.
           </p>
         </div>
 
@@ -42,14 +45,14 @@ export default function Error({
             </span>
             Try again
           </button>
-          
+
           <Link
             href="/"
             className="w-full flex justify-center py-3 px-4 border border-gray-200 text-sm font-semibold rounded-xl text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200"
           >
             <div className="flex items-center gap-2">
               <Home className="h-4 w-4" />
-              <span>Back to Dashboard</span>
+              <span>Back to user Pannel</span>
             </div>
           </Link>
         </div>

@@ -8,7 +8,7 @@ import { RxAvatar } from "react-icons/rx";
 import {
   IoPricetagsOutline,
   IoPeopleOutline,
-  IoTrendingUpOutline,
+  IoGridOutline,
 } from "react-icons/io5";
 import { useDispatch, useSelector } from "react-redux";
 import { removeUser } from "@/lib/slice/userSlice";
@@ -25,6 +25,12 @@ interface NavLink {
 
 const NAV_LINKS: NavLink[] = [
   {
+    href: "/back-office/dashboard",
+    label: "Dashboard",
+    Icon: IoGridOutline,
+    match: (p) => p === "/back-office/dashboard",
+  },
+  {
     href: "/back-office/plans",
     label: "Plans",
     Icon: IoPricetagsOutline,
@@ -35,12 +41,6 @@ const NAV_LINKS: NavLink[] = [
     label: "Users",
     Icon: IoPeopleOutline,
     match: (p) => p === "/back-office/users",
-  },
-  {
-    href: "/back-office/revenue",
-    label: "Revenue",
-    Icon: IoTrendingUpOutline,
-    match: (p) => p === "/back-office/revenue",
   },
 ];
 
@@ -55,7 +55,10 @@ const OwnerBottomNavigation = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropupRef.current && !dropupRef.current.contains(event.target as Node)) {
+      if (
+        dropupRef.current &&
+        !dropupRef.current.contains(event.target as Node)
+      ) {
         setIsProfileDropupOpen(false);
       }
     };
@@ -141,7 +144,9 @@ const OwnerBottomNavigation = () => {
                 </Link>
                 <div
                   className={`px-4 py-3 transition-colors rounded-b-lg ${
-                    isLoggingOut ? "bg-gray-50 cursor-not-allowed" : "hover:bg-gray-50 cursor-pointer"
+                    isLoggingOut
+                      ? "bg-gray-50 cursor-not-allowed"
+                      : "hover:bg-gray-50 cursor-pointer"
                   }`}
                   onClick={() => !isLoggingOut && handleLogout()}
                 >

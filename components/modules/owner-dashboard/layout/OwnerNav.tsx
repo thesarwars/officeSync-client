@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   IoPricetagsOutline,
   IoPeopleOutline,
-  IoTrendingUpOutline,
+  IoGridOutline,
   IoCaretDown,
   IoCaretUp,
 } from "react-icons/io5";
@@ -27,6 +27,11 @@ const USER_SUB_ITEMS: { label: string; status: UserStatusFilter }[] = [
 
 const COLLAPSED_ITEMS = [
   {
+    href: "/back-office/dashboard",
+    label: "Dashboard",
+    Icon: IoGridOutline,
+  },
+  {
     href: "/back-office/plans",
     label: "Plans",
     Icon: IoPricetagsOutline,
@@ -35,11 +40,6 @@ const COLLAPSED_ITEMS = [
     href: "/back-office/users",
     label: "Users",
     Icon: IoPeopleOutline,
-  },
-  {
-    href: "/back-office/revenue",
-    label: "Revenue",
-    Icon: IoTrendingUpOutline,
   },
 ];
 
@@ -82,6 +82,20 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
 
   return (
     <nav className="flex flex-col gap-1.5">
+      {/* Dashboard */}
+      <Link
+        href="/back-office/dashboard"
+        onClick={onNavigate}
+        className={`${baseItem} ${
+          pathname === "/back-office/dashboard"
+            ? "bg-blue-50 text-blue-600"
+            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+        }`}
+      >
+        <IoGridOutline className="w-5 h-5 shrink-0" />
+        <span>Dashboard</span>
+      </Link>
+
       {/* Plans */}
       <Link
         href="/back-office/plans"
@@ -140,20 +154,6 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
           </div>
         )}
       </div>
-
-      {/* Revenue */}
-      <Link
-        href="/back-office/revenue"
-        onClick={onNavigate}
-        className={`${baseItem} ${
-          pathname === "/back-office/revenue"
-            ? "bg-blue-50 text-blue-600"
-            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-        }`}
-      >
-        <IoTrendingUpOutline className="w-5 h-5 shrink-0" />
-        <span>Revenue</span>
-      </Link>
     </nav>
   );
 };

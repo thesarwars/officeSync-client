@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import ProjectDetailsSection from "./ProjectDetailsSection";
 import ResourcesSection from "../../commonComponent/ResourcesSection";
 import AssigneesSection from "../../commonComponent/AssigneesSection";
+import GuestsSection from "./Guests/GuestsSection";
 import ProjectActivityLogs from "../ProjectActivityLogs";
 import { Project } from "@/types/projects/Projects";
 import EmailSVGComponent from "@/public/assets/dashboard-svg/ProjectsIcon/ProjectOverviewIconSVG/Email";
@@ -98,6 +99,7 @@ const RightSideProjectDetails = ({ project }: RightSideProjectDetailsProps) => {
             projectId={project?.id}
           />
           <AssigneesSection assignees={project?.assignees || []} />
+          <GuestsSection />
           <ProjectActivityLogs key={project?.id} />
         </div>
       </div>

@@ -1,4 +1,22 @@
-import { Guest } from "./types";
+import { Guest, GuestProject } from "./types";
+
+/**
+ * Mock projects used for design. These mirror the shape returned by
+ * `useGetAllProjectsQuery` (id + name) so the same names show up in the
+ * project filter and on each guest row. Replaced by real data once the
+ * backend provides the guests endpoint.
+ */
+export const mockProjects: GuestProject[] = [
+  { id: "prj-001", name: "Website Redesign" },
+  { id: "prj-002", name: "Mobile App" },
+  { id: "prj-003", name: "Marketing Campaign" },
+  { id: "prj-004", name: "Brand Identity" },
+  { id: "prj-005", name: "Q3 Roadmap" },
+  { id: "prj-006", name: "Data Migration" },
+];
+
+const byName = (name: string): GuestProject =>
+  mockProjects.find((p) => p.name === name) ?? { id: name, name };
 
 /**
  * Mock guests used for design. Replaced by a real API query once the backend
@@ -11,8 +29,8 @@ export const mockGuests: Guest[] = [
     email: "daniel.foster@brightlabs.io",
     role: "guest",
     invitedAt: "2026-06-18",
-    projects: ["Website Redesign", "Mobile App"],
-    status: "Invited",
+    projects: [byName("Website Redesign"), byName("Mobile App")],
+    status: "Pending",
   },
   {
     id: "gst-002",
@@ -20,8 +38,8 @@ export const mockGuests: Guest[] = [
     email: "maria.gomez@nimbus.co",
     role: "guest",
     invitedAt: "2026-06-17",
-    projects: ["Marketing Campaign"],
-    status: "Invited",
+    projects: [byName("Marketing Campaign")],
+    status: "Accepted",
   },
   {
     id: "gst-003",
@@ -29,8 +47,8 @@ export const mockGuests: Guest[] = [
     email: "kevin.park@pixelforge.design",
     role: "guest",
     invitedAt: "2026-06-15",
-    projects: ["Brand Identity", "Website Redesign"],
-    status: "Invited",
+    projects: [byName("Brand Identity"), byName("Website Redesign")],
+    status: "Pending",
   },
   {
     id: "gst-004",
@@ -38,8 +56,8 @@ export const mockGuests: Guest[] = [
     email: "aisha.rahman@orbithq.com",
     role: "guest",
     invitedAt: "2026-06-14",
-    projects: ["Q3 Roadmap"],
-    status: "Invited",
+    projects: [byName("Q3 Roadmap")],
+    status: "Accepted",
   },
   {
     id: "gst-005",
@@ -47,8 +65,8 @@ export const mockGuests: Guest[] = [
     email: "tomas.alvarez@quanta.ai",
     role: "guest",
     invitedAt: "2026-06-12",
-    projects: ["Data Migration"],
-    status: "Invited",
+    projects: [byName("Data Migration")],
+    status: "Pending",
   },
   {
     id: "gst-006",
@@ -56,8 +74,8 @@ export const mockGuests: Guest[] = [
     email: "hannah.lee@meadowsoft.com",
     role: "guest",
     invitedAt: "2026-06-10",
-    projects: ["Mobile App"],
-    status: "Invited",
+    projects: [byName("Mobile App")],
+    status: "Accepted",
   },
   {
     id: "gst-007",
@@ -65,8 +83,12 @@ export const mockGuests: Guest[] = [
     email: "oliver.schmidt@hexapod.io",
     role: "guest",
     invitedAt: "2026-06-09",
-    projects: ["Website Redesign", "Marketing Campaign", "Q3 Roadmap"],
-    status: "Invited",
+    projects: [
+      byName("Website Redesign"),
+      byName("Marketing Campaign"),
+      byName("Q3 Roadmap"),
+    ],
+    status: "Pending",
   },
   {
     id: "gst-008",
@@ -74,8 +96,8 @@ export const mockGuests: Guest[] = [
     email: "priya.nair@lumenly.com",
     role: "guest",
     invitedAt: "2026-06-07",
-    projects: ["Brand Identity"],
-    status: "Invited",
+    projects: [byName("Brand Identity")],
+    status: "Accepted",
   },
   {
     id: "gst-009",
@@ -83,8 +105,8 @@ export const mockGuests: Guest[] = [
     email: "lucas.moreau@driftbox.app",
     role: "guest",
     invitedAt: "2026-06-05",
-    projects: ["Data Migration", "Mobile App"],
-    status: "Invited",
+    projects: [byName("Data Migration"), byName("Mobile App")],
+    status: "Pending",
   },
   {
     id: "gst-010",
@@ -92,8 +114,8 @@ export const mockGuests: Guest[] = [
     email: "sara.bianchi@vela.studio",
     role: "guest",
     invitedAt: "2026-06-03",
-    projects: ["Q3 Roadmap"],
-    status: "Invited",
+    projects: [byName("Q3 Roadmap")],
+    status: "Accepted",
   },
   {
     id: "gst-011",
@@ -101,8 +123,8 @@ export const mockGuests: Guest[] = [
     email: "yusuf.demir@tideworks.io",
     role: "guest",
     invitedAt: "2026-06-01",
-    projects: ["Website Redesign"],
-    status: "Invited",
+    projects: [byName("Website Redesign")],
+    status: "Pending",
   },
   {
     id: "gst-012",
@@ -110,8 +132,8 @@ export const mockGuests: Guest[] = [
     email: "emily.carter@zephyr.com",
     role: "guest",
     invitedAt: "2026-05-29",
-    projects: ["Marketing Campaign", "Brand Identity"],
-    status: "Invited",
+    projects: [byName("Marketing Campaign"), byName("Brand Identity")],
+    status: "Accepted",
   },
   {
     id: "gst-013",
@@ -119,7 +141,7 @@ export const mockGuests: Guest[] = [
     email: "noah.williams@bramble.co",
     role: "guest",
     invitedAt: "2026-05-27",
-    projects: ["Mobile App"],
-    status: "Invited",
+    projects: [byName("Mobile App")],
+    status: "Pending",
   },
 ];

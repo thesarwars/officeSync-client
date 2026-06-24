@@ -3,16 +3,23 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import ProfileSVGComponent from "@/public/assets/settings/Profile";
-import BellSVGComponent from "@/public/assets/settings/Bell";
-import TeamsSVGComponent from "@/public/assets/settings/Teams";
-import MembersSVGComponent from "@/public/assets/settings/Members";
-import StatusSVGComponent from "@/public/assets/settings/Status";
-import LabelSVGComponent from "@/public/assets/settings/Label";
-import BillingSVGComponent from "@/public/assets/settings/Billing";
+import {
+  User,
+  Bell,
+  Settings,
+  CircleCheck,
+  RefreshCcw,
+  Flag,
+  Tag,
+  Tags,
+  CircleDollarSign,
+} from "lucide-react";
 import OutlookSVGComponent from "@/public/assets/iconLibrary/Outlook";
+import TeamsSVGComponent from "@/public/assets/dashboard-svg/Teams";
+import MembersSVGComponent from "@/public/assets/dashboard-svg/Members";
 
-// Settings icon components
+// Uniform icon size keeps every row's icon vertically aligned with its label
+const ICON_SIZE = 20;
 
 const SettingsSidebar = () => {
   const pathname = usePathname();
@@ -21,12 +28,12 @@ const SettingsSidebar = () => {
     {
       href: "/settings/profile",
       label: "Profile",
-      icon: ProfileSVGComponent,
+      icon: User,
     },
     {
       href: "/settings/notification",
       label: "Notification",
-      icon: BellSVGComponent,
+      icon: Bell,
     },
   ];
 
@@ -34,7 +41,7 @@ const SettingsSidebar = () => {
     {
       href: "/settings/general",
       label: "General",
-      icon: ProfileSVGComponent,
+      icon: Settings,
     },
     {
       href: "/settings/teams",
@@ -49,27 +56,27 @@ const SettingsSidebar = () => {
     {
       href: "/settings/task-status",
       label: "Task Status",
-      icon: StatusSVGComponent,
+      icon: CircleCheck,
     },
     {
       href: "/settings/project-update",
       label: "Project Update",
-      icon: StatusSVGComponent,
+      icon: RefreshCcw,
     },
     {
       href: "/settings/project-status",
       label: "Project Status",
-      icon: StatusSVGComponent,
+      icon: Flag,
     },
     {
       href: "/settings/project-label",
       label: "Project Label",
-      icon: LabelSVGComponent,
+      icon: Tag,
     },
     {
       href: "/settings/task-label",
       label: "Task Label",
-      icon: LabelSVGComponent,
+      icon: Tags,
     },
     {
       href: "/settings/integrations",
@@ -79,7 +86,7 @@ const SettingsSidebar = () => {
     {
       href: "/settings/billing",
       label: "Billing & Plans",
-      icon: BillingSVGComponent,
+      icon: CircleDollarSign,
     },
   ];
 
@@ -102,7 +109,13 @@ const SettingsSidebar = () => {
                   : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   }`}
               >
-                <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
+                <IconComponent
+                  size={ICON_SIZE}
+                  width={ICON_SIZE}
+                  height={ICON_SIZE}
+                  color={isActive ? "#2563eb" : "#6b7280"}
+                  className="shrink-0"
+                />
                 <span className="text-sm font-normal">{link.label}</span>
               </Link>
             );
@@ -127,7 +140,13 @@ const SettingsSidebar = () => {
                   : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   }`}
               >
-                <IconComponent color={isActive ? "#2563eb" : "#6b7280"} />
+                <IconComponent
+                  size={ICON_SIZE}
+                  width={ICON_SIZE}
+                  height={ICON_SIZE}
+                  color={isActive ? "#2563eb" : "#6b7280"}
+                  className="shrink-0"
+                />
                 <span className="text-sm font-normal">{link.label}</span>
               </Link>
             );

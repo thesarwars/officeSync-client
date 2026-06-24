@@ -25,7 +25,7 @@ axiosInstance.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Add a response interceptor
@@ -40,10 +40,10 @@ axiosInstance.interceptors.response.use(
     // Handle 401 Unauthorized errors (Expired Token)
     if (error?.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      
+
       try {
         const newAccessToken = await getNewAccessToken();
-        
+
         if (newAccessToken) {
           // Successfully refreshed token, retry the original request
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
@@ -52,7 +52,7 @@ axiosInstance.interceptors.response.use(
           // Token refresh failed (refresh token expired or invalid)
           // Clear client-side session and redirect to login
           console.error("Token refresh failed - clearing session");
-          
+
           // Don't clear session if we're already in the auth callback flow
           if (!originalRequest.url?.includes("/auth/callback")) {
             clearSession();
@@ -62,7 +62,7 @@ axiosInstance.interceptors.response.use(
       } catch (refreshError) {
         // Token refresh threw an error
         console.error("Token refresh error:", refreshError);
-        
+
         // Don't clear session if we're already in the auth callback flow
         if (!originalRequest.url?.includes("/auth/callback")) {
           clearSession();
@@ -78,7 +78,7 @@ axiosInstance.interceptors.response.use(
     };
 
     return Promise.reject(responseObject);
-  }
+  },
 );
 
 export { axiosInstance };

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/public/assets/auth/brandLogo.png";
 import MenuItem from "../sidebar/MenuItem";
+import WorkspaceSwitcher from "../sidebar/WorkspaceSwitcher";
 import { IoSendOutline, IoCaretDown, IoCaretUp } from "react-icons/io5";
 import { RootState } from "@/lib/store";
 import { setIsConnected } from "@/lib/slice/integrationRedirectSlice";
@@ -113,7 +114,7 @@ const MobileSidebar = ({
 
             {/* Sidebar */}
             <aside
-                className={`fixed top-0 left-0 h-full w-[280px] max-w-[80vw] bg-white z-60 lg:hidden transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"
+                className={`fixed top-0 left-0 h-full w-[280px] max-w-[80vw] bg-white z-60 lg:hidden flex flex-col transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"
                     }`}
             >
                 {/* Header */}
@@ -129,7 +130,7 @@ const MobileSidebar = ({
                 </div>
 
                 {/* Scrollable Content */}
-                <div className="h-[calc(100%-4rem)] overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
                     <div className="px-4 py-4">
                         {/* Main Menu Items */}
                         <div className="flex flex-col gap-2 pb-4 border-b border-gray-200">
@@ -304,6 +305,8 @@ const MobileSidebar = ({
                         </div>
                     </div>
                 </div>
+
+                <WorkspaceSwitcher isCollapsed={false} />
             </aside>
         </>
     );

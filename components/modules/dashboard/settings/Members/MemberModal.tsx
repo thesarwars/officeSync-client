@@ -55,7 +55,7 @@ if (!isOpen && !isAnimating) return null;
   const title = isUpdateMode ? "Update Member" : "Add New Member";
 
   return (
-    <div className="fixed inset-0 z-50 lg:flex lg:items-center lg:justify-center">
+    <div className="fixed inset-0 z-100 lg:flex lg:items-center lg:justify-center">
       <div
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={handleClose}

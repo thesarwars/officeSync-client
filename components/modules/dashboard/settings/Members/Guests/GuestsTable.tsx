@@ -12,19 +12,21 @@ interface GuestsTableProps {
   isLoading: boolean;
   isError: boolean;
   searchQuery: string;
+  hasActiveFilter?: boolean;
   onResend: (guest: Guest) => void;
   onCancel: (guest: Guest) => void;
   resendingId: string | null;
   onRetry?: () => void;
 }
 
-const GRID = "grid grid-cols-[2fr_2fr_1fr_1fr_0.5fr] gap-4";
+const GRID = "grid grid-cols-[1.6fr_2fr_0.8fr_1.4fr_0.9fr_1fr_0.5fr] gap-4";
 
 const GuestsTable = ({
   guests,
   isLoading,
   isError,
   searchQuery,
+  hasActiveFilter,
   onResend,
   onCancel,
   resendingId,
@@ -32,7 +34,7 @@ const GuestsTable = ({
 }: GuestsTableProps) => {
   return (
     <div className="w-full bg-white overflow-x-auto min-h-[400px]">
-      <div className="min-w-[700px]">
+      <div className="min-w-[920px]">
         {/* Header */}
         <div
           className={`${GRID} px-6 py-4 border-b border-gray-200`}
@@ -42,6 +44,8 @@ const GuestsTable = ({
           </div>
           <div className="text-sm font-medium text-gray-950">Email</div>
           <div className="text-sm font-medium text-gray-950">Role</div>
+          <div className="text-sm font-medium text-gray-950">Projects</div>
+          <div className="text-sm font-medium text-gray-950">Status</div>
           <div className="text-sm font-medium text-gray-950">Invited at</div>
           <div className="text-sm font-medium text-gray-950 text-right">
             Actions
@@ -77,8 +81,8 @@ const GuestsTable = ({
             </div>
             <p className="text-sm font-medium text-gray-700">No guests found</p>
             <p className="text-sm text-gray-500">
-              {searchQuery
-                ? "Try adjusting your search."
+              {searchQuery || hasActiveFilter
+                ? "Try adjusting your search or filters."
                 : "Invite a guest to give them limited project access."}
             </p>
           </div>

@@ -67,7 +67,7 @@ const GuestRow = memo(
 
     return (
       <div
-        className={`grid grid-cols-[2fr_2fr_1fr_1fr_0.5fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
+        className={`grid grid-cols-[1.6fr_2fr_0.8fr_1.4fr_0.9fr_1fr_0.5fr] gap-4 px-6 py-3 border-b border-gray-200 hover:bg-gray-50 transition-colors items-center ${
           index % 2 === 1 ? "bg-black/5" : ""
         }`}
       >
@@ -90,6 +90,54 @@ const GuestRow = memo(
         <div>
           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-600 capitalize">
             {guest.role}
+          </span>
+        </div>
+
+        {/* Projects */}
+        <div className="min-w-0">
+          {guest.projects.length === 0 ? (
+            <span className="text-sm text-gray-400">—</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1">
+              {guest.projects.slice(0, 2).map((project) => (
+                <span
+                  key={project.id}
+                  title={project.name}
+                  className="inline-flex max-w-[120px] items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-medium"
+                >
+                  <span className="truncate">{project.name}</span>
+                </span>
+              ))}
+              {guest.projects.length > 2 && (
+                <span
+                  title={guest.projects
+                    .slice(2)
+                    .map((p) => p.name)
+                    .join(", ")}
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-xs font-medium"
+                >
+                  +{guest.projects.length - 2}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Status */}
+        <div>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+              guest.status === "Accepted"
+                ? "bg-green-50 text-green-600"
+                : "bg-amber-50 text-amber-600"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                guest.status === "Accepted" ? "bg-green-500" : "bg-amber-500"
+              }`}
+            />
+            {guest.status}
           </span>
         </div>
 

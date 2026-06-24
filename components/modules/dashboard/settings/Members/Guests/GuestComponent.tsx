@@ -11,7 +11,7 @@ import GuestsToolbar from "./GuestsToolbar";
 import GuestsTable from "./GuestsTable";
 import InviteGuestModal from "./InviteGuestModal";
 import { mockGuests } from "./mockGuests";
-import { Guest } from "./types";
+import { Guest, GuestFilter } from "./types";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -22,6 +22,7 @@ const GuestComponent = () => {
   const [guests, setGuests] = useState<Guest[]>(mockGuests);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
+  const [filter, setFilter] = useState<GuestFilter>({ type: "all" });
   const [currentPage, setCurrentPage] = useState(1);
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -34,13 +35,32 @@ const GuestComponent = () => {
 
   const filteredGuests = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
-    if (!term) return guests;
-    return guests.filter(
-      (guest) =>
-        guest.name.toLowerCase().includes(term) ||
-        guest.email.toLowerCase().includes(term),
-    );
-  }, [guests, debouncedSearch]);
+    return guests.filter((guest) => {
+      // Search by name or email.
+      if (
+        term &&
+        !guest.name.toLowerCase().includes(term) &&
+        !guest.email.toLowerCase().includes(term)
+      ) {
+        return false;
+      }
+
+      // Filter by status / project.
+      if (filter.type === "status" && guest.status !== filter.status) {
+        return false;
+      }
+      if (filter.type === "project") {
+        const projectName = filter.projectName.toLowerCase();
+        const matchesProject = guest.projects.some(
+          (p) =>
+            p.id === filter.projectId || p.name.toLowerCase() === projectName,
+        );
+        if (!matchesProject) return false;
+      }
+
+      return true;
+    });
+  }, [guests, debouncedSearch, filter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredGuests.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -49,6 +69,11 @@ const GuestComponent = () => {
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleFilterChange = (next: GuestFilter) => {
+    setFilter(next);
     setCurrentPage(1);
   };
 
@@ -95,6 +120,8 @@ const GuestComponent = () => {
         <GuestsToolbar
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}
+          filter={filter}
+          onFilterChange={handleFilterChange}
           onInvite={() => setIsInviteOpen(true)}
         />
 
@@ -103,6 +130,7 @@ const GuestComponent = () => {
           isLoading={isLoading}
           isError={isError}
           searchQuery={searchQuery}
+          hasActiveFilter={filter.type !== "all"}
           onResend={handleResend}
           onCancel={setCancelGuest}
           resendingId={resendingId}

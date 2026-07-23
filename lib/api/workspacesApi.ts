@@ -18,6 +18,19 @@ export interface CreateWorkspaceRequest {
   teamSize?: string;
 }
 
+export interface ActiveWorkspace {
+  tenantId: string;
+  role: WorkspaceRole;
+}
+
+/** POST /workspaces/switch response: tokens scoped to the target + the active context. */
+export interface SwitchWorkspaceResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  activeWorkspace: ActiveWorkspace;
+}
+
 /**
  * Workspaces slice (EPIC-01). The switcher UI wiring lands in STORY-012; this
  * exposes the list query and create mutation. Responses come wrapped in the API
@@ -38,7 +51,14 @@ export const workspacesApi = baseApi.injectEndpoints({
         (response as { data?: Workspace }).data ?? (response as Workspace),
       invalidatesTags: ["Workspace"],
     }),
+
+    // No invalidatesTags: the caller follows a switch with a full resetApiState().
+    switchWorkspace: builder.mutation<SwitchWorkspaceResponse, { workspaceId: string }>({
+      query: (data) => ({ url: "/workspaces/switch", method: "POST", data }),
+      transformResponse: (response: { data?: SwitchWorkspaceResponse } | SwitchWorkspaceResponse): SwitchWorkspaceResponse =>
+        (response as { data?: SwitchWorkspaceResponse }).data ?? (response as SwitchWorkspaceResponse),
+    }),
   }),
 });
 
-export const { useGetMyWorkspacesQuery, useCreateWorkspaceMutation } = workspacesApi;
+export const { useGetMyWorkspacesQuery, useCreateWorkspaceMutation, useSwitchWorkspaceMutation } = workspacesApi;

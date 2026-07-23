@@ -18,25 +18,17 @@ import {
 import {
   Check,
   ChevronsUpDown,
+  Loader2,
   Plus,
   Settings,
   UserPlus,
 } from "lucide-react";
+import { toast } from "sonner";
 import CreateNewWorkspaceModal from "./CreateNewWorkspaceModal";
 import MemberModal from "@/components/modules/dashboard/settings/Members/MemberModal";
-
-interface Workspace {
-  id: string;
-  name: string;
-  plan: string;
-  members: number;
-}
-
-// Mock data — real API wiring comes later.
-const INITIAL_WORKSPACES: Workspace[] = [
-  { id: "1", name: "A Workspace", plan: "Free Plan", members: 1 },
-  { id: "2", name: "2nd Workspace", plan: "Pro Plan", members: 8 },
-];
+import { useGetMyWorkspacesQuery, type Workspace } from "@/lib/api/workspacesApi";
+import { useActiveWorkspace } from "@/hooks/useActiveWorkspace";
+import { useSwitchWorkspace } from "@/hooks/useSwitchWorkspace";
 
 interface WorkspaceSwitcherProps {
   isCollapsed: boolean;
@@ -48,19 +40,24 @@ const Avatar = ({ name, size }: { name: string; size: "sm" | "lg" }) => (
       size === "lg" ? "w-11 h-11 text-lg" : "w-9 h-9 text-sm"
     }`}
   >
-    {name.charAt(0).toUpperCase()}
+    {(name || "?").charAt(0).toUpperCase()}
   </span>
 );
 
+const roleLabel = (role: string) => role.charAt(0).toUpperCase() + role.slice(1);
+
 const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
-  const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
-  const [currentId, setCurrentId] = useState(INITIAL_WORKSPACES[0].id);
+  const { data: workspaces = [], isLoading } = useGetMyWorkspacesQuery();
+  const { activeWorkspaceId } = useActiveWorkspace();
+  const { switchTo } = useSwitchWorkspace();
+
   const [open, setOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
 
   const current =
-    workspaces.find((w) => w.id === currentId) ?? workspaces[0];
+    workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0];
 
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -80,12 +77,22 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
     role,
   ]);
 
-  const memberLabel = (count: number) =>
-    `${count} ${count === 1 ? "Member" : "Members"}`;
+  const runSwitch = async (id: string) => {
+    if (switchingId) return;
+    setSwitchingId(id);
+    try {
+      await switchTo(id);
+    } catch {
+      toast.error("Could not switch workspace. Please try again.");
+    } finally {
+      setSwitchingId(null);
+    }
+  };
 
-  const handleSelect = (id: string) => {
-    setCurrentId(id);
+  const handleSelect = async (id: string) => {
     setOpen(false);
+    if (id === activeWorkspaceId) return;
+    await runSwitch(id);
   };
 
   const handleOpenCreate = () => {
@@ -93,16 +100,24 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
     setIsCreateOpen(true);
   };
 
-  const handleCreated = (name: string) => {
-    const newWorkspace: Workspace = {
-      id: `ws-${name}-${workspaces.length + 1}`,
-      name,
-      plan: "Free Plan",
-      members: 1,
-    };
-    setWorkspaces((prev) => [...prev, newWorkspace]);
-    setCurrentId(newWorkspace.id);
+  // Creating a workspace routes the user into it.
+  const handleCreated = async (workspace: Workspace) => {
+    await runSwitch(workspace.id);
   };
+
+  // Nothing to show until the first workspace list resolves.
+  if (!current) {
+    return (
+      <div className="shrink-0 border-t border-gray-200 px-3 py-3">
+        <div className="w-full flex items-center gap-2.5 px-2 py-1.5">
+          <span className="w-9 h-9 rounded-lg bg-gray-100 animate-pulse shrink-0" />
+          {!isCollapsed && (
+            <span className="h-4 flex-1 rounded bg-gray-100 animate-pulse" />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -131,7 +146,7 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
                 {current.name}
               </p>
               <p className="text-xs text-gray-400 truncate">
-                {current.plan} • {memberLabel(current.members)}
+                {roleLabel(current.role)}
               </p>
             </div>
             <ChevronsUpDown className="w-4 h-4 text-gray-400 shrink-0" />
@@ -157,7 +172,7 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
                       {current.name}
                     </p>
                     <p className="text-xs text-gray-400 truncate">
-                      {current.plan} • {memberLabel(current.members)}
+                      {roleLabel(current.role)}
                     </p>
                   </div>
                 </div>
@@ -190,22 +205,31 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
 
               {/* Workspace list */}
               <div className="p-1.5 max-h-52 overflow-y-auto">
+                {isLoading && workspaces.length === 0 && (
+                  <p className="px-2.5 py-2 text-sm text-gray-400">Loading…</p>
+                )}
                 {workspaces.map((workspace) => {
-                  const isActive = workspace.id === currentId;
+                  const isActive = workspace.id === activeWorkspaceId;
+                  const isSwitching = switchingId === workspace.id;
                   return (
                     <button
                       key={workspace.id}
                       type="button"
+                      disabled={!!switchingId}
                       onClick={() => handleSelect(workspace.id)}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-sm transition-colors ${
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-sm transition-colors disabled:opacity-60 ${
                         isActive
                           ? "text-gray-900 font-medium bg-gray-50"
                           : "text-gray-600 hover:bg-gray-50"
                       }`}
                     >
                       <span className="truncate">{workspace.name}</span>
-                      {isActive && (
-                        <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                      {isSwitching ? (
+                        <Loader2 className="w-4 h-4 text-blue-600 shrink-0 animate-spin" />
+                      ) : (
+                        isActive && (
+                          <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                        )
                       )}
                     </button>
                   );

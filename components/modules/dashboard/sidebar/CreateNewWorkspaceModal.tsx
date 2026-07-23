@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,13 +11,14 @@ import { toast } from "sonner";
 import ReusableInput from "@/components/ui/ReusableInput";
 import ReusableSelect from "@/components/ui/ReusableSelect";
 import { companyInfoSchema } from "@/schemas/onboardingSchema";
+import { useCreateWorkspaceMutation, type Workspace } from "@/lib/api/workspacesApi";
 
 type WorkspaceFormData = z.infer<typeof companyInfoSchema>;
 
 interface CreateNewWorkspaceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated?: (name: string) => void;
+  onCreated?: (workspace: Workspace) => void;
 }
 
 const companyTypes = [
@@ -35,7 +36,7 @@ const CreateNewWorkspaceModal = ({
   onClose,
   onCreated,
 }: CreateNewWorkspaceModalProps) => {
-  const [isLoading, setIsLoading] = useState(false);
+  const [createWorkspace, { isLoading }] = useCreateWorkspaceMutation();
 
   const {
     register,
@@ -56,15 +57,19 @@ const CreateNewWorkspaceModal = ({
     onClose();
   };
 
-  // Mock create — real API wiring comes later.
-  const onSubmit = (data: WorkspaceFormData) => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      onCreated?.(data.companyName);
-      toast.success(`Workspace "${data.companyName}" created.`);
+  const onSubmit = async (data: WorkspaceFormData) => {
+    try {
+      const workspace = await createWorkspace({
+        name: data.companyName,
+        companyType: data.companyType,
+        teamSize: data.teamSize,
+      }).unwrap();
+      toast.success(`Workspace "${workspace.name}" created.`);
       handleClose();
-    }, 600);
+      onCreated?.(workspace);
+    } catch {
+      toast.error("Could not create workspace. Please try again.");
+    }
   };
 
   return createPortal(

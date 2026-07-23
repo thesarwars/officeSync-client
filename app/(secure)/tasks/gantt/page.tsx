@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import GanttTabContent from "@/components/modules/dashboard/allTasks/components/GanttTabContent";
 import { useTask } from "@/components/modules/dashboard/allTasks/components/TaskContext";
+import { mapSortToApi, TASK_SORT_DEFAULT } from "@/lib/utils/listSort";
 
 const TasksGanttPage = () => {
   const {
@@ -12,13 +13,7 @@ const TasksGanttPage = () => {
   } = useTask();
 
   const apiSort = useMemo(() => {
-    const mapping: Record<string, { sortBy?: string; sortOrder?: string }> = {
-      "New to Old": { sortBy: "createdAt", sortOrder: "desc" },
-      "Old to New":  { sortBy: "createdAt", sortOrder: "asc"  },
-      "Name (A-Z)":  { sortBy: "name",      sortOrder: "asc"  },
-      "Name (Z-A)":  { sortBy: "name",      sortOrder: "desc" },
-    };
-    return mapping[sortBy] || { sortBy: undefined, sortOrder: undefined };
+    return mapSortToApi(sortBy, TASK_SORT_DEFAULT);
   }, [sortBy]);
 
   return (

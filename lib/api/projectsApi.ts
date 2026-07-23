@@ -2,6 +2,7 @@
 import { baseApi } from "./baseApi";
 import { addProjectToCache, updateProjectInCache, updateProjectGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache } from "../utils/RtkQueryProjectCacheUpdate";
 import { RootState } from "../store";
+import { Project } from "@/types/projects/Projects";
 
 export const projectsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -34,12 +35,13 @@ export const projectsApi = baseApi.injectEndpoints({
       providesTags: ["Project"],
     }),
 
-    getProjectById: builder.query({
-      query: (id: string | number) => ({
+    getProjectById: builder.query<Project, string>({
+      query: (id) => ({
         url: `/projects/${id}`,
         method: "GET",
       }),
-      transformResponse: (response: any) => response.data || response,
+      transformResponse: (response: { data?: Project } | Project): Project =>
+        (response as { data?: Project }).data || (response as Project),
       providesTags: (result, error, id) => [
     { type: "SingleProject", id }
   ],

@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useMemo } from "react";
 import TaskBoard from "@/components/modules/dashboard/allTasks/TasksGrid/TaskBoard";
 import { useTask } from "@/components/modules/dashboard/allTasks/components/TaskContext";
+import { filterStatusesByName, mapSortToApi, TASK_SORT_DEFAULT } from "@/lib/utils/listSort";
 
 const TasksGridPage = () => {
   const {
@@ -19,21 +19,12 @@ const TasksGridPage = () => {
 
   // Map UI sort options to API parameters
   const apiSort = useMemo(() => {
-    const mapping: Record<string, { sortBy?: string; sortOrder?: string }> = {
-      "New to Old": { sortBy: "createdAt", sortOrder: "desc" },
-      "Old to New": { sortBy: "createdAt", sortOrder: "asc" },
-      "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
-      "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
-      // "Date Created": { sortBy: "createdAt", sortOrder: "desc" },
-      // "End Date": { sortBy: "endDate", sortOrder: "desc" },
-    };
-    return mapping[sortBy] || { sortBy: undefined, sortOrder: undefined };
+    return mapSortToApi(sortBy, TASK_SORT_DEFAULT);
   }, [sortBy]);
 
   // Filter statuses based on selected filter
   const filteredStatuses = useMemo(() => {
-    if (statusFilter === "All") return statuses;
-    return statuses?.filter((s: any) => s?.name === statusFilter);
+    return filterStatusesByName(statuses, statusFilter);
   }, [statuses, statusFilter]);
 
   return (

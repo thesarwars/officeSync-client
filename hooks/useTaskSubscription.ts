@@ -35,7 +35,7 @@ export function useTaskSubscription(taskId: string | null) {
     // Payload: { taskId, projectId, changes: string[], changeDetails: { [field]: { from, to } }, actor, timestamp }
     // This format is IDENTICAL to project:updated.
     // ──────────────────────────────────────────────────────────────
-    socket.on('task:updated', (update: TaskUpdate) => {
+    const handleTaskUpdated = (update: TaskUpdate) => {
       if (String(update.taskId) !== String(taskId)) return;
 
       const state = store.getState() as any;
@@ -103,12 +103,13 @@ export function useTaskSubscription(taskId: string | null) {
       if (skippedFieldsCount > 0 || Object.keys(changesToApply).length === 0) {
         dispatch(baseApi.util.invalidateTags([{ type: 'SingleTask', id: taskId }]));
       }
-    });
+    };
+    socket.on('task:updated', handleTaskUpdated);
 
     // ──────────────────────────────────────────────────────────────
     // task:assigned — patch the assignees array directly
     // ──────────────────────────────────────────────────────────────
-    socket.on('task:assigned', (update: TaskAssignment) => {
+    const handleTaskAssigned = (update: TaskAssignment) => {
       if (String(update.taskId) !== String(taskId)) return;
 
       dispatch(
@@ -122,12 +123,13 @@ export function useTaskSubscription(taskId: string | null) {
       );
 
       dispatch(baseApi.util.invalidateTags([{ type: 'TaskActivityLog', id: taskId }]));
-    });
+    };
+    socket.on('task:assigned', handleTaskAssigned);
 
     // ──────────────────────────────────────────────────────────────
     // task:unassigned — remove from assignees array directly
     // ──────────────────────────────────────────────────────────────
-    socket.on('task:unassigned', (update: TaskAssignment) => {
+    const handleTaskUnassigned = (update: TaskAssignment) => {
       if (String(update.taskId) !== String(taskId)) return;
 
       dispatch(
@@ -142,14 +144,15 @@ export function useTaskSubscription(taskId: string | null) {
       );
 
       dispatch(baseApi.util.invalidateTags([{ type: 'TaskActivityLog', id: taskId }]));
-    });
+    };
+    socket.on('task:unassigned', handleTaskUnassigned);
 
     // Cleanup
     return () => {
       socket.emit('task:unsubscribe', { taskId });
-      socket.off('task:updated');
-      socket.off('task:assigned');
-      socket.off('task:unassigned');
+      socket.off('task:updated', handleTaskUpdated);
+      socket.off('task:assigned', handleTaskAssigned);
+      socket.off('task:unassigned', handleTaskUnassigned);
     };
   }, [socket, isConnected, taskId, dispatch]);
 

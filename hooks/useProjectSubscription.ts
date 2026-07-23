@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSocketContext } from '@/providers/socket-provider';
 import { ProjectUpdate,  ProjectMemberChanged } from '@/types/socket-types';
 import { useDispatch } from 'react-redux';
@@ -12,7 +12,6 @@ import { store } from '@/lib/store';
 
 export function useProjectSubscription(projectId: string | null) {
   const { socket, isConnected } = useSocketContext();
-  const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -23,11 +22,10 @@ export function useProjectSubscription(projectId: string | null) {
     console.log('Subscribed to project');
 
     // Listen for project updates
-    socket.on('project:updated', (update: ProjectUpdate) => {
+    const handleProjectUpdated = (update: ProjectUpdate) => {
       if (String(update.projectId) === String(projectId)) {
         // console.log('Real-time Project Update Received for current project:', update);
-        setUpdates((prev) => [update, ...prev]);
-        
+
         // Manual Cache Update instead of full refetch
         const state = store.getState();
         
@@ -84,13 +82,14 @@ export function useProjectSubscription(projectId: string | null) {
       } else {
         console.log('Received project update for different project:', { received: update.projectId, current: projectId });
       }
-    });
+    };
+    socket.on('project:updated', handleProjectUpdated);
 
     // Listen for status changes
     // socket.on('project:status-changed', (update: ProjectStatusChanged) => {
     //   if (update.projectId === projectId) {
     //     console.log('Project status changed:', update);
-        
+
     //     // Invalidate RTK Query cache
     //     dispatch(baseApi.util.invalidateTags([
     //       { type: 'Project', id: projectId },
@@ -100,39 +99,40 @@ export function useProjectSubscription(projectId: string | null) {
     // });
 
     // Listen for member changes
-    socket.on('project:member-added', (update: ProjectMemberChanged) => {
+    const handleProjectMemberAdded = (update: ProjectMemberChanged) => {
       if (update.projectId === projectId) {
         // Manual cache update for single project
         addMemberToProjectInCache(dispatch, projectId, update.userId);
 
-      
+
 
         // Invalidate Activity Log
         dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: projectId! }]));
       }
-    });
+    };
+    socket.on('project:member-added', handleProjectMemberAdded);
 
-    socket.on('project:member-removed', (update: ProjectMemberChanged) => {
+    const handleProjectMemberRemoved = (update: ProjectMemberChanged) => {
       if (update.projectId === projectId) {
         // Manual cache update for single project
         removeMemberFromProjectInCache(dispatch, projectId, update.userId);
 
-    
+
 
         // Invalidate Activity Log
         dispatch(baseApi.util.invalidateTags([{ type: "ProjectActivityLog", id: projectId! }]));
       }
-    });
+    };
+    socket.on('project:member-removed', handleProjectMemberRemoved);
 
     // Cleanup
     return () => {
       socket.emit('project:unsubscribe', { projectId });
-      socket.off('project:updated');
-      socket.off('project:status-changed');
-      socket.off('project:member-added');
-      socket.off('project:member-removed');
+      socket.off('project:updated', handleProjectUpdated);
+      socket.off('project:member-added', handleProjectMemberAdded);
+      socket.off('project:member-removed', handleProjectMemberRemoved);
     };
   }, [socket, isConnected, projectId, dispatch]);
 
-  return { updates, setUpdates };
+  return null;
 }

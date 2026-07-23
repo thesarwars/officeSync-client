@@ -226,7 +226,12 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
                           : "text-gray-600 hover:bg-gray-50"
                       }`}
                     >
-                      <span className="truncate">{workspace.name}</span>
+                      <div className="flex flex-col min-w-0 text-left">
+                        <span className="truncate">{workspace.name}</span>
+                        <span className="text-xs font-normal text-gray-400">
+                          {roleLabel(workspace.role)}
+                        </span>
+                      </div>
                       {isSwitching ? (
                         <Loader2 className="w-4 h-4 text-blue-600 shrink-0 animate-spin" />
                       ) : (

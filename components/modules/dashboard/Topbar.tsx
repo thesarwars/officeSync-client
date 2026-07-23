@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 // Dashboard SVG components
 import ClockSVGComponent from "@/public/assets/dashboard-svg/Clock";
 import BellSVGComponent from "@/public/assets/dashboard-svg/Bell";
-import SettingsSVGComponent from "@/public/assets/dashboard-svg/Settings";
 
 // Notification and Reminder components
 import NotificationModal from "./notifications/NotificationModal";
@@ -99,12 +98,6 @@ const Topbar = () => {
           </div>
 
           <ChatAction onOpenChat={openChat} />
-
-          <IconButton
-            IconComponent={SettingsSVGComponent}
-            href="/settings/profile"
-            isActive={pathname.startsWith("/settings")}
-          />
 
           <ProfileDropdown />
         </div>

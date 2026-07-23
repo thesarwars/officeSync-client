@@ -82,8 +82,11 @@ const WorkspaceSwitcher = ({ isCollapsed }: WorkspaceSwitcherProps) => {
     setSwitchingId(id);
     try {
       await switchTo(id);
-    } catch {
-      toast.error("Could not switch workspace. Please try again.");
+    } catch (err) {
+      const message =
+        (err as { data?: { message?: string } })?.data?.message ??
+        "Could not switch workspace. Please try again.";
+      toast.error(message);
     } finally {
       setSwitchingId(null);
     }

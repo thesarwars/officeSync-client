@@ -50,6 +50,7 @@ export const ProfileDropdown = () => {
       <IconButton
         isProfile
         imageSrc={user?.avatarUrl || undefined}
+        fallbackLabel={user?.displayName || user?.email}
         IconComponent={RxAvatar}
         onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
         isActive={isProfileDropdownOpen}

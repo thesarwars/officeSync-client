@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 // import Alert from "@/public/assets/settings/Alert";
 // import UploadsSVGComponent from "@/public/assets/settings/Uploads";
@@ -26,18 +26,26 @@ export const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
     return (names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase();
   }, [userName]);
 
+  // Fall back to initials when the image URL is broken, resetting on src change.
+  const [imgError, setImgError] = useState(false);
+  const [trackedSrc, setTrackedSrc] = useState(profileImage);
+  if (trackedSrc !== profileImage) {
+    setTrackedSrc(profileImage);
+    setImgError(false);
+  }
+
   return (
     <div className="flex md:flex-row flex-col gap-4 pt-5">
       {/* Profile Image */}
       <div className="flex md:flex-col flex-row items-center justify-between gap-4">
         <div className="w-20 h-20 rounded-full overflow-hidden shrink-0 border border-gray-100">
-          {profileImage ? (
+          {profileImage && !imgError ? (
             <Image
               src={profileImage}
-              alt="Profile"
+              alt={userName || "Profile"}
               width={80}
               height={80}
-              // unoptimized
+              onError={() => setImgError(true)}
               className="w-full h-full object-cover"
             />
           ) : (

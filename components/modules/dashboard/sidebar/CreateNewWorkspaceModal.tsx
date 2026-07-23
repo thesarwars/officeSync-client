@@ -67,8 +67,12 @@ const CreateNewWorkspaceModal = ({
       toast.success(`Workspace "${workspace.name}" created.`);
       handleClose();
       onCreated?.(workspace);
-    } catch {
-      toast.error("Could not create workspace. Please try again.");
+    } catch (err) {
+      // Surface the backend reason (e.g. the one-owned-workspace cap) instead of a generic retry.
+      const message =
+        (err as { data?: { message?: string } })?.data?.message ??
+        "Could not create workspace. Please try again.";
+      toast.error(message);
     }
   };
 

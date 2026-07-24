@@ -7,6 +7,15 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get("accessToken")?.value;
   const { pathname } = request.nextUrl;
 
+  // 0. The OAuth callback and the invite page must run for signed-in users too.
+  // Accepting an invite to a second workspace sends an *existing* user back
+  // through Microsoft, and the rules below would bounce them home before the
+  // code is exchanged — so the invite silently completes as a plain login and
+  // no workspace_members row is ever created.
+  if (pathname === "/auth/callback" || pathname.startsWith("/invite/")) {
+    return NextResponse.next();
+  }
+
   // 1. if no token redirect to login page
   if (!token) {
     if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {

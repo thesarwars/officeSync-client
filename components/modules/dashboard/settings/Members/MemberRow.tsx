@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useLayoutEffect, memo } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import { HiDotsVertical } from "react-icons/hi";
 import { FiEdit } from "react-icons/fi";
 import { AiOutlineDelete } from "react-icons/ai";
-import { LuUser, LuArchiveRestore } from "react-icons/lu";
+import { LuArchiveRestore } from "react-icons/lu";
 import { UnifiedMember } from "./types";
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 interface MemberRowProps {
   member: UnifiedMember;
@@ -126,19 +126,7 @@ const MemberRow = memo(({
       }`}
     >
       <div className="flex items-center gap-2 pl-6">
-        {member?.avatarUrl ? (
-          <Image
-            src={member?.avatarUrl}
-            alt={member?.name}
-            width={32}
-            height={32}
-            className="rounded-full object-cover"
-          />
-        ) : (
-          <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-            <LuUser className="w-4 h-4 text-gray-500" />
-          </div>
-        )}
+        <UserAvatar src={member?.avatarUrl} name={member?.name} size={32} />
         <span
           className="text-sm text-gray-950 truncate max-w-[150px]"
           title={member?.name}

@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
+import { showEntitlementToast } from "@/lib/utils/entitlementMessages";
 import { useForm, FormProvider } from "react-hook-form";
 import { IoClose } from "react-icons/io5";
 import { FormData } from "@/types/projects/Projects";
@@ -129,6 +130,8 @@ const CreateProjectDrawer = ({
       toast.success("Project created successfully");
       handleClose();
     } catch (error: unknown) {
+      // Plan-limit blocks (LIMIT_PROJECTS) get the mapped upgrade toast.
+      if (showEntitlementToast(error)) return;
       toast.error((error as any)?.data?.message || "Failed to create project");
     }
   };

@@ -92,6 +92,9 @@ const UsageSection = () => {
         <Meter label="Tasks" used={usage.usage.tasks} limit={limits.maxTasks} />
         <Meter label="Members" used={usage.usage.users} limit={limits.maxUsers} />
         <Meter label="Storage" used={usage.usage.storageBytes} limit={limits.storageBytes} format={fmtBytes} />
+        {/* Guests are capped per project (maxGuestsPerProject); the meter shows the
+            workspace total, blocked (limit 0) when the plan disables guests. */}
+        <Meter label="Guests" used={usage.usage.guests} limit={limits.guestsEnabled ? null : 0} />
       </div>
 
       <div className="mt-6 border-t border-gray-100 pt-4">

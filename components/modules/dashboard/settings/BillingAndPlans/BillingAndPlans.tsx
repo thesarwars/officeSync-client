@@ -19,7 +19,6 @@ import { STATUS_CONFIG } from "./statusConfig";
 import { formatCurrency, formatDate } from "./utils";
 import { downloadInvoicePdf } from "./downloadInvoicePdf";
 import BillingHeader from "./BillingHeader";
-import PlanSummary from "./PlanSummary";
 import BillingMethod from "./BillingMethod";
 import BillingHistory from "./BillingHistory";
 import InvoiceModal from "./InvoiceModal";
@@ -105,17 +104,9 @@ const BillingAndPlans = () => {
     <div className="flex flex-col p-4 lg:p-6 gap-6 lg:pt-11">
       <BillingHeader />
 
-      <PlanSummary
-        subscription={currentSubscription}
-        billingCycle={billingCycle}
-        onToggleCycle={() =>
-          setBillingCycle((cycle) =>
-            cycle === "monthly" ? "yearly" : "monthly",
-          )
-        }
-        onUpgrade={() => setIsUpgradeOpen(true)}
-        onCancel={() => setIsCancelOpen(true)}
-      />
+      {/* Plan + usage now come from the real UsageSection (EPIC-03), rendered on
+          the page above this block. The payment method and invoice history below
+          remain mock until EPIC-04 wires Stripe. */}
 
       <BillingMethod
         paymentMethod={paymentMethod}

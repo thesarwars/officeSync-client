@@ -25,7 +25,7 @@ export interface BillingSubscription {
 
 export interface BillingUsage {
   limits: PlanLimits;
-  usage: { projects: number; tasks: number; users: number; storageBytes: number };
+  usage: { projects: number; tasks: number; users: number; guests: number; storageBytes: number };
 }
 
 export interface BillingPlan {

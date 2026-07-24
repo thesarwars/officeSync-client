@@ -5,31 +5,51 @@ import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import ProjectGuestRow from "./ProjectGuestRow";
-import { mockProjectGuests } from "./mockProjectGuests";
+import { useListGuestsQuery, useRevokeGuestMutation } from "@/lib/api/guestsApi";
 import { ProjectGuest } from "./types";
 
-const GuestsSection = () => {
+interface GuestsSectionProps {
+  projectId?: string;
+}
+
+const GuestsSection = ({ projectId }: GuestsSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Mock data lives in local state so cancel removes rows. Swap for an API query later.
-  const [guests, setGuests] = useState<ProjectGuest[]>(mockProjectGuests);
+  const { data: rawGuests = [] } = useListGuestsQuery(projectId ? { projectId } : undefined, {
+    skip: !projectId,
+  });
+  const [revokeGuest] = useRevokeGuestMutation();
+
   const [cancelGuest, setCancelGuest] = useState<ProjectGuest | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
 
+  // The project panel shows only what this scope needs (id/name/email/status).
+  const guests: ProjectGuest[] = rawGuests.map((g) => ({
+    id: g.id,
+    name: g.name,
+    email: g.email,
+    invitedAt: g.invitedAt,
+    status: g.status,
+  }));
   const guestsCount = guests.length;
 
   const handleResend = (guest: ProjectGuest) => {
     setResendingId(guest.id);
-    // TODO: call resend-invite API. Mock feedback for now.
-    toast.success(`Invitation resent to ${guest.email}`);
+    toast.message("Guests sign in from the guest sign-in page — no resend needed.");
     setResendingId(null);
   };
 
-  const handleConfirmCancel = () => {
-    if (!cancelGuest) return;
-    setGuests((prev) => prev.filter((g) => g.id !== cancelGuest.id));
-    toast.success("Invitation canceled");
-    setCancelGuest(null);
+  const handleConfirmCancel = async () => {
+    if (!cancelGuest || !projectId) return;
+    try {
+      // Revoke only this project's access for the guest.
+      await revokeGuest({ userId: cancelGuest.id, projectId }).unwrap();
+      toast.success("Guest removed from project");
+    } catch {
+      toast.error("Could not remove guest. Please try again.");
+    } finally {
+      setCancelGuest(null);
+    }
   };
 
   return (

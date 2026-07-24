@@ -5,24 +5,28 @@ import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { toast } from "sonner";
 import MultiSelectProjectDropdown from "./MultiSelectProjectDropdown";
-import { InviteGuestPayload } from "./types";
+import { useInviteGuestMutation } from "@/lib/api/guestsApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
+/** Optional: a project this modal is scoped to (from the project Guests panel). */
 interface InviteGuestModalProps {
   isOpen: boolean;
   onClose: () => void;
+  lockedProjectId?: string;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const InviteGuestModal = ({ isOpen, onClose }: InviteGuestModalProps) => {
+const InviteGuestModal = ({ isOpen, onClose, lockedProjectId }: InviteGuestModalProps) => {
   // Parent remounts via `key` on each open, so plain initial state is fine.
   const [email, setEmail] = useState("");
-  const [projectIds, setProjectIds] = useState<string[]>([]);
+  const [projectIds, setProjectIds] = useState<string[]>(lockedProjectId ? [lockedProjectId] : []);
   const [errors, setErrors] = useState<{ email?: string; projects?: string }>({});
+  const [inviteGuest, { isLoading }] = useInviteGuestMutation();
 
   if (!isOpen || typeof document === "undefined") return null;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
     const nextErrors: { email?: string; projects?: string } = {};
@@ -40,16 +44,16 @@ const InviteGuestModal = ({ isOpen, onClose }: InviteGuestModalProps) => {
       return;
     }
 
-    const payload: InviteGuestPayload = {
-      email: email.trim(),
-      projectIds,
-      role: "guest",
-    };
-
-    // TODO: wire to the invite-guest API once available.
-    console.log("Invite guest payload:", payload);
-    toast.success("Guest invitation prepared");
-    onClose();
+    try {
+      await inviteGuest({ email: email.trim(), projectIds }).unwrap();
+      toast.success("Guest invited");
+      onClose();
+    } catch (err) {
+      const message =
+        (err as { data?: { message?: string } })?.data?.message ??
+        "Could not invite the guest. Please try again.";
+      toast.error(message);
+    }
   };
 
   return createPortal(
@@ -144,9 +148,10 @@ const InviteGuestModal = ({ isOpen, onClose }: InviteGuestModalProps) => {
             </button>
             <button
               type="submit"
-              className="h-11 px-5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer"
+              disabled={isLoading}
+              className="h-11 px-5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2 min-w-[110px]"
             >
-              Send Invite
+              {isLoading ? <LoadingSpinner className="w-4 h-4" /> : "Send Invite"}
             </button>
           </div>
         </form>

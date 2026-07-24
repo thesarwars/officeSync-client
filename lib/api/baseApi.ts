@@ -11,7 +11,7 @@ export const baseApi = createApi({
  
  
   endpoints: () => ({}),
-  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Workspace", "Project", "Task", "Calendar", "Reminder", "Notification", "Chat",
+  tagTypes: ["Auth", "Onboarding", "Integration", "Email", "Settings", "Members", "Invite", "Team", "Workspace", "Guest", "Project", "Task", "Calendar", "Reminder", "Notification", "Chat",
     "ChatList",
     "ChatMessages",
     "UnreadCount",

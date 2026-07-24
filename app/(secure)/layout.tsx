@@ -1,6 +1,9 @@
 "use client";
 
 import Sidebar from "@/components/modules/dashboard/sidebar/Sidebar";
+import GuestSidebar from "@/components/modules/dashboard/sidebar/GuestSidebar";
+import { GuestRouteGuard } from "@/components/modules/dashboard/GuestRouteGuard";
+import { useRole } from "@/hooks/useRole";
 import Topbar from "@/components/modules/dashboard/Topbar";
 import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNavigation";
 import BottomNavigation from "@/components/modules/dashboard/mobileNavigation/BottomNavigation";
@@ -45,6 +48,7 @@ export default function DashboardLayout({
 
   
   const pathname = usePathname();
+  const { isGuest } = useRole();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
@@ -86,19 +90,26 @@ export default function DashboardLayout({
           <ProjectDataProvider>
             <TaskDataProvider>
             <div className="flex h-screen overflow-hidden bg-gray-50">
-              {/* Desktop Sidebar - Hidden on mobile/tablet */}
-              <div className="hidden lg:block">
-                <Sidebar
-                  projects={projectsData}
-                  isLoading={isLoading}
-                  isError={isError}
-                  onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-                  onOpenCreateTask={() => setIsCreateTaskAllFieldsOpen(true)}
-                  onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
-                  onOpenMemberModal={() => setIsMemberModalOpen(true)}
-                  onOpenQuickTask={onOpenQuickTask}
-                />
-              </div>
+              {/* Keep a guest inside the routes they can use (UX guard; the backend enforces access). */}
+              <GuestRouteGuard />
+
+              {/* Desktop Sidebar - Hidden on mobile/tablet. Guests get a Projects+Tasks-only shell. */}
+              {isGuest ? (
+                <GuestSidebar />
+              ) : (
+                <div className="hidden lg:block">
+                  <Sidebar
+                    projects={projectsData}
+                    isLoading={isLoading}
+                    isError={isError}
+                    onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                    onOpenCreateTask={() => setIsCreateTaskAllFieldsOpen(true)}
+                    onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
+                    onOpenMemberModal={() => setIsMemberModalOpen(true)}
+                    onOpenQuickTask={onOpenQuickTask}
+                  />
+                </div>
+              )}
 
               <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Desktop Topbar - Hidden on mobile/tablet */}
@@ -118,20 +129,22 @@ export default function DashboardLayout({
                   onClose={() => setIsSearchModalOpen(false)}
                 />
 
-                {/* Mobile Sidebar */}
-                <MobileSidebar
-                  isOpen={isMobileSidebarOpen}
-                  onClose={() => setIsMobileSidebarOpen(false)}
-                  onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-                  projects={projectsData}
-                  isLoading={isLoading}
-                  isError={isError}
-                  pathname={pathname}
-                  onOpenCreateTask={() => setIsCreateTaskOpen(true)}
-                  onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
-                  onOpenMemberModal={() => setIsMemberModalOpen(true)}
-                  onOpenQuickTask={onOpenQuickTaskDrawer}
-                />
+                {/* Mobile Sidebar — member-only chrome/queries, so not for guests. */}
+                {!isGuest && (
+                  <MobileSidebar
+                    isOpen={isMobileSidebarOpen}
+                    onClose={() => setIsMobileSidebarOpen(false)}
+                    onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                    projects={projectsData}
+                    isLoading={isLoading}
+                    isError={isError}
+                    pathname={pathname}
+                    onOpenCreateTask={() => setIsCreateTaskOpen(true)}
+                    onOpenCreateTeam={() => setIsCreateTeamOpen(true)}
+                    onOpenMemberModal={() => setIsMemberModalOpen(true)}
+                    onOpenQuickTask={onOpenQuickTaskDrawer}
+                  />
+                )}
 
                 {/* Main Content */}
                 <main className="flex-1 overflow-y-auto p-0 md:pt-16 lg:pt-6 pb-16 lg:pb-6">
@@ -139,8 +152,8 @@ export default function DashboardLayout({
                   {children}
                 </main>
 
-                {/* Mobile BottomNavigation - Visible on mobile/tablet only */}
-                <BottomNavigation />
+                {/* Mobile BottomNavigation - member-only nav + unread queries, so not for guests. */}
+                {!isGuest && <BottomNavigation />}
               </div>
 
                {/* Create Project Drawer */}

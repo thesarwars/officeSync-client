@@ -2,7 +2,9 @@
 
 import Sidebar from "@/components/modules/dashboard/sidebar/Sidebar";
 import GuestSidebar from "@/components/modules/dashboard/sidebar/GuestSidebar";
+import GuestBottomNavigation from "@/components/modules/dashboard/mobileNavigation/GuestBottomNavigation";
 import { GuestRouteGuard } from "@/components/modules/dashboard/GuestRouteGuard";
+import { GuestTopbar } from "@/components/modules/dashboard/GuestTopbar";
 import { useRole } from "@/hooks/useRole";
 import Topbar from "@/components/modules/dashboard/Topbar";
 import TopNavigation from "@/components/modules/dashboard/mobileNavigation/TopNavigation";
@@ -112,16 +114,20 @@ export default function DashboardLayout({
               )}
 
               <div className="flex-1 flex flex-col overflow-hidden">
-                {/* Desktop Topbar - Hidden on mobile/tablet */}
+                {/* Desktop Topbar - Hidden on mobile/tablet. The member Topbar
+                    carries search/notifications/chat/create-reminder + a member-only
+                    unread query that 403s for guests, so guests get a minimal bar. */}
                 <div className="hidden lg:block">
-                  <Topbar />
+                  {isGuest ? <GuestTopbar /> : <Topbar />}
                 </div>
 
                 {/* Mobile TopNavigation - Visible on mobile/tablet only */}
-                <TopNavigation
-                  onMenuClick={() => setIsMobileSidebarOpen(true)}
-                  onSearchClick={() => setIsSearchModalOpen(true)}
-                />
+                {!isGuest && (
+                  <TopNavigation
+                    onMenuClick={() => setIsMobileSidebarOpen(true)}
+                    onSearchClick={() => setIsSearchModalOpen(true)}
+                  />
+                )}
 
                 {/* Mobile SearchModal */}
                 <SearchModal
@@ -153,7 +159,7 @@ export default function DashboardLayout({
                 </main>
 
                 {/* Mobile BottomNavigation - member-only nav + unread queries, so not for guests. */}
-                {!isGuest && <BottomNavigation />}
+                {isGuest ? <GuestBottomNavigation /> : <BottomNavigation />}
               </div>
 
                {/* Create Project Drawer */}

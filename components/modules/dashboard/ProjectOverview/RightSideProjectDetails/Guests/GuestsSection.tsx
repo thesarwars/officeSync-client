@@ -2,10 +2,13 @@
 
 import React, { useState } from "react";
 import { FaCaretRight, FaCaretDown } from "react-icons/fa6";
+import { LuPlus } from "react-icons/lu";
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import ProjectGuestRow from "./ProjectGuestRow";
+import InviteGuestModal from "@/components/modules/dashboard/settings/Members/Guests/InviteGuestModal";
 import { useListGuestsQuery, useRevokeGuestMutation } from "@/lib/api/guestsApi";
+import { useRole } from "@/hooks/useRole";
 import { ProjectGuest } from "./types";
 
 interface GuestsSectionProps {
@@ -14,6 +17,7 @@ interface GuestsSectionProps {
 
 const GuestsSection = ({ projectId }: GuestsSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { isAdminOrOwner } = useRole();
 
   const { data: rawGuests = [] } = useListGuestsQuery(projectId ? { projectId } : undefined, {
     skip: !projectId,
@@ -22,6 +26,7 @@ const GuestsSection = ({ projectId }: GuestsSectionProps) => {
 
   const [cancelGuest, setCancelGuest] = useState<ProjectGuest | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
   // The project panel shows only what this scope needs (id/name/email/status).
   const guests: ProjectGuest[] = rawGuests.map((g) => ({
@@ -67,22 +72,43 @@ const GuestsSection = ({ projectId }: GuestsSectionProps) => {
         {isOpen ? <FaCaretDown /> : <FaCaretRight />}
       </button>
 
-      {isOpen &&
-        (guestsCount === 0 ? (
-          <div className="p-4 text-sm text-gray-500">No guests</div>
-        ) : (
-          <div className="px-2 pb-4 space-y-1">
-            {guests.map((guest) => (
-              <ProjectGuestRow
-                key={guest.id}
-                guest={guest}
-                onResend={handleResend}
-                onCancel={setCancelGuest}
-                isResending={resendingId === guest.id}
-              />
-            ))}
-          </div>
-        ))}
+      {isOpen && (
+        <div className="pb-4">
+          {isAdminOrOwner && projectId && (
+            <div className="px-4 pb-2">
+              <button
+                onClick={() => setIsInviteOpen(true)}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+              >
+                <LuPlus className="w-4 h-4" /> Invite guest
+              </button>
+            </div>
+          )}
+          {guestsCount === 0 ? (
+            <div className="px-4 text-sm text-gray-500">No guests</div>
+          ) : (
+            <div className="px-2 space-y-1">
+              {guests.map((guest) => (
+                <ProjectGuestRow
+                  key={guest.id}
+                  guest={guest}
+                  onResend={handleResend}
+                  onCancel={setCancelGuest}
+                  isResending={resendingId === guest.id}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Invite scoped to this project */}
+      <InviteGuestModal
+        key={isInviteOpen ? "panel-invite-open" : "panel-invite-closed"}
+        isOpen={isInviteOpen}
+        onClose={() => setIsInviteOpen(false)}
+        lockedProjectId={projectId}
+      />
 
       {/* Cancel invitation confirmation */}
       <DeleteConfirmationModal

@@ -4,11 +4,15 @@ import React, { useMemo, useState } from "react";
 import { mkConfig, generateCsv, download } from "export-to-csv";
 import { toast } from "sonner";
 import type { BillingInvoice } from "@/lib/api/billingApi";
-import { useCreatePortalSessionMutation, useGetInvoicesQuery } from "@/lib/api/billingApi";
+import {
+  useCreatePortalSessionMutation,
+  useGetInvoicesQuery,
+  useGetPaymentMethodQuery,
+} from "@/lib/api/billingApi";
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { InvoiceFilters } from "./types";
-import { currentSubscription, paymentMethod } from "./mockData";
+import { currentSubscription } from "./mockData";
 import { STATUS_CONFIG } from "./statusConfig";
 import { formatBillingReason, formatDate, formatInvoiceAmount } from "./utils";
 import BillingHeader from "./BillingHeader";
@@ -26,6 +30,7 @@ const BillingAndPlans = () => {
 
   const { data: invoicesData, isLoading: invoicesLoading } = useGetInvoicesQuery();
   const invoices = useMemo(() => invoicesData ?? [], [invoicesData]);
+  const { data: paymentMethodData, isLoading: paymentMethodLoading } = useGetPaymentMethodQuery();
   const [createPortalSession, { isLoading: isOpeningPortal }] = useCreatePortalSessionMutation();
 
   const filteredInvoices = useMemo(() => {
@@ -108,7 +113,8 @@ const BillingAndPlans = () => {
           the page above this block. */}
 
       <BillingMethod
-        paymentMethod={paymentMethod}
+        card={paymentMethodData?.card ?? null}
+        isLoading={paymentMethodLoading}
         onUpdate={handleManageBilling}
         disabled={!isOwner || isOpeningPortal}
       />

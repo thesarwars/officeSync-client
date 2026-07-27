@@ -69,6 +69,14 @@ export interface BillingInvoice {
   createdAt: string;
 }
 
+/** The card on file, read live from Stripe (STORY-026); null when none. */
+export interface BillingCard {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+}
+
 const unwrap = <T>(res: { data?: T } | T): T =>
   (res && typeof res === "object" && "data" in res ? (res as { data: T }).data : (res as T));
 
@@ -102,6 +110,11 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrap<BillingInvoice[]>,
       providesTags: ["Billing"],
     }),
+    getPaymentMethod: builder.query<{ card: BillingCard | null }, void>({
+      query: () => ({ url: "/billing/payment-method", method: "GET" }),
+      transformResponse: unwrap<{ card: BillingCard | null }>,
+      providesTags: ["Billing"],
+    }),
   }),
 });
 
@@ -112,4 +125,5 @@ export const {
   useCreateCheckoutMutation,
   useCreatePortalSessionMutation,
   useGetInvoicesQuery,
+  useGetPaymentMethodQuery,
 } = billingApi;

@@ -4,6 +4,7 @@ export interface PlanLimits {
   maxUsers: number | null;
   maxProjects: number | null;
   maxTasks: number | null;
+  maxGuestsTotal: number | null;
   maxGuestsPerProject: number | null;
   storageBytes: number | null;
   historyDays: number | null;

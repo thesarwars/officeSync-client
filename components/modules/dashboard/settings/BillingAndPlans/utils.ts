@@ -95,9 +95,11 @@ export const buildPlanFeatures = (limits: PlanLimits | null): string[] => {
       ? "Unlimited storage"
       : `${Math.round(limits.storageBytes / BYTES_PER_GB)} GB storage`,
     limits.guestsEnabled
-      ? limits.maxGuestsPerProject === null
-        ? "Unlimited guests per project"
-        : `${limits.maxGuestsPerProject} guest${limits.maxGuestsPerProject === 1 ? "" : "s"} per project`
+      ? limits.maxGuestsTotal === null
+        ? "Unlimited guests"
+        : `${limits.maxGuestsTotal} guests${
+            limits.maxGuestsPerProject !== null ? ` (${limits.maxGuestsPerProject} per project)` : ""
+          }`
       : "No guest access",
   ];
 

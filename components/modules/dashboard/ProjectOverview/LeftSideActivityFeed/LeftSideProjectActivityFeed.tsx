@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 
+import { useRole } from "@/hooks/useRole";
 import AllActivitiesComponent from "./AllActivitiesComponent";
 import ProjectUpdatesComponent from "../../commonComponent/CommonTabs/ProjectUpdatesComponent";
 import AllEmailsComponent from "../../commonComponent/CommonTabs/AllEmailsComponent";
@@ -16,6 +17,8 @@ const LeftSideActivityFeed = () => {
   const [activeTab, setActiveTab] = useState("all");
   const params = useParams();
   const projectId = params?.id as string;
+  // Guests cannot see emails (EPIC-02) — hide the tab entirely, not just 403 on click.
+  const { isGuest } = useRole();
 
   const tabs = [
     { id: "all", label: "All Activities" },
@@ -25,7 +28,7 @@ const LeftSideActivityFeed = () => {
     { id: "media", label: "Media" },
     { id: "meetings", label: "Meetings" },
     { id: "external", label: "External" },
-  ];
+  ].filter((tab) => !(isGuest && tab.id === "emails"));
 
   return (
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">

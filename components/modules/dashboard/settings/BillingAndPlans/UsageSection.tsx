@@ -4,15 +4,16 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import {
   useCreateCheckoutMutation,
+  useGetPlansQuery,
   useGetSubscriptionQuery,
   useGetUsageQuery,
+  type BillingPlan,
   type CheckoutPlanCode,
   type PlanLimits,
 } from "@/lib/api/billingApi";
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { BillingCycle, Plan } from "./types";
-import { plans } from "./mockData";
+import { BillingCycle } from "./types";
 import UpgradePlanModal from "./UpgradePlanModal";
 
 const GB = 1024 * 1024 * 1024;
@@ -50,24 +51,16 @@ const featureList: { key: keyof PlanLimits; label: string }[] = [
   { key: "guestsEnabled", label: "Guests" },
 ];
 
-// The upgrade chooser's card copy (mockData.plans) predates the backend plan
-// codes and uses its own presentation-only `id`s ("starter"/"growth"/
-// "enterprise"). Map between the two until the catalog is sourced from
-// GET /billing/plans directly.
-// NOTE: there's no card for the backend's "business" plan yet — flagging
-// rather than inventing new plan copy/features for it in this pass.
-const CHECKOUT_CODE_BY_PLAN_ID: Partial<Record<string, CheckoutPlanCode>> = {
-  growth: "pro",
-};
-const PLAN_ID_BY_PLAN_CODE: Record<string, string> = {
-  free: "starter",
-  pro: "growth",
-  enterprise: "enterprise",
-};
 const CYCLE_TO_INTERVAL: Record<BillingCycle, "month" | "year"> = {
   monthly: "month",
   yearly: "year",
 };
+
+// Checkout is self-serve only for Pro/Business (STORY-023); Free has no
+// Stripe price and Enterprise is negotiated out-of-band.
+const CHECKOUT_PLAN_CODES: readonly CheckoutPlanCode[] = ["pro", "business"];
+const isCheckoutPlanCode = (code: string): code is CheckoutPlanCode =>
+  (CHECKOUT_PLAN_CODES as readonly string[]).includes(code);
 
 /**
  * Plan + usage panel (EPIC-03, STORY-022). Real plan, usage meters, and enabled
@@ -78,6 +71,7 @@ const UsageSection = () => {
   const { isOwner } = useRole();
   const { data: sub, isLoading: subLoading } = useGetSubscriptionQuery();
   const { data: usage, isLoading: usageLoading } = useGetUsageQuery();
+  const { data: plansData, isLoading: plansLoading } = useGetPlansQuery();
   const [createCheckout] = useCreateCheckoutMutation();
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
@@ -92,24 +86,35 @@ const UsageSection = () => {
 
   const { limits } = usage;
 
-  const handleSelectPlan = async (plan: Plan) => {
+  const handleSelectPlan = async (plan: BillingPlan) => {
     setIsUpgradeOpen(false);
 
-    if (plan.id === "enterprise") {
+    if (plan.code === "enterprise") {
       toast.info("Our sales team will reach out about the Enterprise plan.");
       return;
     }
 
-    const planCode = CHECKOUT_CODE_BY_PLAN_ID[plan.id];
-    if (!planCode) {
-      toast.info(`Switching to the ${plan.name} isn't available for self-serve checkout yet.`);
+    if (plan.code === "free") {
+      toast.info("Downgrading to Free isn't self-serve yet — manage this from the billing portal.");
       return;
     }
 
+    if (!isCheckoutPlanCode(plan.code)) {
+      toast.info(`Switching to ${plan.name} isn't available for self-serve checkout yet.`);
+      return;
+    }
+
+    // Business has no yearly Stripe price yet; fall back to monthly rather
+    // than sending an interval the backend will 400 on.
+    const interval =
+      plan.code === "business" && plan.priceAmountYearly === null
+        ? "month"
+        : CYCLE_TO_INTERVAL[billingCycle];
+
     try {
       const res = await createCheckout({
-        planCode,
-        interval: CYCLE_TO_INTERVAL[billingCycle],
+        planCode: plan.code,
+        interval,
       }).unwrap();
       window.location.href = res.url;
     } catch (error) {
@@ -175,10 +180,11 @@ const UsageSection = () => {
       <UpgradePlanModal
         isOpen={isUpgradeOpen}
         onClose={() => setIsUpgradeOpen(false)}
-        plans={plans}
+        plans={plansData ?? []}
+        plansLoading={plansLoading}
         billingCycle={billingCycle}
         onCycleChange={setBillingCycle}
-        currentPlanId={PLAN_ID_BY_PLAN_CODE[sub.planCode] ?? sub.planCode}
+        currentPlanCode={sub.planCode}
         onSelectPlan={handleSelectPlan}
       />
     </div>

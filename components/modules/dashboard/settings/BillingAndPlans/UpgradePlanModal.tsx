@@ -3,27 +3,31 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
-import { BillingCycle, Plan } from "./types";
+import type { BillingPlan } from "@/lib/api/billingApi";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { BillingCycle } from "./types";
 import BillingCycleToggle from "./BillingCycleToggle";
 import PlansSection from "./PlansSection";
 
 interface UpgradePlanModalProps {
   isOpen: boolean;
   onClose: () => void;
-  plans: Plan[];
+  plans: BillingPlan[];
+  plansLoading?: boolean;
   billingCycle: BillingCycle;
   onCycleChange: (cycle: BillingCycle) => void;
-  currentPlanId: string;
-  onSelectPlan: (plan: Plan) => void;
+  currentPlanCode: string;
+  onSelectPlan: (plan: BillingPlan) => void;
 }
 
 const UpgradePlanModal = ({
   isOpen,
   onClose,
   plans,
+  plansLoading = false,
   billingCycle,
   onCycleChange,
-  currentPlanId,
+  currentPlanCode,
   onSelectPlan,
 }: UpgradePlanModalProps) => {
   if (!isOpen || typeof document === "undefined") return null;
@@ -62,18 +66,26 @@ const UpgradePlanModal = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-          <div className="flex justify-center mb-6">
-            <BillingCycleToggle value={billingCycle} onChange={onCycleChange} />
-          </div>
+          {plansLoading ? (
+            <div className="flex items-center justify-center h-40">
+              <LoadingSpinner />
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-center mb-6">
+                <BillingCycleToggle value={billingCycle} onChange={onCycleChange} />
+              </div>
 
-          <div className="pt-3">
-            <PlansSection
-              plans={plans}
-              billingCycle={billingCycle}
-              currentPlanId={currentPlanId}
-              onSelectPlan={onSelectPlan}
-            />
-          </div>
+              <div className="pt-3">
+                <PlansSection
+                  plans={plans}
+                  billingCycle={billingCycle}
+                  currentPlanCode={currentPlanCode}
+                  onSelectPlan={onSelectPlan}
+                />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>,

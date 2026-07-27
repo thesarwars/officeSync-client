@@ -33,6 +33,8 @@ export interface BillingPlan {
   name: string;
   priceAmount: number;
   priceAmountYearly: number | null;
+  /** Optional campaign discount percent (0-100), null when none is configured. */
+  discountPercent: number | null;
   currency: string;
   limits: PlanLimits;
 }

@@ -107,7 +107,7 @@ const AssignedToolbar: React.FC<AssignedToolbarProps> = ({
         handleSearch: handleProjectSearch,
         handleLoadMore: handleLoadMoreProjects,
         searchQuery: projectSearch,
-        selectedProject: selectedProjectDetails?.data || selectedProjectDetails
+        selectedProject: selectedProjectDetails
     }), [accumulatedProjects, hasMoreProjects, isProjectsFetching, isWaitingForDebounce, handleProjectSearch, handleLoadMoreProjects, projectSearch, selectedProjectDetails]);
 
     return (

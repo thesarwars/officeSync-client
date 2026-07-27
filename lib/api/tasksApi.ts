@@ -2,6 +2,7 @@
 import { baseApi } from "./baseApi";
 import { updateTaskGanttTaskInCache, updateGanttLabelEventInCache, deleteGanttLabelEventFromCache as deleteTaskGanttLabelFromCache } from "../utils/RtkQueryTaskCacheUpdate";
 import { deleteGanttLabelEventFromCache as deleteProjectGanttLabelFromCache } from "../utils/RtkQueryProjectCacheUpdate";
+import { Task } from "@/types/tasks/Tasks";
 
 export const tasksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -96,16 +97,17 @@ export const tasksApi = baseApi.injectEndpoints({
        providesTags: ["Task"],
     }),
 
-    getTaskById: builder.query({
-      query: (id: string | number) => ({
+    getTaskById: builder.query<Task, string>({
+      query: (id) => ({
         url: `/tasks/${id}`,
         method: "GET",
       }),
-      transformResponse: (response: any) => response.data || response,
+      transformResponse: (response: { data?: Task } | Task): Task =>
+        (response as { data?: Task }).data || (response as Task),
     providesTags: (result, error, id) => [
     { type: "SingleTask", id }
   ],
-     
+
     }),
 
     updateTask: builder.mutation({

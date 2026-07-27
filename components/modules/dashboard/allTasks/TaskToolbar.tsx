@@ -121,7 +121,7 @@ const TaskToolbar = ({
 
   const projectsMetadata = useMemo(() => {
     const selectedFromList = accumulatedProjects?.find(p => p.id === currentProject);
-    const selected = selectedFromList || selectedProjectDetails?.data || selectedProjectDetails;
+    const selected = selectedFromList || selectedProjectDetails;
     
     return {
       items: accumulatedProjects,

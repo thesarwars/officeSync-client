@@ -1,26 +1,19 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useMemo } from "react";
 import ProjectListTable from "@/components/modules/dashboard/allProjects/ProjectListTable";
 import { useProject } from "../../../../components/modules/dashboard/allProjects/components/ProjectContext";
+import { filterStatusesByName, mapSortToApi, PROJECT_SORT_DEFAULT } from "@/lib/utils/listSort";
 
 const ProjectsListPage = () => {
   const { statusFilter, priorityFilter, sortBy, statuses, isLoadingStatuses, deletedOnly } = useProject();
 
   const filteredStatuses = useMemo(() => {
-    if (statusFilter === "All") return statuses;
-    return statuses?.filter((s: any) => s?.name === statusFilter);
+    return filterStatusesByName(statuses, statusFilter);
   }, [statuses, statusFilter]);
 
   const apiSort = useMemo(() => {
-    const mapping: Record<string, { sortBy?: string; sortOrder?: string }> = {
-      "New to Old": { sortBy: "createdAt", sortOrder: "desc" },
-      "Old to New": { sortBy: "createdAt", sortOrder: "asc" },
-      "Name (A-Z)": { sortBy: "name", sortOrder: "asc" },
-      "Name (Z-A)": { sortBy: "name", sortOrder: "desc" },
-    };
-    return mapping[sortBy] || { sortBy: "createdAt", sortOrder: "desc" };
+    return mapSortToApi(sortBy, PROJECT_SORT_DEFAULT);
   }, [sortBy]);
 
   return (

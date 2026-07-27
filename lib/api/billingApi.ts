@@ -37,6 +37,36 @@ export interface BillingPlan {
   limits: PlanLimits;
 }
 
+/** Checkout is self-serve only for Pro/Business (STORY-023); Free has no Stripe
+ * price and Enterprise is negotiated out-of-band. */
+export type CheckoutPlanCode = "pro" | "business";
+export type BillingInterval = "month" | "year";
+
+export interface CreateCheckoutRequest {
+  planCode: CheckoutPlanCode;
+  interval: BillingInterval;
+}
+
+export interface CheckoutSessionResponse {
+  url: string;
+}
+
+/** Real Stripe invoice statuses (STORY-025), as stored on `invoices.status`. */
+export type BillingInvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
+
+export interface BillingInvoice {
+  id: string;
+  amountDue: number;
+  amountPaid: number;
+  currency: string;
+  status: BillingInvoiceStatus;
+  billingReason: string | null;
+  hostedInvoiceUrl: string | null;
+  invoicePdfUrl: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
 const unwrap = <T>(res: { data?: T } | T): T =>
   (res && typeof res === "object" && "data" in res ? (res as { data: T }).data : (res as T));
 
@@ -57,7 +87,27 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrap<BillingPlan[]>,
       providesTags: ["Billing"],
     }),
+    createCheckout: builder.mutation<CheckoutSessionResponse, CreateCheckoutRequest>({
+      query: (data) => ({ url: "/billing/checkout", method: "POST", data }),
+      transformResponse: unwrap<CheckoutSessionResponse>,
+    }),
+    createPortalSession: builder.mutation<CheckoutSessionResponse, void>({
+      query: () => ({ url: "/billing/portal", method: "POST" }),
+      transformResponse: unwrap<CheckoutSessionResponse>,
+    }),
+    getInvoices: builder.query<BillingInvoice[], void>({
+      query: () => ({ url: "/billing/invoices", method: "GET" }),
+      transformResponse: unwrap<BillingInvoice[]>,
+      providesTags: ["Billing"],
+    }),
   }),
 });
 
-export const { useGetSubscriptionQuery, useGetUsageQuery, useGetPlansQuery } = billingApi;
+export const {
+  useGetSubscriptionQuery,
+  useGetUsageQuery,
+  useGetPlansQuery,
+  useCreateCheckoutMutation,
+  useCreatePortalSessionMutation,
+  useGetInvoicesQuery,
+} = billingApi;

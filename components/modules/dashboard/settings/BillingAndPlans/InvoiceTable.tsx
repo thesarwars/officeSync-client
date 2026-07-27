@@ -3,37 +3,29 @@
 import React from "react";
 import { Eye } from "lucide-react";
 import { IoDownloadOutline } from "react-icons/io5";
-import { ImSpinner2 } from "react-icons/im";
-import { Invoice } from "./types";
-import { formatCurrency, formatDate } from "./utils";
+import type { BillingInvoice } from "@/lib/api/billingApi";
+import { formatBillingReason, formatDate, formatInvoiceAmount } from "./utils";
 import StatusBadge from "./StatusBadge";
 
 interface InvoiceTableProps {
-  invoices: Invoice[];
-  downloadingId: string | null;
-  onView: (invoice: Invoice) => void;
-  onDownload: (invoice: Invoice) => void;
+  invoices: BillingInvoice[];
+  onView: (invoice: BillingInvoice) => void;
+  onDownload: (invoice: BillingInvoice) => void;
 }
 
-const GRID = "grid grid-cols-[1.6fr_0.9fr_1fr_1fr_1fr_0.8fr] gap-4";
+const GRID = "grid grid-cols-[1.6fr_1fr_1fr_1fr_0.8fr] gap-4";
 
-const InvoiceTable = ({
-  invoices,
-  downloadingId,
-  onView,
-  onDownload,
-}: InvoiceTableProps) => {
+const InvoiceTable = ({ invoices, onView, onDownload }: InvoiceTableProps) => {
   return (
     <div className="w-full overflow-x-auto">
-      <div className="min-w-[760px]">
+      <div className="min-w-[700px]">
         {/* Header */}
         <div
           className={`${GRID} h-12 px-4 border-b border-gray-200 items-center text-sm font-medium text-gray-950 bg-white sticky top-0 z-10`}
         >
-          <span>Plan Name</span>
+          <span>Invoice</span>
           <span>Amount</span>
-          <span>Purchase Date</span>
-          <span>End Date</span>
+          <span>Date</span>
           <span>Status</span>
           <span className="text-right">Action</span>
         </div>
@@ -42,57 +34,56 @@ const InvoiceTable = ({
         <div className="h-90 overflow-y-auto">
           {invoices.length === 0 ? (
             <div className="h-full flex items-center justify-center">
-              <p className="text-sm text-gray-500">No Results Found</p>
+              <p className="text-sm text-gray-500">No invoices yet</p>
             </div>
           ) : (
             invoices.map((invoice) => {
-            const isDownloading = downloadingId === invoice.id;
-            return (
-              <div
-                key={invoice.id}
-                className={`${GRID} min-h-[56px] px-4 py-3 border-b border-gray-100 items-center hover:bg-gray-50 transition-colors`}
-              >
-                <span className="text-sm text-gray-900 truncate" title={invoice.planName}>
-                  {invoice.planName}
-                </span>
-                <span className="text-sm text-gray-600">
-                  {formatCurrency(invoice.amount)}
-                </span>
-                <span className="text-sm text-gray-600">
-                  {formatDate(invoice.purchaseDate)}
-                </span>
-                <span className="text-sm text-gray-600">
-                  {formatDate(invoice.endDate)}
-                </span>
-                <span>
-                  <StatusBadge status={invoice.status} />
-                </span>
-                <div className="flex items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onDownload(invoice)}
-                    disabled={isDownloading}
-                    aria-label={`Download ${invoice.invoiceNo}`}
-                    title="Download PDF"
-                    className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {isDownloading ? (
-                      <ImSpinner2 className="w-4 h-4 animate-spin" />
-                    ) : (
+              const canOpen = Boolean(invoice.hostedInvoiceUrl || invoice.invoicePdfUrl);
+              return (
+                <div
+                  key={invoice.id}
+                  className={`${GRID} min-h-[56px] px-4 py-3 border-b border-gray-100 items-center hover:bg-gray-50 transition-colors`}
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-900 truncate">
+                      {formatBillingReason(invoice.billingReason)}
+                    </p>
+                    <p className="text-xs text-gray-400 truncate" title={invoice.id}>
+                      {invoice.id}
+                    </p>
+                  </div>
+                  <span className="text-sm text-gray-600">
+                    {formatInvoiceAmount(invoice.amountDue, invoice.currency)}
+                  </span>
+                  <span className="text-sm text-gray-600">
+                    {formatDate(invoice.createdAt)}
+                  </span>
+                  <span>
+                    <StatusBadge status={invoice.status} />
+                  </span>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onDownload(invoice)}
+                      disabled={!canOpen}
+                      aria-label={`Download invoice ${invoice.id}`}
+                      title="Download PDF"
+                      className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    >
                       <IoDownloadOutline className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onView(invoice)}
-                    aria-label={`View ${invoice.invoiceNo}`}
-                    title="View invoice"
-                    className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onView(invoice)}
+                      disabled={!canOpen}
+                      aria-label={`View invoice ${invoice.id}`}
+                      title="View invoice"
+                      className="p-1.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
               );
             })
           )}

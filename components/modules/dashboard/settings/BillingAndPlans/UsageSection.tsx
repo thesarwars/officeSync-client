@@ -1,10 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
-import { useGetSubscriptionQuery, useGetUsageQuery, type PlanLimits } from "@/lib/api/billingApi";
+import {
+  useCreateCheckoutMutation,
+  useGetSubscriptionQuery,
+  useGetUsageQuery,
+  type CheckoutPlanCode,
+  type PlanLimits,
+} from "@/lib/api/billingApi";
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { BillingCycle, Plan } from "./types";
+import { plans } from "./mockData";
+import UpgradePlanModal from "./UpgradePlanModal";
 
 const GB = 1024 * 1024 * 1024;
 const fmtBytes = (n: number) => (n >= GB ? `${(n / GB).toFixed(1)} GB` : `${(n / (1024 * 1024)).toFixed(0)} MB`);
@@ -41,6 +50,25 @@ const featureList: { key: keyof PlanLimits; label: string }[] = [
   { key: "guestsEnabled", label: "Guests" },
 ];
 
+// The upgrade chooser's card copy (mockData.plans) predates the backend plan
+// codes and uses its own presentation-only `id`s ("starter"/"growth"/
+// "enterprise"). Map between the two until the catalog is sourced from
+// GET /billing/plans directly.
+// NOTE: there's no card for the backend's "business" plan yet — flagging
+// rather than inventing new plan copy/features for it in this pass.
+const CHECKOUT_CODE_BY_PLAN_ID: Partial<Record<string, CheckoutPlanCode>> = {
+  growth: "pro",
+};
+const PLAN_ID_BY_PLAN_CODE: Record<string, string> = {
+  free: "starter",
+  pro: "growth",
+  enterprise: "enterprise",
+};
+const CYCLE_TO_INTERVAL: Record<BillingCycle, "month" | "year"> = {
+  monthly: "month",
+  yearly: "year",
+};
+
 /**
  * Plan + usage panel (EPIC-03, STORY-022). Real plan, usage meters, and enabled
  * features from the billing endpoints. The owner sees an Upgrade CTA (checkout
@@ -50,6 +78,9 @@ const UsageSection = () => {
   const { isOwner } = useRole();
   const { data: sub, isLoading: subLoading } = useGetSubscriptionQuery();
   const { data: usage, isLoading: usageLoading } = useGetUsageQuery();
+  const [createCheckout] = useCreateCheckoutMutation();
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   if (subLoading || usageLoading || !sub || !usage) {
     return (
@@ -60,6 +91,32 @@ const UsageSection = () => {
   }
 
   const { limits } = usage;
+
+  const handleSelectPlan = async (plan: Plan) => {
+    setIsUpgradeOpen(false);
+
+    if (plan.id === "enterprise") {
+      toast.info("Our sales team will reach out about the Enterprise plan.");
+      return;
+    }
+
+    const planCode = CHECKOUT_CODE_BY_PLAN_ID[plan.id];
+    if (!planCode) {
+      toast.info(`Switching to the ${plan.name} isn't available for self-serve checkout yet.`);
+      return;
+    }
+
+    try {
+      const res = await createCheckout({
+        planCode,
+        interval: CYCLE_TO_INTERVAL[billingCycle],
+      }).unwrap();
+      window.location.href = res.url;
+    } catch (error) {
+      const message = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "That plan isn't available for the selected billing interval.");
+    }
+  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl p-5 lg:p-6">
@@ -77,7 +134,7 @@ const UsageSection = () => {
           type="button"
           onClick={() =>
             isOwner
-              ? toast.info("Plan checkout is coming soon.")
+              ? setIsUpgradeOpen(true)
               : toast.info("Only the workspace owner can change the plan.")
           }
           disabled={!isOwner}
@@ -114,6 +171,16 @@ const UsageSection = () => {
           ))}
         </div>
       </div>
+
+      <UpgradePlanModal
+        isOpen={isUpgradeOpen}
+        onClose={() => setIsUpgradeOpen(false)}
+        plans={plans}
+        billingCycle={billingCycle}
+        onCycleChange={setBillingCycle}
+        currentPlanId={PLAN_ID_BY_PLAN_CODE[sub.planCode] ?? sub.planCode}
+        onSelectPlan={handleSelectPlan}
+      />
     </div>
   );
 };

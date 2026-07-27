@@ -6,6 +6,8 @@ import { PaymentMethod } from "./types";
 interface BillingMethodProps {
   paymentMethod: PaymentMethod;
   onUpdate: () => void;
+  /** Only the workspace owner can manage billing in the Stripe portal. */
+  disabled?: boolean;
 }
 
 const BrandIcon = ({ brand }: { brand: string }) => {
@@ -19,7 +21,7 @@ const BrandIcon = ({ brand }: { brand: string }) => {
   return <CreditCard className="w-7 h-7 text-gray-500" />;
 };
 
-const BillingMethod = ({ paymentMethod, onUpdate }: BillingMethodProps) => {
+const BillingMethod = ({ paymentMethod, onUpdate, disabled = false }: BillingMethodProps) => {
   const expiry = `${String(paymentMethod.expMonth).padStart(2, "0")}/${paymentMethod.expYear}`;
 
   return (
@@ -42,7 +44,8 @@ const BillingMethod = ({ paymentMethod, onUpdate }: BillingMethodProps) => {
         <button
           type="button"
           onClick={onUpdate}
-          className="h-10 px-4 rounded-lg bg-gray-100 border border-gray-200 text-gray-950 text-sm font-medium hover:bg-gray-50 transition-colors cursor-pointer w-full sm:w-auto"
+          disabled={disabled}
+          className="h-10 px-4 rounded-lg bg-gray-100 border border-gray-200 text-gray-950 text-sm font-medium hover:bg-gray-50 transition-colors cursor-pointer w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Update
         </button>

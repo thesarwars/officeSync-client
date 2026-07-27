@@ -3,20 +3,20 @@
 import React from "react";
 import { Search, X } from "lucide-react";
 import { IoDownloadOutline } from "react-icons/io5";
-import { Invoice, InvoiceFilters } from "./types";
+import type { BillingInvoice } from "@/lib/api/billingApi";
+import { InvoiceFilters } from "./types";
 import InvoiceFilterDropdown from "./InvoiceFilterDropdown";
 import InvoiceTable from "./InvoiceTable";
 
 interface BillingHistoryProps {
-  invoices: Invoice[];
+  invoices: BillingInvoice[];
   searchQuery: string;
   onSearchChange: (value: string) => void;
   filters: InvoiceFilters;
   onFiltersChange: (filters: InvoiceFilters) => void;
   onExport: () => void;
-  downloadingId: string | null;
-  onView: (invoice: Invoice) => void;
-  onDownload: (invoice: Invoice) => void;
+  onView: (invoice: BillingInvoice) => void;
+  onDownload: (invoice: BillingInvoice) => void;
 }
 
 const BillingHistory = ({
@@ -26,7 +26,6 @@ const BillingHistory = ({
   filters,
   onFiltersChange,
   onExport,
-  downloadingId,
   onView,
   onDownload,
 }: BillingHistoryProps) => {
@@ -79,12 +78,7 @@ const BillingHistory = ({
 
       {/* Table */}
       <div className="border border-gray-200 rounded-xl overflow-hidden">
-        <InvoiceTable
-          invoices={invoices}
-          downloadingId={downloadingId}
-          onView={onView}
-          onDownload={onDownload}
-        />
+        <InvoiceTable invoices={invoices} onView={onView} onDownload={onDownload} />
       </div>
     </div>
   );

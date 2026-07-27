@@ -3,74 +3,75 @@
 import React, { useMemo, useState } from "react";
 import { mkConfig, generateCsv, download } from "export-to-csv";
 import { toast } from "sonner";
-import {
-  BillingCycle,
-  Invoice,
-  InvoiceFilters,
-  Plan,
-} from "./types";
-import {
-  invoices as allInvoices,
-  plans,
-  currentSubscription,
-  paymentMethod,
-} from "./mockData";
+import type { BillingInvoice } from "@/lib/api/billingApi";
+import { useCreatePortalSessionMutation, useGetInvoicesQuery } from "@/lib/api/billingApi";
+import { useRole } from "@/hooks/useRole";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { InvoiceFilters } from "./types";
+import { currentSubscription, paymentMethod } from "./mockData";
 import { STATUS_CONFIG } from "./statusConfig";
-import { formatCurrency, formatDate } from "./utils";
-import { downloadInvoicePdf } from "./downloadInvoicePdf";
+import { formatBillingReason, formatDate, formatInvoiceAmount } from "./utils";
 import BillingHeader from "./BillingHeader";
 import BillingMethod from "./BillingMethod";
 import BillingHistory from "./BillingHistory";
-import InvoiceModal from "./InvoiceModal";
-import UpgradePlanModal from "./UpgradePlanModal";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 
-const DEFAULT_FILTERS: InvoiceFilters = { status: "all", planId: "all" };
+const DEFAULT_FILTERS: InvoiceFilters = { status: "all" };
 
 const BillingAndPlans = () => {
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>(
-    currentSubscription.cycle,
-  );
+  const { isOwner } = useRole();
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<InvoiceFilters>(DEFAULT_FILTERS);
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+
+  const { data: invoicesData, isLoading: invoicesLoading } = useGetInvoicesQuery();
+  const invoices = useMemo(() => invoicesData ?? [], [invoicesData]);
+  const [createPortalSession, { isLoading: isOpeningPortal }] = useCreatePortalSessionMutation();
 
   const filteredInvoices = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return allInvoices.filter((invoice) => {
+    return invoices.filter((invoice) => {
       const matchesSearch =
         !query ||
-        invoice.planName.toLowerCase().includes(query) ||
-        invoice.invoiceNo.toLowerCase().includes(query);
-      const matchesStatus =
-        filters.status === "all" || invoice.status === filters.status;
-      const matchesPlan =
-        filters.planId === "all" || invoice.planId === filters.planId;
-      return matchesSearch && matchesStatus && matchesPlan;
+        formatBillingReason(invoice.billingReason).toLowerCase().includes(query) ||
+        invoice.id.toLowerCase().includes(query);
+      const matchesStatus = filters.status === "all" || invoice.status === filters.status;
+      return matchesSearch && matchesStatus;
     });
-  }, [searchQuery, filters]);
+  }, [invoices, searchQuery, filters]);
 
-  const handleSelectPlan = (plan: Plan) => {
-    setIsUpgradeOpen(false);
-    if (plan.id === "enterprise") {
-      toast.info("Our sales team will reach out about the Enterprise plan.");
+  // The Stripe hosted invoice page is the "view"; the direct PDF link is the
+  // "download". Either can fall back to the other when one isn't set yet
+  // (e.g. a draft that hasn't been finalized).
+  const handleViewInvoice = (invoice: BillingInvoice) => {
+    const url = invoice.hostedInvoiceUrl || invoice.invoicePdfUrl;
+    if (!url) {
+      toast.error("This invoice isn't available yet.");
       return;
     }
-    toast.info(`Switching to the ${plan.name} is coming soon.`);
+    window.open(url, "_blank");
   };
 
-  const handleDownload = async (invoice: Invoice) => {
+  const handleDownloadInvoice = (invoice: BillingInvoice) => {
+    const url = invoice.invoicePdfUrl || invoice.hostedInvoiceUrl;
+    if (!url) {
+      toast.error("This invoice isn't available yet.");
+      return;
+    }
+    window.open(url, "_blank");
+  };
+
+  const handleManageBilling = async () => {
+    if (!isOwner) {
+      toast.info("Only the workspace owner can manage billing.");
+      return;
+    }
     try {
-      setDownloadingId(invoice.id);
-      await downloadInvoicePdf(invoice);
-      toast.success(`Downloaded ${invoice.invoiceNo}.pdf`);
-    } catch {
-      toast.error("Failed to generate the invoice PDF");
-    } finally {
-      setDownloadingId(null);
+      const res = await createPortalSession().unwrap();
+      window.location.href = res.url;
+    } catch (error) {
+      const message = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "Failed to open the billing portal.");
     }
   };
 
@@ -86,12 +87,11 @@ const BillingAndPlans = () => {
     });
 
     const rows = filteredInvoices.map((invoice) => ({
-      Invoice: invoice.invoiceNo,
-      Plan: invoice.planName,
-      Amount: formatCurrency(invoice.amount),
-      "Purchase Date": formatDate(invoice.purchaseDate),
-      "End Date": formatDate(invoice.endDate),
-      Cycle: invoice.cycle,
+      Invoice: invoice.id,
+      Description: formatBillingReason(invoice.billingReason),
+      Amount: formatInvoiceAmount(invoice.amountDue, invoice.currency),
+      Date: formatDate(invoice.createdAt),
+      "Paid At": invoice.paidAt ? formatDate(invoice.paidAt) : "-",
       Status: STATUS_CONFIG[invoice.status].label,
     }));
 
@@ -104,41 +104,31 @@ const BillingAndPlans = () => {
     <div className="flex flex-col p-4 lg:p-6 gap-6 lg:pt-11">
       <BillingHeader />
 
-      {/* Plan + usage now come from the real UsageSection (EPIC-03), rendered on
-          the page above this block. The payment method and invoice history below
-          remain mock until EPIC-04 wires Stripe. */}
+      {/* Plan + usage come from the real UsageSection (EPIC-03/04), rendered on
+          the page above this block. */}
 
       <BillingMethod
         paymentMethod={paymentMethod}
-        onUpdate={() => toast.info("Updating payment method is coming soon.")}
+        onUpdate={handleManageBilling}
+        disabled={!isOwner || isOpeningPortal}
       />
 
-      <BillingHistory
-        invoices={filteredInvoices}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        filters={filters}
-        onFiltersChange={setFilters}
-        onExport={handleExport}
-        downloadingId={downloadingId}
-        onView={setSelectedInvoice}
-        onDownload={handleDownload}
-      />
-
-      <UpgradePlanModal
-        isOpen={isUpgradeOpen}
-        onClose={() => setIsUpgradeOpen(false)}
-        plans={plans}
-        billingCycle={billingCycle}
-        onCycleChange={setBillingCycle}
-        currentPlanId={currentSubscription.planId}
-        onSelectPlan={handleSelectPlan}
-      />
-
-      <InvoiceModal
-        invoice={selectedInvoice}
-        onClose={() => setSelectedInvoice(null)}
-      />
+      {invoicesLoading ? (
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 flex items-center justify-center h-40">
+          <LoadingSpinner />
+        </div>
+      ) : (
+        <BillingHistory
+          invoices={filteredInvoices}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          filters={filters}
+          onFiltersChange={setFilters}
+          onExport={handleExport}
+          onView={handleViewInvoice}
+          onDownload={handleDownloadInvoice}
+        />
+      )}
 
       <DeleteConfirmationModal
         isOpen={isCancelOpen}

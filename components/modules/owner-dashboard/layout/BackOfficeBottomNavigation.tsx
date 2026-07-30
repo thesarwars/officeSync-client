@@ -2,20 +2,23 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { RxAvatar } from "react-icons/rx";
 import {
   IoPricetagsOutline,
   IoPeopleOutline,
   IoGridOutline,
 } from "react-icons/io5";
-import { useDispatch, useSelector } from "react-redux";
-import { removeUser } from "@/lib/slice/userSlice";
-import { resetIntegration } from "@/lib/slice/integrationRedirectSlice";
-import { RootState } from "@/lib/store";
-import { clearSession } from "@/helpers/sessionHelper";
+import { useAppSelector } from "@/lib/hook";
+import { useBackofficeLogoutMutation } from "@/lib/api/backofficeApi";
+import { clearBackofficeSession } from "@/helpers/backofficeSessionHelper";
 
+// Mobile counterpart to BackOfficeTopbar.tsx. Mirrors OwnerBottomNavigation.tsx's
+// layout/markup, but the customer version's profile dropup reads `state.user.user`
+// and signs out via the customer `clearSession()` (localStorage.clear() +
+// redirect to /login) — both wrong for a staff session (see ADR-001). This
+// component is the back-office-bound replacement so mobile sign-out only ever
+// clears the back-office session.
 interface NavLink {
   href: string;
   label: string;
@@ -25,33 +28,32 @@ interface NavLink {
 
 const NAV_LINKS: NavLink[] = [
   {
-    href: "/back-office/dashboard",
+    href: "/backOffice/dashboard",
     label: "Dashboard",
     Icon: IoGridOutline,
-    match: (p) => p === "/back-office/dashboard",
+    match: (p) => p === "/backOffice/dashboard",
   },
   {
-    href: "/back-office/plans",
+    href: "/backOffice/plans",
     label: "Plans",
     Icon: IoPricetagsOutline,
-    match: (p) => p === "/back-office/plans",
+    match: (p) => p === "/backOffice/plans",
   },
   {
-    href: "/back-office/users",
+    href: "/backOffice/users",
     label: "Users",
     Icon: IoPeopleOutline,
-    match: (p) => p === "/back-office/users",
+    match: (p) => p === "/backOffice/users",
   },
 ];
 
-const OwnerBottomNavigation = () => {
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+const BackOfficeBottomNavigation = () => {
   const [isProfileDropupOpen, setIsProfileDropupOpen] = useState(false);
   const dropupRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   const pathname = usePathname();
-  const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.user.user);
+  const staff = useAppSelector((state) => state.backofficeUser.staff);
+  const [backofficeLogout, { isLoading: isSigningOut }] =
+    useBackofficeLogoutMutation();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -75,17 +77,17 @@ const OwnerBottomNavigation = () => {
     };
   }, [isProfileDropupOpen]);
 
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
     try {
-      setIsLoggingOut(true);
-      await clearSession();
-      dispatch(removeUser());
-      dispatch(resetIntegration());
-      router.push("/login");
+      // Success is 204 No Content — nothing to read from the response.
+      await backofficeLogout().unwrap();
     } catch (error) {
-      console.error("Logout failed:", error);
-      setIsLoggingOut(false);
+      // A failed logout call (network error, already-expired token, etc.) must not
+      // trap the operator in the panel — clear the local session regardless.
+      console.error("Back-office sign out failed:", error);
+    } finally {
+      clearBackofficeSession();
     }
   };
 
@@ -111,49 +113,41 @@ const OwnerBottomNavigation = () => {
             );
           })}
 
-          {/* Profile with Dropup */}
+          {/* Staff profile with Dropup */}
           <div className="relative" ref={dropupRef}>
             <button
               onClick={() => setIsProfileDropupOpen(!isProfileDropupOpen)}
               className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]"
               aria-label="Profile menu"
             >
-              {user?.avatarUrl ? (
-                <Image
-                  src={user.avatarUrl}
-                  alt="Profile"
-                  width={22}
-                  height={22}
-                  className="w-[22px] h-[22px] rounded-full object-cover"
-                />
-              ) : (
-                <RxAvatar className="text-[22px] text-gray-600" />
-              )}
+              <RxAvatar className="text-[22px] text-gray-600" />
               <span className="text-[10px] mt-0.5 text-gray-600">Profile</span>
             </button>
 
             {isProfileDropupOpen && (
               <div className="absolute bottom-14 right-0 w-48 bg-white border border-gray-200 rounded-lg shadow-lg animate-slideUp">
-                <Link
-                  href="/settings/profile"
-                  onClick={() => setIsProfileDropupOpen(false)}
-                >
-                  <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 rounded-t-lg transition-colors">
-                    <span className="text-sm text-gray-700">My Profile</span>
+                {staff && (
+                  <div className="px-4 py-3 border-b border-gray-100">
+                    <p className="text-sm font-semibold text-gray-900 truncate">
+                      {staff.fullName}
+                    </p>
+                    <p className="text-xs text-gray-500 capitalize">
+                      {staff.role.replace(/_/g, " ")}
+                    </p>
                   </div>
-                </Link>
+                )}
                 <div
                   className={`px-4 py-3 transition-colors rounded-b-lg ${
-                    isLoggingOut
+                    isSigningOut
                       ? "bg-gray-50 cursor-not-allowed"
                       : "hover:bg-gray-50 cursor-pointer"
                   }`}
-                  onClick={() => !isLoggingOut && handleLogout()}
+                  onClick={() => !isSigningOut && handleSignOut()}
                 >
                   <span
-                    className={`text-sm font-medium ${isLoggingOut ? "text-gray-400" : "text-red-600"}`}
+                    className={`text-sm font-medium ${isSigningOut ? "text-gray-400" : "text-red-600"}`}
                   >
-                    {isLoggingOut ? "Logging out..." : "Logout"}
+                    {isSigningOut ? "Signing out..." : "Sign out"}
                   </span>
                 </div>
               </div>
@@ -165,4 +159,4 @@ const OwnerBottomNavigation = () => {
   );
 };
 
-export default OwnerBottomNavigation;
+export default BackOfficeBottomNavigation;

@@ -21,6 +21,47 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // 0.1 Legacy /back-office links (kebab-case) permanently move to the
+  // camelCase /backOffice client namespace. The API prefix stays kebab-case
+  // (/back-office/auth/*) — this only redirects the browser-facing routes.
+  // Preserve the search string (e.g. ?status=paid, ?redirectTo=...).
+  if (pathname === "/back-office" || pathname.startsWith("/back-office/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace("/back-office", "/backOffice");
+    return NextResponse.redirect(url, 307);
+  }
+
+  // 0.2 The staff sign-in page must always be reachable, independent of any
+  // customer auth state. It is deliberately NOT added to `authRoutes` in
+  // constant.ts: the onboarding_finished fast-path a few lines down
+  // redirects every authRoutes member to "/" once a customer has finished
+  // onboarding in this browser, which would make the staff sign-in page
+  // unreachable to an operator sharing that browser. So this check has to
+  // stand on its own, ahead of both the token gate and the onboarding gate.
+  if (pathname === "/backOffice/signIn") {
+    return NextResponse.next();
+  }
+
+  // 0.3 Every other /backOffice/* route (dashboard, plans, users,
+  // changePassword, ...) gates on the staff session cookie — never on the
+  // customer `accessToken`. A signed-in customer holding no staff cookie is
+  // treated exactly like an anonymous visitor; that is the regression guard
+  // for the old `isOwner` leak from customer session/role data (ADR-001).
+  if (pathname === "/backOffice" || pathname.startsWith("/backOffice/")) {
+    const boToken = request.cookies.get("boAccessToken")?.value;
+    if (!boToken) {
+      const signInUrl = new URL("/backOffice/signIn", request.url);
+      // pathname + search, so a deep link like /backOffice/users?status=paid survives the
+      // round trip through sign-in instead of losing its filters.
+      signInUrl.searchParams.set("redirectTo", `${pathname}${request.nextUrl.search}`);
+      return NextResponse.redirect(signInUrl);
+    }
+    // 0.4 Staff session confirmed — return here, before the customer
+    // onboarding logic below. That logic fetches /onboarding/status and can
+    // force a redirect to /onboarding; a staff session must never reach it.
+    return NextResponse.next();
+  }
+
   // 1. if no token redirect to login page
   if (!token) {
     if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {

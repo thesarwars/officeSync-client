@@ -3,7 +3,6 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { IoChevronBackOutline } from "react-icons/io5";
 import logo from "@/public/assets/auth/brandLogo.png";
 import OwnerNav from "./OwnerNav";
@@ -53,16 +52,8 @@ const OwnerOpenSidebar = ({
         <OwnerNav />
       </div>
 
-      {/* Return to the main app */}
-      <div className="shrink-0 border-t border-gray-200 px-5 py-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 h-11 px-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5 shrink-0" />
-          <span>Back to user Pannel</span>
-        </Link>
-      </div>
+      {/* No "back to user panel" link: staff are not app users (ADR-001), so there is
+          no customer workspace to return to and `/` would bounce them to /login. */}
     </aside>
   );
 };

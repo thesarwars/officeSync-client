@@ -63,3 +63,61 @@ export interface RevenueTransaction {
 }
 
 export type { Plan };
+
+/**
+ * Back-office billing API types (EPIC-06), re-exported so a component has one import site
+ * for both these and the mock types above. The mock types stay — the pages that still
+ * render fixtures have not been migrated yet.
+ *
+ * These mirror routes that are shipped and verified against the backend DTOs in
+ * `back-office/billing/dto/billing-responses.dto.ts`.
+ */
+export type {
+  BackOfficeSubscriptionStatus,
+  BackOfficeTenantStatus,
+  BackOfficePlanInterval,
+  BackOfficeEventSeverity,
+  BackOfficePaginationMeta,
+  BackOfficeSubscriptionRow,
+  BackOfficeSubscriptionListResponse,
+  BackOfficeSubscriptionFilters,
+  BackOfficeSubscriptionListParams,
+  BackOfficeSubscriptionSortField,
+  BackOfficeSubscriptionStatusCount,
+  BackOfficeSubscriptionPlanCount,
+  BackOfficeCurrencyAmount,
+  BackOfficeSubscriptionSummary,
+  BackOfficeBillingEventListItem,
+  BackOfficeEventListResponse,
+  BackOfficeEventListParams,
+  BackOfficeEventTypeCount,
+  BackOfficeEventsSummary,
+  BackOfficeBillingEventDetail,
+} from "@/lib/api/backofficeApi";
+
+/**
+ * UNVERIFIED — the `organizations/*` routes these describe are NOT served yet. They were
+ * transcribed from the acceptance criteria in STORY-030 and STORY-031, so they are a
+ * specification rather than a contract read off a shipped DTO, and the prose left
+ * `payerMissing` and `customer`'s nullability open to reading. Kept separate from the
+ * verified block above so importing from here does not imply either one is live.
+ *
+ * STORY-030 / STORY-031 must diff the real DTO against these and reconcile the drift.
+ */
+export type {
+  BackOfficeOrganizationSummary,
+  BackOfficeOrganizationPerson,
+  BackOfficeOrganizationCustomer,
+  BackOfficeOrganizationSubscription,
+  BackOfficeOrganizationCurrencyPayments,
+  BackOfficeOrganizationPayments,
+  BackOfficeOrganizationDetail,
+  BackOfficeOrganizationParams,
+  BackOfficeOrganizationInvoicesParams,
+  BackOfficeOrganizationInvoicesResponse,
+  BackOfficeActivityKind,
+  BackOfficeActivityPlanRef,
+  BackOfficeActivityItem,
+  BackOfficeActivityParams,
+  BackOfficeActivityResponse,
+} from "@/lib/api/backofficeApi";

@@ -10,6 +10,7 @@ import {
 import { mockUsers } from "../data/mockUsers";
 import { userActivityTrend } from "../data/mockUserActivity";
 import { RevenueStat } from "../types";
+import PreviewDataBadge from "../PreviewDataBadge";
 import StatCard from "./StatCard";
 import RevenueChart from "./RevenueChart";
 import PlanDistribution from "./PlanDistribution";
@@ -17,10 +18,15 @@ import RecentTransactions from "./RecentTransactions";
 import UsersByStatus from "./UsersByStatus";
 import UserActivityChart from "./UserActivityChart";
 
+// Every panel on this page is fixture-backed, KPI grids included, so the heading carries
+// the badge rather than the page relying on the one in the header — which scrolls away.
 const SectionHeading = ({ title }: { title: string }) => (
-  <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
-    {title}
-  </h2>
+  <div className="flex flex-wrap items-center gap-3">
+    <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+      {title}
+    </h2>
+    <PreviewDataBadge />
+  </div>
 );
 
 const OwnerDashboardContent = () => {
@@ -73,7 +79,10 @@ const OwnerDashboardContent = () => {
     <div className="max-w-7xl mx-auto w-full flex flex-col gap-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-semibold text-gray-900">Dashboard</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold text-gray-900">Dashboard</h1>
+          <PreviewDataBadge />
+        </div>
         <p className="mt-1 text-sm text-gray-500">
           Revenue and user activity across your workspaces, at a glance.
         </p>
@@ -103,9 +112,12 @@ const OwnerDashboardContent = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-5">
           <div className="mb-2">
-            <h2 className="text-base font-semibold text-gray-950">
-              Revenue Trend
-            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-base font-semibold text-gray-950">
+                Revenue Trend
+              </h2>
+              <PreviewDataBadge />
+            </div>
             <p className="mt-1 text-sm text-gray-500">Last 12 months</p>
           </div>
           <RevenueChart data={revenueTrend} />
@@ -120,9 +132,12 @@ const OwnerDashboardContent = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-5">
           <div className="mb-2">
-            <h2 className="text-base font-semibold text-gray-950">
-              Subscription Activity
-            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-base font-semibold text-gray-950">
+                Subscription Activity
+              </h2>
+              <PreviewDataBadge />
+            </div>
             <p className="mt-1 text-sm text-gray-500">
               New free vs paid signups · last 12 months
             </p>

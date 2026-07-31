@@ -7,6 +7,8 @@ import {
   IoPricetagsOutline,
   IoPeopleOutline,
   IoGridOutline,
+  IoCardOutline,
+  IoPulseOutline,
   IoCaretDown,
   IoCaretUp,
 } from "react-icons/io5";
@@ -30,6 +32,16 @@ const COLLAPSED_ITEMS = [
     href: "/backOffice/dashboard",
     label: "Dashboard",
     Icon: IoGridOutline,
+  },
+  {
+    href: "/backOffice/subscriptions",
+    label: "Subscriptions",
+    Icon: IoCardOutline,
+  },
+  {
+    href: "/backOffice/events",
+    label: "Billing Events",
+    Icon: IoPulseOutline,
   },
   {
     href: "/backOffice/plans",
@@ -94,6 +106,34 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
       >
         <IoGridOutline className="w-5 h-5 shrink-0" />
         <span>Dashboard</span>
+      </Link>
+
+      {/* Subscriptions */}
+      <Link
+        href="/backOffice/subscriptions"
+        onClick={onNavigate}
+        className={`${baseItem} ${
+          pathname === "/backOffice/subscriptions"
+            ? "bg-blue-50 text-blue-600"
+            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+        }`}
+      >
+        <IoCardOutline className="w-5 h-5 shrink-0" />
+        <span>Subscriptions</span>
+      </Link>
+
+      {/* Billing Events */}
+      <Link
+        href="/backOffice/events"
+        onClick={onNavigate}
+        className={`${baseItem} ${
+          pathname === "/backOffice/events"
+            ? "bg-blue-50 text-blue-600"
+            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+        }`}
+      >
+        <IoPulseOutline className="w-5 h-5 shrink-0" />
+        <span>Billing Events</span>
       </Link>
 
       {/* Plans */}

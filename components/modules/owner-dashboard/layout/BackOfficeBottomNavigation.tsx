@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RxAvatar } from "react-icons/rx";
 import {
-  IoPricetagsOutline,
   IoPeopleOutline,
   IoGridOutline,
+  IoCardOutline,
+  IoPulseOutline,
 } from "react-icons/io5";
 import { useAppSelector } from "@/lib/hook";
 import { useBackofficeLogoutMutation } from "@/lib/api/backofficeApi";
@@ -26,6 +27,10 @@ interface NavLink {
   match: (pathname: string) => boolean;
 }
 
+// Plans is deliberately absent here while it is present in the sidebar: the two
+// long labels below plus Users and the profile button already overflow a 360px
+// viewport, and Plans is the one entry still backed by fixtures rather than the
+// live billing API — so it is the cheapest to reach via the sidebar instead.
 const NAV_LINKS: NavLink[] = [
   {
     href: "/backOffice/dashboard",
@@ -34,10 +39,16 @@ const NAV_LINKS: NavLink[] = [
     match: (p) => p === "/backOffice/dashboard",
   },
   {
-    href: "/backOffice/plans",
-    label: "Plans",
-    Icon: IoPricetagsOutline,
-    match: (p) => p === "/backOffice/plans",
+    href: "/backOffice/subscriptions",
+    label: "Subscriptions",
+    Icon: IoCardOutline,
+    match: (p) => p === "/backOffice/subscriptions",
+  },
+  {
+    href: "/backOffice/events",
+    label: "Billing Events",
+    Icon: IoPulseOutline,
+    match: (p) => p === "/backOffice/events",
   },
   {
     href: "/backOffice/users",
@@ -99,12 +110,12 @@ const BackOfficeBottomNavigation = () => {
             const active = match(pathname);
             return (
               <Link key={href} href={href}>
-                <div className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
+                <div className="flex flex-col items-center justify-center py-1.5 px-1.5 sm:px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]">
                   <Icon
                     className={`text-[22px] ${active ? "text-blue-600" : "text-gray-600"}`}
                   />
                   <span
-                    className={`text-[10px] mt-0.5 ${active ? "text-blue-600 font-medium" : "text-gray-600"}`}
+                    className={`text-[10px] mt-0.5 whitespace-nowrap ${active ? "text-blue-600 font-medium" : "text-gray-600"}`}
                   >
                     {label}
                   </span>
@@ -117,11 +128,13 @@ const BackOfficeBottomNavigation = () => {
           <div className="relative" ref={dropupRef}>
             <button
               onClick={() => setIsProfileDropupOpen(!isProfileDropupOpen)}
-              className="flex flex-col items-center justify-center py-1.5 px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]"
+              className="flex flex-col items-center justify-center py-1.5 px-1.5 sm:px-3 hover:bg-gray-50 rounded-lg transition-colors min-w-[50px]"
               aria-label="Profile menu"
             >
               <RxAvatar className="text-[22px] text-gray-600" />
-              <span className="text-[10px] mt-0.5 text-gray-600">Profile</span>
+              <span className="text-[10px] mt-0.5 whitespace-nowrap text-gray-600">
+                Profile
+              </span>
             </button>
 
             {isProfileDropupOpen && (

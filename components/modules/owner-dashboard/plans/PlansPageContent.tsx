@@ -9,6 +9,7 @@ import {
 } from "@/components/modules/dashboard/settings/BillingAndPlans/types";
 import BillingCycleToggle from "@/components/modules/dashboard/settings/BillingAndPlans/BillingCycleToggle";
 import { ownerPlans } from "../data/mockPlans";
+import PreviewDataBadge from "../PreviewDataBadge";
 import OwnerPlanCard from "./OwnerPlanCard";
 import PlanFormModal, { PlanFormValues } from "./PlanFormModal";
 import DeletePlanModal from "./DeletePlanModal";
@@ -94,7 +95,10 @@ const PlansPageContent = () => {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">Plans</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold text-gray-900">Plans</h1>
+            <PreviewDataBadge />
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             Manage the subscription plans offered to your customers.
           </p>

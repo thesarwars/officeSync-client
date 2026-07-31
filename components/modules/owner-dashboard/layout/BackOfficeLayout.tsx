@@ -59,7 +59,7 @@ const BackOfficeLayout = ({ children }: { children: React.ReactNode }) => {
   // Deliberately NOT treated as "carry on with the persisted slice": see the render gate.
   const sessionUnverifiable = meError !== undefined && !sessionInvalid;
 
-  const meProfile = meData?.data;
+  const meProfile = meData;
 
   // Keep the persisted slice in sync with the authoritative response (role,
   // permissions, mustChangePassword can all change server-side between sessions).

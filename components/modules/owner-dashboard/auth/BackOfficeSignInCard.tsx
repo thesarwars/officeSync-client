@@ -101,7 +101,7 @@ const BackOfficeSignInCard: React.FC = () => {
         }).unwrap();
 
         const { accessToken, refreshToken, mustChangePassword, profile } =
-          response.data;
+          response;
 
         await setBackofficeTokensInCookies(accessToken, refreshToken);
         dispatch(setBackofficeStaff({ ...profile, mustChangePassword }));

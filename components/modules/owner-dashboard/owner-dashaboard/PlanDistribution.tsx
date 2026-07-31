@@ -1,5 +1,6 @@
 import React from "react";
 import { PlanRevenue } from "../types";
+import PreviewDataBadge from "../PreviewDataBadge";
 import { formatCurrency } from "@/components/modules/dashboard/settings/BillingAndPlans/utils";
 
 const PlanDistribution = ({ data }: { data: PlanRevenue[] }) => {
@@ -7,9 +8,12 @@ const PlanDistribution = ({ data }: { data: PlanRevenue[] }) => {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-5 h-full">
-      <h2 className="text-base font-semibold text-gray-950">
-        Revenue by Plan
-      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-base font-semibold text-gray-950">
+          Revenue by Plan
+        </h2>
+        <PreviewDataBadge />
+      </div>
       <p className="mt-1 text-sm text-gray-500">Monthly recurring split</p>
 
       <div className="mt-5 flex flex-col gap-5">

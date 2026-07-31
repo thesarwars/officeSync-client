@@ -2,10 +2,16 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 
 import { backofficeBaseQuery } from "@/helpers/axios/backofficeBaseQuery";
 import type { BackofficeRole } from "@/lib/slice/backofficeUserSlice";
+import type {
+  BillingCard,
+  BillingInvoice,
+  BillingInvoiceStatus,
+  PlanLimits,
+} from "@/lib/api/billingApi";
 
-// Every response is wrapped by the backend's global TransformInterceptor, so the real
-// payload lives at `response.data.data`. Mirrors AuthenticateResponse in
-// lib/api/authApi.ts.
+// Every response is wrapped by the backend's global TransformInterceptor. Endpoints
+// below strip it with `unwrapEnvelope` so consumers never see it. Mirrors
+// AuthenticateResponse in lib/api/authApi.ts.
 interface BackofficeApiEnvelope<T> {
   success: boolean;
   data: T;
@@ -13,6 +19,13 @@ interface BackofficeApiEnvelope<T> {
   timestamp?: string;
   path?: string;
 }
+
+// The envelope is guaranteed, not probable: TransformInterceptor is registered globally
+// and runs over every JSON response the API emits, so there is nothing to sniff for.
+// billingApi.ts's defensive `"data" in res` heuristic is deliberately NOT reused here —
+// the paginated payloads below are themselves `{ data, meta }`, so a heuristic could not
+// tell the envelope's `data` from the payload's own and would unwrap one level too far.
+const unwrapEnvelope = <T>(res: BackofficeApiEnvelope<T>): T => res.data;
 
 // Shared by the login/refresh response and GET /back-office/auth/me — see
 // BackOfficeProfileDto in
@@ -55,6 +68,429 @@ export interface BackofficeChangePasswordRequest {
   newPassword: string;
 }
 
+// --------------------------------------------------------------------------------------
+// Back-office billing (EPIC-06) — shared vocabulary
+// --------------------------------------------------------------------------------------
+
+// `subscription_status` plus the synthetic "none", which the backend uses for a tenant
+// with no `subscriptions` row at all (SUBSCRIPTION_OVERVIEW_STATUS_VALUES, STORY-029).
+export type BackOfficeSubscriptionStatus =
+  | "trial"
+  | "active"
+  | "past_due"
+  | "canceled"
+  | "suspended"
+  | "none";
+
+// The `tenant_status` pg enum. Its "cancelled" is spelled British while
+// BackOfficeSubscriptionStatus's "canceled" is American — that asymmetry exists in the
+// database and must not be normalized here, or a filter value stops matching a column.
+export type BackOfficeTenantStatus =
+  | "onboarding"
+  | "trial"
+  | "active"
+  | "cancelled"
+  | "suspended";
+
+export type BackOfficePlanInterval = "month" | "year";
+
+export type BackOfficeEventSeverity = "info" | "warning" | "error";
+
+// Matches common/dto/pagination.dto.ts#createPaginatedResponse.
+export interface BackOfficePaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+// The base query forwards only { url, method, data, params, headers, contentType,
+// withCredentials, responseType } to axios — `paramsSerializer` is not among them, so
+// axios's default array format wins and emits `eventType[]=a&eventType[]=b`. The
+// backend's @Transform on ListEventsDto reads `eventType`, so the bracketed key would be
+// dropped and the filter would silently do nothing. Building the query string here with
+// URLSearchParams (which repeats the bare key) controls serialization without widening
+// the shared base query's contract for one endpoint.
+type BackOfficeQueryValue =
+  | string
+  | number
+  | boolean
+  | string[]
+  | null
+  | undefined;
+
+const toQueryString = (
+  params: Record<string, BackOfficeQueryValue>
+): string => {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    // `null` and `""` are dropped alongside `undefined`, and an emptied array drops its
+    // key entirely. A cleared filter control hands back `""` far more often than it hands
+    // back `undefined`, and the backend validates these as formats, not as optionals:
+    // `?from=` fails @IsDateString and `?tenantId=` fails @IsUUID, so forwarding an empty
+    // string 400s the whole request instead of widening the query. This also keeps the
+    // hand-built strings behaving like the axios-serialized ones on the sibling endpoints,
+    // which drop null/undefined of their own accord.
+    if (value === undefined || value === null || value === "") continue;
+
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item === "") continue;
+        search.append(key, item);
+      }
+      continue;
+    }
+
+    search.append(key, String(value));
+  }
+
+  const query = search.toString();
+  return query ? `?${query}` : "";
+};
+
+// --------------------------------------------------------------------------------------
+// STORY-029 — cross-tenant subscription overview
+// --------------------------------------------------------------------------------------
+
+export interface BackOfficeSubscriptionRow {
+  tenantId: string;
+  workspaceName: string;
+  tenantStatus: BackOfficeTenantStatus;
+  planCode: string;
+  planName: string;
+  subscriptionStatus: BackOfficeSubscriptionStatus;
+  interval: BackOfficePlanInterval | null;
+  // Every timestamp in this file is typed `string`, not `Date`, even though the backend
+  // DTOs declare `Date`: JSON serialization turns them into ISO strings on the wire and
+  // nothing revives them client-side, so calling `.getTime()` on one would throw.
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  /** List price per month in cents — never invoiced revenue. 0 for Free. */
+  normalizedMonthlyAmountCents: number;
+  currency: string;
+  hasLimitsOverride: boolean;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  memberCount: number;
+  guestCount: number;
+  payerEmail: string | null;
+  payerName: string | null;
+  createdAt: string;
+}
+
+export interface BackOfficeSubscriptionListResponse {
+  data: BackOfficeSubscriptionRow[];
+  meta: BackOfficePaginationMeta;
+}
+
+// The subset that narrows the population. `/subscriptions/summary` takes exactly these:
+// the backend accepts the full DTO, but its counters are computed over the filtered
+// population, so sending page/limit would suggest the numbers describe one page.
+export interface BackOfficeSubscriptionFilters {
+  status?: BackOfficeSubscriptionStatus;
+  planCode?: string;
+  q?: string;
+  includeDeleted?: boolean;
+}
+
+/**
+ * The only `sortBy` values the backend honours. `SubscriptionOverviewService`'s
+ * `resolveSort` falls back to `createdAt` for anything outside this list **silently** —
+ * HTTP 200, no error, no signal — so a column header wired to e.g. `planName` would render
+ * a table that looks sorted and is not. A `string` here would have compiled fine; the union
+ * makes that mistake a type error instead.
+ */
+export type BackOfficeSubscriptionSortField =
+  | "createdAt"
+  | "workspaceName"
+  | "subscriptionStatus"
+  | "currentPeriodEnd"
+  | "normalizedMonthlyAmountCents"
+  | "memberCount";
+
+export interface BackOfficeSubscriptionListParams
+  extends BackOfficeSubscriptionFilters {
+  /** 1-based. The backend rejects `< 1` with a 400 rather than clamping. */
+  page?: number;
+  /** 1..100 — the backend's @Max(100) 400s anything larger rather than clamping. */
+  limit?: number;
+  sortBy?: BackOfficeSubscriptionSortField;
+  sortOrder?: "asc" | "desc";
+}
+
+export interface BackOfficeSubscriptionStatusCount {
+  status: BackOfficeSubscriptionStatus;
+  count: number;
+}
+
+export interface BackOfficeSubscriptionPlanCount {
+  planCode: string;
+  planName: string;
+  count: number;
+}
+
+// Money is reported per currency and never summed across currencies (EPIC-06) — there is
+// no combined total to fall back on, so any UI total has to pick or show one currency.
+export interface BackOfficeCurrencyAmount {
+  currency: string;
+  amountCents: number;
+  organizations: number;
+}
+
+export interface BackOfficeSubscriptionSummary {
+  totalOrganizations: number;
+  byStatus: BackOfficeSubscriptionStatusCount[];
+  byPlan: BackOfficeSubscriptionPlanCount[];
+  normalizedMonthlyByCurrency: BackOfficeCurrencyAmount[];
+  payingOrganizations: number;
+  atRiskOrganizations: number;
+  cancelingAtPeriodEnd: number;
+}
+
+// --------------------------------------------------------------------------------------
+// STORY-032 — platform billing-event monitor
+// --------------------------------------------------------------------------------------
+
+export interface BackOfficeBillingEventListItem {
+  id: string;
+  occurredAt: string;
+  eventType: string;
+  stripeEventId: string | null;
+  tenantId: string | null;
+  workspaceName: string | null;
+  /** The event's tenant was soft-deleted; history outlives the workspace. */
+  tenantDeleted: boolean;
+  summary: string;
+  severity: BackOfficeEventSeverity;
+  amountCents: number | null;
+  currency: string | null;
+}
+
+export interface BackOfficeEventListResponse {
+  data: BackOfficeBillingEventListItem[];
+  meta: BackOfficePaginationMeta;
+}
+
+export interface BackOfficeEventListParams {
+  page?: number;
+  limit?: number;
+  sortOrder?: "asc" | "desc";
+  eventType?: string[];
+  tenantId?: string;
+  from?: string;
+  to?: string;
+  onlyFailures?: boolean;
+  q?: string;
+}
+
+export interface BackOfficeEventTypeCount {
+  eventType: string;
+  count: number;
+}
+
+export interface BackOfficeEventsSummary {
+  failuresLast24h: number;
+  failuresLast7d: number;
+  lastEventAt: string | null;
+  totalEvents: number;
+}
+
+// Not `extends BackOfficeBillingEventListItem`: BillingEventDetailDto omits `amountCents`
+// and `currency`, so inheriting the list item would declare two fields the detail route
+// never sends.
+export interface BackOfficeBillingEventDetail {
+  id: string;
+  occurredAt: string;
+  eventType: string;
+  stripeEventId: string | null;
+  tenantId: string | null;
+  workspaceName: string | null;
+  tenantDeleted: boolean;
+  summary: string;
+  severity: BackOfficeEventSeverity;
+  /**
+   * `unknown`, never `any` or `Record<string, any>`: this is a redacted, allow-listed
+   * projection whose keys depend on the Stripe event type, and the size-cap path adds a
+   * `_truncatedKeys: string[]` entry that no fixed shape would describe. Consumers must
+   * narrow it before reading anything off it.
+   */
+  payload: unknown;
+  payloadUnparseable: boolean;
+  payloadTruncated: boolean;
+}
+
+/* --------------------------------------------------------------------------------------
+ * NOT YET SERVED BY THE BACKEND — the three `organizations/*` routes below will 404 today.
+ *
+ * `back-office-billing.controller.ts` currently registers only `me`, `subscriptions`,
+ * `subscriptions/summary` and the `events*` family. The types in this block are
+ * transcribed from the acceptance criteria in
+ * `officesync-p2-dev-docs/stories/back-office/STORY-030-organization-billing-detail-api.md`
+ * and `.../STORY-031-subscription-activity-api.md` — they are a specification, NOT a
+ * verified contract read off a shipped DTO, and nullability/nesting here are best-effort
+ * readings of prose (`payerMissing` and `customer`'s nullability especially).
+ *
+ * Whoever implements STORY-030 / STORY-031 must diff the real response DTO against these
+ * declarations and reconcile any drift before wiring a component to them.
+ * ------------------------------------------------------------------------------------ */
+
+export interface BackOfficeOrganizationSummary {
+  id: string;
+  name: string;
+  companyType: string | null;
+  teamSize: string | null;
+  status: BackOfficeTenantStatus;
+  onboarded: boolean;
+  onboardedAt: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+  memberCount: number;
+  guestCount: number;
+  projectCount: number;
+}
+
+// The workspace owner (payer) and the admin members who could also act on billing.
+export interface BackOfficeOrganizationPerson {
+  userId: string;
+  displayName: string;
+  email: string;
+  avatarUrl: string | null;
+  lastSeenAt: string | null;
+  isMicrosoftAccount: boolean;
+}
+
+export interface BackOfficeOrganizationCustomer {
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  stripeDashboardUrl: string | null;
+}
+
+export interface BackOfficeOrganizationSubscription {
+  planCode: string;
+  planName: string;
+  status: BackOfficeSubscriptionStatus;
+  interval: BackOfficePlanInterval | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  trialEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasLimitsOverride: boolean;
+  effectiveLimits: PlanLimits;
+}
+
+export interface BackOfficeOrganizationCurrencyPayments {
+  currency: string;
+  lifetimeCollectedCents: number;
+  outstandingCents: number;
+  invoiceCount: number;
+  paidCount: number;
+  openCount: number;
+  failedCount: number;
+  voidCount: number;
+}
+
+export interface BackOfficeOrganizationPayments {
+  byCurrency: BackOfficeOrganizationCurrencyPayments[];
+  lastPaymentAt: string | null;
+  lastInvoiceStatus: BillingInvoiceStatus | null;
+  nextRenewalAt: string | null;
+  hasEverPaid: boolean;
+}
+
+export interface BackOfficeOrganizationDetail {
+  organization: BackOfficeOrganizationSummary;
+  payer: BackOfficeOrganizationPerson | null;
+  /** True when the workspace has no owner row — `payer` is null and the read still 200s. */
+  payerMissing: boolean;
+  billingContacts: BackOfficeOrganizationPerson[];
+  customer: BackOfficeOrganizationCustomer;
+  subscription: BackOfficeOrganizationSubscription;
+  payments: BackOfficeOrganizationPayments;
+  card: BillingCard | null;
+  /** The live Stripe read could not be performed; `card` is null for that reason alone. */
+  cardUnavailable: boolean;
+}
+
+export interface BackOfficeOrganizationParams {
+  tenantId: string;
+  includeDeleted?: boolean;
+}
+
+export interface BackOfficeOrganizationInvoicesParams {
+  tenantId: string;
+  page?: number;
+  limit?: number;
+  status?: BillingInvoiceStatus;
+}
+
+export interface BackOfficeOrganizationInvoicesResponse {
+  data: BillingInvoice[];
+  meta: BackOfficePaginationMeta;
+}
+
+// The closed set from STORY-031's acceptance criteria. Anything the mapper cannot narrate
+// degrades to "other" rather than being dropped, so the feed stays one-for-one with
+// `billing_history`.
+export type BackOfficeActivityKind =
+  | "subscription.started"
+  | "plan.changed"
+  | "status.changed"
+  | "renewed"
+  | "cancel_scheduled"
+  | "cancel_reverted"
+  | "subscription.canceled"
+  | "invoice.paid"
+  | "invoice.payment_failed"
+  | "card.changed"
+  | "other";
+
+// `planCode` is null when the Stripe price id maps to no local plan; `planName` then holds
+// the raw price id.
+export interface BackOfficeActivityPlanRef {
+  planCode: string | null;
+  planName: string | null;
+  interval: BackOfficePlanInterval | null;
+}
+
+export interface BackOfficeActivityItem {
+  id: string;
+  occurredAt: string;
+  kind: BackOfficeActivityKind;
+  title: string;
+  detail: string | null;
+  /**
+   * Both sides of a transition, whose shape depends on `kind`: a plan ref for
+   * "plan.changed", a bare status string for "status.changed", null otherwise. Narrow on
+   * `kind` before reading it.
+   */
+  from: BackOfficeActivityPlanRef | string | null;
+  to: BackOfficeActivityPlanRef | string | null;
+  amountCents: number | null;
+  currency: string | null;
+  /** The raw Stripe event type, kept alongside the narrated `kind`. */
+  eventType: string;
+  stripeEventId: string | null;
+  invoiceUrl: string | null;
+}
+
+export interface BackOfficeActivityParams {
+  tenantId: string;
+  page?: number;
+  limit?: number;
+  kind?: BackOfficeActivityKind[];
+  from?: string;
+  to?: string;
+}
+
+export interface BackOfficeActivityResponse {
+  data: BackOfficeActivityItem[];
+  meta: BackOfficePaginationMeta;
+}
+
 // This is its own createApi, not baseApi.injectEndpoints — baseApi's baseQuery is
 // bound to the customer axiosInstance, so injecting here would send the customer's
 // accessToken on back-office requests instead of boAccessToken. See ADR-001.
@@ -63,10 +499,15 @@ export const backofficeApi = createApi({
   baseQuery: backofficeBaseQuery({
     baseUrl: `${process.env.NEXT_PUBLIC_BASE_API}`,
   }),
-  tagTypes: ["BackofficeMe"],
+  tagTypes: [
+    "BackofficeMe",
+    "BackOfficeSubscriptions",
+    "BackOfficeOrg",
+    "BackOfficeEvents",
+  ],
   endpoints: (builder) => ({
     backofficeLogin: builder.mutation<
-      BackofficeApiEnvelope<BackofficeSessionResponse>,
+      BackofficeSessionResponse,
       BackofficeLoginRequest
     >({
       query: (body) => ({
@@ -74,9 +515,10 @@ export const backofficeApi = createApi({
         method: "POST",
         data: body,
       }),
+      transformResponse: unwrapEnvelope<BackofficeSessionResponse>,
     }),
     backofficeRefresh: builder.mutation<
-      BackofficeApiEnvelope<BackofficeSessionResponse>,
+      BackofficeSessionResponse,
       BackofficeRefreshRequest
     >({
       query: (body) => ({
@@ -84,6 +526,7 @@ export const backofficeApi = createApi({
         method: "POST",
         data: body,
       }),
+      transformResponse: unwrapEnvelope<BackofficeSessionResponse>,
     }),
     // 204 No Content on success — no envelope, no body.
     backofficeLogout: builder.mutation<void, void>({
@@ -92,14 +535,12 @@ export const backofficeApi = createApi({
         method: "POST",
       }),
     }),
-    getBackofficeMe: builder.query<
-      BackofficeApiEnvelope<BackofficeMeResponse>,
-      void
-    >({
+    getBackofficeMe: builder.query<BackofficeMeResponse, void>({
       query: () => ({
         url: "/back-office/auth/me",
         method: "GET",
       }),
+      transformResponse: unwrapEnvelope<BackofficeMeResponse>,
       providesTags: ["BackofficeMe"],
     }),
     backofficeChangePassword: builder.mutation<
@@ -113,6 +554,143 @@ export const backofficeApi = createApi({
       }),
       invalidatesTags: ["BackofficeMe"],
     }),
+
+    getBackOfficeSubscriptions: builder.query<
+      BackOfficeSubscriptionListResponse,
+      BackOfficeSubscriptionListParams | void
+    >({
+      query: (params) => ({
+        url: "/back-office/billing/subscriptions",
+        method: "GET",
+        params: params ?? undefined,
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeSubscriptionListResponse>,
+      // A list provides a `LIST` sentinel plus one tag per row, rather than the bare
+      // `"BackOfficeSubscriptions"`. RTK Query treats a bare tag as `{ type, id: undefined }`
+      // and matches tags exactly, so invalidating the bare form would leave every id-scoped
+      // entry — an open detail pane, say — stale. EPIC-06 is read-only so nothing invalidates
+      // yet; the point is that when something does, it works without restructuring this slice.
+      providesTags: (result) => [
+        { type: "BackOfficeSubscriptions" as const, id: "LIST" },
+        ...(result?.data ?? []).map((row) => ({
+          type: "BackOfficeSubscriptions" as const,
+          id: row.tenantId,
+        })),
+      ],
+    }),
+    getBackOfficeSubscriptionSummary: builder.query<
+      BackOfficeSubscriptionSummary,
+      BackOfficeSubscriptionFilters | void
+    >({
+      query: (filters) => ({
+        url: "/back-office/billing/subscriptions/summary",
+        method: "GET",
+        params: filters ?? undefined,
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeSubscriptionSummary>,
+      providesTags: [{ type: "BackOfficeSubscriptions", id: "SUMMARY" }],
+    }),
+
+    getBackOfficeEvents: builder.query<
+      BackOfficeEventListResponse,
+      BackOfficeEventListParams | void
+    >({
+      // Query string built by hand — see `toQueryString` for why `eventType` cannot go
+      // through axios's default params serializer.
+      query: (params) => ({
+        url: `/back-office/billing/events${toQueryString({ ...params })}`,
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeEventListResponse>,
+      providesTags: (result) => [
+        { type: "BackOfficeEvents" as const, id: "LIST" },
+        ...(result?.data ?? []).map((event) => ({
+          type: "BackOfficeEvents" as const,
+          id: event.id,
+        })),
+      ],
+    }),
+    getBackOfficeEventTypes: builder.query<BackOfficeEventTypeCount[], void>({
+      query: () => ({
+        url: "/back-office/billing/events/event-types",
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeEventTypeCount[]>,
+      providesTags: [{ type: "BackOfficeEvents", id: "TYPES" }],
+    }),
+    getBackOfficeEventSummary: builder.query<BackOfficeEventsSummary, void>({
+      query: () => ({
+        url: "/back-office/billing/events/summary",
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeEventsSummary>,
+      providesTags: [{ type: "BackOfficeEvents", id: "SUMMARY" }],
+    }),
+    // Gated on `events.payload.read`, which a read_only account does not hold — this route
+    // 403s for them while the feed above still loads. Hide the affordance with
+    // useBackofficePermissions().canReadEventPayload.
+    getBackOfficeEvent: builder.query<BackOfficeBillingEventDetail, string>({
+      // `encodeURIComponent`, not bare interpolation: `id` reaches this hook from a route
+      // param, and an id carrying `?` or `../` would otherwise rewrite the request path —
+      // appending an operator-invisible query param, or steering the staff bearer token at
+      // a different endpoint on the API origin. The same applies to every `tenantId` below.
+      query: (id) => ({
+        url: `/back-office/billing/events/${encodeURIComponent(id)}`,
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeBillingEventDetail>,
+      providesTags: (result, error, id) => [{ type: "BackOfficeEvents", id }],
+    }),
+
+    // ---- UNVERIFIED: the three `organizations/*` routes below 404 today. -------------
+    // Their request/response types are transcribed from the STORY-030 / STORY-031
+    // acceptance criteria, not read off a shipped DTO. See the block comment above
+    // `BackOfficeOrganizationSummary` before wiring a component to any of them.
+    getBackOfficeOrganization: builder.query<
+      BackOfficeOrganizationDetail,
+      BackOfficeOrganizationParams
+    >({
+      query: ({ tenantId, ...params }) => ({
+        url: `/back-office/billing/organizations/${encodeURIComponent(tenantId)}`,
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeOrganizationDetail>,
+      providesTags: (result, error, { tenantId }) => [
+        { type: "BackOfficeOrg", id: tenantId },
+      ],
+    }),
+    getBackOfficeOrganizationInvoices: builder.query<
+      BackOfficeOrganizationInvoicesResponse,
+      BackOfficeOrganizationInvoicesParams
+    >({
+      query: ({ tenantId, ...params }) => ({
+        url: `/back-office/billing/organizations/${encodeURIComponent(tenantId)}/invoices`,
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeOrganizationInvoicesResponse>,
+      providesTags: (result, error, { tenantId }) => [
+        { type: "BackOfficeOrg", id: tenantId },
+      ],
+    }),
+    getBackOfficeOrganizationActivity: builder.query<
+      BackOfficeActivityResponse,
+      BackOfficeActivityParams
+    >({
+      // `kind` is repeatable like `events`' `eventType`, so it takes the same hand-built
+      // query string rather than axios's bracketed default.
+      query: ({ tenantId, ...params }) => ({
+        url: `/back-office/billing/organizations/${encodeURIComponent(
+          tenantId
+        )}/activity${toQueryString({ ...params })}`,
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficeActivityResponse>,
+      providesTags: (result, error, { tenantId }) => [
+        { type: "BackOfficeOrg", id: tenantId },
+      ],
+    }),
   }),
 });
 
@@ -123,4 +701,16 @@ export const {
   useGetBackofficeMeQuery,
   useLazyGetBackofficeMeQuery,
   useBackofficeChangePasswordMutation,
+  useGetBackOfficeSubscriptionsQuery,
+  useGetBackOfficeSubscriptionSummaryQuery,
+  useGetBackOfficeEventsQuery,
+  useGetBackOfficeEventTypesQuery,
+  useGetBackOfficeEventSummaryQuery,
+  useGetBackOfficeEventQuery,
+  // UNVERIFIED — these three call routes the backend does not serve yet (STORY-030 /
+  // STORY-031). They will 404 until those stories land, and their types are a
+  // transcription of story prose rather than a shipped contract.
+  useGetBackOfficeOrganizationQuery,
+  useGetBackOfficeOrganizationInvoicesQuery,
+  useGetBackOfficeOrganizationActivityQuery,
 } = backofficeApi;

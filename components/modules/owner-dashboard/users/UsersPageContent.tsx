@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { mockUsers } from "../data/mockUsers";
 import { UserStatusFilter } from "../types";
+import PreviewDataBadge from "../PreviewDataBadge";
 import UsersTable from "./UsersTable";
 import UserFilterDropdown, { UserFilters } from "./UserFilterDropdown";
 import Pagination from "./Pagination";
@@ -82,7 +83,10 @@ const UsersPageContent = () => {
     <div className="max-w-7xl mx-auto w-full">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-gray-900">Users</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold text-gray-900">Users</h1>
+          <PreviewDataBadge />
+        </div>
         <p className="mt-1 text-sm text-gray-500">
           All accounts across your workspaces.
         </p>

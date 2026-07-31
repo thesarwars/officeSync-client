@@ -324,18 +324,16 @@ export interface BackOfficeBillingEventDetail {
 }
 
 /* --------------------------------------------------------------------------------------
- * NOT YET SERVED BY THE BACKEND — the three `organizations/*` routes below will 404 today.
+ * STORY-030 — organization billing detail + invoice history. SHIPPED and verified.
  *
- * `back-office-billing.controller.ts` currently registers only `me`, `subscriptions`,
- * `subscriptions/summary` and the `events*` family. The types in this block are
- * transcribed from the acceptance criteria in
- * `officesync-p2-dev-docs/stories/back-office/STORY-030-organization-billing-detail-api.md`
- * and `.../STORY-031-subscription-activity-api.md` — they are a specification, NOT a
- * verified contract read off a shipped DTO, and nullability/nesting here are best-effort
- * readings of prose (`payerMissing` and `customer`'s nullability especially).
- *
- * Whoever implements STORY-030 / STORY-031 must diff the real response DTO against these
- * declarations and reconcile any drift before wiring a component to them.
+ * These began as a transcription of STORY-030's acceptance criteria, written before the
+ * routes existed. STORY-030 has since landed and every interface below was diffed
+ * field-by-field against the real response DTOs in
+ * `backend/src/modules/back-office/billing/organization-billing.service.ts` and
+ * `dto/organization-responses.dto.ts` — names, nullability and nesting all match, including
+ * the two readings the prose had left open: `payerMissing` and `cardUnavailable` are
+ * top-level siblings of `payer`/`card`, and `customer` is a non-null object with nullable
+ * members. The `organizations/:tenantId/activity` types further down are a different matter.
  * ------------------------------------------------------------------------------------ */
 
 export interface BackOfficeOrganizationSummary {
@@ -425,12 +423,38 @@ export interface BackOfficeOrganizationInvoicesParams {
   page?: number;
   limit?: number;
   status?: BillingInvoiceStatus;
+  /**
+   * Required to reach a soft-deleted organization's invoices — without it this route 404s on
+   * the same terms the detail route does. It has to be here as well as on
+   * `BackOfficeOrganizationParams`: a deleted organization's detail page and its invoices tab
+   * are the same screen, and the tab would otherwise 404 under a detail panel that rendered.
+   */
+  includeDeleted?: boolean;
+  /**
+   * Direction only. The backend fixes the sort to `created_at, id` and deliberately ignores
+   * `sortBy`, so there is no field to name here.
+   */
+  sortOrder?: "asc" | "desc";
 }
 
 export interface BackOfficeOrganizationInvoicesResponse {
   data: BillingInvoice[];
   meta: BackOfficePaginationMeta;
 }
+
+/* --------------------------------------------------------------------------------------
+ * NOT YET SERVED BY THE BACKEND — `organizations/:tenantId/activity` 404s today.
+ *
+ * `back-office-billing.controller.ts` registers `me`, `subscriptions`,
+ * `subscriptions/summary`, the `events*` family, and (as of STORY-030)
+ * `organizations/:tenantId` and `.../invoices` — but not `.../activity`. Everything below is
+ * transcribed from the acceptance criteria in
+ * `officesync-p2-dev-docs/stories/back-office/STORY-031-subscription-activity-api.md`: a
+ * specification, NOT a contract read off a shipped DTO.
+ *
+ * Whoever implements STORY-031 must diff the real response DTO against these declarations
+ * and reconcile any drift, then move this block above the marker as STORY-030 did.
+ * ------------------------------------------------------------------------------------ */
 
 // The closed set from STORY-031's acceptance criteria. Anything the mapper cannot narrate
 // degrades to "other" rather than being dropped, so the feed stays one-for-one with
@@ -642,10 +666,6 @@ export const backofficeApi = createApi({
       providesTags: (result, error, id) => [{ type: "BackOfficeEvents", id }],
     }),
 
-    // ---- UNVERIFIED: the three `organizations/*` routes below 404 today. -------------
-    // Their request/response types are transcribed from the STORY-030 / STORY-031
-    // acceptance criteria, not read off a shipped DTO. See the block comment above
-    // `BackOfficeOrganizationSummary` before wiring a component to any of them.
     getBackOfficeOrganization: builder.query<
       BackOfficeOrganizationDetail,
       BackOfficeOrganizationParams
@@ -674,6 +694,9 @@ export const backofficeApi = createApi({
         { type: "BackOfficeOrg", id: tenantId },
       ],
     }),
+    // ---- UNVERIFIED: this route 404s today. Its types are transcribed from STORY-031's
+    // acceptance criteria, not read off a shipped DTO. See the block comment above
+    // `BackOfficeActivityKind` before wiring a component to it.
     getBackOfficeOrganizationActivity: builder.query<
       BackOfficeActivityResponse,
       BackOfficeActivityParams
@@ -707,10 +730,10 @@ export const {
   useGetBackOfficeEventTypesQuery,
   useGetBackOfficeEventSummaryQuery,
   useGetBackOfficeEventQuery,
-  // UNVERIFIED — these three call routes the backend does not serve yet (STORY-030 /
-  // STORY-031). They will 404 until those stories land, and their types are a
-  // transcription of story prose rather than a shipped contract.
   useGetBackOfficeOrganizationQuery,
   useGetBackOfficeOrganizationInvoicesQuery,
+  // UNVERIFIED — calls a route the backend does not serve yet (STORY-031). It will 404
+  // until that story lands, and its types are a transcription of story prose rather than a
+  // shipped contract.
   useGetBackOfficeOrganizationActivityQuery,
 } = backofficeApi;

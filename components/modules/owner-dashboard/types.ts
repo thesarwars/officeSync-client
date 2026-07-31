@@ -93,18 +93,7 @@ export type {
   BackOfficeEventTypeCount,
   BackOfficeEventsSummary,
   BackOfficeBillingEventDetail,
-} from "@/lib/api/backofficeApi";
-
-/**
- * UNVERIFIED — the `organizations/*` routes these describe are NOT served yet. They were
- * transcribed from the acceptance criteria in STORY-030 and STORY-031, so they are a
- * specification rather than a contract read off a shipped DTO, and the prose left
- * `payerMissing` and `customer`'s nullability open to reading. Kept separate from the
- * verified block above so importing from here does not imply either one is live.
- *
- * STORY-030 / STORY-031 must diff the real DTO against these and reconcile the drift.
- */
-export type {
+  // STORY-030 — verified against the shipped DTOs when that story landed.
   BackOfficeOrganizationSummary,
   BackOfficeOrganizationPerson,
   BackOfficeOrganizationCustomer,
@@ -115,6 +104,18 @@ export type {
   BackOfficeOrganizationParams,
   BackOfficeOrganizationInvoicesParams,
   BackOfficeOrganizationInvoicesResponse,
+} from "@/lib/api/backofficeApi";
+
+/**
+ * UNVERIFIED — `organizations/:tenantId/activity`, which these describe, is NOT served yet.
+ * They were transcribed from STORY-031's acceptance criteria, so they are a specification
+ * rather than a contract read off a shipped DTO. Kept separate from the verified block above
+ * so importing from here does not imply the route is live.
+ *
+ * STORY-031 must diff the real DTO against these, reconcile any drift, and then fold them
+ * into the block above — as STORY-030 did with the organization types.
+ */
+export type {
   BackOfficeActivityKind,
   BackOfficeActivityPlanRef,
   BackOfficeActivityItem,

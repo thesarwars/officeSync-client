@@ -104,18 +104,7 @@ export type {
   BackOfficeOrganizationParams,
   BackOfficeOrganizationInvoicesParams,
   BackOfficeOrganizationInvoicesResponse,
-} from "@/lib/api/backofficeApi";
-
-/**
- * UNVERIFIED — `organizations/:tenantId/activity`, which these describe, is NOT served yet.
- * They were transcribed from STORY-031's acceptance criteria, so they are a specification
- * rather than a contract read off a shipped DTO. Kept separate from the verified block above
- * so importing from here does not imply the route is live.
- *
- * STORY-031 must diff the real DTO against these, reconcile any drift, and then fold them
- * into the block above — as STORY-030 did with the organization types.
- */
-export type {
+  // STORY-031 — verified against the shipped mapper and service when that story landed.
   BackOfficeActivityKind,
   BackOfficeActivityPlanRef,
   BackOfficeActivityItem,

@@ -333,7 +333,7 @@ export interface BackOfficeBillingEventDetail {
  * `dto/organization-responses.dto.ts` — names, nullability and nesting all match, including
  * the two readings the prose had left open: `payerMissing` and `cardUnavailable` are
  * top-level siblings of `payer`/`card`, and `customer` is a non-null object with nullable
- * members. The `organizations/:tenantId/activity` types further down are a different matter.
+ * members.
  * ------------------------------------------------------------------------------------ */
 
 export interface BackOfficeOrganizationSummary {
@@ -443,17 +443,14 @@ export interface BackOfficeOrganizationInvoicesResponse {
 }
 
 /* --------------------------------------------------------------------------------------
- * NOT YET SERVED BY THE BACKEND — `organizations/:tenantId/activity` 404s today.
+ * STORY-031 — subscription activity timeline. SHIPPED and verified.
  *
- * `back-office-billing.controller.ts` registers `me`, `subscriptions`,
- * `subscriptions/summary`, the `events*` family, and (as of STORY-030)
- * `organizations/:tenantId` and `.../invoices` — but not `.../activity`. Everything below is
- * transcribed from the acceptance criteria in
- * `officesync-p2-dev-docs/stories/back-office/STORY-031-subscription-activity-api.md`: a
- * specification, NOT a contract read off a shipped DTO.
- *
- * Whoever implements STORY-031 must diff the real response DTO against these declarations
- * and reconcile any drift, then move this block above the marker as STORY-030 did.
+ * Every route this file declares is now served. These types began as a transcription of
+ * STORY-031's acceptance criteria and were reconciled against the shipped
+ * `activity-mapper.ts` / `subscription-activity.service.ts` when that story landed, which
+ * corrected four drifts: `stripePriceId` was missing entirely, `planName` was documented as
+ * falling back to the raw price id (it returns null), and the params type was missing
+ * `includeDeleted` and `sortOrder`. `meta.truncated` is new — see the response type.
  * ------------------------------------------------------------------------------------ */
 
 // The closed set from STORY-031's acceptance criteria. Anything the mapper cannot narrate
@@ -472,12 +469,21 @@ export type BackOfficeActivityKind =
   | "card.changed"
   | "other";
 
-// `planCode` is null when the Stripe price id maps to no local plan; `planName` then holds
-// the raw price id.
 export interface BackOfficeActivityPlanRef {
+  /** `null` when the Stripe price id maps to no local plan — a plan deleted since the event. */
   planCode: string | null;
+  /**
+   * `null` in that same case — it does NOT fall back to the raw price id. Render
+   * `stripePriceId` when this is null, or the label comes out empty for exactly the
+   * unresolved case that most needs one.
+   */
   planName: string | null;
   interval: BackOfficePlanInterval | null;
+  /**
+   * The raw Stripe price id, always present. It is the only identifier available when the
+   * price maps to no local plan.
+   */
+  stripePriceId: string | null;
 }
 
 export interface BackOfficeActivityItem {
@@ -506,13 +512,28 @@ export interface BackOfficeActivityParams {
   page?: number;
   limit?: number;
   kind?: BackOfficeActivityKind[];
+  /** ISO 8601, inclusive. A date-only value is midnight. */
   from?: string;
+  /** ISO 8601, inclusive. A date-only value covers that whole day. */
   to?: string;
+  /** Required to reach a soft-deleted organization's timeline — without it the route 404s. */
+  includeDeleted?: boolean;
+  /** Direction only. The backend fixes the sort to `occurred_at, id` and ignores `sortBy`. */
+  sortOrder?: "asc" | "desc";
 }
 
 export interface BackOfficeActivityResponse {
   data: BackOfficeActivityItem[];
-  meta: BackOfficePaginationMeta;
+  meta: BackOfficePaginationMeta & {
+    /**
+     * A `kind` filter is applied in memory — `kind` is derived from the Stripe payload, not
+     * stored — over a bounded scan of history. When that scan truncates, this is `true`,
+     * `total` is a lower bound, and `hasNextPage` describes only the scanned window. Surface
+     * it: otherwise "no plan changes" is indistinguishable from "none in recent history".
+     * Always `false` on an unfiltered read, which paginates in SQL.
+     */
+    truncated: boolean;
+  };
 }
 
 // This is its own createApi, not baseApi.injectEndpoints — baseApi's baseQuery is
@@ -694,9 +715,6 @@ export const backofficeApi = createApi({
         { type: "BackOfficeOrg", id: tenantId },
       ],
     }),
-    // ---- UNVERIFIED: this route 404s today. Its types are transcribed from STORY-031's
-    // acceptance criteria, not read off a shipped DTO. See the block comment above
-    // `BackOfficeActivityKind` before wiring a component to it.
     getBackOfficeOrganizationActivity: builder.query<
       BackOfficeActivityResponse,
       BackOfficeActivityParams
@@ -732,8 +750,5 @@ export const {
   useGetBackOfficeEventQuery,
   useGetBackOfficeOrganizationQuery,
   useGetBackOfficeOrganizationInvoicesQuery,
-  // UNVERIFIED — calls a route the backend does not serve yet (STORY-031). It will 404
-  // until that story lands, and its types are a transcription of story prose rather than a
-  // shipped contract.
   useGetBackOfficeOrganizationActivityQuery,
 } = backofficeApi;

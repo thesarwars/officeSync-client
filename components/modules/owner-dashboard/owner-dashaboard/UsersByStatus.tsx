@@ -1,4 +1,5 @@
 import React from "react";
+import PreviewDataBadge from "../PreviewDataBadge";
 
 interface UsersByStatusProps {
   paid: number;
@@ -14,7 +15,12 @@ const UsersByStatus = ({ paid, free }: UsersByStatusProps) => {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-5 h-full">
-      <h2 className="text-base font-semibold text-gray-950">Users by Status</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-base font-semibold text-gray-950">
+          Users by Status
+        </h2>
+        <PreviewDataBadge />
+      </div>
       <p className="mt-1 text-sm text-gray-500">Free vs paid breakdown</p>
 
       {/* Total */}

@@ -7,6 +7,8 @@ import {
   IoPricetagsOutline,
   IoPeopleOutline,
   IoGridOutline,
+  IoCardOutline,
+  IoPulseOutline,
   IoCaretDown,
   IoCaretUp,
 } from "react-icons/io5";
@@ -27,17 +29,27 @@ const USER_SUB_ITEMS: { label: string; status: UserStatusFilter }[] = [
 
 const COLLAPSED_ITEMS = [
   {
-    href: "/back-office/dashboard",
+    href: "/backOffice/dashboard",
     label: "Dashboard",
     Icon: IoGridOutline,
   },
   {
-    href: "/back-office/plans",
+    href: "/backOffice/subscriptions",
+    label: "Subscriptions",
+    Icon: IoCardOutline,
+  },
+  {
+    href: "/backOffice/billingEvents",
+    label: "Billing Events",
+    Icon: IoPulseOutline,
+  },
+  {
+    href: "/backOffice/plans",
     label: "Plans",
     Icon: IoPricetagsOutline,
   },
   {
-    href: "/back-office/users",
+    href: "/backOffice/users",
     label: "Users",
     Icon: IoPeopleOutline,
   },
@@ -49,7 +61,7 @@ const baseItem =
 const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const isUsersRoute = pathname === "/back-office/users";
+  const isUsersRoute = pathname === "/backOffice/users";
   const activeStatus = (searchParams.get("status") ?? "all") as UserStatusFilter;
 
   const [isUsersOpen, setIsUsersOpen] = useState(true);
@@ -84,10 +96,10 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
     <nav className="flex flex-col gap-1.5">
       {/* Dashboard */}
       <Link
-        href="/back-office/dashboard"
+        href="/backOffice/dashboard"
         onClick={onNavigate}
         className={`${baseItem} ${
-          pathname === "/back-office/dashboard"
+          pathname === "/backOffice/dashboard"
             ? "bg-blue-50 text-blue-600"
             : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
         }`}
@@ -96,12 +108,40 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
         <span>Dashboard</span>
       </Link>
 
-      {/* Plans */}
+      {/* Subscriptions */}
       <Link
-        href="/back-office/plans"
+        href="/backOffice/subscriptions"
         onClick={onNavigate}
         className={`${baseItem} ${
-          pathname === "/back-office/plans"
+          pathname === "/backOffice/subscriptions"
+            ? "bg-blue-50 text-blue-600"
+            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+        }`}
+      >
+        <IoCardOutline className="w-5 h-5 shrink-0" />
+        <span>Subscriptions</span>
+      </Link>
+
+      {/* Billing Events */}
+      <Link
+        href="/backOffice/billingEvents"
+        onClick={onNavigate}
+        className={`${baseItem} ${
+          pathname === "/backOffice/billingEvents"
+            ? "bg-blue-50 text-blue-600"
+            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+        }`}
+      >
+        <IoPulseOutline className="w-5 h-5 shrink-0" />
+        <span>Billing Events</span>
+      </Link>
+
+      {/* Plans */}
+      <Link
+        href="/backOffice/plans"
+        onClick={onNavigate}
+        className={`${baseItem} ${
+          pathname === "/backOffice/plans"
             ? "bg-blue-50 text-blue-600"
             : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
         }`}
@@ -139,7 +179,7 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
               return (
                 <Link
                   key={item.status}
-                  href={`/back-office/users?status=${item.status}`}
+                  href={`/backOffice/users?status=${item.status}`}
                   onClick={onNavigate}
                   className={`flex items-center h-9 px-3 rounded-lg text-sm transition-colors ${
                     isActive

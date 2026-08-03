@@ -6,11 +6,17 @@ import { LuUsers } from "react-icons/lu";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Guest } from "./types";
 import GuestRow from "./GuestRow";
+import { describeListError } from "@/lib/api/queryError";
 
 interface GuestsTableProps {
   guests: Guest[];
   isLoading: boolean;
   isError: boolean;
+  /**
+   * The failed read's HTTP status, so a `403` reads as "you are not allowed to see this"
+   * rather than as a transient fault, and does not offer a Retry that cannot succeed.
+   */
+  errorStatus?: number;
   searchQuery: string;
   hasActiveFilter?: boolean;
   onResend: (guest: Guest) => void;
@@ -25,6 +31,7 @@ const GuestsTable = ({
   guests,
   isLoading,
   isError,
+  errorStatus,
   searchQuery,
   hasActiveFilter,
   onResend,
@@ -63,9 +70,11 @@ const GuestsTable = ({
         ) : isError ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center px-4">
             <p className="text-sm text-red-500">
-              Failed to load guests. Please try again.
+              {describeListError({ status: errorStatus }, "guests")}
             </p>
-            {onRetry && (
+            {/* No Retry on a 403 — the request is not going to start succeeding, and a button
+                that re-fails on every press reads as a broken page rather than a denied one. */}
+            {onRetry && errorStatus !== 403 && (
               <button
                 onClick={onRetry}
                 className="px-4 py-2 text-sm font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"

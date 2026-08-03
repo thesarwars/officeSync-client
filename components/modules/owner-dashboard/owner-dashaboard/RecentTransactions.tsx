@@ -1,5 +1,6 @@
 import React from "react";
 import { RevenueTransaction } from "../types";
+import PreviewDataBadge from "../PreviewDataBadge";
 import {
   formatCurrency,
   formatDate,
@@ -17,9 +18,12 @@ const RecentTransactions = ({ data }: { data: RevenueTransaction[] }) => {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="p-5 border-b border-gray-100">
-        <h2 className="text-base font-semibold text-gray-950">
-          Recent Transactions
-        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-base font-semibold text-gray-950">
+            Recent Transactions
+          </h2>
+          <PreviewDataBadge />
+        </div>
         <p className="mt-1 text-sm text-gray-500">Latest payments received</p>
       </div>
 

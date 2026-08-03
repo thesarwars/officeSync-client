@@ -3,7 +3,6 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { IoChevronForwardOutline } from "react-icons/io5";
 import smallLogo from "@/public/assets/dashboard-svg/sm-brand-logo.svg";
 import OwnerNav from "./OwnerNav";
@@ -54,16 +53,8 @@ const OwnerCollapsedSidebar = ({
         <OwnerNav collapsed />
       </div>
 
-      {/* Return to the main app */}
-      <div className="shrink-0 border-t border-gray-200 px-5 py-4 flex justify-center">
-        <Link
-          href="/"
-          title="Back to user Pannel"
-          className="w-12 h-12 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </Link>
-      </div>
+      {/* No "back to user panel" link: staff are not app users (ADR-001), so there is
+          no customer workspace to return to and `/` would bounce them to /login. */}
     </aside>
   );
 };

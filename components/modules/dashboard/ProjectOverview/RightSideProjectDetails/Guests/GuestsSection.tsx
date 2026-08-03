@@ -17,10 +17,16 @@ interface GuestsSectionProps {
 
 const GuestsSection = ({ projectId }: GuestsSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { isAdminOrOwner } = useRole();
+  const { isAdminOrOwner, isGuest } = useRole();
 
+  // Skipped for guests: `GET /guests` is not `@GuestReadable`, so GuestScopeGuard denies it
+  // outright — a guest enumerating the workspace's other guests would disclose across the
+  // project scopes EPIC-02 exists to keep separate. This panel renders on every project page,
+  // so without the skip each guest spent one guaranteed 403 per project view, and the section
+  // silently showed an empty guest list (`rawGuests` defaults to `[]`) as though the project
+  // had none — which is a different fact from "you cannot see this".
   const { data: rawGuests = [] } = useListGuestsQuery(projectId ? { projectId } : undefined, {
-    skip: !projectId,
+    skip: !projectId || isGuest,
   });
   const [revokeGuest] = useRevokeGuestMutation();
 
@@ -56,6 +62,12 @@ const GuestsSection = ({ projectId }: GuestsSectionProps) => {
       setCancelGuest(null);
     }
   };
+
+  // Hidden outright for a guest rather than rendered empty. With the query skipped above,
+  // `guestsCount` is 0 for them — and a "Guests 0" header on a project that has several is a
+  // claim about the project, not about their access. Same treatment the Emails tab and the
+  // member sidebar chrome already get.
+  if (isGuest) return null;
 
   return (
     <div className="border-b border-gray-200">

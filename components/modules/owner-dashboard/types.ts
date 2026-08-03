@@ -63,3 +63,51 @@ export interface RevenueTransaction {
 }
 
 export type { Plan };
+
+/**
+ * Back-office billing API types (EPIC-06), re-exported so a component has one import site
+ * for both these and the mock types above. The mock types stay — the pages that still
+ * render fixtures have not been migrated yet.
+ *
+ * These mirror routes that are shipped and verified against the backend DTOs in
+ * `back-office/billing/dto/billing-responses.dto.ts`.
+ */
+export type {
+  BackOfficeSubscriptionStatus,
+  BackOfficeTenantStatus,
+  BackOfficePlanInterval,
+  BackOfficeEventSeverity,
+  BackOfficePaginationMeta,
+  BackOfficeSubscriptionRow,
+  BackOfficeSubscriptionListResponse,
+  BackOfficeSubscriptionFilters,
+  BackOfficeSubscriptionListParams,
+  BackOfficeSubscriptionSortField,
+  BackOfficeSubscriptionStatusCount,
+  BackOfficeSubscriptionPlanCount,
+  BackOfficeCurrencyAmount,
+  BackOfficeSubscriptionSummary,
+  BackOfficeBillingEventListItem,
+  BackOfficeEventListResponse,
+  BackOfficeEventListParams,
+  BackOfficeEventTypeCount,
+  BackOfficeEventsSummary,
+  BackOfficeBillingEventDetail,
+  // STORY-030 — verified against the shipped DTOs when that story landed.
+  BackOfficeOrganizationSummary,
+  BackOfficeOrganizationPerson,
+  BackOfficeOrganizationCustomer,
+  BackOfficeOrganizationSubscription,
+  BackOfficeOrganizationCurrencyPayments,
+  BackOfficeOrganizationPayments,
+  BackOfficeOrganizationDetail,
+  BackOfficeOrganizationParams,
+  BackOfficeOrganizationInvoicesParams,
+  BackOfficeOrganizationInvoicesResponse,
+  // STORY-031 — verified against the shipped mapper and service when that story landed.
+  BackOfficeActivityKind,
+  BackOfficeActivityPlanRef,
+  BackOfficeActivityItem,
+  BackOfficeActivityParams,
+  BackOfficeActivityResponse,
+} from "@/lib/api/backofficeApi";

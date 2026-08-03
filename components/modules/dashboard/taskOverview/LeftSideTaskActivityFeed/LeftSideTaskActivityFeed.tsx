@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useRole } from "@/hooks/useRole";
 import TaskActivityFeedHeader from "./TaskActivityFeedHeader";
 import AllTaskActivitiesComponent from "./AllTaskActivities/AllTaskActivitiesComponent";
 import { Task } from "@/types/tasks/Tasks";
@@ -16,6 +17,8 @@ interface LeftSideTaskActivityFeedProps {
 const LeftSideTaskActivityFeed = ({ task }: LeftSideTaskActivityFeedProps) => {
   // console.log("REDNERED-LEFT-SIDE-TASK-ACTIVITY-FEED")
   const [activeTab, setActiveTab] = useState("all");
+  // Guests cannot see emails (EPIC-02) — hide the tab entirely, not just 403 on click.
+  const { isGuest } = useRole();
 
   const tabs = [
     { id: "all", label: "All Activities" },
@@ -24,7 +27,7 @@ const LeftSideTaskActivityFeed = ({ task }: LeftSideTaskActivityFeedProps) => {
     { id: "media", label: "Media" },
     { id: "meetings", label: "Meetings" },
     { id: "external", label: "External" },
-  ];
+  ].filter((tab) => !(isGuest && tab.id === "emails"));
 
   return (
     <div className="bg-white rounded-lg shadow-sm w-full h-full flex flex-col">

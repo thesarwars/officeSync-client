@@ -14,13 +14,22 @@ import {
   FloatingPortal,
 } from "@floating-ui/react";
 import { SlidersHorizontal, Check } from "lucide-react";
-import { InvoiceFilters } from "./types";
-import { statusFilterOptions, planFilterOptions } from "./mockData";
+import { InvoiceFilters, InvoiceStatus } from "./types";
 
 interface InvoiceFilterDropdownProps {
   filters: InvoiceFilters;
   onChange: (filters: InvoiceFilters) => void;
 }
+
+// Real Stripe invoice statuses (EPIC-04, GET /billing/invoices).
+const statusFilterOptions: { value: InvoiceStatus | "all"; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "paid", label: "Paid" },
+  { value: "open", label: "Open" },
+  { value: "draft", label: "Draft" },
+  { value: "void", label: "Void" },
+  { value: "uncollectible", label: "Uncollectible" },
+];
 
 const InvoiceFilterDropdown = ({ filters, onChange }: InvoiceFilterDropdownProps) => {
   const [open, setOpen] = useState(false);
@@ -46,8 +55,7 @@ const InvoiceFilterDropdown = ({ filters, onChange }: InvoiceFilterDropdownProps
     role,
   ]);
 
-  const activeCount =
-    (filters.status !== "all" ? 1 : 0) + (filters.planId !== "all" ? 1 : 0);
+  const activeCount = filters.status !== "all" ? 1 : 0;
 
   const renderOption = (
     label: string,
@@ -110,25 +118,12 @@ const InvoiceFilterDropdown = ({ filters, onChange }: InvoiceFilterDropdownProps
                 )}
               </div>
 
-              <div className="my-2 border-t border-gray-100" />
-
-              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                Plan
-              </p>
-              <div className="flex flex-col">
-                {planFilterOptions.map((option) =>
-                  renderOption(option.label, filters.planId === option.value, () =>
-                    onChange({ ...filters, planId: option.value }),
-                  ),
-                )}
-              </div>
-
               {activeCount > 0 && (
                 <>
                   <div className="my-2 border-t border-gray-100" />
                   <button
                     type="button"
-                    onClick={() => onChange({ status: "all", planId: "all" })}
+                    onClick={() => onChange({ status: "all" })}
                     className="w-full px-3 py-2 rounded-md text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors text-left"
                   >
                     Clear all filters

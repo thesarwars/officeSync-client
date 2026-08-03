@@ -1,10 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
-import { useGetSubscriptionQuery, useGetUsageQuery, type PlanLimits } from "@/lib/api/billingApi";
+import {
+  useCreateCheckoutMutation,
+  useGetPlansQuery,
+  useGetSubscriptionQuery,
+  useGetUsageQuery,
+  type BillingPlan,
+  type CheckoutPlanCode,
+  type PlanLimits,
+} from "@/lib/api/billingApi";
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { BillingCycle } from "./types";
+import UpgradePlanModal from "./UpgradePlanModal";
 
 const GB = 1024 * 1024 * 1024;
 const fmtBytes = (n: number) => (n >= GB ? `${(n / GB).toFixed(1)} GB` : `${(n / (1024 * 1024)).toFixed(0)} MB`);
@@ -41,6 +51,17 @@ const featureList: { key: keyof PlanLimits; label: string }[] = [
   { key: "guestsEnabled", label: "Guests" },
 ];
 
+const CYCLE_TO_INTERVAL: Record<BillingCycle, "month" | "year"> = {
+  monthly: "month",
+  yearly: "year",
+};
+
+// Checkout is self-serve only for Pro/Business (STORY-023); Free has no
+// Stripe price and Enterprise is negotiated out-of-band.
+const CHECKOUT_PLAN_CODES: readonly CheckoutPlanCode[] = ["pro", "business"];
+const isCheckoutPlanCode = (code: string): code is CheckoutPlanCode =>
+  (CHECKOUT_PLAN_CODES as readonly string[]).includes(code);
+
 /**
  * Plan + usage panel (EPIC-03, STORY-022). Real plan, usage meters, and enabled
  * features from the billing endpoints. The owner sees an Upgrade CTA (checkout
@@ -50,6 +71,10 @@ const UsageSection = () => {
   const { isOwner } = useRole();
   const { data: sub, isLoading: subLoading } = useGetSubscriptionQuery();
   const { data: usage, isLoading: usageLoading } = useGetUsageQuery();
+  const { data: plansData, isLoading: plansLoading } = useGetPlansQuery();
+  const [createCheckout] = useCreateCheckoutMutation();
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   if (subLoading || usageLoading || !sub || !usage) {
     return (
@@ -60,6 +85,43 @@ const UsageSection = () => {
   }
 
   const { limits } = usage;
+
+  const handleSelectPlan = async (plan: BillingPlan) => {
+    setIsUpgradeOpen(false);
+
+    if (plan.code === "enterprise") {
+      toast.info("Our sales team will reach out about the Enterprise plan.");
+      return;
+    }
+
+    if (plan.code === "free") {
+      toast.info("Downgrading to Free isn't self-serve yet — manage this from the billing portal.");
+      return;
+    }
+
+    if (!isCheckoutPlanCode(plan.code)) {
+      toast.info(`Switching to ${plan.name} isn't available for self-serve checkout yet.`);
+      return;
+    }
+
+    // Business has no yearly Stripe price yet; fall back to monthly rather
+    // than sending an interval the backend will 400 on.
+    const interval =
+      plan.code === "business" && plan.priceAmountYearly === null
+        ? "month"
+        : CYCLE_TO_INTERVAL[billingCycle];
+
+    try {
+      const res = await createCheckout({
+        planCode: plan.code,
+        interval,
+      }).unwrap();
+      window.location.href = res.url;
+    } catch (error) {
+      const message = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "That plan isn't available for the selected billing interval.");
+    }
+  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl p-5 lg:p-6">
@@ -77,7 +139,7 @@ const UsageSection = () => {
           type="button"
           onClick={() =>
             isOwner
-              ? toast.info("Plan checkout is coming soon.")
+              ? setIsUpgradeOpen(true)
               : toast.info("Only the workspace owner can change the plan.")
           }
           disabled={!isOwner}
@@ -92,9 +154,13 @@ const UsageSection = () => {
         <Meter label="Tasks" used={usage.usage.tasks} limit={limits.maxTasks} />
         <Meter label="Members" used={usage.usage.users} limit={limits.maxUsers} />
         <Meter label="Storage" used={usage.usage.storageBytes} limit={limits.storageBytes} format={fmtBytes} />
-        {/* Guests are capped per project (maxGuestsPerProject); the meter shows the
-            workspace total, blocked (limit 0) when the plan disables guests. */}
-        <Meter label="Guests" used={usage.usage.guests} limit={limits.guestsEnabled ? null : 0} />
+        {/* Workspace-wide guest cap: the plan's maxGuestsTotal when guests are
+            enabled (null = unlimited), else blocked at 0. */}
+        <Meter
+          label="Guests"
+          used={usage.usage.guests}
+          limit={limits.guestsEnabled ? limits.maxGuestsTotal : 0}
+        />
       </div>
 
       <div className="mt-6 border-t border-gray-100 pt-4">
@@ -114,6 +180,17 @@ const UsageSection = () => {
           ))}
         </div>
       </div>
+
+      <UpgradePlanModal
+        isOpen={isUpgradeOpen}
+        onClose={() => setIsUpgradeOpen(false)}
+        plans={plansData ?? []}
+        plansLoading={plansLoading}
+        billingCycle={billingCycle}
+        onCycleChange={setBillingCycle}
+        currentPlanCode={sub.planCode}
+        onSelectPlan={handleSelectPlan}
+      />
     </div>
   );
 };

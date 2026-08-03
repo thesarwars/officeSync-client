@@ -1,41 +1,43 @@
 import React from "react";
 import { CircleCheck } from "lucide-react";
-import { BillingCycle, Plan, PlanBadgeTone } from "./types";
-import { formatCurrency } from "./utils";
+import type { BillingPlan } from "@/lib/api/billingApi";
+import { BillingCycle } from "./types";
+import { buildPlanFeatures, formatPlanPrice, getPlanPresentation, PlanBadgeTone } from "./utils";
 
 interface PlanCardProps {
-  plan: Plan;
+  plan: BillingPlan;
   billingCycle: BillingCycle;
-  currentPlanId: string;
-  onSelect: (plan: Plan) => void;
+  currentPlanCode: string;
+  onSelect: (plan: BillingPlan) => void;
 }
 
 const BADGE_TONES: Record<PlanBadgeTone, string> = {
   free: "bg-amber-50 text-amber-600",
   pro: "bg-blue-600 text-white",
+  business: "bg-purple-50 text-purple-600",
   advance: "bg-green-50 text-green-600",
 };
 
-const PlanCard = ({
-  plan,
-  billingCycle,
-  currentPlanId,
-  onSelect,
-}: PlanCardProps) => {
-  const highlighted = plan.highlighted;
-  const isCurrent = plan.id === currentPlanId;
-  const isCustom = plan.monthlyPrice === null;
+const PlanCard = ({ plan, billingCycle, currentPlanCode, onSelect }: PlanCardProps) => {
+  const { badge, tone, highlighted } = getPlanPresentation(plan.code);
+  const isCurrent = plan.code === currentPlanCode;
+  const isEnterprise = plan.code === "enterprise";
+  const isYearly = billingCycle === "yearly";
+  const hasYearlyPrice = plan.priceAmountYearly !== null;
+  // Some plans (Business, today) have no yearly Stripe price yet — fall back
+  // to the monthly price with a note instead of showing/charging one that
+  // doesn't exist.
+  const billedMonthlyNote = isYearly && !hasYearlyPrice && !isEnterprise;
 
-  const price = isCustom
+  const price = isEnterprise
     ? "Custom"
-    : formatCurrency(
-        billingCycle === "monthly"
-          ? (plan.monthlyPrice as number)
-          : (plan.yearlyPrice as number),
+    : formatPlanPrice(
+        isYearly && hasYearlyPrice ? (plan.priceAmountYearly as number) : plan.priceAmount,
+        plan.currency,
       );
-  const priceSuffix = billingCycle === "monthly" ? "/month" : "/year";
+  const priceSuffix = isYearly && !billedMonthlyNote ? "/year" : "/month";
 
-  const buttonLabel = isCurrent ? "Current Plan" : plan.cta;
+  const buttonLabel = isCurrent ? "Current Plan" : isEnterprise ? "Contact Us" : "Choose Plan";
   const buttonClasses = isCurrent
     ? highlighted
       ? "bg-white/15 text-white cursor-default"
@@ -43,6 +45,8 @@ const PlanCard = ({
     : highlighted
       ? "bg-white text-gray-950 hover:bg-gray-100"
       : "bg-gray-900 text-white hover:bg-gray-800";
+
+  const features = buildPlanFeatures(plan.limits);
 
   return (
     <div
@@ -75,10 +79,10 @@ const PlanCard = ({
         </h3>
         <span
           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide ${
-            BADGE_TONES[plan.badgeTone]
+            BADGE_TONES[tone]
           }`}
         >
-          {plan.badge}
+          {badge}
         </span>
       </div>
 
@@ -91,8 +95,13 @@ const PlanCard = ({
         >
           {price}
         </span>
-        <span className="text-sm mb-0.5 text-gray-400">{priceSuffix}</span>
+        {!isEnterprise && <span className="text-sm mb-0.5 text-gray-400">{priceSuffix}</span>}
       </div>
+      {billedMonthlyNote && (
+        <p className={`mt-1 text-xs ${highlighted ? "text-white/60" : "text-gray-400"}`}>
+          Billed monthly — yearly billing isn&apos;t available for this plan yet.
+        </p>
+      )}
 
       {/* CTA */}
       <button
@@ -104,9 +113,9 @@ const PlanCard = ({
         {buttonLabel}
       </button>
 
-      {/* Features */}
+      {/* Features, derived from the plan's own limits */}
       <ul className="mt-6 space-y-3">
-        {plan.features.map((feature) => (
+        {features.map((feature) => (
           <li key={feature} className="flex items-start gap-2.5">
             <CircleCheck
               size={18}

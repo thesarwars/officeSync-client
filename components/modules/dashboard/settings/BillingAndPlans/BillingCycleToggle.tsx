@@ -6,9 +6,9 @@ interface BillingCycleToggleProps {
   onChange: (cycle: BillingCycle) => void;
 }
 
-const OPTIONS: { value: BillingCycle; label: string }[] = [
+const OPTIONS: { value: BillingCycle; label: string; hint?: string }[] = [
   { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
+  { value: "yearly", label: "Yearly", hint: "Save 15%" },
 ];
 
 const BillingCycleToggle = ({ value, onChange }: BillingCycleToggleProps) => {
@@ -33,6 +33,11 @@ const BillingCycleToggle = ({ value, onChange }: BillingCycleToggleProps) => {
             }`}
           >
             {option.label}
+            {option.hint && (
+              <span className="ml-1.5 text-[11px] font-semibold text-green-600">
+                {option.hint}
+              </span>
+            )}
           </button>
         );
       })}

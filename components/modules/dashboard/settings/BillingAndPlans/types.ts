@@ -1,6 +1,18 @@
 export type BillingCycle = "monthly" | "yearly";
 
-export type InvoiceStatus = "success" | "processing" | "failed" | "pending";
+export type InvoiceStatus =
+  // Legacy mock statuses (still used by the local InvoiceModal/InvoiceDocument PDF
+  // pipeline, which isn't wired to the API yet).
+  | "success"
+  | "processing"
+  | "failed"
+  | "pending"
+  // Real Stripe invoice statuses (EPIC-04, GET /billing/invoices).
+  | "draft"
+  | "open"
+  | "paid"
+  | "void"
+  | "uncollectible";
 
 export type PlanBadgeTone = "free" | "pro" | "advance";
 
@@ -56,7 +68,6 @@ export interface PaymentMethod {
 
 export interface InvoiceFilters {
   status: InvoiceStatus | "all";
-  planId: string | "all";
 }
 
 export interface BillingEntity {

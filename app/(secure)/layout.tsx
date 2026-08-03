@@ -3,7 +3,10 @@
 import Sidebar from "@/components/modules/dashboard/sidebar/Sidebar";
 import GuestSidebar from "@/components/modules/dashboard/sidebar/GuestSidebar";
 import GuestBottomNavigation from "@/components/modules/dashboard/mobileNavigation/GuestBottomNavigation";
-import { GuestRouteGuard } from "@/components/modules/dashboard/GuestRouteGuard";
+import {
+  GuestRouteGuard,
+  useIsGuestAllowedRoute,
+} from "@/components/modules/dashboard/GuestRouteGuard";
 import { GuestTopbar } from "@/components/modules/dashboard/GuestTopbar";
 import { useRole } from "@/hooks/useRole";
 import Topbar from "@/components/modules/dashboard/Topbar";
@@ -51,6 +54,7 @@ export default function DashboardLayout({
   
   const pathname = usePathname();
   const { isGuest } = useRole();
+  const isGuestAllowedRoute = useIsGuestAllowedRoute();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
@@ -155,7 +159,12 @@ export default function DashboardLayout({
                 {/* Main Content */}
                 <main className="flex-1 overflow-y-auto p-0 md:pt-16 lg:pt-6 pb-16 lg:pb-6">
                   <ConnectionStatus />
-                  {children}
+                  {/* Withheld rather than mounted-then-redirected: GuestRouteGuard's redirect
+                      runs from an effect, i.e. after the first paint, so a guest deep-linking
+                      a member-only URL would otherwise mount that page, fire queries the
+                      backend is certain to 403, and flash a permission error for a page they
+                      are being navigated away from anyway. */}
+                  {isGuestAllowedRoute ? children : null}
                 </main>
 
                 {/* Mobile BottomNavigation - member-only nav + unread queries, so not for guests. */}

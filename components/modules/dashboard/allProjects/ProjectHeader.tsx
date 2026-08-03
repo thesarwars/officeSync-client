@@ -1,4 +1,5 @@
 import { LuPlus } from "react-icons/lu";
+import { useRole } from "@/hooks/useRole";
 
 interface ProjectHeaderProps {
   onCreateProject: () => void;
@@ -6,6 +7,7 @@ interface ProjectHeaderProps {
 }
 
 const ProjectHeader = ({ onCreateProject, projectIdFromUrl }: ProjectHeaderProps) => {
+  const { canWrite } = useRole();
   return (
     <div className="flex flex-row items-start sm:items-center justify-between gap-3 mb-6 pt-6 lg:pt-0">
       <div className="flex items-center gap-2 flex-wrap">
@@ -15,7 +17,8 @@ const ProjectHeader = ({ onCreateProject, projectIdFromUrl }: ProjectHeaderProps
         </p>
       </div>
       <div>
-        {!projectIdFromUrl && (
+        {/* Guests are read-only — no create affordance (backend also enforces). */}
+        {canWrite && !projectIdFromUrl && (
           <button
             onClick={onCreateProject}
             className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors"

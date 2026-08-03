@@ -7,6 +7,20 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get("accessToken")?.value;
   const { pathname } = request.nextUrl;
 
+  // 0. The OAuth callback, the invite page, and the guest magic-link/sign-in
+  // pages must run regardless of auth state. The callback/invite let a signed-in
+  // user complete an invite (the rules below would otherwise bounce them home
+  // before the code is exchanged); the guest pages must be reachable while
+  // logged out so a guest can sign in passwordlessly.
+  if (
+    pathname === "/auth/callback" ||
+    pathname.startsWith("/invite/") ||
+    pathname === "/guest" ||
+    pathname.startsWith("/guest/")
+  ) {
+    return NextResponse.next();
+  }
+
   // 1. if no token redirect to login page
   if (!token) {
     if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {

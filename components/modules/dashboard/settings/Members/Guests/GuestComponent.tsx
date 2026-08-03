@@ -10,7 +10,7 @@ import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal
 import GuestsToolbar from "./GuestsToolbar";
 import GuestsTable from "./GuestsTable";
 import InviteGuestModal from "./InviteGuestModal";
-import { mockGuests } from "./mockGuests";
+import { useListGuestsQuery, useRevokeGuestMutation } from "@/lib/api/guestsApi";
 import { Guest, GuestFilter } from "./types";
 
 const ITEMS_PER_PAGE = 8;
@@ -18,8 +18,9 @@ const ITEMS_PER_PAGE = 8;
 const GuestComponent = () => {
   const { isAdminOrOwner } = useRole();
 
-  // Mock data lives in local state so cancel removes rows. Swap for an API query later.
-  const [guests, setGuests] = useState<Guest[]>(mockGuests);
+  const { data: guests = [], isLoading, isError } = useListGuestsQuery();
+  const [revokeGuest] = useRevokeGuestMutation();
+
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filter, setFilter] = useState<GuestFilter>({ type: "all" });
@@ -28,10 +29,6 @@ const GuestComponent = () => {
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [cancelGuest, setCancelGuest] = useState<Guest | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
-
-  // Wired to false for now (mock). The table already renders these states.
-  const isLoading = false;
-  const isError = false;
 
   const filteredGuests = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
@@ -78,17 +75,22 @@ const GuestComponent = () => {
   };
 
   const handleResend = (guest: Guest) => {
+    // Guests sign in passwordlessly via the self-serve page; there is no resend.
     setResendingId(guest.id);
-    // TODO: call resend-invite API. Mock feedback for now.
-    toast.success(`Invitation resent to ${guest.email}`);
+    toast.message("Guests sign in from the guest sign-in page — no resend needed.");
     setResendingId(null);
   };
 
-  const handleConfirmCancel = () => {
+  const handleConfirmCancel = async () => {
     if (!cancelGuest) return;
-    setGuests((prev) => prev.filter((g) => g.id !== cancelGuest.id));
-    toast.success("Invitation canceled");
-    setCancelGuest(null);
+    try {
+      await revokeGuest({ userId: cancelGuest.id }).unwrap();
+      toast.success("Guest removed");
+    } catch {
+      toast.error("Could not remove guest. Please try again.");
+    } finally {
+      setCancelGuest(null);
+    }
   };
 
   return (

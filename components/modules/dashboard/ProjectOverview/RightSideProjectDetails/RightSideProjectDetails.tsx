@@ -99,7 +99,7 @@ const RightSideProjectDetails = ({ project }: RightSideProjectDetailsProps) => {
             projectId={project?.id}
           />
           <AssigneesSection assignees={project?.assignees || []} />
-          <GuestsSection />
+          <GuestsSection projectId={project?.id} />
           <ProjectActivityLogs key={project?.id} />
         </div>
       </div>

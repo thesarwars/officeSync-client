@@ -6,6 +6,7 @@ import { IoClose } from "react-icons/io5";
 import { toast } from "sonner";
 import MultiSelectProjectDropdown from "./MultiSelectProjectDropdown";
 import { useInviteGuestMutation } from "@/lib/api/guestsApi";
+import { showEntitlementToast } from "@/lib/utils/entitlementMessages";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 /** Optional: a project this modal is scoped to (from the project Guests panel). */
@@ -49,6 +50,8 @@ const InviteGuestModal = ({ isOpen, onClose, lockedProjectId }: InviteGuestModal
       toast.success("Guest invited");
       onClose();
     } catch (err) {
+      // Plan-limit blocks (e.g. guests disabled on Free) get the mapped upgrade toast.
+      if (showEntitlementToast(err)) return;
       const message =
         (err as { data?: { message?: string } })?.data?.message ??
         "Could not invite the guest. Please try again.";

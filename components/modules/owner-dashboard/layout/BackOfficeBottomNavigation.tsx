@@ -45,10 +45,10 @@ const NAV_LINKS: NavLink[] = [
     match: (p) => p === "/backOffice/subscriptions",
   },
   {
-    href: "/backOffice/events",
+    href: "/backOffice/billingEvents",
     label: "Billing Events",
     Icon: IoPulseOutline,
-    match: (p) => p === "/backOffice/events",
+    match: (p) => p === "/backOffice/billingEvents",
   },
   {
     href: "/backOffice/users",

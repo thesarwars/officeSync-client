@@ -1,5 +1,38 @@
 import React from "react";
 
+/**
+ * `critical` is for a figure that is itself the alarm — STORY-036's "failures in the last
+ * 24h", where a non-zero value is the whole reason the billing-event monitor exists. It is a
+ * tint over the same card, not a second card component, so the strip stays one visual row.
+ *
+ * Deliberately not derived inside this component from `value > 0`: "0 open incidents" is good
+ * news on one screen and "0 organizations" is bad news on another, and only the caller knows
+ * which. Every existing call site omits the prop and renders exactly as before.
+ */
+export type SummaryStatCardTone = "default" | "critical";
+
+interface ToneChrome {
+  card: string;
+  label: string;
+  value: string;
+  hint: string;
+}
+
+const TONE_CHROME: Record<SummaryStatCardTone, ToneChrome> = {
+  default: {
+    card: "bg-white border-gray-200",
+    label: "text-gray-500",
+    value: "text-gray-950",
+    hint: "text-gray-400",
+  },
+  critical: {
+    card: "bg-red-50 border-red-200",
+    label: "text-red-700",
+    value: "text-red-700",
+    hint: "text-red-600",
+  },
+};
+
 interface SummaryStatCardProps {
   label: string;
   value: string;
@@ -8,6 +41,7 @@ interface SummaryStatCardProps {
    * this card has no trend badge at all.
    */
   hint?: string;
+  tone?: SummaryStatCardTone;
 }
 
 /**
@@ -20,13 +54,22 @@ interface SummaryStatCardProps {
  * `StatCard` stays as it is; the fixture-backed dashboard still renders real trend values
  * for its mock data.
  */
-const SummaryStatCard = ({ label, value, hint }: SummaryStatCardProps) => (
-  <div className="bg-white rounded-2xl border border-gray-200 p-5">
-    <p className="text-sm text-gray-500">{label}</p>
-    <p className="mt-2 text-2xl font-bold text-gray-950">{value}</p>
-    {hint ? <p className="mt-3 text-xs text-gray-400">{hint}</p> : null}
-  </div>
-);
+const SummaryStatCard = ({
+  label,
+  value,
+  hint,
+  tone = "default",
+}: SummaryStatCardProps) => {
+  const chrome = TONE_CHROME[tone];
+
+  return (
+    <div className={`${chrome.card} rounded-2xl border p-5`}>
+      <p className={`text-sm ${chrome.label}`}>{label}</p>
+      <p className={`mt-2 text-2xl font-bold ${chrome.value}`}>{value}</p>
+      {hint ? <p className={`mt-3 text-xs ${chrome.hint}`}>{hint}</p> : null}
+    </div>
+  );
+};
 
 /** Placeholder with the same chrome and height, so the strip does not jump on load. */
 export const SummaryStatCardSkeleton = () => (

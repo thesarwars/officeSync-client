@@ -39,7 +39,7 @@ const COLLAPSED_ITEMS = [
     Icon: IoCardOutline,
   },
   {
-    href: "/backOffice/events",
+    href: "/backOffice/billingEvents",
     label: "Billing Events",
     Icon: IoPulseOutline,
   },
@@ -124,10 +124,10 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
 
       {/* Billing Events */}
       <Link
-        href="/backOffice/events"
+        href="/backOffice/billingEvents"
         onClick={onNavigate}
         className={`${baseItem} ${
-          pathname === "/backOffice/events"
+          pathname === "/backOffice/billingEvents"
             ? "bg-blue-50 text-blue-600"
             : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
         }`}

@@ -51,9 +51,15 @@ export async function proxy(request: NextRequest) {
     const boToken = request.cookies.get("boAccessToken")?.value;
     if (!boToken) {
       const signInUrl = new URL("/backOffice/signIn", request.url);
-      // pathname + search, so a deep link like /backOffice/users?status=paid survives the
-      // round trip through sign-in instead of losing its filters.
-      signInUrl.searchParams.set("redirectTo", `${pathname}${request.nextUrl.search}`);
+      // Pathname only — deliberately NOT `request.nextUrl.search`.
+      //
+      // The back-office search boxes put their raw term in `?q=`, and both prompt the
+      // operator for a payer email ("Search workspace, payer email or Stripe id"). Carrying
+      // the query string forward would put a customer's email in the URL of an
+      // *unauthenticated* route, where it reaches the address bar, browser history, and the
+      // access logs and `Referer` headers of the sign-in page. Losing the filters across a
+      // re-auth is the cheaper of the two costs.
+      signInUrl.searchParams.set("redirectTo", pathname);
       return NextResponse.redirect(signInUrl);
     }
     // 0.4 Staff session confirmed — return here, before the customer

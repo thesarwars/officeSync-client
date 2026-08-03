@@ -5,6 +5,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { UnifiedMember } from "./types";
 import { useDeleteMemberMutation } from "@/lib/api/membersApi";
 import { useResendInviteMutation, useCancelInviteMutation, useDeleteInviteMutation } from "@/lib/api/invitesApi";
+import { describeListError } from "@/lib/api/queryError";
 import { toast } from "sonner";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { usePresence } from "@/hooks/usePresence";
@@ -14,6 +15,11 @@ interface MembersListProps {
   isLoading: boolean;
   isFetchingData?: boolean;
   isError: boolean;
+  /**
+   * The failed read's HTTP status, so a `403` reads as "you are not allowed to see this"
+   * rather than as a transient fault the user should keep retrying.
+   */
+  errorStatus?: number;
   groupedMembers: Record<string, UnifiedMember[]>;
   expandedGroups: string[];
   toggleGroup: (status: string) => void;
@@ -28,6 +34,7 @@ const MembersList = memo(({
   isLoading,
   isFetchingData,
   isError,
+  errorStatus,
   groupedMembers,
   expandedGroups,
   toggleGroup,
@@ -120,7 +127,7 @@ const MembersList = memo(({
         <LoadingSpinner />
       ) : isError ? (
         <div className="flex items-center justify-center h-64 text-red-500">
-          Failed to load members. Please try again.
+          {describeListError({ status: errorStatus }, "members")}
         </div>
       ) : (
         <div className="min-w-[700px]">

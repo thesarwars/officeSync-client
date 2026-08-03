@@ -18,7 +18,8 @@ const ITEMS_PER_PAGE = 8;
 const GuestComponent = () => {
   const { isAdminOrOwner } = useRole();
 
-  const { data: guests = [], isLoading, isError } = useListGuestsQuery();
+  const { data: guests = [], isLoading, isError, error } = useListGuestsQuery();
+  const errorStatus = (error as { status?: number } | undefined)?.status;
   const [revokeGuest] = useRevokeGuestMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -131,6 +132,7 @@ const GuestComponent = () => {
           guests={pageItems}
           isLoading={isLoading}
           isError={isError}
+          errorStatus={errorStatus}
           searchQuery={searchQuery}
           hasActiveFilter={filter.type !== "all"}
           onResend={handleResend}

@@ -59,16 +59,21 @@ const MemberComponent = () => {
     data: membersData, 
     isLoading: isMembersLoading, 
     isFetching: isMembersFetching,
-    isError: isMembersError 
+    isError: isMembersError,
+    error: membersError
   } = useGetMembersQuery({
     deletedOnly: filterStatus === "Archive"
   });
   
-  const { 
-    data: invitesData, 
-    isLoading: isInvitesLoading, 
-    isError: isInvitesError 
-  } = useGetPendingInvitesQuery({});
+  // `GET /invites/pending` is `@Roles('admin','owner')`, so it 403s for a member — while
+  // `GET /members` has no role guard and succeeds for them. Skipped rather than requested and
+  // ignored: pending invites are administrative information a member has no business seeing,
+  // and firing a request that is guaranteed to 403 also writes a needless denial into the
+  // logs on every page load.
+  const {
+    data: invitesData,
+    isLoading: isInvitesLoading,
+  } = useGetPendingInvitesQuery({}, { skip: !isAdminOrOwner });
 
   const [restoreMember] = useRestoreMemberMutation();
 
@@ -201,7 +206,11 @@ const MemberComponent = () => {
   };
 
   const isLoading = isMembersLoading || isInvitesLoading;
-  const isError = isMembersError || isInvitesError;
+  // Only the members read decides whether this page failed. Folding the invites error in here
+  // meant one admin-only 403 replaced a member list the user was fully entitled to see with
+  // "Failed to load members."
+  const isError = isMembersError;
+  const membersErrorStatus = (membersError as { status?: number } | undefined)?.status;
 
   return (
     <>
@@ -244,6 +253,7 @@ const MemberComponent = () => {
           isLoading={isLoading}
           isFetchingData={isMembersFetching}
           isError={isError}
+          errorStatus={membersErrorStatus}
           groupedMembers={groupedMembers}
           expandedGroups={expandedGroups}
           toggleGroup={toggleGroup}

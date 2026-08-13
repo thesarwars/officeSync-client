@@ -52,13 +52,27 @@ const OwnerPlanCard = ({
   const isYearly = billingCycle === "yearly";
   const hasYearlyPrice = plan.priceAmountYearly !== null;
 
+  /**
+   * Enterprise is negotiated per customer, so its `price_amount` of 0 is a placeholder for
+   * "talk to us" — not a free plan. Rendering it as "$0" put it beside Free at the same
+   * price and made the most expensive tier look like the cheapest.
+   *
+   * Keyed on the plan code, matching `getPlanPresentation` and the customer-facing
+   * `PlanCard`, which resolves the same tier to "Custom". The two have to agree: this
+   * screen exists to show what a customer sees.
+   */
+  const isNegotiated = plan.code === "enterprise";
+
   // Falls back to the monthly figure with a note when a plan has no yearly price, rather
-  // than rendering a price that is not on sale.
-  const showingMonthlyInstead = isYearly && !hasYearlyPrice;
-  const price = formatPlanPrice(
-    isYearly && hasYearlyPrice ? (plan.priceAmountYearly as number) : plan.priceAmount,
-    plan.currency,
-  );
+  // than rendering a price that is not on sale. A negotiated plan has no list price in
+  // either cycle, so the note would be answering a question nobody asked.
+  const showingMonthlyInstead = !isNegotiated && isYearly && !hasYearlyPrice;
+  const price = isNegotiated
+    ? "Custom"
+    : formatPlanPrice(
+        isYearly && hasYearlyPrice ? (plan.priceAmountYearly as number) : plan.priceAmount,
+        plan.currency,
+      );
 
   const features = buildPlanFeatures(plan.limits);
 
@@ -84,9 +98,12 @@ const OwnerPlanCard = ({
       {/* Price */}
       <div className="mt-4 flex items-end gap-1">
         <span className="text-2xl font-semibold text-gray-950">{price}</span>
-        <span className="pb-1 text-sm text-gray-500">
-          {isYearly && !showingMonthlyInstead ? "/year" : "/month"}
-        </span>
+        {/* No cycle suffix on a negotiated plan — "Custom /month" reads as a rate. */}
+        {!isNegotiated && (
+          <span className="pb-1 text-sm text-gray-500">
+            {isYearly && !showingMonthlyInstead ? "/year" : "/month"}
+          </span>
+        )}
       </div>
       {showingMonthlyInstead && (
         <p className="mt-1 text-xs text-gray-500">No yearly price — billed monthly</p>
@@ -150,7 +167,17 @@ const OwnerPlanCard = ({
           <button
             type="button"
             onClick={() => onEdit(plan)}
-            className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+            // A negotiated tier has nothing on this card worth editing: its price is agreed
+            // per customer rather than listed, and a per-customer allowance is applied
+            // through `subscriptions.limits_override` — which wins over `plans.limits` — not
+            // by editing the shared plan row every Enterprise customer resolves against.
+            disabled={isNegotiated}
+            title={
+              isNegotiated
+                ? "Enterprise is priced per customer. Agree terms out-of-band and apply the allowance on that organization's subscription, not on the shared plan."
+                : undefined
+            }
+            className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
           >
             <Pencil className="h-3.5 w-3.5" />
             Edit

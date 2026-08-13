@@ -20,48 +20,68 @@ import { toast } from "sonner";
 import { clearSession } from "@/helpers/sessionHelper";
 
 interface WelcomePageProps {
-  startTrialAction: () => Promise<any>;
+  /**
+   * Finishes onboarding: `POST /onboarding/start-trial`, which despite its path
+   * provisions the workspace on the **Free** plan. The path is retained because the
+   * client route, the proxy's onboarding gate and `getOnboardingRedirectPath` are all
+   * keyed on it; there is no trial to start any more.
+   */
+  completeOnboarding: () => Promise<any>;
 }
 
+/**
+ * What the workspace can do from the moment onboarding finishes.
+ *
+ * These replace a list that advertised another product entirely — "Manage your own
+ * custom workflow in folk", "Download folkX to add contacts", "+6000 tools",
+ * "Email sequences", "Deals, Roles & Permissions", all under the heading "And more
+ * Premium features". None of it existed in OfficeSync, and framing it as premium
+ * implied the trial that this step no longer starts.
+ *
+ * Deliberately no numbers. Seat, project and task caps live in `plans.limits` and are
+ * editable from the back office at any time, so any figure hardcoded here would be a
+ * second source of truth that silently goes stale. The plan chooser in Settings →
+ * Billing renders the real caps straight from the API.
+ */
 const features = [
   {
     icon: pipelineIcon,
-    title: "Pipelines",
-    description: "Manage your own custom workflow in folk",
-  },
-  {
-    icon: chromeIcon,
-    title: "Chrome extension",
-    description: "Download folkX to add contacts from anywhere",
-  },
-  {
-    icon: enhanceIcon,
-    title: "Enrichment",
-    description: "1-click enrichment to find missing information",
-  },
-  {
-    icon: speedIcon,
-    title: "Integrations",
-    description: "+6000 tools to embed in your workflow",
-  },
-  {
-    icon: messageIcon,
-    title: "Email sequences",
-    description: "Send ultra-personalized email sequences, at scale",
+    title: "Projects",
+    description: "Organize work into projects with your own statuses and labels",
   },
   {
     icon: dashboardIcon,
-    title: "Dashboards",
-    description: "Measure your sales team efforts",
+    title: "Tasks and Gantt",
+    description: "Track tasks across list, grid and timeline views",
+  },
+  {
+    icon: speedIcon,
+    title: "Teams",
+    description: "Group people into teams and assign work to them",
+  },
+  {
+    icon: messageIcon,
+    title: "Email",
+    description: "Link Outlook conversations to the project or task they belong to",
+  },
+  {
+    icon: enhanceIcon,
+    title: "Chat",
+    description: "Talk to your team in the same place the work lives",
+  },
+  {
+    icon: chromeIcon,
+    title: "Reminders",
+    description: "Follow-up reminders so nothing waits on someone silently",
   },
   {
     icon: premiumIcon,
-    title: "And more Premium features",
-    description: "Deals, Roles & Permissions, migration service...",
+    title: "Room to grow",
+    description: "Start on Free and upgrade whenever you need more",
   },
 ];
 
-const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
+const WelcomePage = ({ completeOnboarding }: WelcomePageProps) => {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -80,8 +100,7 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
   const onStart = async () => {
     setIsLoading(true);
     try {
-      const res = await startTrialAction();
-      // console.log("Start trial response:", res);
+      const res = await completeOnboarding();
 
       if (res?.statusCode === 401) {
         await clearSession();
@@ -91,24 +110,24 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
       if (res?.data?.success || res?.success) {
         // Set onboarding completion cookie for 30 days
         Cookies.set("onboarding_finished", "true", { expires: 30, path: "/" });
-        
+
         dispatch(removeTeamId());
         setIsRedirecting(true);
-        
+
         timeoutRef.current = setTimeout(() => {
-          toast.success("Welcome aboard! Trial started.");
-          router.push("/");     
+          toast.success("You're all set. Your workspace is on the Free plan.");
+          router.push("/");
         }, 1000);
         // We do NOT call setIsLoading(false) here to keep the button disabled
         return;
       } else {
-        toast.error(res?.message || "Failed to start trial.");
+        toast.error(res?.message || "Could not finish setting up your workspace.");
         setIsLoading(false);
         setIsRedirecting(false);
       }
     } catch (error: any) {
-      console.error("Start trial error:", error);
-      toast.error(error.message || "Failed to start trial.");
+      console.error("Finish onboarding error:", error);
+      toast.error(error.message || "Could not finish setting up your workspace.");
       setIsLoading(false);
       setIsRedirecting(false);
     }
@@ -143,7 +162,8 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
                 Welcome
               </h1>
               <p className="text-sm sm:text-base text-gray-500 leading-relaxed text-center max-w-xs mx-auto">
-                Get the best of folk during your 14-day free trial with access to all our Premium features.
+                Your workspace is ready. It starts on the Free plan — no card, no
+                countdown. Upgrade whenever you outgrow it.
               </p>
             </div>
           </div>
@@ -155,7 +175,11 @@ const WelcomePage = ({ startTrialAction }: WelcomePageProps) => {
             disabled={isLoading}
             className="w-full h-10 sm:h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
           >
-              {isRedirecting ? "Redirecting..." : isLoading ? "Starting..." : "Start Free Trial"}
+              {isRedirecting
+                ? "Redirecting..."
+                : isLoading
+                  ? "Setting up..."
+                  : "Go to my workspace"}
           </button>
           <div className="flex justify-center">
             <StepIndicator currentStep={3} totalSteps={4} />

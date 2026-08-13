@@ -13,6 +13,7 @@ import ReusableInput from "@/components/ui/ReusableInput";
 import { useBackofficeLoginMutation } from "@/lib/api/backofficeApi";
 import { setBackofficeStaff } from "@/lib/slice/backofficeUserSlice";
 import { setBackofficeTokensInCookies } from "@/services/backofficeAuthServices";
+import { BACKOFFICE_HOME } from "../routes";
 
 interface BackOfficeSignInFormValues {
   email: string;
@@ -27,7 +28,7 @@ interface BackofficeApiError {
   status?: number;
 }
 
-const DEFAULT_REDIRECT = "/backOffice/dashboard";
+const DEFAULT_REDIRECT = BACKOFFICE_HOME;
 
 // `redirectTo` is attacker-controlled (it comes straight off the URL), so it may only
 // ever send the browser somewhere inside the back-office namespace on this origin.
@@ -43,7 +44,7 @@ const getSafeRedirectPath = (redirectTo: string | null): string => {
     // `startsWith("/backOffice")` also accepts "/backOfficeEvil" — same origin, so not an
     // open redirect, but a path the proxy.ts gate does NOT protect, which means the two
     // prefix checks would disagree about what counts as back-office. Bare "/backOffice"
-    // itself has no page, so it falls through to the dashboard rather than 404ing.
+    // itself has no page, so it falls through to BACKOFFICE_HOME rather than 404ing.
     if (
       url.origin === window.location.origin &&
       url.pathname.startsWith("/backOffice/")

@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 0.3 Every other /backOffice/* route (dashboard, plans, users,
+  // 0.3 Every other /backOffice/* route (subscriptions, plans, users,
   // changePassword, ...) gates on the staff session cookie — never on the
   // customer `accessToken`. A signed-in customer holding no staff cookie is
   // treated exactly like an anonymous visitor; that is the regression guard

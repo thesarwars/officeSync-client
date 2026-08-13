@@ -536,6 +536,65 @@ export interface BackOfficeActivityResponse {
   };
 }
 
+/* ---- Plan management (back-office/plans/dto/plan.dto.ts) ---- */
+
+/**
+ * The entitlement set a plan grants. Structurally identical to the customer API's
+ * `PlanLimits` and re-declared rather than imported so the two can diverge if the staff
+ * view ever needs a field customers do not see. `null` on a numeric means **unlimited**.
+ */
+export type BackOfficePlanLimits = PlanLimits;
+
+/** One plan as `GET /back-office/plans` returns it (BackOfficePlanDto). */
+export interface BackOfficePlan {
+  id: string;
+  name: string;
+  code: string;
+  /** Monthly price in **cents**, as stored and as Stripe expects. */
+  priceAmount: number;
+  priceAmountYearly: number | null;
+  discountPercent: number | null;
+  currency: string;
+  interval: BackOfficePlanInterval;
+  /** Legacy mirror of `limits.maxUsers`; the backend keeps it in sync and ignores it on write. */
+  maxUsers: number | null;
+  limits: BackOfficePlanLimits | null;
+  active: boolean;
+  /**
+   * Whether a Stripe product + monthly price are attached **in this environment**. False
+   * means the plan cannot be checked out until `scripts/setup-stripe-products.ts` links it,
+   * and that editing its price changes only what the catalog displays.
+   */
+  stripeLinked: boolean;
+  /** Live subscriptions on this plan — what a limits or price edit actually touches. */
+  subscriberCount: number;
+  /** True for codes the product resolves by name; these cannot be retired or deactivated. */
+  protected: boolean;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body for `POST /back-office/plans`. Prices in cents. */
+export interface BackOfficeCreatePlanRequest {
+  name: string;
+  /** Lowercase kebab-case, immutable once created. */
+  code: string;
+  priceAmount: number;
+  priceAmountYearly?: number | null;
+  discountPercent?: number | null;
+  currency?: string;
+  interval?: BackOfficePlanInterval;
+  limits?: BackOfficePlanLimits | null;
+  active?: boolean;
+}
+
+/**
+ * Body for `PATCH /back-office/plans/:id`. `code` is deliberately absent: the product
+ * resolves plans by code, so the backend ignores it and renaming is not offered.
+ */
+export type BackOfficeUpdatePlanRequest = Partial<Omit<BackOfficeCreatePlanRequest, "code">>;
+
 // This is its own createApi, not baseApi.injectEndpoints — baseApi's baseQuery is
 // bound to the customer axiosInstance, so injecting here would send the customer's
 // accessToken on back-office requests instead of boAccessToken. See ADR-001.
@@ -549,6 +608,7 @@ export const backofficeApi = createApi({
     "BackOfficeSubscriptions",
     "BackOfficeOrg",
     "BackOfficeEvents",
+    "BackOfficePlans",
   ],
   endpoints: (builder) => ({
     backofficeLogin: builder.mutation<
@@ -732,6 +792,49 @@ export const backofficeApi = createApi({
         { type: "BackOfficeOrg", id: tenantId },
       ],
     }),
+
+    /* ---- Plan management ---- */
+
+    getBackOfficePlans: builder.query<BackOfficePlan[], { includeDeleted?: boolean } | void>({
+      query: (params) => ({
+        url: `/back-office/plans${toQueryString({ ...(params ?? {}) })}`,
+        method: "GET",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficePlan[]>,
+      providesTags: [{ type: "BackOfficePlans", id: "LIST" }],
+    }),
+
+    // All three mutations invalidate the whole list rather than a single id. A plan edit
+    // can change `subscriberCount` on no row but its own, but a create or retire changes
+    // the list's membership and ordering, and the page renders one grid — so per-id
+    // invalidation would buy nothing and risk a stale card next to a fresh one.
+    createBackOfficePlan: builder.mutation<BackOfficePlan, BackOfficeCreatePlanRequest>({
+      query: (body) => ({ url: "/back-office/plans", method: "POST", data: body }),
+      transformResponse: unwrapEnvelope<BackOfficePlan>,
+      invalidatesTags: [{ type: "BackOfficePlans", id: "LIST" }],
+    }),
+
+    updateBackOfficePlan: builder.mutation<
+      BackOfficePlan,
+      { id: string; body: BackOfficeUpdatePlanRequest }
+    >({
+      query: ({ id, body }) => ({
+        url: `/back-office/plans/${encodeURIComponent(id)}`,
+        method: "PATCH",
+        data: body,
+      }),
+      transformResponse: unwrapEnvelope<BackOfficePlan>,
+      invalidatesTags: [{ type: "BackOfficePlans", id: "LIST" }],
+    }),
+
+    retireBackOfficePlan: builder.mutation<BackOfficePlan, string>({
+      query: (id) => ({
+        url: `/back-office/plans/${encodeURIComponent(id)}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapEnvelope<BackOfficePlan>,
+      invalidatesTags: [{ type: "BackOfficePlans", id: "LIST" }],
+    }),
   }),
 });
 
@@ -751,4 +854,8 @@ export const {
   useGetBackOfficeOrganizationQuery,
   useGetBackOfficeOrganizationInvoicesQuery,
   useGetBackOfficeOrganizationActivityQuery,
+  useGetBackOfficePlansQuery,
+  useCreateBackOfficePlanMutation,
+  useUpdateBackOfficePlanMutation,
+  useRetireBackOfficePlanMutation,
 } = backofficeApi;

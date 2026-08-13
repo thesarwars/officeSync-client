@@ -15,6 +15,7 @@ export const BACKOFFICE_PERMISSIONS = [
   "organizations.read",
   "events.read",
   "events.payload.read",
+  "plans.manage",
   "staff.manage",
 ] as const;
 
@@ -27,17 +28,25 @@ export interface UseBackofficePermissions {
   canReadOrganizations: boolean;
   canReadEvents: boolean;
   /**
-   * The only one of these four that discriminates today: `events.payload.read` is what a
-   * `read_only` account lacks. The other three are held by every role in the static map, so
-   * hiding on them guards against a future narrower role rather than any account that
-   * exists now — do not read a `true` as evidence the surface was checked.
+   * `events.payload.read` is what a `read_only` account lacks. The three read flags above
+   * are held by every role in the static map, so hiding on them guards against a future
+   * narrower role rather than any account that exists now — do not read a `true` as
+   * evidence the surface was checked.
    *
    * There is deliberately no `canManageStaff`: `staff.manage` is in the permission
-   * vocabulary for a later epic, but EPIC-06 ships no staff-CRUD surface at all
-   * (accounts are managed out-of-band by `scripts/backoffice-user.ts`), so a flag for it
-   * could only ever gate something that does not exist.
+   * vocabulary for a later epic, but no staff-CRUD surface exists at all (accounts are
+   * managed out-of-band by `scripts/backoffice-user.ts`), so a flag for it could only ever
+   * gate something that does not exist.
    */
   canReadEventPayload: boolean;
+  /**
+   * `plans.manage`, held only by `finance` and `super_admin`. Unlike the read flags, this
+   * one genuinely discriminates among live accounts: `read_only`, `support` and `engineer`
+   * can all see the plan catalog and none of them can change it. The Plans page hides its
+   * create/edit/retire controls on this, so those roles are not walked into a 403 — the
+   * backend guard is still the only thing enforcing it.
+   */
+  canManagePlans: boolean;
 }
 
 /**
@@ -73,6 +82,7 @@ export const useBackofficePermissions = (): UseBackofficePermissions => {
       canReadOrganizations: has("organizations.read"),
       canReadEvents: has("events.read"),
       canReadEventPayload: has("events.payload.read"),
+      canManagePlans: has("plans.manage"),
     };
   }, [staff]);
 };

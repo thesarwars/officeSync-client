@@ -22,7 +22,7 @@ interface OrgPaymentTilesProps {
 /**
  * The organization's payment posture.
  *
- * `SummaryStatCard`, not `owner-dashaboard/StatCard`: that card requires a `change` trend
+ * `SummaryStatCard` carries no `change` trend
  * percentage and this API returns no period-over-period data at all, so satisfying its prop
  * type would mean inventing a figure — the exact problem EPIC-06 exists to remove.
  *

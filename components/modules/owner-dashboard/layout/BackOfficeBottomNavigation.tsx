@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { RxAvatar } from "react-icons/rx";
 import {
   IoPeopleOutline,
-  IoGridOutline,
   IoCardOutline,
   IoPulseOutline,
 } from "react-icons/io5";
@@ -27,17 +26,12 @@ interface NavLink {
   match: (pathname: string) => boolean;
 }
 
-// Plans is deliberately absent here while it is present in the sidebar: the two
-// long labels below plus Users and the profile button already overflow a 360px
-// viewport, and Plans is the one entry still backed by fixtures rather than the
-// live billing API — so it is the cheapest to reach via the sidebar instead.
+// Plans is deliberately absent here while it is present in the sidebar: the two long
+// labels below plus Users and the profile button already crowd a 360px viewport, and plan
+// management is the one back-office task nobody does from a phone — so it is the cheapest
+// entry to reach via the sidebar instead. (Dashboard is not listed because it no longer
+// exists; its panels were fixture-backed and were deleted, see `../routes.ts`.)
 const NAV_LINKS: NavLink[] = [
-  {
-    href: "/backOffice/dashboard",
-    label: "Dashboard",
-    Icon: IoGridOutline,
-    match: (p) => p === "/backOffice/dashboard",
-  },
   {
     href: "/backOffice/subscriptions",
     label: "Subscriptions",

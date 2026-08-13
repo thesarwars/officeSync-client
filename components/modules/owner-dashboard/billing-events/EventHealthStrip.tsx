@@ -34,9 +34,8 @@ const GRID = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4";
  * organization. The strip and the feed are two independently-resolving reads and this file
  * never quotes one against the other.
  *
- * `StatCard` from `owner-dashaboard/` is deliberately not reused: it requires a `change`
- * trend percentage, and this summary carries no period-over-period data — inventing one is
- * exactly the fabricated figure EPIC-06 exists to remove.
+ * The cards carry no trend percentage: this summary has no period-over-period data, and
+ * inventing one is exactly the fabricated figure EPIC-06 exists to remove.
  */
 const EventHealthStrip = ({
   summary,

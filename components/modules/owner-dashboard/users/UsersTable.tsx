@@ -11,8 +11,8 @@ interface UsersTableProps {
   /**
    * One row per organization payer, straight off
    * `GET /back-office/billing/subscriptions` — the same rows `/backOffice/subscriptions`
-   * renders, projected onto this screen's five columns. `OwnerUser` is no longer involved;
-   * it types the fixtures the (badged) mock dashboard still reads.
+   * renders, projected onto this screen's five columns. The `OwnerUser` fixture type this
+   * table once used has been deleted along with the mock data it described.
    */
   rows: BackOfficeSubscriptionRow[];
   isLoading: boolean;

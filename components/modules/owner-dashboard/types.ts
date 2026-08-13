@@ -1,76 +1,21 @@
-import { Plan } from "@/components/modules/dashboard/settings/BillingAndPlans/types";
-
 /** Whether a user is on a free plan or a paid plan. */
 export type UserStatus = "free" | "paid";
 
 /** The status filter applied on the Users page / sidebar. */
 export type UserStatusFilter = "all" | UserStatus;
 
-/** A single user/account in the back-office Users table. */
-export interface OwnerUser {
-  id: string;
-  name: string;
-  email: string;
-  avatarUrl?: string;
-  /** The workspace this user owns / belongs to. */
-  workspace: string;
-  /** Id of the plan the user is subscribed to (matches Plan.id). */
-  planId: string;
-  planName: string;
-  status: UserStatus;
-  /** ISO date string for when the account was created. */
-  joinedAt: string;
-}
-
-/** A single point on the revenue-over-time chart. */
-export interface RevenuePoint {
-  /** Short month label, e.g. "Jan". */
-  label: string;
-  revenue: number;
-}
-
-/** Headline metric shown in a revenue stat card. */
-export interface RevenueStat {
-  id: string;
-  label: string;
-  value: string;
-  /** Percentage change vs. the previous period (e.g. 12.5 or -3.2). */
-  change: number;
-  /** Helper text below the change, e.g. "vs last month". */
-  hint: string;
-}
-
-/** Revenue contribution of a single plan. */
-export interface PlanRevenue {
-  planId: string;
-  planName: string;
-  subscribers: number;
-  revenue: number;
-  /** Tailwind background class used for the distribution bar. */
-  color: string;
-}
-
-/** A recent payment shown in the revenue transactions list. */
-export interface RevenueTransaction {
-  id: string;
-  user: string;
-  email: string;
-  planName: string;
-  amount: number;
-  /** ISO date string. */
-  date: string;
-  status: "success" | "pending" | "failed";
-}
-
-export type { Plan };
-
 /**
- * Back-office billing API types (EPIC-06), re-exported so a component has one import site
- * for both these and the mock types above. The mock types stay — the pages that still
- * render fixtures have not been migrated yet.
+ * Back-office API types (EPIC-06), re-exported so a component has one import site for all
+ * of them.
+ *
+ * The fixture types that used to sit above these — `OwnerUser`, `RevenuePoint`,
+ * `RevenueStat`, `PlanRevenue`, `RevenueTransaction`, and a re-exported customer `Plan` —
+ * are gone along with the mock dashboard and `data/mock*.ts` they typed. Every back-office
+ * screen now reads a real endpoint, so there is nothing left for them to describe.
  *
  * These mirror routes that are shipped and verified against the backend DTOs in
- * `back-office/billing/dto/billing-responses.dto.ts`.
+ * `back-office/billing/dto/billing-responses.dto.ts` and
+ * `back-office/plans/dto/plan.dto.ts`.
  */
 export type {
   BackOfficeSubscriptionStatus,
@@ -110,4 +55,9 @@ export type {
   BackOfficeActivityItem,
   BackOfficeActivityParams,
   BackOfficeActivityResponse,
+  // Plan management — verified against back-office/plans/dto/plan.dto.ts.
+  BackOfficePlanLimits,
+  BackOfficePlan,
+  BackOfficeCreatePlanRequest,
+  BackOfficeUpdatePlanRequest,
 } from "@/lib/api/backofficeApi";

@@ -12,6 +12,7 @@ import ReusableInput from "@/components/ui/ReusableInput";
 import { useBackofficeChangePasswordMutation } from "@/lib/api/backofficeApi";
 import { useAppDispatch } from "@/lib/hook";
 import { updateBackofficeStaff } from "@/lib/slice/backofficeUserSlice";
+import { BACKOFFICE_HOME } from "../routes";
 
 interface BackOfficeChangePasswordFormValues {
   currentPassword: string;
@@ -66,7 +67,7 @@ const BackOfficeChangePasswordCard: React.FC = () => {
         // immediately bounced back here by a stale value.
         dispatch(updateBackofficeStaff({ mustChangePassword: false }));
         toast.success("Password updated.");
-        router.push("/backOffice/dashboard");
+        router.push(BACKOFFICE_HOME);
       } catch (error) {
         toast.error(getErrorMessage(error));
       }

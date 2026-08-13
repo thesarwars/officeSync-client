@@ -45,14 +45,13 @@ interface SummaryStatCardProps {
 }
 
 /**
- * Sibling of `owner-dashaboard/StatCard`, deliberately without its green/red trend badge.
+ * A stat card with no green/red trend badge, deliberately.
  *
  * `GET /back-office/billing/subscriptions/summary` returns counts for the current
  * population and no period-over-period data whatsoever — there is no previous period to
- * compare against. Reusing `StatCard` would mean inventing a `change` percentage to satisfy
- * its prop type, which is exactly the fabricated-figure problem this epic exists to remove.
- * `StatCard` stays as it is; the fixture-backed dashboard still renders real trend values
- * for its mock data.
+ * compare against, so there is no trend to render. The card this one was split from
+ * (`owner-dashaboard/StatCard`) required a `change` percentage; it was deleted along with
+ * the fixture-backed dashboard, which was the only thing that could supply one.
  */
 const SummaryStatCard = ({
   label,

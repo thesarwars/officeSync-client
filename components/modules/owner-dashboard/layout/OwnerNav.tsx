@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   IoPricetagsOutline,
   IoPeopleOutline,
-  IoGridOutline,
   IoCardOutline,
   IoPulseOutline,
   IoCaretDown,
@@ -27,12 +26,10 @@ const USER_SUB_ITEMS: { label: string; status: UserStatusFilter }[] = [
   { label: "Paid", status: "paid" },
 ];
 
+// There is no Dashboard entry in either this rail or the expanded nav below: that page's
+// revenue/activity/KPI panels were fixture-backed end to end, so the route and its
+// components were deleted rather than relabelled (see `../routes.ts`).
 const COLLAPSED_ITEMS = [
-  {
-    href: "/backOffice/dashboard",
-    label: "Dashboard",
-    Icon: IoGridOutline,
-  },
   {
     href: "/backOffice/subscriptions",
     label: "Subscriptions",
@@ -94,20 +91,6 @@ const OwnerNav = ({ onNavigate, collapsed = false }: OwnerNavProps) => {
 
   return (
     <nav className="flex flex-col gap-1.5">
-      {/* Dashboard */}
-      <Link
-        href="/backOffice/dashboard"
-        onClick={onNavigate}
-        className={`${baseItem} ${
-          pathname === "/backOffice/dashboard"
-            ? "bg-blue-50 text-blue-600"
-            : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
-        }`}
-      >
-        <IoGridOutline className="w-5 h-5 shrink-0" />
-        <span>Dashboard</span>
-      </Link>
-
       {/* Subscriptions */}
       <Link
         href="/backOffice/subscriptions"

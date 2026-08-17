@@ -18,6 +18,11 @@ import StepIndicator from "./StepIndicator";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { clearSession } from "@/helpers/sessionHelper";
+import {
+  PENDING_CHECKOUT_COOKIE,
+  parsePendingCheckout,
+  pendingCheckoutPath,
+} from "@/helpers/pendingCheckout";
 
 interface WelcomePageProps {
   /**
@@ -114,7 +119,18 @@ const WelcomePage = ({ completeOnboarding }: WelcomePageProps) => {
         dispatch(removeTeamId());
         setIsRedirecting(true);
 
+        // A visitor who came from the pricing page picked a paid plan before they had an
+        // account. `AuthService.handleCallback` sends every new user to /onboarding and
+        // discards their `redirectTo`, so this cookie — stamped by proxy.ts on the way in —
+        // is the only thing that remembers. Resume it instead of dropping them on the
+        // dashboard and making them find Billing themselves.
+        const pending = parsePendingCheckout(Cookies.get(PENDING_CHECKOUT_COOKIE));
+
         timeoutRef.current = setTimeout(() => {
+          if (pending) {
+            router.push(pendingCheckoutPath(pending));
+            return;
+          }
           toast.success("You're all set. Your workspace is on the Free plan.");
           router.push("/");
         }, 1000);

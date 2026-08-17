@@ -2,10 +2,46 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { authRoutes, onboardingRoutes } from "./constant";
 import { getOnboardingRedirectPath } from "./helpers/routeHelpers";
+import {
+  PENDING_CHECKOUT_COOKIE,
+  PENDING_CHECKOUT_MAX_AGE,
+  serializePendingCheckout,
+  toPendingCheckout,
+} from "./helpers/pendingCheckout";
+
+/**
+ * `/subscribe` is where the marketing site's pricing CTAs land: it reads `?plan=&interval=`,
+ * mints a Stripe Checkout session and forwards to it. Unlike every other gated route, the
+ * query string IS the request — bouncing a visitor to auth or onboarding without it loses
+ * the plan they picked, and `AuthService.handleCallback` drops `redirectTo` entirely for a
+ * first-time signup. So each redirect out of this path stamps the intent on a cookie for
+ * `WelcomePage` to resume from. See helpers/pendingCheckout.ts.
+ */
+const SUBSCRIBE_PATH = "/subscribe";
+
+/**
+ * Copies a valid `?plan=&interval=` onto the outgoing redirect; a no-op for any other route
+ * or an unrecognised pair, so an unrelated page carrying a `?plan=` cannot plant an intent.
+ */
+function stampPendingCheckout(response: NextResponse, request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname !== SUBSCRIBE_PATH) return response;
+
+  const params = request.nextUrl.searchParams;
+  const intent = toPendingCheckout(params.get("plan"), params.get("interval"));
+  if (!intent) return response;
+
+  response.cookies.set(PENDING_CHECKOUT_COOKIE, serializePendingCheckout(intent), {
+    maxAge: PENDING_CHECKOUT_MAX_AGE,
+    path: "/",
+    sameSite: "lax",
+  });
+  return response;
+}
 
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get("accessToken")?.value;
   const { pathname } = request.nextUrl;
+  const isSubscribe = pathname === SUBSCRIBE_PATH;
 
   // 0. The OAuth callback, the invite page, and the guest magic-link/sign-in
   // pages must run regardless of auth state. The callback/invite let a signed-in
@@ -73,9 +109,19 @@ export async function proxy(request: NextRequest) {
     if (authRoutes.includes(pathname) || pathname.startsWith("/invite/")) {
       return NextResponse.next();
     }
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(loginUrl);
+    // `/subscribe` goes to signup rather than login: it is an acquisition path, and its
+    // visitor usually has no account yet. Either page works — `handleCallback` creates the
+    // user regardless of `action` — so this only picks the honest copy ("Sign up with
+    // Outlook"). It is also the one route whose search string is carried into `redirectTo`;
+    // everywhere else stays pathname-only so a back-office `?q=<payer email>` never reaches
+    // an unauthenticated URL (see the note on the /backOffice gate above). `plan` and
+    // `interval` are not personal data.
+    const authUrl = new URL(isSubscribe ? "/signup" : "/login", request.url);
+    authUrl.searchParams.set(
+      "redirectTo",
+      isSubscribe ? `${pathname}${request.nextUrl.search}` : pathname,
+    );
+    return stampPendingCheckout(NextResponse.redirect(authUrl), request);
   }
 
   // 1.5 Quick bypass if onboarding is already finished (cached in cookie)
@@ -111,7 +157,10 @@ export async function proxy(request: NextRequest) {
     // 3. if no workspace (403 Error) redirect to onboarding
     if (res.status === 403) {
       if (pathname === "/onboarding") return NextResponse.next();
-      return NextResponse.redirect(new URL("/onboarding", request.url));
+      return stampPendingCheckout(
+        NextResponse.redirect(new URL("/onboarding", request.url)),
+        request,
+      );
     }
 
     if (result?.success && result?.data) {
@@ -162,7 +211,10 @@ export async function proxy(request: NextRequest) {
         // if (pathname !== redirectPath) {
         //   return NextResponse.redirect(new URL(redirectPath, request.url));
         // }
-        return NextResponse.redirect(new URL(redirectPath, request.url));
+        return stampPendingCheckout(
+          NextResponse.redirect(new URL(redirectPath, request.url)),
+          request,
+        );
       }
     }
   } catch (error) {

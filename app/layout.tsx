@@ -20,8 +20,8 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "OfficeSync Client",
-  description: "A client for OfficeSync server to sync your files easily.",
+  title: "OfficeSync Pro",
+  description: "OfficeSyncPro connects your Outlook emails, meetings, and team collaboration into one workspace, so your team always knows what needs to happen next.",
 };
 
 export default function RootLayout({

@@ -3,10 +3,15 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import {
+  billingError,
+  useCancelSubscriptionMutation,
+  useChangePlanMutation,
   useCreateCheckoutMutation,
+  useCreatePortalSessionMutation,
   useGetPlansQuery,
   useGetSubscriptionQuery,
   useGetUsageQuery,
+  useResumeSubscriptionMutation,
   type BillingPlan,
   type CheckoutPlanCode,
   type PlanLimits,
@@ -14,6 +19,8 @@ import {
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { BillingCycle } from "./types";
+import { formatDate } from "./utils";
+import CancelPlanModal from "./CancelPlanModal";
 import UpgradePlanModal from "./UpgradePlanModal";
 
 const GB = 1024 * 1024 * 1024;
@@ -56,24 +63,39 @@ const CYCLE_TO_INTERVAL: Record<BillingCycle, "month" | "year"> = {
   yearly: "year",
 };
 
-// Checkout is self-serve only for Pro/Business (STORY-023); Free has no
-// Stripe price and Enterprise is negotiated out-of-band.
+// Self-serve tiers. Free has no Stripe price (leaving it is a cancellation, not a
+// purchase) and Enterprise is negotiated out-of-band.
 const CHECKOUT_PLAN_CODES: readonly CheckoutPlanCode[] = ["pro", "business"];
 const isCheckoutPlanCode = (code: string): code is CheckoutPlanCode =>
   (CHECKOUT_PLAN_CODES as readonly string[]).includes(code);
 
 /**
- * Plan + usage panel (EPIC-03, STORY-022). Real plan, usage meters, and enabled
- * features from the billing endpoints. The owner sees an Upgrade CTA (checkout
- * lands in EPIC-04); non-owners see it read-only.
+ * Plan + usage panel (EPIC-03 STORY-022, extended by EPIC-07 STORY-044).
+ *
+ * The one rule that shapes this component: **a workspace that already pays goes
+ * through change-plan, never through checkout.** Checkout creates a subscription,
+ * so sending an existing subscriber back through it left them holding two and
+ * being billed for both. `hasStripeSubscription` is what decides, and the same
+ * flag gates the portal link and Resume.
+ *
+ * There is no Cancel button. Cancelling is reachable by choosing Free in the plan
+ * chooser, or in Stripe's own portal — a portal cancellation reaches us through
+ * `customer.subscription.updated` either way, so the two routes converge. Resume
+ * stays on the panel so an owner who cancelled in Stripe can undo it here without
+ * going back.
  */
 const UsageSection = () => {
   const { isOwner } = useRole();
   const { data: sub, isLoading: subLoading } = useGetSubscriptionQuery();
   const { data: usage, isLoading: usageLoading } = useGetUsageQuery();
   const { data: plansData, isLoading: plansLoading } = useGetPlansQuery();
-  const [createCheckout] = useCreateCheckoutMutation();
+  const [createCheckout, { isLoading: isStartingCheckout }] = useCreateCheckoutMutation();
+  const [changePlan, { isLoading: isChangingPlan }] = useChangePlanMutation();
+  const [cancelSubscription, { isLoading: isCancelling }] = useCancelSubscriptionMutation();
+  const [resumeSubscription, { isLoading: isResuming }] = useResumeSubscriptionMutation();
+  const [createPortalSession, { isLoading: isOpeningPortal }] = useCreatePortalSessionMutation();
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   if (subLoading || usageLoading || !sub || !usage) {
@@ -85,17 +107,29 @@ const UsageSection = () => {
   }
 
   const { limits } = usage;
+  const isPaid = sub.hasStripeSubscription;
+  const busy = isStartingCheckout || isChangingPlan || isCancelling || isResuming || isOpeningPortal;
+
+  const ownerOnly = (action: () => void) => () =>
+    isOwner ? action() : toast.info("Only the workspace owner can change the plan.");
 
   const handleSelectPlan = async (plan: BillingPlan) => {
     setIsUpgradeOpen(false);
 
     if (plan.code === "enterprise") {
-      toast.info("Our sales team will reach out about the Enterprise plan.");
+      // Honest until STORY-046 wires a real inquiry: this records nothing and
+      // notifies nobody, so it must not promise that anyone will call back.
+      toast.info("Enterprise plans are arranged with our team — please get in touch to set one up.");
       return;
     }
 
+    // Leaving a paid plan is a cancellation, not a purchase — there is no Free
+    // price to check out into. This is the only in-app route to it: the panel
+    // carries no Cancel button, so someone cancels either by choosing Free here or
+    // in Stripe's portal, and the webhook reconciles whichever they used.
     if (plan.code === "free") {
-      toast.info("Downgrading to Free isn't self-serve yet — manage this from the billing portal.");
+      if (isPaid) setIsCancelOpen(true);
+      else toast.info("This workspace is already on the Free plan.");
       return;
     }
 
@@ -104,28 +138,79 @@ const UsageSection = () => {
       return;
     }
 
-    // Business has no yearly Stripe price yet; fall back to monthly rather
-    // than sending an interval the backend will 400 on.
+    // Business has no yearly Stripe price yet; fall back to monthly rather than
+    // sending an interval the backend will 400 on.
     const interval =
-      plan.code === "business" && plan.priceAmountYearly === null
-        ? "month"
-        : CYCLE_TO_INTERVAL[billingCycle];
+      plan.code === "business" && plan.priceAmountYearly === null ? "month" : CYCLE_TO_INTERVAL[billingCycle];
 
     try {
-      const res = await createCheckout({
-        planCode: plan.code,
-        interval,
-      }).unwrap();
-      window.location.href = res.url;
+      if (isPaid) {
+        const res = await changePlan({ planCode: plan.code, interval }).unwrap();
+        toast.success(
+          res.direction === "upgrade"
+            ? `Upgraded to ${plan.name}. You've been charged the prorated difference.`
+            : `Moved to ${plan.name}. The unused time on your old plan is credited to your next invoice.`,
+        );
+        return;
+      }
+
+      const res = await createCheckout({ planCode: plan.code, interval }).unwrap();
+      window.location.assign(res.url);
     } catch (error) {
-      const message = (error as { data?: { message?: string } })?.data?.message;
+      const { code, message } = billingError(error);
+
+      // The subscription was created elsewhere (another tab, or the webhook landed
+      // while this page was open). The cache is now wrong, and invalidating it
+      // turns the button into the change-plan path on the next click.
+      if (code === "SUBSCRIPTION_EXISTS") {
+        toast.error("This workspace already has a subscription — reloading your plan details.");
+        window.location.reload();
+        return;
+      }
+
       toast.error(message || "That plan isn't available for the selected billing interval.");
+    }
+  };
+
+  const handleCancel = async () => {
+    try {
+      const res = await cancelSubscription().unwrap();
+      setIsCancelOpen(false);
+      toast.success(
+        res.currentPeriodEnd
+          ? `Your plan will not renew. You keep access until ${formatDate(res.currentPeriodEnd)}.`
+          : "Your plan will not renew at the end of the current period.",
+      );
+    } catch (error) {
+      toast.error(billingError(error).message || "Couldn't cancel the plan. Please try again.");
+    }
+  };
+
+  // Stripe's hosted portal: the card on file, the receipts, and the tax/billing
+  // details. It sits with the other subscription controls rather than under a
+  // "Payment Method" heading of its own — everything it manages is the same
+  // subscription this panel is about.
+  const handleManageBilling = async () => {
+    try {
+      const res = await createPortalSession().unwrap();
+      window.location.assign(res.url);
+    } catch (error) {
+      toast.error(billingError(error).message || "Couldn't open the billing portal.");
+    }
+  };
+
+  const handleResume = async () => {
+    try {
+      await resumeSubscription().unwrap();
+      toast.success("Your plan will renew as normal.");
+    } catch (error) {
+      toast.error(billingError(error).message || "Couldn't resume the plan. Please try again.");
     }
   };
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl p-5 lg:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-gray-950">Current plan</h2>
           <p className="mt-1 text-sm text-gray-500">
@@ -134,19 +219,47 @@ const UsageSection = () => {
               <span className="ml-2 text-xs uppercase tracking-wide text-amber-600">{sub.status}</span>
             )}
           </p>
+          {/* Renewal state, stated plainly — a scheduled cancellation is easy to
+              forget about and the workspace keeps working right up until it lands. */}
+          {isPaid && sub.currentPeriodEnd && (
+            <p className="mt-1 text-xs text-gray-400">
+              {sub.cancelAtPeriodEnd
+                ? `Cancels on ${formatDate(sub.currentPeriodEnd)} — access continues until then`
+                : `Renews on ${formatDate(sub.currentPeriodEnd)}`}
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            isOwner
-              ? setIsUpgradeOpen(true)
-              : toast.info("Only the workspace owner can change the plan.")
-          }
-          disabled={!isOwner}
-          className="h-10 px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
-        >
-          Upgrade Plan
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {isPaid && (
+            <button
+              type="button"
+              onClick={ownerOnly(handleManageBilling)}
+              disabled={!isOwner || busy}
+              className="h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Manage subscription
+            </button>
+          )}
+          {isPaid && sub.cancelAtPeriodEnd && (
+            <button
+              type="button"
+              onClick={ownerOnly(handleResume)}
+              disabled={!isOwner || busy}
+              className="h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Resume plan
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={ownerOnly(() => setIsUpgradeOpen(true))}
+            disabled={!isOwner || busy}
+            className="h-10 px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+          >
+            {isPaid ? "Change plan" : "Upgrade Plan"}
+          </button>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -190,6 +303,15 @@ const UsageSection = () => {
         onCycleChange={setBillingCycle}
         currentPlanCode={sub.planCode}
         onSelectPlan={handleSelectPlan}
+      />
+
+      <CancelPlanModal
+        isOpen={isCancelOpen}
+        onClose={() => setIsCancelOpen(false)}
+        onConfirm={handleCancel}
+        isLoading={isCancelling}
+        planName={sub.planName}
+        currentPeriodEnd={sub.currentPeriodEnd}
       />
     </div>
   );

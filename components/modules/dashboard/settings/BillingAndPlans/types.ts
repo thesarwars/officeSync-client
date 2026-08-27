@@ -48,16 +48,6 @@ export interface Invoice {
   cycle: BillingCycle;
 }
 
-export interface CurrentSubscription {
-  planId: string;
-  planName: string;
-  monthlyPrice: number;
-  yearlyPrice: number;
-  cycle: BillingCycle;
-  /** ISO date string for the next billing/renewal date. */
-  nextBilling: string;
-}
-
 export interface PaymentMethod {
   /** Card brand, e.g. "Visa", "Mastercard". */
   brand: string;

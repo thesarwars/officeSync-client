@@ -111,7 +111,7 @@ const BillingAndPlans = () => {
           This component owns the card on file and the invoice history only. */}
 
       <BillingMethod
-        card={paymentMethodData?.card ?? null}
+        method={paymentMethodData?.paymentMethod ?? null}
         isLoading={paymentMethodLoading}
         onManage={handleManageBilling}
         disabled={!isOwner || isOpeningPortal}

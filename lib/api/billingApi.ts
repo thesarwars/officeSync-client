@@ -110,12 +110,37 @@ export interface BillingInvoice {
   createdAt: string;
 }
 
-/** The card on file, read live from Stripe (STORY-026); null when none. */
+/**
+ * The card-shaped view the **back-office** organization detail still returns
+ * (EPIC-06). It is `null` for Stripe Link and anything else with no card object,
+ * so a Link-paying customer reads as "no card" on that page — a real remaining
+ * gap there, not a shape the customer-facing panel should copy.
+ */
 export interface BillingCard {
   brand: string;
   last4: string;
   expMonth: number;
   expYear: number;
+}
+
+/**
+ * The payment method the workspace is billed on, read live from Stripe
+ * (STORY-026, corrected in EPIC-07); null when there genuinely is none.
+ *
+ * Not always a card. Stripe Link — the default path through Checkout for anyone
+ * with saved details — arrives as `type: "link"` with an email and no card fields
+ * at all. Modelling this as a card is what made a workspace that had just paid
+ * report "No payment method on file".
+ */
+export interface BillingPaymentMethod {
+  /** Stripe's type: `card`, `link`, `sepa_debit`, … */
+  type: string;
+  brand: string | null;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  /** The identifier a non-card method carries instead — Link's email. */
+  email: string | null;
 }
 
 const unwrap = <T>(res: { data?: T } | T): T =>
@@ -170,9 +195,9 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrap<BillingInvoice[]>,
       providesTags: ["Billing"],
     }),
-    getPaymentMethod: builder.query<{ card: BillingCard | null }, void>({
+    getPaymentMethod: builder.query<{ paymentMethod: BillingPaymentMethod | null }, void>({
       query: () => ({ url: "/billing/payment-method", method: "GET" }),
-      transformResponse: unwrap<{ card: BillingCard | null }>,
+      transformResponse: unwrap<{ paymentMethod: BillingPaymentMethod | null }>,
       providesTags: ["Billing"],
     }),
   }),

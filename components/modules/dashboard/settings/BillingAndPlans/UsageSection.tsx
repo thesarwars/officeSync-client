@@ -76,7 +76,13 @@ const isCheckoutPlanCode = (code: string): code is CheckoutPlanCode =>
  * through change-plan, never through checkout.** Checkout creates a subscription,
  * so sending an existing subscriber back through it left them holding two and
  * being billed for both. `hasStripeSubscription` is what decides, and the same
- * flag decides whether Cancel/Resume are offered at all.
+ * flag gates the portal link and Resume.
+ *
+ * There is no Cancel button. Cancelling is reachable by choosing Free in the plan
+ * chooser, or in Stripe's own portal — a portal cancellation reaches us through
+ * `customer.subscription.updated` either way, so the two routes converge. Resume
+ * stays on the panel so an owner who cancelled in Stripe can undo it here without
+ * going back.
  */
 const UsageSection = () => {
   const { isOwner } = useRole();
@@ -118,7 +124,9 @@ const UsageSection = () => {
     }
 
     // Leaving a paid plan is a cancellation, not a purchase — there is no Free
-    // price to check out into.
+    // price to check out into. This is the only in-app route to it: the panel
+    // carries no Cancel button, so someone cancels either by choosing Free here or
+    // in Stripe's portal, and the webhook reconciles whichever they used.
     if (plan.code === "free") {
       if (isPaid) setIsCancelOpen(true);
       else toast.info("This workspace is already on the Free plan.");
@@ -241,16 +249,6 @@ const UsageSection = () => {
               className="h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
             >
               Resume plan
-            </button>
-          )}
-          {isPaid && !sub.cancelAtPeriodEnd && (
-            <button
-              type="button"
-              onClick={ownerOnly(() => setIsCancelOpen(true))}
-              disabled={!isOwner || busy}
-              className="h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
-            >
-              Cancel plan
             </button>
           )}
           <button

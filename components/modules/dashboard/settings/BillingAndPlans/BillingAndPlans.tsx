@@ -12,13 +12,11 @@ import {
 import { useRole } from "@/hooks/useRole";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { InvoiceFilters } from "./types";
-import { currentSubscription } from "./mockData";
 import { STATUS_CONFIG } from "./statusConfig";
 import { formatBillingReason, formatDate, formatInvoiceAmount } from "./utils";
 import BillingHeader from "./BillingHeader";
 import BillingMethod from "./BillingMethod";
 import BillingHistory from "./BillingHistory";
-import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 
 const DEFAULT_FILTERS: InvoiceFilters = { status: "all" };
 
@@ -26,7 +24,6 @@ const BillingAndPlans = () => {
   const { isOwner } = useRole();
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<InvoiceFilters>(DEFAULT_FILTERS);
-  const [isCancelOpen, setIsCancelOpen] = useState(false);
 
   const { data: invoicesData, isLoading: invoicesLoading } = useGetInvoicesQuery();
   const invoices = useMemo(() => invoicesData ?? [], [invoicesData]);
@@ -109,8 +106,9 @@ const BillingAndPlans = () => {
     <div className="flex flex-col p-4 lg:p-6 gap-6 lg:pt-11">
       <BillingHeader />
 
-      {/* Plan + usage come from the real UsageSection (EPIC-03/04), rendered on
-          the page above this block. */}
+      {/* Plan, usage, and the change/cancel/resume controls all live in the real
+          UsageSection (EPIC-03/04/07), rendered on the page above this block.
+          This component owns the card on file and the invoice history only. */}
 
       <BillingMethod
         card={paymentMethodData?.card ?? null}
@@ -135,20 +133,6 @@ const BillingAndPlans = () => {
           onDownload={handleDownloadInvoice}
         />
       )}
-
-      <DeleteConfirmationModal
-        isOpen={isCancelOpen}
-        onClose={() => setIsCancelOpen(false)}
-        onConfirm={() => {
-          setIsCancelOpen(false);
-          toast.success(
-            `Your ${currentSubscription.planName} has been cancelled.`,
-          );
-        }}
-        title="Cancel Subscription"
-        message={`Are you sure you want to cancel your ${currentSubscription.planName}? You'll keep access until ${formatDate(currentSubscription.nextBilling)}, after which the plan will not renew.`}
-        confirmButtonName="Cancel Plan"
-      />
     </div>
   );
 };

@@ -113,7 +113,7 @@ const BillingAndPlans = () => {
       <BillingMethod
         card={paymentMethodData?.card ?? null}
         isLoading={paymentMethodLoading}
-        onUpdate={handleManageBilling}
+        onManage={handleManageBilling}
         disabled={!isOwner || isOpeningPortal}
       />
 

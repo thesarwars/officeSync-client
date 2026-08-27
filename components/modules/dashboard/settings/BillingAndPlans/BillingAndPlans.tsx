@@ -36,6 +36,8 @@ const BillingAndPlans = () => {
       const matchesSearch =
         !query ||
         formatBillingReason(invoice.billingReason).toLowerCase().includes(query) ||
+        (invoice.planName?.toLowerCase().includes(query) ?? false) ||
+        (invoice.invoiceNumber?.toLowerCase().includes(query) ?? false) ||
         invoice.id.toLowerCase().includes(query);
       const matchesStatus = filters.status === "all" || invoice.status === filters.status;
       return matchesSearch && matchesStatus;
@@ -89,7 +91,8 @@ const BillingAndPlans = () => {
     });
 
     const rows = filteredInvoices.map((invoice) => ({
-      Invoice: invoice.id,
+      Invoice: invoice.invoiceNumber ?? invoice.id,
+      Plan: invoice.planName ?? "-",
       Description: formatBillingReason(invoice.billingReason),
       Amount: formatInvoiceAmount(invoice.amountDue, invoice.currency),
       Date: formatDate(invoice.createdAt),

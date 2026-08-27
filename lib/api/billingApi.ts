@@ -104,6 +104,10 @@ export interface BillingInvoice {
   currency: string;
   status: BillingInvoiceStatus;
   billingReason: string | null;
+  /** The plan this invoice was for, snapshotted when it was issued; null for older rows. */
+  planName: string | null;
+  /** Stripe's human-facing number, e.g. "5BFNK1MW-0002". Null until Stripe finalizes the invoice. */
+  invoiceNumber: string | null;
   hostedInvoiceUrl: string | null;
   invoicePdfUrl: string | null;
   paidAt: string | null;

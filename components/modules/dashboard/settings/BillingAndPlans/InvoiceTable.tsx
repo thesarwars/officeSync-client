@@ -48,9 +48,15 @@ const InvoiceTable = ({ invoices, onView, onDownload }: InvoiceTableProps) => {
                     <p className="text-sm text-gray-900 truncate">
                       {formatBillingReason(invoice.billingReason)}
                     </p>
-                    <p className="text-xs text-gray-400 truncate" title={invoice.id}>
-                      {invoice.id}
-                    </p>
+                    {/* The plan it was for, else Stripe's invoice number — the one a
+                        customer would quote to support. Our internal UUID stays as the
+                        hover title and never as the visible line: it means nothing to
+                        the person reading their own billing history. */}
+                    {(invoice.planName || invoice.invoiceNumber) && (
+                      <p className="text-xs text-gray-400 truncate" title={invoice.id}>
+                        {invoice.planName ?? invoice.invoiceNumber}
+                      </p>
+                    )}
                   </div>
                   <span className="text-sm text-gray-600">
                     {formatInvoiceAmount(invoice.amountDue, invoice.currency)}

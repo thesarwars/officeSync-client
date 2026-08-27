@@ -9,7 +9,6 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { InvoiceFilters } from "./types";
 import { STATUS_CONFIG } from "./statusConfig";
 import { formatBillingReason, formatDate, formatInvoiceAmount } from "./utils";
-import BillingHeader from "./BillingHeader";
 import BillingHistory from "./BillingHistory";
 
 const DEFAULT_FILTERS: InvoiceFilters = { status: "all" };
@@ -82,14 +81,11 @@ const BillingAndPlans = () => {
     toast.success("Billing history exported.");
   };
 
+  // Plan, usage, and every subscription control — change, cancel, resume and the
+  // portal — live in UsageSection, above this block on the page, under the page
+  // title. This component owns the invoice history and nothing else.
   return (
-    <div className="flex flex-col p-4 lg:p-6 gap-6 lg:pt-11">
-      <BillingHeader />
-
-      {/* Plan, usage, and every subscription control — change, cancel, resume and
-          the portal — live in UsageSection, rendered on the page above this block.
-          This component owns the invoice history and nothing else. */}
-
+    <div className="flex flex-col p-4 lg:p-6 gap-6">
       {invoicesLoading ? (
         <div className="bg-white border border-gray-200 rounded-2xl p-6 flex items-center justify-center h-40">
           <LoadingSpinner />

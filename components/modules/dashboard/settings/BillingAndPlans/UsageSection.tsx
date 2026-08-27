@@ -7,6 +7,7 @@ import {
   useCancelSubscriptionMutation,
   useChangePlanMutation,
   useCreateCheckoutMutation,
+  useCreatePortalSessionMutation,
   useGetPlansQuery,
   useGetSubscriptionQuery,
   useGetUsageQuery,
@@ -86,6 +87,7 @@ const UsageSection = () => {
   const [changePlan, { isLoading: isChangingPlan }] = useChangePlanMutation();
   const [cancelSubscription, { isLoading: isCancelling }] = useCancelSubscriptionMutation();
   const [resumeSubscription, { isLoading: isResuming }] = useResumeSubscriptionMutation();
+  const [createPortalSession, { isLoading: isOpeningPortal }] = useCreatePortalSessionMutation();
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
@@ -100,7 +102,7 @@ const UsageSection = () => {
 
   const { limits } = usage;
   const isPaid = sub.hasStripeSubscription;
-  const busy = isStartingCheckout || isChangingPlan || isCancelling || isResuming;
+  const busy = isStartingCheckout || isChangingPlan || isCancelling || isResuming || isOpeningPortal;
 
   const ownerOnly = (action: () => void) => () =>
     isOwner ? action() : toast.info("Only the workspace owner can change the plan.");
@@ -145,7 +147,7 @@ const UsageSection = () => {
       }
 
       const res = await createCheckout({ planCode: plan.code, interval }).unwrap();
-      window.location.href = res.url;
+      window.location.assign(res.url);
     } catch (error) {
       const { code, message } = billingError(error);
 
@@ -173,6 +175,19 @@ const UsageSection = () => {
       );
     } catch (error) {
       toast.error(billingError(error).message || "Couldn't cancel the plan. Please try again.");
+    }
+  };
+
+  // Stripe's hosted portal: the card on file, the receipts, and the tax/billing
+  // details. It sits with the other subscription controls rather than under a
+  // "Payment Method" heading of its own — everything it manages is the same
+  // subscription this panel is about.
+  const handleManageBilling = async () => {
+    try {
+      const res = await createPortalSession().unwrap();
+      window.location.assign(res.url);
+    } catch (error) {
+      toast.error(billingError(error).message || "Couldn't open the billing portal.");
     }
   };
 
@@ -207,7 +222,17 @@ const UsageSection = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {isPaid && (
+            <button
+              type="button"
+              onClick={ownerOnly(handleManageBilling)}
+              disabled={!isOwner || busy}
+              className="h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              Manage subscription
+            </button>
+          )}
           {isPaid && sub.cancelAtPeriodEnd && (
             <button
               type="button"
